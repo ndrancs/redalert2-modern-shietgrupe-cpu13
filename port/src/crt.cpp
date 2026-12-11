@@ -21,7 +21,7 @@
 #include <unistd.h>
 
 using namespace ra2port;
-typedef uint16_t wch;
+typedef wchar_t wch;   // Android: wchar_t is a distinct 2-byte type (-fshort-wchar), not uint16_t
 
 namespace {
 

@@ -67,13 +67,21 @@ the port progresses.
   `platform/android/host_android.cpp` added; CMake/ra2.cmake/tooling Android branches added; CI
   workflow added. First CI run dispatched.
 - 2026-12-12 (CI iterations, run ids 48824848655, 48825142464, 48825259922, 48825878354,
-  48826371966): fixed `setup-android@v3` (the runner image has no `tools` package) by calling
-  `sdkmanager` from `ANDROID_HOME`; the probe reads `RA2_LLVM_MINGW` from the environment; SDL3 3.4.2
-  renamed `SDL_AndroidGetInternalStoragePath` to `SDL_GetAndroidInternalStoragePath`; `futimes` is
-  absent from bionic (`SetFileTime` uses `futimens` on Android); bionic has no `backtrace` before API
-  33 (`ra2port/backtrace_port.hpp` unwinds with `_Unwind_Backtrace`, verified to link at android-24).
-  Configure for arm64-v8a now passes; the build is the remaining step.
+  48826371966, 48827065038, 48827708649, 48828370326, 48829231706): fixed `setup-android@v3` (the
+  runner image has no `tools` package) by calling `sdkmanager` from `ANDROID_HOME`; the probe reads
+  `RA2_LLVM_MINGW` from the environment; SDL3 3.4.2 renamed `SDL_AndroidGetInternalStoragePath` to
+  `SDL_GetAndroidInternalStoragePath`; `futimes` is absent from bionic (`SetFileTime` uses `futimens`
+  on Android); bionic has no `backtrace` before API 33 (`ra2port/backtrace_port.hpp` unwinds with
+  `_Unwind_Backtrace`, verified to link at android-24); `sin_len` exists only on the BSDs;
+  `mod_import.cpp` needs `<unistd.h>` for `rmdir`; the Android link branch no longer uses the
+  Mach-O alias list; the mingw SDK rewrite for Android renames the MS intrinsics clang has as
+  builtins and the Winsock `select`, pre-includes bionic's `string.h` (included by mingw's
+  guiddef.h inside `extern "C"`), drops the `off64_t` redefinition, declares `aligned_alloc`
+  (API 28+, implemented in `port_core.cpp`), keeps wchar_t as the compiler's own type and compiles
+  with `-fms-compatibility-version=19` (char16_t/char32_t for libc++).
+  Configure for arm64-v8a passes; the local SDK test TU (`windows.h`, `comutil.h`, `excpt.h` with
+  the unit flags) compiles with the NDK 27.2.12479018 clang.
 - Local evidence: the NDK 27.2.12479018 at `E:\Android\Sdk\ndk` compiles `host_android.cpp`,
-  `kernel32.cpp`, `port_core.cpp`, `run_progress.cpp` and `app_mode.hpp` for
+  `kernel32.cpp`, `port_core.cpp`, `run_progress.cpp`, `app_mode.hpp` and the SDK test TU for
   `aarch64-linux-android24` with no errors (single-file `-fsyntax-only` checks, not a full build).
 - Game files for testing: `D:\Games\Red Alert 2\Game` (own copy, never bundled).

@@ -19,40 +19,40 @@ int ra2_vfprintf(FILE *f, const char *fmt, va_list ap);
 int ra2_fprintf(FILE *f, const char *fmt, ...);
 int ra2_printf(const char *fmt, ...);
 int ra2_sscanf(const char *src, const char *fmt, ...);
-int ra2_vswprintf(unsigned short *dst, const unsigned short *fmt, va_list ap);
-int ra2_swprintf(unsigned short *dst, const unsigned short *fmt, ...);
-int ra2__vsnwprintf(unsigned short *dst, size_t cap, const unsigned short *fmt, va_list ap);
-int ra2__snwprintf(unsigned short *dst, size_t cap, const unsigned short *fmt, ...);
-int ra2_swscanf(const unsigned short *src, const unsigned short *fmt, ...);
-size_t ra2_wcslen(const unsigned short *s);
-unsigned short *ra2_wcscpy(unsigned short *d, const unsigned short *s);
-unsigned short *ra2_wcsncpy(unsigned short *d, const unsigned short *s, size_t n);
-unsigned short *ra2_wcscat(unsigned short *d, const unsigned short *s);
-unsigned short *ra2_wcsncat(unsigned short *d, const unsigned short *s, size_t n);
-int ra2_wcscmp(const unsigned short *a, const unsigned short *b);
-int ra2_wcsncmp(const unsigned short *a, const unsigned short *b, size_t n);
-int ra2__wcsicmp(const unsigned short *a, const unsigned short *b);
-int ra2__wcsnicmp(const unsigned short *a, const unsigned short *b, size_t n);
-unsigned short *ra2__wcsupr(unsigned short *s);
-unsigned short *ra2__wcslwr(unsigned short *s);
-unsigned short *ra2__wcsdup(const unsigned short *s);
-unsigned short *ra2_wcschr(const unsigned short *s, unsigned short c);
-unsigned short *ra2_wcsrchr(const unsigned short *s, unsigned short c);
-unsigned short *ra2_wcsstr(const unsigned short *h, const unsigned short *n);
-size_t ra2_wcscspn(const unsigned short *s, const unsigned short *reject);
-unsigned short *ra2_wcspbrk(const unsigned short *s, const unsigned short *accept);
-unsigned short *ra2_wcstok(unsigned short *s, const unsigned short *delim);
-int32_t ra2_wcstol(const unsigned short *s, unsigned short **end, int base);
-uint32_t ra2_wcstoul(const unsigned short *s, unsigned short **end, int base);
-int ra2__wtoi(const unsigned short *s);
+int ra2_vswprintf(wchar_t *dst, const wchar_t *fmt, va_list ap);
+int ra2_swprintf(wchar_t *dst, const wchar_t *fmt, ...);
+int ra2__vsnwprintf(wchar_t *dst, size_t cap, const wchar_t *fmt, va_list ap);
+int ra2__snwprintf(wchar_t *dst, size_t cap, const wchar_t *fmt, ...);
+int ra2_swscanf(const wchar_t *src, const wchar_t *fmt, ...);
+size_t ra2_wcslen(const wchar_t *s);
+wchar_t *ra2_wcscpy(wchar_t *d, const wchar_t *s);
+wchar_t *ra2_wcsncpy(wchar_t *d, const wchar_t *s, size_t n);
+wchar_t *ra2_wcscat(wchar_t *d, const wchar_t *s);
+wchar_t *ra2_wcsncat(wchar_t *d, const wchar_t *s, size_t n);
+int ra2_wcscmp(const wchar_t *a, const wchar_t *b);
+int ra2_wcsncmp(const wchar_t *a, const wchar_t *b, size_t n);
+int ra2__wcsicmp(const wchar_t *a, const wchar_t *b);
+int ra2__wcsnicmp(const wchar_t *a, const wchar_t *b, size_t n);
+wchar_t *ra2__wcsupr(wchar_t *s);
+wchar_t *ra2__wcslwr(wchar_t *s);
+wchar_t *ra2__wcsdup(const wchar_t *s);
+wchar_t *ra2_wcschr(const wchar_t *s, wchar_t c);
+wchar_t *ra2_wcsrchr(const wchar_t *s, wchar_t c);
+wchar_t *ra2_wcsstr(const wchar_t *h, const wchar_t *n);
+size_t ra2_wcscspn(const wchar_t *s, const wchar_t *reject);
+wchar_t *ra2_wcspbrk(const wchar_t *s, const wchar_t *accept);
+wchar_t *ra2_wcstok(wchar_t *s, const wchar_t *delim);
+int32_t ra2_wcstol(const wchar_t *s, wchar_t **end, int base);
+uint32_t ra2_wcstoul(const wchar_t *s, wchar_t **end, int base);
+int ra2__wtoi(const wchar_t *s);
 int ra2_towupper(int c);
 int ra2_towlower(int c);
 int ra2_iswspace(int c);
 int ra2_iswdigit(int c);
 int ra2_iswalpha(int c);
-size_t ra2_mbstowcs(unsigned short *d, const char *s, size_t n);
-size_t ra2_wcstombs(char *d, const unsigned short *s, size_t n);
-int ra2__putws(const unsigned short *s);
+size_t ra2_mbstowcs(wchar_t *d, const char *s, size_t n);
+size_t ra2_wcstombs(char *d, const wchar_t *s, size_t n);
+int ra2__putws(const wchar_t *s);
 int _stricmp(const char *a, const char *b);
 int stricmp(const char *a, const char *b);
 int _strnicmp(const char *a, const char *b, size_t n);
@@ -64,7 +64,7 @@ char *_strdup(const char *s);
 char *_strncpy(char *d, const char *s, size_t n);
 char *_itoa(int value, char *out, int radix);
 #ifndef __MINGW32__   /* (Windows: the C library's own) */
-unsigned short *_itow(int value, unsigned short *out, int radix);   /* lane P64: sidebar.cpp's diplomacy rows */
+wchar_t *_itow(int value, wchar_t *out, int radix);   /* lane P64: sidebar.cpp's diplomacy rows */
 #endif
 void _splitpath(const char *path, char *drive, char *dir, char *fname, char *ext);
 void _makepath(char *out, const char *drive, const char *dir, const char *fname, const char *ext);
@@ -108,7 +108,7 @@ char *strrev(char *s);
 char *itoa(int value, char *out, int radix);
 // Secure CRT forms the mingw COM headers call (comdef.h _com_error::ErrorMessage).
 int sprintf_s(char *dst, size_t cap, const char *fmt, ...);
-int swprintf_s(unsigned short *dst, size_t cap, const unsigned short *fmt, ...);
+int swprintf_s(wchar_t *dst, size_t cap, const wchar_t *fmt, ...);
 #ifdef __cplusplus
 }
 #endif

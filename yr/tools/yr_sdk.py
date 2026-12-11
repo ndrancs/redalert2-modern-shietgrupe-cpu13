@@ -104,7 +104,7 @@ POST = {
     'rpcndr.h': [('#define MIDL_INTERFACE(x) struct\n', '#define MIDL_INTERFACE(x) struct __declspec(uuid(x)) __declspec(novtable)\n')],
     'winnt.h': [('#ifndef DECLSPEC_UUID\n#define DECLSPEC_UUID(x)\n', '#ifndef DECLSPEC_UUID\n#define DECLSPEC_UUID(x) __declspec(uuid(x))\n')],
     'corecrt.h': [('#ifndef __CYGWIN__ /* Cygwin defines mbstate_t themselves */',
-                   '#if !defined(__CYGWIN__) && !defined(__APPLE__) /* the host defines mbstate_t */')],
+                   '#if !defined(__CYGWIN__) && !defined(__APPLE__) && !defined(__ANDROID__) /* the host defines mbstate_t */')],
     'comip.h': [('bool operator!=(int null) { return !(operator==(null)); }',
                  'bool operator!=(int null) { return !(operator==(null)); }\n'
                  '  bool operator==(__typeof__(0L) null) { return operator==((int)null); }\n'

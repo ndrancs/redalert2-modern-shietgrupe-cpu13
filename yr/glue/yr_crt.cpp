@@ -12,7 +12,7 @@ int _strnicmp(const char *a, const char *b, size_t n);
 char *_strrev(char *s);
 char *_itoa(int value, char *out, int radix);
 int ra2__vsnprintf(char *dst, size_t cap, const char *fmt, va_list ap);
-int ra2__vsnwprintf(unsigned short *dst, size_t cap, const unsigned short *fmt, va_list ap);
+int ra2__vsnwprintf(wchar_t *dst, size_t cap, const wchar_t *fmt, va_list ap);
 
 char *strupr(char *s) { return _strupr(s); }
 char *strlwr(char *s) { return _strlwr(s); }
@@ -20,7 +20,7 @@ int strnicmp(const char *a, const char *b, size_t n) { return _strnicmp(a, b, n)
 char *strrev(char *s) { return _strrev(s); }
 char *itoa(int value, char *out, int radix) { return _itoa(value, out, radix); }
 #ifndef __MINGW32__   // (Windows: the C library's own)
-unsigned short *_itow(int value, unsigned short *out, int radix)
+wchar_t *_itow(int value, wchar_t *out, int radix)
 {
     char narrow[36];
     _itoa(value, narrow, radix);
@@ -40,7 +40,7 @@ int sprintf_s(char *dst, size_t cap, const char *fmt, ...)
     if (cap) dst[cap - 1] = 0;
     return n;
 }
-int swprintf_s(unsigned short *dst, size_t cap, const unsigned short *fmt, ...)
+int swprintf_s(wchar_t *dst, size_t cap, const wchar_t *fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
