@@ -32,6 +32,7 @@ from ra2_probe import flags as rb_flags   # noqa: E402
 TYPES = ROOT / 'ra2/data/original_save_types.txt'
 GEN = None
 LOCK = threading.Lock()
+ANDROID = False   # --target android: the arm64 NDK build (no -arch, -fsigned-char)
 
 
 def i686_support(gen, cache):
@@ -53,7 +54,8 @@ def i686_support(gen, cache):
 
 
 def rb_args(unit, triple, cache):
-    base = [f for f in rb_flags(GEN) if f not in ('-O2', '-arch', 'arm64', '-fno-zero-initialized-in-bss', '-ferror-limit=50')]
+    base = [f for f in rb_flags(GEN, 'android' if ANDROID else 'apple')
+            if f not in ('-O2', '-arch', 'arm64', '-fno-zero-initialized-in-bss', '-ferror-limit=50')]
     # rb_flags is a flat list: drop the native prelude pair and the mingw include, re-added per triple.
     out, skip = [], 0
     for i, f in enumerate(base):
@@ -78,7 +80,8 @@ def rb_args(unit, triple, cache):
         return ([ol.CXX['win64'], '-include', str(ol.YR_SDK / 'yr_win_first.h'), '-include', str(ROOT / 'platform/win/dialect_win.hpp')]
                 + out + dump + ['-include', str(ol.PRELUDE), '-include', str(ol.YR_SDK / 'yr_prelude.h'),
                                 '-isystem', str(GEN / 'mingw'), str(unit)])
-    return (['clang++', '-arch', 'arm64'] + out + dump +
+    native = ['clang++', '-fsigned-char'] if ANDROID else ['clang++', '-arch', 'arm64']
+    return (native + out + dump +
             ['-include', str(ol.PRELUDE), '-include', str(ol.YR_SDK / 'yr_prelude.h'),
              '-idirafter', str(GEN / 'mingw'), str(unit)])
 
@@ -93,8 +96,14 @@ def dump(build, unit, triple, cache):
 
 
 def main():
-    global GEN
+    global GEN, ANDROID
     argv = sys.argv[1:]
+    if '--target' in argv:
+        i = argv.index('--target')
+        if i + 1 < len(argv) and argv[i + 1] == 'android':
+            # The arm64 NDK build: the native layouts are the arm64 ones (LP64), compiled without -arch.
+            ANDROID = True
+            del argv[i:i + 2]
     if '--gen' not in argv:
         raise SystemExit('ra2_original_layouts: --gen <ra2_units.py output> is required')
     i = argv.index('--gen')

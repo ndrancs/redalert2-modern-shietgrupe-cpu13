@@ -17,7 +17,7 @@
 // stays the entry there too.
 // An engine bundle of the combined app (lane Y5, RA2_NATIVE_ENGINE; engine_api.h): the thin
 // host owns the process entry; this file's main becomes the bundle's ra2_engine_main.
-#if defined(_WIN32) || defined(RA2_NATIVE_ENGINE)
+#if defined(_WIN32) || defined(RA2_NATIVE_ENGINE) || defined(__ANDROID__)
 #define SDL_MAIN_HANDLED 1
 #endif
 #include <SDL3/SDL_main.h>

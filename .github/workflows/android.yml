@@ -1,0 +1,85 @@
+# The arm64 Android build (NDK clang): configure and build ra2-native for arm64-v8a on a Linux runner.
+# The heavy work (the whole engine, the generated units and the link closure) runs here, never on the
+# development machine. Downloads (SDL3, llvm-mingw's Win32 headers) are cached between runs.
+name: android
+
+on:
+  push:
+    branches: [android-port]
+  pull_request:
+    paths: ['platform/android/**', 'ra2/**', 'port/**', 'tools/**', 'CMakeLists.txt', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Android SDK and NDK
+        uses: android-actions/setup-android@v3
+      - name: Install NDK
+        run: sdkmanager "ndk;$NDK_VERSION" > /dev/null
+
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          # Only the mingw-w64 headers are read (yr_sdk.py rewrites them); the compiler is the NDK's.
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+
+      - name: Configure (arm64-v8a, android-24)
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          cmake -S . -B build/android -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+            -DRA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+
+      - name: Build ra2-native
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
+          cmake --build build/android --target ra2-native -j 4
+
+      - name: Upload the binary and the closure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ra2-native-android-arm64
+          path: |
+            build/android/ra2-native
+            build/android/gen/link_closure.json
+            build/android/CMakeFiles/CMakeOutput.log
+          if-no-files-found: warn

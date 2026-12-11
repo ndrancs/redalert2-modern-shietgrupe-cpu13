@@ -130,6 +130,29 @@ def windows_system_exports(sysroot, libs=()):
     return names
 
 
+def android_system_exports(sysroot, api='', libs=()):
+    """Names the Android link's libraries define: the NDK platform stubs (libc, libm, libdl, liblog, libandroid,
+    libz), libc++_shared, the compiler's builtins and the libraries given (the static SDL3)."""
+    base = Path(sysroot) / 'usr/lib/aarch64-linux-android'
+    paths = []
+    for name in ('libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libz.so', 'libc++_shared.so'):
+        # The platform dir holds linker scripts (or thin stubs); the API-level dir has the real stub .so.
+        for p in ([base / api / name] if api else []) + [base / name]:
+            if p.exists():
+                paths.append(str(p))
+                break
+    paths += sorted(str(p) for p in base.glob('[0-9]*/libc.so'))[:1]   # any API stub for the libc exports
+    paths += [l for l in libs if l]
+    paths += sorted(str(p) for p in Path(sysroot).parent.glob('lib/clang/*/lib/linux/libclang_rt.builtins-aarch64-android.a'))
+    names = set()
+    for batch in host_tools.batches([NM, '-g', '--defined-only'], paths, 200):
+        out = subprocess.run([NM, '-g', '--defined-only'] + batch, capture_output=True, text=True).stdout
+        names.update(l.split()[-1] for l in out.splitlines() if l.strip() and not l.endswith(':'))
+    # Provided by the linker and the crt objects, not by a library.
+    names.update({'_GLOBAL_OFFSET_TABLE_', '__dso_handle', '__executable_start', '_end', '__bss_start'})
+    return names
+
+
 def catalog_data_names():
     """Names (C or demangled C++) the catalog binds to data (MSVC data symbols)."""
     try:
@@ -282,11 +305,12 @@ def main():
     ap.add_argument('--sdk', default='', help='SDK path or name for the system exports (default: the host macOS SDK)')
     ap.add_argument('--frameworks', nargs='*', default=[], help='SDK frameworks the host links (their exports are system)')
     ap.add_argument('--system-libs', nargs='*', default=[], help='libraries whose exports are system (default: Homebrew SDL3)')
-    ap.add_argument('--target', choices=('apple', 'windows'), default='apple', help='object format and system libraries')
+    ap.add_argument('--target', choices=('apple', 'windows', 'android'), default='apple', help='object format and system libraries')
     ap.add_argument('--data-from', type=lambda v: int(v, 0), default=0x79A000,
                     help="address-named symbols at or past this are data (yr-native: gamemd.exe's .rdata, 0x7E1000)")
     ap.add_argument('--nm', default='nm', help="nm for the objects (Windows: the toolchain's llvm-nm)")
-    ap.add_argument('--sysroot', default='', help='Windows: the mingw-w64 sysroot (<llvm-mingw>/x86_64-w64-mingw32)')
+    ap.add_argument('--sysroot', default='', help='Windows: the mingw-w64 sysroot (<llvm-mingw>/x86_64-w64-mingw32); Android: the NDK sysroot')
+    ap.add_argument('--api', default='', help='Android: the API level of the NDK platform stubs (e.g. 24)')
     args = ap.parse_args()
     global DATA_FROM
     DATA_FROM = args.data_from
@@ -300,6 +324,8 @@ def main():
     # to the defined name through ld64 -alias_list instead of a trap.
     if args.target == 'windows':
         system = windows_system_exports(args.sysroot, args.system_libs)
+    elif args.target == 'android':
+        system = android_system_exports(args.sysroot, args.api, args.system_libs)
     else:
         system = system_exports(args.sdk, args.frameworks, [l for l in args.system_libs if l])
     missing, alias_list = missing_symbols(paths, args.aliases, system)

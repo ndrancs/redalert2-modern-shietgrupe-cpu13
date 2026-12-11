@@ -1,0 +1,68 @@
+# Native RA2/YR on Android (arm64, SDL3)
+
+Goal: the decompiled engine of this repository, running natively on Android ARM64 against SDL3,
+starting with Red Alert 2 and then Yuri's Revenge, without replacing reconstructed gameplay code.
+
+This document records the plan, the findings and the evidence for each milestone. It is updated as
+the port progresses.
+
+## Upstream state (inspected at fork time, 2026-12-12)
+
+- `meastes/redalert2-modern` main, commit `ec1e5b1`: a native SDL3 port of Red Alert 2 (rebuild tree
+  of redalert2-decomp) for macOS, iPhone/iPad and Windows x86_64. Yuri's Revenge is built from the
+  pinned `vendor/ra2-decomp` tree, and a combined app (`RA2_NATIVE_COMBINED`) exists.
+- The platform layer already has: the SDL host with touch controls (`platform/sdl/touch.cpp`), the
+  first-run setup and Enhancements page, Bink video, mod import, and a `hostos` service interface
+  (`platform/sdl/host_os.hpp`) implemented per platform (`host_apple.mm`, `host_win.cpp`).
+- Open upstream work that overlaps: PR #4 "Native x86_64 Linux build" (draft, wormeyman), and
+  issue #3 "Android support". The issue's own analysis (wormeyman) lists what Android needs:
+  - an arm64 Android target in the probe and layout scripts,
+  - the game built as SDL's `libmain.so` with a Gradle project and `SDLActivity`,
+  - `-fsigned-char` (char is unsigned on Android arm64; the game expects signed),
+  - a small Android host file,
+  - `android_dlopen_ext` or a cached copy for loading both engines in the one-game build,
+  - importing game files through the system folder picker into app storage,
+  - a real arm64 phone to test (an x86_64 emulator hides the signed-char problem).
+
+## References
+
+- `shietgrupe-cpu13/RA2AndroidPort-private` (read-only clone under `.reference/`): a complete Android
+  port of the ra2-engine codebase with SDL2, Gradle, SDLActivity, SAF game-file importer, touch
+  controls, launcher, mod manager and diagnostics. Its proven pieces to adapt:
+  - `android/app/build.gradle` + `jni/CMakeLists.txt`: libmain.so, `arm64-v8a`, `ANDROID_STL=c++_shared`,
+    `-ffp-contract=off`, 16 KB page-size support, release signing rules, versioning from VERSION.
+  - `org.ra2.engine.SetupActivity`/`RA2Activity`: SAF folder picker and the import into app storage.
+  - `TouchLayout`/`TouchSettings`: touch layout and gesture tuning.
+  - `Diagnostics`: logcat/report capture.
+- `shietgrupe-cpu13/AndroidDevSkill` (read-only clone under `.reference/`): the porting methodology
+  (evidence gates G0-G9, CI-first development, rolling nightly policy).
+
+## Architecture decisions
+
+1. **One engine, upstream code**: the Android port is the same engine built for `ANDROID`
+   (`platform/android/host_android.cpp` implements `hostos`). No gameplay code is rewritten.
+2. **SDL3**: the upstream platform layer is SDL3; Android uses the same SDL3 host, not the SDL2 of
+   the reference port.
+3. **CI first**: the NDK build runs on GitHub Actions (`.github/workflows/android.yml`); the local
+   machine only edits and dispatches. The first milestone is `ra2-native` linked for arm64-v8a.
+4. **Probe/layout/link tools get an `android` target**: `-fsigned-char` and no `-arch arm64` in
+   `ra2_probe.py`; the NDK sysroot's headers as the host headers; ELF system exports in
+   `link_closure.py` (NDK platform stubs, `libc++_shared`, clang builtins).
+5. **Packaging later**: after the executable links, the game becomes `libmain.so` + a Gradle app
+   using SDL3's Android template, with the SAF importer and the existing touch controls.
+
+## Milestones and evidence
+
+| Milestone | Gate | Evidence |
+| --- | --- | --- |
+| M1: `ra2-native` compiles and links for arm64-v8a (NDK) | G3 | CI run log + artifact (`ra2-native`), link closure report |
+| M2: Gradle APK with `libmain.so`, launches to the first-run screen | G4/G5 | APK artifact, logcat, device screenshot |
+| M3: imported game files, main menu renders | G6 | device screenshot, logcat |
+| M4: skirmish gameplay with touch controls | G7 | device recording/log, replay determinism |
+| M5: performance, low-end tuning, regression suite | G8 | frame-time traces, ctest |
+
+## Progress log
+
+- 2026-12-12: upstream forked and cloned into `E:\RA2DEC`; references cloned;
+  `platform/android/host_android.cpp` added; CMake/ra2.cmake/tooling Android branches added; CI
+  workflow added. First CI run dispatched.

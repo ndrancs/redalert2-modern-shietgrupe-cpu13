@@ -27,9 +27,9 @@ import host_tools  # noqa: E402
 MINGW = os.environ.get('RA2_LLVM_MINGW', '')
 
 
-def flags(gen, windows=False):
+def flags(gen, target='apple'):
     sdk = ROOT / 'yr/sdk'
-    if windows:
+    if target == 'windows':
         # The x86_64 Windows build (lane P13, as the YR units' there: yr/yr.cmake): yr_win_first.h and
         # platform/win/dialect_win.hpp first, the rewritten Win32 headers ahead of the toolchain's (-isystem),
         # the toolchain's own target instead of -arch arm64.
@@ -45,7 +45,7 @@ def flags(gen, windows=False):
         # TechnoClass::VoiceDeploy at an MCV's deploy click, "Red Alert 2 stopped" on codex1's PC).
         out.append('-fno-strict-return')
         return out
-    return ['-DRA2_NATIVE_YR=1', '-DRA2_NATIVE_RB=1', '-DWIN32', '-D_WIN32', '-D__GNUC_MINOR__=2', '-D__GNUC__=4',
+    out = ['-DRA2_NATIVE_YR=1', '-DRA2_NATIVE_RB=1', '-DWIN32', '-D_WIN32', '-D__GNUC_MINOR__=2', '-D__GNUC__=4',
             '-I' + str(ROOT / 'ra2/sdk'), '-I' + str(sdk), '-I' + str(gen / 'hdr'),
             '-O2', '-DNDEBUG', '-std=c++17', '-arch', 'arm64',
             '-fms-extensions', '-fms-compatibility', '-fdelayed-template-parsing', '-Xclang', '-fno-wchar',
@@ -55,15 +55,22 @@ def flags(gen, windows=False):
             '-include', str(ROOT / 'port/include/ra2port/prelude.hpp'),
             '-include', str(sdk / 'yr_prelude.h'),
             '-idirafter', str(gen / 'mingw'), '-fno-zero-initialized-in-bss']
+    if target == 'android':
+        # The NDK clang already targets aarch64-linux-android: -arch is a Darwin flag. char is unsigned on Android
+        # arm64 and the game code expects signed (upstream issue #3).
+        i = out.index('-arch')
+        del out[i:i + 2]
+        out.append('-fsigned-char')
+    return out
 
 
-def cmake_flags(gen, windows=False):
+def cmake_flags(gen, target='apple'):
     """The units' flags as ra2/ra2.cmake reads them (';'-separated), every path in forward slashes (lane P48).
 
     ra2.cmake passes each two-word option (-include <path>, ...) as one SHELL: option, which CMake splits as a Unix
     shell would: on a Windows host pathlib's backslashes were taken as escapes and dropped, so clang was asked for
     C:ra2w...yrsdkyr_win_first.h (codex1's PC, ahtoi.cpp and audattr.cpp, the first units built)."""
-    return ';'.join(host_tools.slashed(f) for f in flags(gen, windows))
+    return ';'.join(host_tools.slashed(f) for f in flags(gen, target))
 
 
 ERR = re.compile(r'^(.*?):(\d+):\d+: (?:fatal )?error: (.*)$', re.M)
@@ -75,8 +82,8 @@ def main():
     ap.add_argument('--asan', action='store_true', help='AddressSanitizer objects (OUT/obj[-nm]-asan), for diagnosing heap faults')
     ap.add_argument('--print-flags', action='store_true',
                     help="make the rewritten mingw headers if needed, print the units' compile flags (';'-separated, for CMake) and stop")
-    ap.add_argument('--target', choices=('apple', 'windows'), default='apple',
-                    help="windows: the x86_64 Windows build's flags and headers (the macOS SDK's C headers named by --host-headers)")
+    ap.add_argument('--target', choices=('apple', 'windows', 'android'), default='apple',
+                    help="windows: the x86_64 Windows build's flags and headers (the macOS SDK's C headers named by --host-headers); android: the arm64 NDK build (-fsigned-char, no -arch)")
     ap.add_argument('--host-headers', default='', help='the Windows build: <macOS SDK>/usr/include (yr_sdk.py --host-headers)')
     ap.add_argument('--obj', action='store_true', help='compile to OUT/obj/*.o instead of -fsyntax-only')
     ap.add_argument('-j', type=int, default=6)
@@ -102,11 +109,11 @@ def main():
         subprocess.run([sys.executable, '-B', str(ROOT / 'yr/tools/yr_sdk.py'), '--mingw', str(mingw[0]),
                         '--out', str(gen / 'mingw-i686')], check=True, stdout=sys.stderr)
     if a.print_flags:
-        print(cmake_flags(gen, a.target == 'windows'), end='')
+        print(cmake_flags(gen, a.target), end='')
         return
     only = set(x for x in a.only.split(',') if x)
     units = sorted(u for u in (gen / 'units').glob('*.cpp') if not only or u.stem in only or u.name in only)
-    base = ['clang++'] + flags(gen) + (['-DRA2_NON_MATCHING'] if a.non_matching else [])
+    base = ['clang++'] + flags(gen, a.target) + (['-DRA2_NON_MATCHING'] if a.non_matching else [])
     objdir = gen / ('obj-nm' if a.non_matching else 'obj')
     if a.asan:
         base += ['-fsanitize=address', '-fsanitize-recover=address', '-fno-sanitize-address-use-after-scope', '-fno-omit-frame-pointer', '-g1']   # Westwood's straws unlink from destroyed neighbours (benign)

@@ -44,12 +44,25 @@ elseif(WIN32)
     set(rb_probe_target --target windows --host-headers "${RB_ROOT}/yr/data/host_c_headers.txt")
   endif()
   set(rb_layouts_target --target windows "--cxx=${CMAKE_CXX_COMPILER}")
+  set(rb_target_name windows)
+elseif(ANDROID)
+  # The arm64 Android build (NDK clang, ELF objects, arm64 is LP64 like the Mac): the NDK sysroot's C headers are what
+  # the probe leaves out of the rewritten Win32 ones, the link closes over the NDK's platform stubs and libc++_shared,
+  # and the units are compiled with -fsigned-char (char is unsigned on Android arm64; the game expects signed).
+  set(RB_IOS OFF)
+  set(RB_SDL3 "$<TARGET_FILE:SDL3-static>")
+  set(rb_closure_sys --target android "--nm=${CMAKE_NM}" "--sysroot=${CMAKE_SYSROOT}" "--api=${CMAKE_SYSTEM_VERSION}"
+      --system-libs "$<TARGET_FILE:SDL3-static>")
+  set(rb_probe_target --target android --host-headers "${CMAKE_SYSROOT}/usr/include")
+  set(rb_layouts_target --target android "--cxx=${CMAKE_CXX_COMPILER}")
+  set(rb_target_name android)
 else()
   set(RB_IOS OFF)
   set(RB_SDL3 SDL3::SDL3)
   set(rb_closure_sys --sdk= --frameworks Foundation AppKit --system-libs)
+  set(rb_target_name apple)
 endif()
-set(rb_env "${CMAKE_COMMAND}" -E env "RB_TARGET=$<IF:$<BOOL:${WIN32}>,windows,apple>")
+set(rb_env "${CMAKE_COMMAND}" -E env "RB_TARGET=${rb_target_name}")
 
 # The generated tree (at configure time; re-run when the pin, the fixups or a glue append change).
 set(RB_GEN "${CMAKE_CURRENT_BINARY_DIR}/gen")
