@@ -66,3 +66,14 @@ the port progresses.
 - 2026-12-12: upstream forked and cloned into `E:\RA2DEC`; references cloned;
   `platform/android/host_android.cpp` added; CMake/ra2.cmake/tooling Android branches added; CI
   workflow added. First CI run dispatched.
+- 2026-12-12 (CI iterations, run ids 48824848655, 48825142464, 48825259922, 48825878354,
+  48826371966): fixed `setup-android@v3` (the runner image has no `tools` package) by calling
+  `sdkmanager` from `ANDROID_HOME`; the probe reads `RA2_LLVM_MINGW` from the environment; SDL3 3.4.2
+  renamed `SDL_AndroidGetInternalStoragePath` to `SDL_GetAndroidInternalStoragePath`; `futimes` is
+  absent from bionic (`SetFileTime` uses `futimens` on Android); bionic has no `backtrace` before API
+  33 (`ra2port/backtrace_port.hpp` unwinds with `_Unwind_Backtrace`, verified to link at android-24).
+  Configure for arm64-v8a now passes; the build is the remaining step.
+- Local evidence: the NDK 27.2.12479018 at `E:\Android\Sdk\ndk` compiles `host_android.cpp`,
+  `kernel32.cpp`, `port_core.cpp`, `run_progress.cpp` and `app_mode.hpp` for
+  `aarch64-linux-android24` with no errors (single-file `-fsyntax-only` checks, not a full build).
+- Game files for testing: `D:\Games\Red Alert 2\Game` (own copy, never bundled).

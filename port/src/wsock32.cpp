@@ -62,7 +62,9 @@ void to_bsd(const void *win, struct sockaddr_in *bsd)
 {
     const WinSockAddrIn *w = (const WinSockAddrIn *)win;
     memset(bsd, 0, sizeof *bsd);
+#if defined(__APPLE__) || defined(__FreeBSD__)
     bsd->sin_len = sizeof *bsd;
+#endif
     bsd->sin_family = (sa_family_t)w->family;
     bsd->sin_port = w->port;
     bsd->sin_addr.s_addr = w->addr;
