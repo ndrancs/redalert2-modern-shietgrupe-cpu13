@@ -330,7 +330,15 @@ BOOL SetFileTime(HANDLE handle, const FILETIME *created, const FILETIME *accesse
     tv[1].tv_sec = times.modified.tv_sec; tv[1].tv_usec = 0;
     if (accessed) conv(accessed, tv[0]);
     if (written) conv(written, tv[1]);
+#if defined(__ANDROID__)
+    // Bionic has no futimes; futimens takes nanoseconds (Android port).
+    struct timespec ts[2];
+    ts[0].tv_sec = tv[0].tv_sec; ts[0].tv_nsec = tv[0].tv_usec * 1000;
+    ts[1].tv_sec = tv[1].tv_sec; ts[1].tv_nsec = tv[1].tv_usec * 1000;
+    return futimens(f->fd, ts) == 0;
+#else
     return futimes(f->fd, tv) == 0;
+#endif
 }
 
 struct BY_HANDLE_FILE_INFORMATION {
