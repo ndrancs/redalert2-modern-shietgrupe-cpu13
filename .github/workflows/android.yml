@@ -85,7 +85,61 @@ jobs:
         with:
           name: ra2-native-android-arm64
           path: |
-            build/android/ra2-native
+            build/android/libmain.so
             build/android/gen/link_closure.json
             build/android/CMakeFiles/CMakeOutput.log
+          if-no-files-found: warn
+
+  # The APK around the native library: SDL3's activity (from the SDL source tree) and libmain.so.
+  apk:
+    needs: arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install NDK and CMake
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+      - name: assembleDebug
+        run: |
+          set -euo pipefail
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cd android
+          ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" --no-daemon
+      - name: Upload the APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA2Native-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn

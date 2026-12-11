@@ -31,7 +31,7 @@ if(RA2_SDL_SOURCE)
   # both games draw in): SDL3::SDL3 is then the shared library; the static one stays for the link closure. The Mac
   # links SDL3::SDL3 as the shared library always (libSDL3.0.dylib, bundled by packaging/make_app.sh), the same shape as
   # Homebrew's. iOS links one executable, so SDL stays static there.
-  if((WIN32 AND RA2_NATIVE_COMBINED) OR (APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS"))
+  if((WIN32 AND RA2_NATIVE_COMBINED) OR (APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS") OR ANDROID)
     set(SDL_SHARED ON CACHE BOOL "" FORCE)
   else()
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)

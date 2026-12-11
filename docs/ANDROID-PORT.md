@@ -55,7 +55,7 @@ the port progresses.
 
 | Milestone | Gate | Evidence |
 | --- | --- | --- |
-| M1: `ra2-native` compiles and links for arm64-v8a (NDK) | G3 | CI run log + artifact (`ra2-native`), link closure report |
+| M1: `ra2-native` compiles and links for arm64-v8a (NDK) | G3 | CI run 48840683111 passed; the artifact `ra2-native-android-arm64` is an ELF 64-bit AArch64 executable (57,786,216 bytes, `llvm-readelf -h`) |
 | M2: Gradle APK with `libmain.so`, launches to the first-run screen | G4/G5 | APK artifact, logcat, device screenshot |
 | M3: imported game files, main menu renders | G6 | device screenshot, logcat |
 | M4: skirmish gameplay with touch controls | G7 | device recording/log, replay determinism |
@@ -85,3 +85,10 @@ the port progresses.
   `kernel32.cpp`, `port_core.cpp`, `run_progress.cpp`, `app_mode.hpp` and the SDK test TU for
   `aarch64-linux-android24` with no errors (single-file `-fsyntax-only` checks, not a full build).
 - Game files for testing: `D:\Games\Red Alert 2\Game` (own copy, never bundled).
+- 2026-12-12: **M1 (G3) reached.** CI run 48840683111 built and linked the whole engine for
+  arm64-v8a with SDL3; the uploaded artifact is ELF 64-bit AArch64 (verified with llvm-readelf).
+  The Android target is then changed to the Gradle app's shape (a shared library `libmain.so`
+  whose entry is SDL_main, SDL3 shared), with the Gradle project under `android/`.
+- Local verification loop (lightweight): the units are generated with `ra2_units.py` and single
+  units are compiled with the NDK clang and the exact probe flags; around 70 units plus the SDK
+  test TU, all port sources and the host sources have been checked this way.

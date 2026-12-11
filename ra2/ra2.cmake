@@ -174,8 +174,16 @@ add_custom_command(
           "${RB_DIR}/tools/ra2_aliases.py" "${RB_DIR}/data/aliases.tsv" "${RB_ROOT}/tools/link_closure.py"
   WORKING_DIRECTORY "${RB_GEN}" COMMAND_EXPAND_LISTS VERBATIM)
 
-add_executable(ra2-native ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
-               $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")
+if(ANDROID)
+  # The Gradle app's native entry: SDLActivity loads libmain.so and calls SDL_main, which SDL_main.h makes
+  # of main.cpp's main(). All the same objects as ra2-native elsewhere.
+  add_library(ra2-native SHARED ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
+              $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")
+  set_target_properties(ra2-native PROPERTIES OUTPUT_NAME main)
+else()
+  add_executable(ra2-native ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
+                 $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")
+endif()
 set_source_files_properties("${RB_GEN}/link_closure.c" PROPERTIES COMPILE_OPTIONS "-O1")
 if(WIN32)
   # ra2-native.exe (console: the test runs read its output) and RA2Native.exe (GUI subsystem, the players' build) from

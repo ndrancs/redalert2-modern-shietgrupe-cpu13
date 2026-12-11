@@ -14,10 +14,11 @@
 // On iOS SDL's own main starts UIKit and calls this file's main (as SDL_main) on
 // the main thread; elsewhere main stays the program's entry (Scout1247). On
 // Windows SDL would supply WinMain, the recovered game's own entry point: main
-// stays the entry there too.
+// stays the entry there too. On Android SDLActivity calls SDL_main in libmain.so:
+// SDL_main.h makes it of main, so SDL_MAIN_HANDLED is not set there.
 // An engine bundle of the combined app (lane Y5, RA2_NATIVE_ENGINE; engine_api.h): the thin
 // host owns the process entry; this file's main becomes the bundle's ra2_engine_main.
-#if defined(_WIN32) || defined(RA2_NATIVE_ENGINE) || defined(__ANDROID__)
+#if defined(_WIN32) || defined(RA2_NATIVE_ENGINE)
 #define SDL_MAIN_HANDLED 1
 #endif
 #include <SDL3/SDL_main.h>
