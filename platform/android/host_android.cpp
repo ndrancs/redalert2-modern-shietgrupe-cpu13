@@ -49,7 +49,7 @@ bool fault_pc(void *context, uintptr_t *pc)
 // a headless test run still has somewhere to write.
 static std::string internal_dir()
 {
-    const char *p = SDL_AndroidGetInternalStoragePath();
+    const char *p = SDL_GetAndroidInternalStoragePath();
     return p && *p ? p : ".";
 }
 
