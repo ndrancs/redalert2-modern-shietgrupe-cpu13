@@ -26,10 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Android SDK and NDK
-        uses: android-actions/setup-android@v3
       - name: Install NDK
-        run: sdkmanager "ndk;$NDK_VERSION" > /dev/null
+        run: |
+          # The runner image already has the Android SDK (ANDROID_HOME); setup-android@v3
+          # fails on it because the old `tools` package no longer exists.
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;$NDK_VERSION" > /dev/null
 
       - name: Cache the toolchain sources
         uses: actions/cache@v4
