@@ -31,7 +31,13 @@ typedef void *HGDIOBJ;
 typedef uintptr_t WPARAM;
 typedef intptr_t LPARAM;
 typedef intptr_t LRESULT;
+#if defined(__ANDROID__)
+// Android's wchar_t is a distinct 2-byte builtin type (-fshort-wchar), so the wide APIs and the game's
+// wchar_t strings only match if WCHAR is that same type (elsewhere WCHAR is the VC6 16-bit type).
+typedef wchar_t WCHAR;
+#else
 typedef uint16_t WCHAR;   // VC6 wchar_t: UTF-16 code unit
+#endif
 
 typedef LRESULT (*WNDPROC)(HWND, UINT, WPARAM, LPARAM);
 typedef intptr_t (*DLGPROC)(HWND, UINT, WPARAM, LPARAM);
