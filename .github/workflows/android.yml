@@ -29,9 +29,11 @@ jobs:
       - name: Install NDK
         run: |
           # The runner image already has the Android SDK (ANDROID_HOME); setup-android@v3
-          # fails on it because the old `tools` package no longer exists.
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "ndk;$NDK_VERSION" > /dev/null
+          # fails on it because the old `tools` package no longer exists, and it is what
+          # puts sdkmanager on PATH, so call it where the image keeps it.
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" > /dev/null
 
       - name: Cache the toolchain sources
         uses: actions/cache@v4
