@@ -13,7 +13,7 @@
 //   log_dir:        <internal files>/RA2Native/Logs
 //   the imported game files live in app_mode.hpp game_data_dir():
 //   <settings_dir>/GameData.
-#include "host_os.hpp"
+#include "../sdl/host_os.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_system.h>
