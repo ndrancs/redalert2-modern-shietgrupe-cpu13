@@ -32,6 +32,10 @@ void ra2_native_original_records()
     }
     fprintf(stderr, "ra2-native: %lu static initialisers run after the original data\n", count);
 }
+#elif defined(__ANDROID__)
+// Android (ELF): the units' initialisers still live in .init_array and run when libmain.so loads; moving
+// them after the original data (an ELF equivalent of defer_initializers.py) is a follow-up.
+void ra2_native_original_records() {}
 #else
 #include <dlfcn.h>
 #include <mach-o/getsect.h>
