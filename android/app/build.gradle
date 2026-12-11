@@ -1,0 +1,76 @@
+// The RA2 Android app: SDL3's activity (from the SDL source tree) plus the native
+// game built by CMake (jni/CMakeLists.txt -> the repository's top-level CMake).
+// arm64-v8a only: the game is arm64 (upstream issue #3).
+plugins {
+    id 'com.android.application'
+}
+
+def sdlSource = project.findProperty('sdlSource') ?: System.getenv('RA2_SDL_SOURCE')
+
+android {
+    namespace 'io.github.ra2native.RA2'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
+
+    defaultConfig {
+        applicationId 'io.github.ra2native.RA2'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.4-android'
+        externalNativeBuild {
+            cmake {
+                // c++_shared: the NDK's libc++ is shared between SDL3 and the game.
+                arguments '-DANDROID_STL=c++_shared', '-DANDROID_PLATFORM=android-24',
+                          "-DRA2_SDL_SOURCE=${sdlSource}", '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                abiFilters 'arm64-v8a'
+            }
+        }
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    // Keep the native code optimised in both build types (debug has symbols).
+    buildTypes {
+        debug {
+            externalNativeBuild {
+                cmake {
+                    arguments '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                }
+            }
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            externalNativeBuild {
+                cmake {
+                    arguments '-DCMAKE_BUILD_TYPE=Release'
+                }
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    externalNativeBuild {
+        cmake {
+            path 'jni/CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+
+    // SDL's Java activity is read from the SDL source tree, never copied into this repository.
+    sourceSets.main {
+        java.srcDirs += ["${sdlSource}/android-project/app/src/main/java"]
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// The APK is a test build: it needs the user's own game files imported at run time and is not published.

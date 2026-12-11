@@ -27,6 +27,11 @@ extern "C" void *aligned_alloc(size_t, size_t);
 // The host already has struct timespec and itimerspec (mingw's sys/timeb.h defines them
 // unless this is set, as glibc's headers would).
 #define _TIMESPEC_DEFINED 1
+// wint_t and wctype_t are the host's (bionic's wchar.h/wctype.h: wint_t is unsigned int, not
+// mingw's unsigned short); mingw's corecrt.h uses _WINT_T for both.
+#include <wchar.h>
+#include <wctype.h>
+#define _WINT_T 1
 #endif
 // The C runtime types are the host's (mingw's corecrt.h skips each one it finds defined).
 #define _SIZE_T_DEFINED
