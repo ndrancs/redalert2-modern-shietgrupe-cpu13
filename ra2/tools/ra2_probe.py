@@ -27,7 +27,7 @@ import host_tools  # noqa: E402
 MINGW = os.environ.get('RA2_LLVM_MINGW', '')
 
 
-def flags(gen, target='apple'):
+def flags(gen, target='apple', host_headers=''):
     sdk = ROOT / 'yr/sdk'
     if target == 'windows':
         # The x86_64 Windows build (lane P13, as the YR units' there: yr/yr.cmake): yr_win_first.h and
@@ -57,24 +57,30 @@ def flags(gen, target='apple'):
             '-idirafter', str(gen / 'mingw'), '-fno-zero-initialized-in-bss']
     if target == 'android':
         # The NDK clang already targets aarch64-linux-android: -arch is a Darwin flag. char is unsigned on Android
-        # arm64 and the game code expects signed (upstream issue #3). -fno-wchar goes: bionic's libc++ needs
-        # wchar_t, char16_t and char32_t as the compiler's own types (VS2015 mode, -fms-compatibility-version=19,
-        # makes the last two keywords), while -fshort-wchar keeps the 2-byte wchar_t the game's headers expect.
+        # arm64 and the game code expects signed (upstream issue #3). -fno-wchar stays (the prelude's VC6 16-bit
+        # wchar_t typedef; libc++'s wide-character support is off in the prelude for Android), and VS2015 mode
+        # (-fms-compatibility-version=19) keeps char16_t/char32_t as keywords for libc++.
         i = out.index('-arch')
         del out[i:i + 2]
-        i = out.index('-fno-wchar')
-        del out[i - 1:i + 1]   # with its -Xclang
         out += ['-fms-compatibility-version=19', '-fsigned-char']
+        if host_headers:
+            # libc++'s <wchar.h> refuses to compile with wide characters disabled (the prelude turns
+            # them off for Android: wchar_t is the VC6 16-bit typedef). A shim ahead of it includes
+            # the C library's own header.
+            shim = gen / 'shim'
+            shim.mkdir(exist_ok=True)
+            (shim / 'wchar.h').write_text('#include "%s/wchar.h"\n' % Path(host_headers).as_posix())
+            out += ['-isystem', str(shim)]
     return out
 
 
-def cmake_flags(gen, target='apple'):
+def cmake_flags(gen, target='apple', host_headers=''):
     """The units' flags as ra2/ra2.cmake reads them (';'-separated), every path in forward slashes (lane P48).
 
     ra2.cmake passes each two-word option (-include <path>, ...) as one SHELL: option, which CMake splits as a Unix
     shell would: on a Windows host pathlib's backslashes were taken as escapes and dropped, so clang was asked for
     C:ra2w...yrsdkyr_win_first.h (codex1's PC, ahtoi.cpp and audattr.cpp, the first units built)."""
-    return ';'.join(host_tools.slashed(f) for f in flags(gen, target))
+    return ';'.join(host_tools.slashed(f) for f in flags(gen, target, host_headers))
 
 
 ERR = re.compile(r'^(.*?):(\d+):\d+: (?:fatal )?error: (.*)$', re.M)
@@ -114,11 +120,11 @@ def main():
         subprocess.run([sys.executable, '-B', str(ROOT / 'yr/tools/yr_sdk.py'), '--mingw', str(mingw[0]),
                         '--out', str(gen / 'mingw-i686')], check=True, stdout=sys.stderr)
     if a.print_flags:
-        print(cmake_flags(gen, a.target), end='')
+        print(cmake_flags(gen, a.target, a.host_headers), end='')
         return
     only = set(x for x in a.only.split(',') if x)
     units = sorted(u for u in (gen / 'units').glob('*.cpp') if not only or u.stem in only or u.name in only)
-    base = ['clang++'] + flags(gen, a.target) + (['-DRA2_NON_MATCHING'] if a.non_matching else [])
+    base = ['clang++'] + flags(gen, a.target, a.host_headers) + (['-DRA2_NON_MATCHING'] if a.non_matching else [])
     objdir = gen / ('obj-nm' if a.non_matching else 'obj')
     if a.asan:
         base += ['-fsanitize=address', '-fsanitize-recover=address', '-fno-sanitize-address-use-after-scope', '-fno-omit-frame-pointer', '-g1']   # Westwood's straws unlink from destroyed neighbours (benign)

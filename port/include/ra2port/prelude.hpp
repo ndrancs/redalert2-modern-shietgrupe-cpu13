@@ -37,10 +37,11 @@
 // size where the audit lays the record out for i686-msvc (Scout1111).
 #define RA2_NATIVE_PAD(arm64, vc6) (sizeof(void *) == 8 ? (arm64) : (vc6))
 
-// Android keeps the compiler's own wchar_t (2 bytes with -fshort-wchar): NDK libc++ needs it as a
-// distinct builtin type, and re-typedefing it to unsigned short collides with its type traits.
-#if !defined(__ANDROID__)
 typedef unsigned short wchar_t;
+#if defined(__ANDROID__)
+// NDK libc++ sees wchar_t as the VC6 16-bit typedef above (not bionic's 4-byte builtin type); its
+// wide-character templates would then collide with the unsigned short ones.
+#define _LIBCPP_HAS_NO_WIDE_CHARACTERS 1
 #endif
 typedef int32_t RA2_LONG;
 typedef uint32_t RA2_ULONG;
