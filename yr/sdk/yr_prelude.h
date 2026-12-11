@@ -24,6 +24,9 @@
 // libc++ 18's <cstdlib> names aligned_alloc, which bionic declares only from API 28
 // (port/src/port_core.cpp provides it).
 extern "C" void *aligned_alloc(size_t, size_t);
+// The host already has struct timespec and itimerspec (mingw's sys/timeb.h defines them
+// unless this is set, as glibc's headers would).
+#define _TIMESPEC_DEFINED 1
 #endif
 // The C runtime types are the host's (mingw's corecrt.h skips each one it finds defined).
 #define _SIZE_T_DEFINED
