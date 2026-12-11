@@ -6,7 +6,7 @@
 
 #include <ctype.h>
 #include <dirent.h>
-#include <execinfo.h>
+#include "ra2port/backtrace_port.hpp"
 #include <signal.h>
 #include <map>
 #include <mutex>

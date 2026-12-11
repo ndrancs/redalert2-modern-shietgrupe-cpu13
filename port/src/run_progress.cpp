@@ -10,7 +10,7 @@
 
 #include <chrono>
 #include <condition_variable>
-#include <execinfo.h>
+#include "ra2port/backtrace_port.hpp"
 #include <map>
 #include <pthread.h>
 #include <mutex>
