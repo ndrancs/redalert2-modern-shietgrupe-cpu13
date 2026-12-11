@@ -268,17 +268,26 @@ elseif(RB_IOS)
   add_dependencies(ra2-native ra2-ios-icons)
   add_custom_command(TARGET ra2-native POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy ${rb_icon_files} "$<TARGET_BUNDLE_DIR:ra2-native>" VERBATIM)
+elseif(ANDROID)
+  # The arm64 Android build (NDK clang, ELF objects): SDL3 and the NDK's platform libraries. ELF allows repeated
+  # definitions (the units define the same header constants); the alias list and the initialiser deferral are
+  # Mach-O/COFF steps (their ELF equivalents are a follow-up before the game runs).
+  target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z log android)
+  target_link_options(ra2-native PRIVATE -Wl,--allow-multiple-definition)
 else()
   target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z "-framework Foundation" "-framework AppKit")
   target_link_options(ra2-native PRIVATE "LINKER:-alias_list,${RB_GEN}/alias_list.txt" "LINKER:-rpath,/opt/homebrew/lib")
 endif()
 set_property(TARGET ra2-native APPEND PROPERTY LINK_DEPENDS "${RB_GEN}/alias_list.txt")
-add_custom_command(TARGET ra2-native PRE_LINK
-  COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/tools/weaken_duplicates.py" --inputs "${RB_GEN}/link_order.txt"
-          --report "${RB_GEN}/duplicates.json"
-  COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/yr/tools/defer_initializers.py" --inputs "${RB_GEN}/link_order.txt"
-          --section __rb_init_func --only /rb_units_objs.dir/
-  VERBATIM)
+if(NOT ANDROID)
+  # Mach-O/COFF object rewriting (weak definitions, initialiser pointers); no ELF equivalent yet.
+  add_custom_command(TARGET ra2-native PRE_LINK
+    COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/tools/weaken_duplicates.py" --inputs "${RB_GEN}/link_order.txt"
+            --report "${RB_GEN}/duplicates.json"
+    COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/yr/tools/defer_initializers.py" --inputs "${RB_GEN}/link_order.txt"
+            --section __rb_init_func --only /rb_units_objs.dir/
+    VERBATIM)
+endif()
 
 # Checks (lane P3): the scripted runs through the real menus, each in a fresh write folder under the
 # build (tests/ra2_routes.py). Skipped (77) without the installed game or the pinned target game.exe:
