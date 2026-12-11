@@ -16,6 +16,15 @@
 #include <stdarg.h>
 #include <sys/types.h>
 #include <time.h>
+#if defined(__ANDROID__)
+// bionic's <string.h> has C++ overloads, and mingw's guiddef.h includes it inside the
+// extern "C" block of winnt.h (the Mac's C library has no such overloads). Include it
+// first, outside that block: the later include is then a no-op.
+#include <string.h>
+// libc++ 18's <cstdlib> names aligned_alloc, which bionic declares only from API 28
+// (port/src/port_core.cpp provides it).
+extern "C" void *aligned_alloc(size_t, size_t);
+#endif
 // The C runtime types are the host's (mingw's corecrt.h skips each one it finds defined).
 #define _SIZE_T_DEFINED
 #define _SSIZE_T_DEFINED
@@ -30,7 +39,9 @@ typedef size_t rsize_t;
 #define _OFF_T_DEFINED
 #define _OFF64_T_DEFINED
 typedef long long _off64_t;
-typedef long long off64_t;
+#if !defined(__ANDROID__)
+typedef long long off64_t;   // (bionic's <sys/types.h> already has it: long)
+#endif
 #ifndef __MINGW32__
 typedef int _off_t;   // (Windows: the toolchain's own, a 32-bit long)
 #endif

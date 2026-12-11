@@ -24,6 +24,17 @@
 #include <sys/stat.h>
 #include <vector>
 
+#if defined(__ANDROID__)
+// libc++ 18's <cstdlib> names aligned_alloc, which bionic declares only from API 28
+// (yr_prelude.h declares it for the headers). C11's contract: size a multiple of alignment.
+extern "C" void *aligned_alloc(size_t alignment, size_t size)
+{
+    void *p = nullptr;
+    if (posix_memalign(&p, alignment, size)) return nullptr;
+    return p;
+}
+#endif
+
 namespace ra2port {
 
 namespace {

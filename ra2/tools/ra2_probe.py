@@ -57,10 +57,14 @@ def flags(gen, target='apple'):
             '-idirafter', str(gen / 'mingw'), '-fno-zero-initialized-in-bss']
     if target == 'android':
         # The NDK clang already targets aarch64-linux-android: -arch is a Darwin flag. char is unsigned on Android
-        # arm64 and the game code expects signed (upstream issue #3).
+        # arm64 and the game code expects signed (upstream issue #3). -fno-wchar goes: bionic's libc++ needs
+        # wchar_t, char16_t and char32_t as the compiler's own types (VS2015 mode, -fms-compatibility-version=19,
+        # makes the last two keywords), while -fshort-wchar keeps the 2-byte wchar_t the game's headers expect.
         i = out.index('-arch')
         del out[i:i + 2]
-        out.append('-fsigned-char')
+        i = out.index('-fno-wchar')
+        del out[i - 1:i + 1]   # with its -Xclang
+        out += ['-fms-compatibility-version=19', '-fsigned-char']
     return out
 
 
@@ -99,7 +103,8 @@ def main():
             raise SystemExit('ra2_probe: no llvm-mingw toolchain (set RA2_LLVM_MINGW to the extracted '
                              'llvm-mingw-20261020-ucrt-macos-universal folder, or extract it under toolchains/)')
         subprocess.run([sys.executable, '-B', str(ROOT / 'yr/tools/yr_sdk.py'), '--mingw', str(mingw[0]),
-                        '--out', str(gen / 'mingw')] + (['--host-headers', a.host_headers] if a.host_headers else []),
+                        '--out', str(gen / 'mingw'), '--target', a.target]
+                       + (['--host-headers', a.host_headers] if a.host_headers else []),
                        check=True, stdout=sys.stderr)
     if a.target == 'windows' and not (gen / 'mingw-i686/windows.h').exists():
         # The original-layout dumps' i686 side (ra2_original_layouts.py) reads the headers as the Mac build rewrites them
