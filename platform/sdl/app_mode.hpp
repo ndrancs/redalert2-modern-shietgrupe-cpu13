@@ -43,7 +43,9 @@
 #include <limits.h>
 #include <time.h>
 #include <unistd.h>
+#include <atomic>
 #include <map>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -551,7 +553,11 @@ std::string import_game_files(std::string source)
     remove_tree(staging);
     make_dirs(staging);
     DIR *d = opendir(source.c_str());
-    if (!d) return "the folder cannot be read (" + std::string(strerror(errno)) + ")";
+    if (!d) {
+        std::string why = "the folder cannot be read (" + std::string(strerror(errno)) + ")";
+        remove_tree(staging);
+        return why;
+    }
     std::vector<std::string> names;
     std::map<std::string, std::string> by_lower;
     std::string problem;
@@ -628,16 +634,29 @@ std::string import_game_files(std::string source)
     return "";
 }
 
-struct ImportPick { bool done = false; std::string path, error; };
+// Filled by the import thread (the picker's callback) and read by the main thread waiting for it:
+// the flag is atomic with release/acquire and the strings sit under the mutex (arm64 does not
+// order plain stores and loads the way x86 did; the fields must be published, not raced).
+struct ImportPick {
+    std::atomic<bool> done{false};
+    std::mutex lock;
+    std::string path, error;
+};
 void import_picked(void *user, const char *path)
 {
     ImportPick *p = (ImportPick *)user;
+    std::string chosen, error;
     // The picker's folder is readable only during this call: the copy runs here.
     if (path && *path) {
-        p->path = path;
-        p->error = import_game_files(path);
+        chosen = path;
+        error = import_game_files(path);
     }
-    p->done = true;
+    {
+        std::lock_guard<std::mutex> g(p->lock);
+        p->path = chosen;
+        p->error = error;
+    }
+    p->done.store(true, std::memory_order_release);
 }
 
 // The setup of an app that imports the game files (hostos::imports_game_files:
@@ -696,12 +715,18 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
         std::string answer;
         if (scripted_answer(answer)) import_picked(&pick, answer.c_str());
         else if (!hostos::pick_import_folder(native_window, import_picked, &pick)) return false;
-        while (!pick.done) {
+        while (!pick.done.load(std::memory_order_acquire)) {
             SDL_Event e;
             SDL_WaitEventTimeout(&e, 50);
         }
+        std::string picked_path, picked_error;
+        {
+            std::lock_guard<std::mutex> g(pick.lock);
+            picked_path = pick.path;
+            picked_error = pick.error;
+        }
         // Cancelled: the files imported before, when complete, are used; else ask again.
-        problem = pick.path.empty() || pick.error.empty() ? imported_problem(dir) : pick.error;
+        problem = picked_path.empty() || picked_error.empty() ? imported_problem(dir) : picked_error;
         note = problem.empty() ? "" : "The import did not work: " + problem + ".\n\n";
     }
     data_dir = dir;

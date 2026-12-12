@@ -190,10 +190,10 @@ jobs:
           if-no-files-found: warn
       # The exact unstripped library of the APK's build: the addresses in a device log are
       # symbolicated with it (llvm-addr2line / llvm-symbolizer, same code layout as the APK's).
-      - name: Upload the unstripped native library
+      - name: Upload the unstripped native libraries
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: RA2Native-debug-unstripped
-          path: android/app/build/intermediates/cxx/Debug/*/obj/arm64-v8a/libmain.so
+          path: android/app/build/intermediates/cxx/Debug/*/obj/arm64-v8a/*.so
           if-no-files-found: warn

@@ -295,7 +295,7 @@ elseif(ANDROID)
   # are LLD --defsym options from link_closure.py's response file, the ELF equivalent of ld64 -alias_list and the
   # COFF -alternatename directives; the initialiser deferral is defer_initializers.py --objcopy (ra2_init_array).
   target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z log android m)
-  target_link_options(ra2-native PRIVATE -Wl,--allow-multiple-definition "LINKER:@${RB_GEN}/alias_defsym.txt")
+  target_link_options(ra2-native PRIVATE -Wl,--allow-multiple-definition "-Wl,@${RB_GEN}/alias_defsym.txt")
 else()
   target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z "-framework Foundation" "-framework AppKit")
   target_link_options(ra2-native PRIVATE "LINKER:-alias_list,${RB_GEN}/alias_list.txt" "LINKER:-rpath,/opt/homebrew/lib")
