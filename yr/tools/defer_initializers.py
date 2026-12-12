@@ -14,9 +14,16 @@ calls them, in that order, once the data is loaded (ra2_native_original_records)
 already renamed are left as they are.
 
     python3 yr/tools/defer_initializers.py --inputs <link_inputs.txt>
+
+The arm64 Android build (ELF): each unit object's .init_array (SHT_INIT_ARRAY) is renamed
+ra2_init_array by llvm-objcopy (--objcopy): lld places it by name, so no DT_INIT_ARRAY is made,
+and the linker's __start_/__stop_ra2_init_array markers let ra2/glue/rb_host_glue.cpp call the
+pointers once the original data is loaded (verified: the renamed section is not merged into
+.init_array and the markers are defined).
 """
 import argparse
 import struct
+import subprocess
 from pathlib import Path
 
 MH_MAGIC_64 = 0xFEEDFACF
@@ -26,6 +33,26 @@ S_MOD_INIT_FUNC_POINTERS = 0x9
 
 IMAGE_FILE_MACHINE_AMD64 = 0x8664
 COFF_SECTION = b'.yrini$m'
+ELF_MAGIC = b'\x7fELF'
+SHT_INIT_ARRAY = 14
+
+
+def defer_elf(path, data, section, objcopy):
+    """The arm64 Android build: .init_array renamed to section (a C identifier: lld then defines
+    __start_/__stop_<section>). The object is rewritten through llvm-objcopy, which rebuilds the
+    section-name table; the section keeps its type but lld places it by name, so it is no longer
+    the loader's initialiser array."""
+    if not objcopy:
+        return 0
+    shoff = struct.unpack_from('<Q', data, 0x28)[0]
+    shentsize = struct.unpack_from('<H', data, 0x3A)[0]
+    shnum = struct.unpack_from('<H', data, 0x3C)[0]
+    if not any(struct.unpack_from('<I', data, shoff + i * shentsize + 4)[0] == SHT_INIT_ARRAY for i in range(shnum)):
+        return 0
+    tmp = path.with_name(path.name + '.ra2tmp')
+    subprocess.run([objcopy, '--rename-section', '.init_array=%s' % section, str(path), str(tmp)], check=True)
+    tmp.replace(path)
+    return 1
 
 
 def defer_coff(path, data, coff_section=COFF_SECTION):
@@ -46,8 +73,10 @@ def defer_coff(path, data, coff_section=COFF_SECTION):
     return changed
 
 
-def defer(path, section=b'__yr_init_func', coff_section=COFF_SECTION):
+def defer(path, section=b'__yr_init_func', coff_section=COFF_SECTION, objcopy=''):
     data = bytearray(path.read_bytes())
+    if data[:4] == ELF_MAGIC:
+        return defer_elf(path, data, section.decode(), objcopy)
     if len(data) >= 20 and struct.unpack_from('<H', data, 0)[0] == IMAGE_FILE_MACHINE_AMD64:
         return defer_coff(path, data, coff_section)
     if struct.unpack_from('<I', data, 0)[0] != MH_MAGIC_64:
@@ -80,12 +109,13 @@ def main():
     ap.add_argument('--section', default='__yr_init_func', help='the section the pointers move to')
     ap.add_argument('--coff-section', default=COFF_SECTION.decode(), help='COFF: the section .ctors becomes (8 bytes at most)')
     ap.add_argument('--only', default='/gen-yr/units/', help='objects whose path contains this')
+    ap.add_argument('--objcopy', default='', help='ELF objects (Android): the toolchain\'s llvm-objcopy')
     a = ap.parse_args()
     if a.object:
         paths = [a.object]
     else:
         paths = [Path(l.strip()) for l in a.inputs.read_text().splitlines() if l.strip() and a.only in l]
-    n = sum(defer(p, a.section.encode(), a.coff_section.encode()) for p in paths)
+    n = sum(defer(p, a.section.encode(), a.coff_section.encode(), a.objcopy) for p in paths)
     print('defer_initializers: %d initialiser sections deferred in %d objects' % (n, len(paths)))
 
 

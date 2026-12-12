@@ -287,8 +287,14 @@ else()
   target_link_options(ra2-native PRIVATE "LINKER:-alias_list,${RB_GEN}/alias_list.txt" "LINKER:-rpath,/opt/homebrew/lib")
 endif()
 set_property(TARGET ra2-native APPEND PROPERTY LINK_DEPENDS "${RB_GEN}/alias_list.txt")
-if(NOT ANDROID)
-  # Mach-O/COFF object rewriting (weak definitions, initialiser pointers); no ELF equivalent yet.
+if(ANDROID)
+  # ELF: the units' .init_array renamed (defer_initializers.py --objcopy), run by rb_host_glue.cpp after the data.
+  add_custom_command(TARGET ra2-native PRE_LINK
+    COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/yr/tools/defer_initializers.py" --inputs "${RB_GEN}/link_order.txt"
+            --section ra2_init_array --only /rb_units_objs.dir/ --objcopy "${CMAKE_OBJCOPY}"
+    VERBATIM)
+else()
+  # Mach-O/COFF object rewriting (weak definitions, initialiser pointers).
   add_custom_command(TARGET ra2-native PRE_LINK
     COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/tools/weaken_duplicates.py" --inputs "${RB_GEN}/link_order.txt"
             --report "${RB_GEN}/duplicates.json"
