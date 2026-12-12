@@ -109,6 +109,11 @@ the port progresses.
   system folder picker, copies the chosen tree into the app's staging folder, and
   `host_android.cpp` hands it to the engine's existing import (`import_game_files`), which copies
   the game's data files into `GameData`.
+- 2026-12-12 (device, third run): the app starts, finds the game folder and `game.exe`, sizes the
+  screen (2712x1220 → play 1336x600), loads the original data, and then hit the next trap:
+  `_Unwind_Backtrace` (clang's runtime provides the `_Unwind_*` functions but the NDK stubs do not
+  list them). Added to the fixed system names. The log file:
+  `/data/data/io.github.ra2native.RA2/files/RA2Native/Logs/ra2-native.log`.
 - 2026-12-12: **M1 (G3) reached.** CI run 48840683111 built and linked the whole engine for
   arm64-v8a with SDL3; the uploaded artifact is ELF 64-bit AArch64 (verified with llvm-readelf).
   The Android target is then changed to the Gradle app's shape (a shared library `libmain.so`
