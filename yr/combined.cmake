@@ -206,15 +206,28 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     set(out "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.o")
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
          CONTENT "$<JOIN:${ra2_one_inputs_${engine}},\n>\n")
+    if(ANDROID)
+      # ELF (the Android app is one library): no -arch, the entry aliased with --defsym
+      # (ld64's -alias has no ELF form), no exported_symbol (for a partial link), and the
+      # initialisers moved to their own section by objcopy.
+      set(ra2_one_arch_flags "")
+      set(ra2_one_alias_flags "-Wl,--defsym,_ra2_engine_main_${engine}=_ra2_engine_main")
+      set(ra2_one_export_flags "")
+      set(ra2_one_defer_args --section "${engine}e_init" --objcopy "${CMAKE_OBJCOPY}")
+    else()
+      set(ra2_one_arch_flags -arch arm64 ${ra2_one_r_target})
+      set(ra2_one_alias_flags "-Wl,-alias_list,${ra2_one_alias_${engine}}"
+          "-Wl,-alias,_ra2_engine_main,_ra2_engine_main_${engine}")
+      set(ra2_one_export_flags "-Wl,-exported_symbol,_ra2_engine_main_${engine}"
+          "-Wl,-exported_symbol,_${engine}_*_begin" "-Wl,-exported_symbol,_${engine}_*_end")
+      set(ra2_one_defer_args --section "__${engine}e_init")
+    endif()
     add_custom_command(OUTPUT "${out}"
-      COMMAND "${CMAKE_CXX_COMPILER}" -arch arm64 ${ra2_one_r_target} -r -nostdlib -o "${out}"
+      COMMAND "${CMAKE_CXX_COMPILER}" ${ra2_one_arch_flags} -r -nostdlib -o "${out}"
               "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
-              "-Wl,-alias_list,${ra2_one_alias_${engine}}"
-              "-Wl,-alias,_ra2_engine_main,_ra2_engine_main_${engine}"
-              "-Wl,-exported_symbol,_ra2_engine_main_${engine}"
-              "-Wl,-exported_symbol,_${engine}_*_begin" "-Wl,-exported_symbol,_${engine}_*_end"
+              ${ra2_one_alias_flags} ${ra2_one_export_flags}
       COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
-              --object "${out}" --section "__${engine}e_init"
+              --object "${out}" ${ra2_one_defer_args}
       DEPENDS ${ra2_one_inputs_${engine}} "${ra2_one_alias_${engine}}" ${ra2_one_after_${engine}}
               "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
       COMMENT "One executable: the ${engine} engine object"
@@ -222,9 +235,15 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     list(APPEND ra2_one_engine_objects "${out}")
   endforeach()
   set_source_files_properties(${ra2_one_engine_objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
-  add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
+  if(ANDROID)
+    # The Android app is a library SDLActivity loads (its entry is SDL_main).
+    add_library(ra2yr-one SHARED "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
+    target_link_libraries(ra2yr-one PRIVATE SDL3::SDL3 ra2_port z log android m)
+  else()
+    add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
+    target_link_libraries(ra2yr-one PRIVATE SDL3::SDL3 ${ra2_host_frameworks})
+  endif()
   target_compile_definitions(ra2yr-one PRIVATE RA2_NATIVE_ONE_EXECUTABLE=1)
-  target_link_libraries(ra2yr-one PRIVATE SDL3::SDL3 ${ra2_host_frameworks})
   if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     # The iOS app (build-ios.command, the default since lane Y9): it replaces the Red Alert 2 app,
     # with its bundle id and name (owner ruling 2026-11-16), so the player's Red Alert 2 saves,
