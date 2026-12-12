@@ -174,14 +174,14 @@ file(GENERATE OUTPUT "${RB_GEN}/link_inputs.txt"
      CONTENT "$<JOIN:$<TARGET_OBJECTS:rb_units_objs>;$<TARGET_OBJECTS:rb_data_objs>;$<TARGET_OBJECTS:rb_glue_objs>;${rb_port_archive},\n>\n")
 file(GENERATE OUTPUT "${RB_GEN}/link_order.txt" CONTENT "$<JOIN:$<TARGET_OBJECTS:rb_units_objs>,\n>\n")
 add_custom_command(
-  OUTPUT "${RB_GEN}/link_closure.c" "${RB_GEN}/alias_list.txt" "${RB_GEN}/link_closure.json"
+  OUTPUT "${RB_GEN}/link_closure.c" "${RB_GEN}/alias_list.txt" "${RB_GEN}/alias_defsym.txt" "${RB_GEN}/link_closure.json"
   COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/tools/link_closure.py" --inputs "${RB_GEN}/link_inputs.txt"
           --host ${rb_host_objs} --out "${RB_GEN}/link_closure1.c" ${rb_closure_sys} --list-undefined "${RB_GEN}/undefined1.txt"
   COMMAND ${rb_env} "${RB_PYTHON}" -B "${RB_DIR}/tools/ra2_aliases.py" --gen "${RB_GEN}" --undefined "${RB_GEN}/undefined1.txt"
           --inputs "${RB_GEN}/link_inputs.txt" --extra "${RB_GEN}/rb_bss_aliases.tsv" "${RB_DIR}/data/aliases.tsv" --out "${RB_GEN}/rb_aliases.tsv"
   COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/tools/link_closure.py" --inputs "${RB_GEN}/link_inputs.txt"
           --host ${rb_host_objs} --out "${RB_GEN}/link_closure.c" ${rb_closure_sys}
-          --aliases "${RB_GEN}/rb_aliases.tsv" --alias-list "${RB_GEN}/alias_list.txt"
+          --aliases "${RB_GEN}/rb_aliases.tsv" --alias-list "${RB_GEN}/alias_list.txt" --alias-defsym "${RB_GEN}/alias_defsym.txt"
   DEPENDS rb_units_objs rb_data_objs rb_glue_objs ra2_port ra2_host_objs $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
           $<TARGET_OBJECTS:rb_glue_objs> "${rb_port_archive}" "${RB_GEN}/rb_bss_aliases.tsv"
           "${RB_DIR}/tools/ra2_aliases.py" "${RB_DIR}/data/aliases.tsv" "${RB_ROOT}/tools/link_closure.py"
@@ -291,15 +291,16 @@ elseif(RB_IOS)
     COMMAND "${CMAKE_COMMAND}" -E copy ${rb_icon_files} "$<TARGET_BUNDLE_DIR:ra2-native>" VERBATIM)
 elseif(ANDROID)
   # The arm64 Android build (NDK clang, ELF objects): SDL3 and the NDK's platform libraries. ELF allows repeated
-  # definitions (the units define the same header constants); the alias list and the initialiser deferral are
-  # Mach-O/COFF steps (their ELF equivalents are a follow-up before the game runs).
+  # definitions (the units define the same header constants). The aliases (original address names -> native names)
+  # are LLD --defsym options from link_closure.py's response file, the ELF equivalent of ld64 -alias_list and the
+  # COFF -alternatename directives; the initialiser deferral is defer_initializers.py --objcopy (ra2_init_array).
   target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z log android m)
-  target_link_options(ra2-native PRIVATE -Wl,--allow-multiple-definition)
+  target_link_options(ra2-native PRIVATE -Wl,--allow-multiple-definition "LINKER:@${RB_GEN}/alias_defsym.txt")
 else()
   target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z "-framework Foundation" "-framework AppKit")
   target_link_options(ra2-native PRIVATE "LINKER:-alias_list,${RB_GEN}/alias_list.txt" "LINKER:-rpath,/opt/homebrew/lib")
 endif()
-set_property(TARGET ra2-native APPEND PROPERTY LINK_DEPENDS "${RB_GEN}/alias_list.txt")
+set_property(TARGET ra2-native APPEND PROPERTY LINK_DEPENDS "${RB_GEN}/alias_list.txt" "${RB_GEN}/alias_defsym.txt")
 if(ANDROID)
   # ELF: the units' .init_array renamed (defer_initializers.py --objcopy), run by rb_host_glue.cpp after the data.
   add_custom_command(TARGET ra2-native PRE_LINK

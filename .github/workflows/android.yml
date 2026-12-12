@@ -56,6 +56,11 @@ jobs:
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
 
+      - name: Importer regression test (host g++)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/import_support_test" tests/import_support_test.cpp
+          "$RUNNER_TEMP/import_support_test"
+
       - name: ccache
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
@@ -182,4 +187,13 @@ jobs:
         with:
           name: RA2Native-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+      # The exact unstripped library of the APK's build: the addresses in a device log are
+      # symbolicated with it (llvm-addr2line / llvm-symbolizer, same code layout as the APK's).
+      - name: Upload the unstripped native library
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA2Native-debug-unstripped
+          path: android/app/build/intermediates/cxx/Debug/*/obj/arm64-v8a/libmain.so
           if-no-files-found: warn

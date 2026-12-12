@@ -49,6 +49,31 @@ bool fault_pc(void *context, uintptr_t *pc)
 #endif
 }
 
+bool fault_info(void *context, FaultInfo *out)
+{
+    if (!context || !out) return false;
+#if defined(__arm64__)
+    const auto &ss = ((ucontext_t *)context)->uc_mcontext->__ss;
+    out->pc = (uintptr_t)ss.__pc;
+    out->lr = (uintptr_t)ss.__lr;
+    out->sp = (uintptr_t)ss.__sp;
+    out->fp = (uintptr_t)ss.__fp;
+    out->fault_address = (uintptr_t)((ucontext_t *)context)->uc_mcontext->__es.__far;
+    out->registers = true;
+    return true;
+#elif defined(__x86_64__)
+    const auto &ss = ((ucontext_t *)context)->uc_mcontext->__ss;
+    out->pc = (uintptr_t)ss.__rip;
+    out->sp = (uintptr_t)ss.__rsp;
+    out->fp = (uintptr_t)ss.__rbp;
+    out->registers = true;
+    return true;
+#else
+    (void)out;
+    return false;
+#endif
+}
+
 void exclude_from_backup(const char *path)
 {
 #if TARGET_OS_IOS

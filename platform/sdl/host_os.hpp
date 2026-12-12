@@ -49,6 +49,20 @@ void reveal_file(const char *path);
 // layout is not known).
 bool fault_pc(void *ucontext, uintptr_t *pc);
 
+// The whole register state of a fault (the crash log's evidence): the faulting
+// instruction, link register, stack and frame pointers, the faulting address and
+// the signal code (si_code), plus the general registers where the platform's
+// layout is known (regs[0..30] are x0..x30 on arm64, rip.. on x86_64 is only pc).
+struct FaultInfo {
+    uintptr_t pc = 0, lr = 0, sp = 0, fp = 0, fault_address = 0;
+    int signal_code = 0;
+    bool registers = false;      // pc/lr/sp/fp are filled
+    bool general = false;        // regs/pstate are filled
+    uint64_t regs[31] = {};
+    uint64_t pstate = 0;
+};
+bool fault_info(void *ucontext, FaultInfo *out);
+
 // Test input through the system's own event queue (macOS; RA2_NATIVE_NSEVENT_KEYS,
 // packaging/README.md): a left click at a window point (points from the window's
 // top left), and key presses for the characters a-z ('<' Backspace, '|' Return).

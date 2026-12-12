@@ -41,9 +41,13 @@ extern "C" void (*__stop_ra2_init_array)(void);
 
 void ra2_native_original_records()
 {
-    unsigned long count = 0;
-    for (void (**p)(void) = &__start_ra2_init_array; p < &__stop_ra2_init_array; ++p) {
+    unsigned long count = 0, index = 0;
+    for (void (**p)(void) = &__start_ra2_init_array; p < &__stop_ra2_init_array; ++p, ++index) {
         if (*p) {
+            // The last line before a fault names the initialiser: its index in ra2_init_array
+            // (ra2_init_array is in the unstripped .so, in link order, so slot N is N's symbol).
+            fprintf(stderr, "ra2-native: initialiser %lu at %p\n", index, (void *)*p);
+            fflush(stderr);
             (*p)();
             ++count;
         }

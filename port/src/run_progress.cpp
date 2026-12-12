@@ -14,6 +14,7 @@
 #include <map>
 #include <pthread.h>
 #include <mutex>
+#include <set>
 #include <signal.h>
 #include <dlfcn.h>
 #include <stdio.h>
@@ -193,10 +194,21 @@ void progress(const char *milestone, const char *detail)
 {
     State &s = state();
     if (!s.active) {
-        // RA2_NATIVE_PROGRESS_LOG=1 (test diagnostics, Scout1295): the milestones of a run
-        // without --run-to (the app, a LAN pair) on stderr, each time it is reached.
+        // RA2_NATIVE_PROGRESS_LOG=1 (test diagnostics, Scout1295; on Android the app logs every
+        // milestone to its persistent log): the milestones of a run without --run-to (the app, a
+        // LAN pair) on stderr. Each distinct one once: the app's log must stay bounded.
         static const bool log = getenv("RA2_NATIVE_PROGRESS_LOG") != nullptr;
-        if (log) fprintf(stderr, "progress: %s%s%s\n", milestone, detail ? "  " : "", detail ? detail : "");
+        if (log) {
+            static std::mutex seen_lock;
+            static std::set<std::string> seen;
+            std::string key = std::string(milestone) + (detail ? "  " : "") + (detail ? detail : "");
+            bool first = false;
+            {
+                std::lock_guard<std::mutex> g(seen_lock);
+                first = seen.size() < 20000 && seen.insert(key).second;
+            }
+            if (first) fprintf(stderr, "progress: %s\n", key.c_str());
+        }
         return;
     }
     std::lock_guard<std::mutex> g(s.lock);

@@ -118,6 +118,17 @@ bool fault_pc(void *context, uintptr_t *pc)
     return true;
 }
 
+bool fault_info(void *context, FaultInfo *out)
+{
+    if (!context || !out) return false;
+    const CONTEXT *c = (const CONTEXT *)context;
+    out->pc = (uintptr_t)c->Rip;
+    out->sp = (uintptr_t)c->Rsp;
+    out->fp = (uintptr_t)c->Rbp;
+    out->registers = true;
+    return true;
+}
+
 // Test input through the system's queue: not on Windows yet (SDL's own events are used).
 bool post_system_click(void *, double, double) { return false; }
 bool post_system_keys(void *, const char *) { return false; }

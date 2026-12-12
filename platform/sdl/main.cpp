@@ -306,6 +306,12 @@ static int host_main(int argc, char **argv)
 int main(int argc, char **argv)
 #endif
 {
+#if defined(__ANDROID__)
+    // Every startup milestone goes to the persistent log (progress()): after a fault,
+    // the last milestone reached names the failing stage.
+    if (!getenv("RA2_NATIVE_PROGRESS_LOG")) setenv("RA2_NATIVE_PROGRESS_LOG", "1", 0);
+    ra2port::progress("stage", "main");
+#endif
 #ifdef RA2_NATIVE_GAME
     if (getenv("RA2_NATIVE_DRAW_SELFTEST")) return ra2_native_draw_selftest();
     if (getenv("RA2_NATIVE_VQA_SELFTEST")) return ra2_native_vqa_selftest();
@@ -466,10 +472,13 @@ int main(int argc, char **argv)
             if (!window) fprintf(stderr, "app: window: %s\n", SDL_GetError());
             ra2_sdl_host_use_window(window);
             void *native = window ? SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr) : nullptr;
+            ra2port::progress("stage", "setup: import");
             ready = app::setup_imported(native, force, folder, exe);
         } else {
+            ra2port::progress("stage", "setup: folder");
             ready = app::setup(app_settings, force, folder, exe);
         }
+        ra2port::progress("stage", ready ? "setup: ready" : "setup: cancelled");
         if (!ready) {
 #ifdef RA2_NATIVE_ENGINE
             // The one-game app (lane Y9): the player declined this game's import (Not Now) while
@@ -642,8 +651,12 @@ int main(int argc, char **argv)
         // Before WinMain: the globals the original stores in game.exe (file
         // names, tables, constants). The static initialisers ran before main
         // and saw them zero.
+        ra2port::progress("stage", "original data: loading");
         ra2port::load_original_data(ra2_original_globals, ra2_original_storage);
+        ra2port::progress("stage", "original data: loaded");
+        ra2port::progress("stage", "static initialisers: start");
         ra2_native_original_records();
+        ra2port::progress("stage", "static initialisers: done");
     }
     if (!smoke) {
         // Hand over to the game: it creates its window through CreateWindowExA

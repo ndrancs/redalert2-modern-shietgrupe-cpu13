@@ -33,6 +33,7 @@
 #include "ra2port/backtrace_port.hpp"
 #include <fcntl.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,6 +50,7 @@
 
 #include "ra2port/game_builds.hpp"
 #include "host_os.hpp"
+#include "import_support.hpp"
 
 namespace app {
 
@@ -522,27 +524,12 @@ bool same_file(std::string const &a, std::string const &b)
     return same;
 }
 
-void remove_tree(std::string const &path)
-{
-    if (DIR *d = opendir(path.c_str())) {
-        while (struct dirent *e = readdir(d)) {
-            if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-            std::string child = path + "/" + e->d_name;
-            if (is_dir(child)) remove_tree(child);
-            else unlink(child.c_str());
-        }
-        closedir(d);
-    }
-    rmdir(path.c_str());
-}
+using import_support::remove_tree;
 
 // A start after an import that stopped between its two renames finds the
-// previous files under GameData.previous: they are put back.
-void recover_import()
-{
-    std::string dir = game_data_dir(), previous = dir + ".previous";
-    if (!is_dir(dir) && is_dir(previous)) rename(previous.c_str(), dir.c_str());
-}
+// previous files under GameData.previous: they are put back (or a stale previous,
+// from a completed swap, removed).
+void recover_import() { import_support::recover(game_data_dir(), game_data_dir() + ".previous"); }
 
 // Copies the wanted files of source into GameData; "" or the reason it failed
 // (the previous files are kept then).
@@ -550,11 +537,17 @@ std::string import_game_files(std::string source)
 {
     while (source.size() > 1 && source.back() == '/') source.pop_back();
     std::string dir = game_data_dir(), staging = dir + ".importing", previous = dir + ".previous";
-    char real_source[PATH_MAX], real_support[PATH_MAX];
+    char real_source[PATH_MAX] = {}, real_support[PATH_MAX] = {}, real_saf[PATH_MAX] = {};
     make_dirs(support_dir());
-    if (realpath(source.c_str(), real_source) && realpath(support_dir().c_str(), real_support) &&
-        !strncmp(real_source, real_support, strlen(real_support)))
+    // The SAF picker copies the chosen tree into ImportSource under our own files,
+    // so that folder is a valid source; the game's data, saves, logs and mods are not.
+    std::string saf_staging = support_dir() + "/ImportSource";
+    bool have_paths = realpath(source.c_str(), real_source) && realpath(support_dir().c_str(), real_support);
+    if (have_paths && !import_support::source_allowed(real_source, real_support,
+                                                     realpath(saf_staging.c_str(), real_saf) ? real_saf : ""))
         return "choose a folder outside the app's own files";
+    fprintf(stderr, "app: import from %s\n", source.c_str());
+    recover_import();
     remove_tree(staging);
     make_dirs(staging);
     DIR *d = opendir(source.c_str());
@@ -617,20 +610,19 @@ std::string import_game_files(std::string source)
     }
     if (kept || linked) fprintf(stderr, "app: import keeps %d file(s) imported before and %d the same as the folder's\n", kept, linked);
 #endif
+    // The staged files are complete and supported before anything imported before is touched.
     if (problem.empty()) problem = imported_problem(staging);
     if (!problem.empty()) {
         remove_tree(staging);
-        fprintf(stderr, "app: import from %s failed: %s\n", source.c_str(), problem.c_str());
+        fprintf(stderr, "app: import from %s failed: %s (the imported files are kept)\n", source.c_str(), problem.c_str());
         return problem;
     }
-    remove_tree(previous);
-    if (is_dir(dir) && rename(dir.c_str(), previous.c_str()) != 0) { remove_tree(staging); return "the old files could not be moved aside"; }
-    if (rename(staging.c_str(), dir.c_str()) != 0) {
-        rename(previous.c_str(), dir.c_str());
+    std::string swap_error = import_support::swap_in(dir, staging, previous);
+    if (!swap_error.empty()) {
         remove_tree(staging);
-        return "the new files could not be put in place";
+        fprintf(stderr, "app: import from %s failed: %s (the imported files are kept)\n", source.c_str(), swap_error.c_str());
+        return swap_error;
     }
-    remove_tree(previous);
     hostos::exclude_from_backup(dir.c_str());     // the user can import them again
     fprintf(stderr, "app: imported %d files (%lld bytes) from %s into %s\n", files, bytes, source.c_str(), dir.c_str());
     return "";
@@ -878,31 +870,144 @@ const char *signal_name(int sig)
     return "a signal";
 }
 
-// The load address of the image addr belongs to. Android: dl_iterate_phdr (dladdr crashed inside
-// the linker on a PAC-enabled Android 17 device); elsewhere dladdr's dli_fbase.
-const void *image_base(const void *addr)
+// A snapshot of the process's address space taken when the fault handler is installed, so the
+// handler can name any address (module+offset, heap, stack, anonymous area) without calling the
+// dynamic linker or reading /proc at crash time: dladdr crashed inside the linker on a
+// PAC-enabled Android 17 device, and neither dl_iterate_phdr nor /proc is async-signal-safe.
+struct AddressRange { uintptr_t start, end; bool readable, module; char name[96]; };
+constexpr int kMaxAddressRanges = 1200;
+AddressRange address_ranges[kMaxAddressRanges];
+int address_range_count = 0;
+
+void add_address_range(uintptr_t start, uintptr_t end, bool readable, bool module, const char *name)
 {
+    if (start >= end || address_range_count >= kMaxAddressRanges) return;
+    for (int i = 0; i < address_range_count; ++i)
+        if (address_ranges[i].start == start && address_ranges[i].end == end) return;
+    AddressRange &r = address_ranges[address_range_count++];
+    r.start = start;
+    r.end = end;
+    r.readable = readable;
+    r.module = module;
+    snprintf(r.name, sizeof r.name, "%s", name && *name ? name : "[anon]");
+}
+
+void snapshot_address_ranges()
+{
+    address_range_count = 0;
 #if defined(__ANDROID__)
-    struct Finder { uintptr_t addr; uintptr_t base; };
-    Finder f = {(uintptr_t)addr, 0};
-    dl_iterate_phdr([](dl_phdr_info *info, size_t, void *data) -> int {
-        Finder *f = (Finder *)data;
+    dl_iterate_phdr([](dl_phdr_info *info, size_t, void *) -> int {
+        uintptr_t lo = UINTPTR_MAX, hi = 0;
         for (int i = 0; i < info->dlpi_phnum; ++i) {
             const ElfW(Phdr) &p = info->dlpi_phdr[i];
             if (p.p_type != PT_LOAD) continue;
-            uintptr_t start = info->dlpi_addr + p.p_vaddr;
-            if (f->addr >= start && f->addr < start + p.p_memsz) {
-                f->base = info->dlpi_addr;
-                return 1;
-            }
+            uintptr_t start = (uintptr_t)info->dlpi_addr + p.p_vaddr, end = start + p.p_memsz;
+            if (start < lo) lo = start;
+            if (end > hi) hi = end;
         }
+        add_address_range(lo, hi, true, true, info->dlpi_name && *info->dlpi_name ? info->dlpi_name : "main");
         return 0;
-    }, &f);
-    return (const void *)f.base;
-#else
-    Dl_info info = {};
-    return dladdr((void *)addr, &info) ? info.dli_fbase : nullptr;
+    }, nullptr);
 #endif
+    if (FILE *f = fopen("/proc/self/maps", "r")) {
+        char line[512];
+        while (fgets(line, sizeof line, f)) {
+            unsigned long long start = 0, end = 0;
+            char perms[8] = {};
+            int used = 0;
+            if (sscanf(line, "%llx-%llx %7s %n", &start, &end, perms, &used) < 3) continue;
+            const char *name = line + used;
+            while (*name == ' ') ++name;
+            size_t n = strlen(name);
+            while (n && (name[n - 1] == '\n' || name[n - 1] == '\r')) --n;
+            char clean[96];
+            snprintf(clean, sizeof clean, "%.*s", (int)n, name);
+            add_address_range((uintptr_t)start, (uintptr_t)end, perms[0] == 'r', false, clean);
+        }
+        fclose(f);
+    }
+}
+
+// The address with pointer-authentication bits removed: PAC signs the top bits of code
+// pointers on arm64. The VA width differs per device, so the address itself is tried first,
+// then the usual widths (a mask only wins when it lands in a known range).
+uintptr_t canonical_address(uintptr_t address)
+{
+    const uintptr_t masks[] = {~(uintptr_t)0, ((uintptr_t)1 << 56) - 1, ((uintptr_t)1 << 52) - 1,
+                               ((uintptr_t)1 << 48) - 1, ((uintptr_t)1 << 39) - 1};
+    for (uintptr_t mask : masks) {
+        uintptr_t candidate = address & mask;
+        for (int i = 0; i < address_range_count; ++i)
+            if (candidate >= address_ranges[i].start && candidate < address_ranges[i].end) return candidate;
+    }
+    return address;
+}
+
+bool known_range(uintptr_t address, size_t size, bool readable)
+{
+    for (int i = 0; i < address_range_count; ++i) {
+        const AddressRange &r = address_ranges[i];
+        if ((!readable || r.readable) && address >= r.start && address + size <= r.end) return true;
+    }
+    return false;
+}
+
+// "module+0xoffset (0xaddress)" for an address in the snapshot, else the raw address.
+const char *describe_address(uintptr_t address, char *out, size_t size)
+{
+    if (!address) { snprintf(out, size, "0x0"); return out; }
+    uintptr_t a = canonical_address(address);
+    for (int i = 0; i < address_range_count; ++i) {
+        const AddressRange &r = address_ranges[i];
+        if (a < r.start || a >= r.end) continue;
+        const char *name = r.name;
+        const char *slash = strrchr(name, '/');
+        if (slash && slash[1]) name = slash + 1;
+        snprintf(out, size, "%s+0x%llx (0x%llx)", name, (unsigned long long)(a - r.start), (unsigned long long)a);
+        return out;
+    }
+    snprintf(out, size, "0x%llx (not in a known range)", (unsigned long long)a);
+    return out;
+}
+
+// The signal's si_code with its meaning: an alignment fault (BUS_ADRALN) is a SIGBUS from an
+// unaligned access (an atomic or exclusive access on arm64), not a bad pointer.
+const char *signal_code_name(int sig, int code)
+{
+#ifdef SI_USER
+    if (code == SI_USER) return "SI_USER, sent by a process";
+#endif
+#ifdef SI_KERNEL
+    if (code == SI_KERNEL) return "SI_KERNEL";
+#endif
+#ifdef SI_TKILL
+    if (code == SI_TKILL) return "SI_TKILL, sent by a thread";
+#endif
+    if (sig == SIGBUS) {
+#ifdef BUS_ADRALN
+        if (code == BUS_ADRALN) return "BUS_ADRALN, an alignment fault";
+#endif
+#ifdef BUS_ADRERR
+        if (code == BUS_ADRERR) return "BUS_ADRERR, no such physical address (a file mapping past its end?)";
+#endif
+#ifdef BUS_OBJERR
+        if (code == BUS_OBJERR) return "BUS_OBJERR, an object error";
+#endif
+    }
+    if (sig == SIGSEGV) {
+#ifdef SEGV_MAPERR
+        if (code == SEGV_MAPERR) return "SEGV_MAPERR, the address is not mapped";
+#endif
+#ifdef SEGV_ACCERR
+        if (code == SEGV_ACCERR) return "SEGV_ACCERR, no permission for the address";
+#endif
+    }
+    if (sig == SIGILL) {
+#ifdef ILL_ILLOPC
+        if (code == ILL_ILLOPC) return "ILL_ILLOPC, an illegal opcode";
+#endif
+    }
+    return "an unknown code";
 }
 
 // The fault handler: names the function (the faulting instruction's, or for
@@ -913,43 +1018,136 @@ const void *image_base(const void *addr)
 // run, crash_dialog) and ends.
 // Async-signal-safe apart from dladdr/backtrace, as such handlers are.
 bool crash_dialog = true;      // install_crash_handler: false for a scripted run
-void on_crash(int sig, siginfo_t *, void *context)
+
+// A line to fd 2 (the log) from the fault handler: one bounded buffer, one write.
+void log_line(const char *format, ...)
+{
+    char line[768];
+    va_list args;
+    va_start(args, format);
+    int len = vsnprintf(line, sizeof line, format, args);
+    va_end(args);
+    if (len <= 0) return;
+    size_t n = (size_t)len < sizeof line ? (size_t)len : sizeof line - 1;
+    ssize_t written = write(2, line, n);
+    (void)written;
+}
+
+// The fault handler. The evidence is written first, in an order that survives a fault in the
+// handler itself: the signal (code, fault address), the faulting context's registers (pc, sp,
+// fp, lr, x0..x30), the module-relative address of each, the faulting thread's frame chain, and
+// only then the handler's own backtrace (the unwinder can fault on a corrupted stack: the
+// nested entry below then stops at once, with the evidence already in the log).
+void on_crash(int sig, siginfo_t *info, void *context)
 {
     static volatile sig_atomic_t entered = 0;
-    if (entered++) _exit(128 + sig);
-    void *frames[64];
-    int n = backtrace(frames, 64);
-    void *candidates[66];
-    int count = 0;
-    uintptr_t pc = 0;
-    if (sig != SIGABRT && hostos::fault_pc(context, &pc)) candidates[count++] = (void *)pc;
-    for (int i = 0; i < n; ++i) candidates[count++] = frames[i];
+    sig_atomic_t was_entered = entered;
+    entered = 1;
+    if (was_entered) {
+        // The handler itself faulted: give the signal back to the system (on Android,
+        // debuggerd then writes its tombstone with the full registers and stack) instead of
+        // hiding the second fault in a silent exit.
+        log_line("ra2-native: nested crash in the crash handler (signal %d)\n", sig);
+        signal(sig, SIG_DFL);
+        sigset_t unblock;
+        sigemptyset(&unblock);
+        sigaddset(&unblock, sig);
+        sigprocmask(SIG_UNBLOCK, &unblock, nullptr);
+        raise(sig);
+        _exit(128 + sig);
+    }
+    int code = info ? info->si_code : 0;
+    uintptr_t fault_address = info ? (uintptr_t)info->si_addr : 0;
+    char at[192];
+    log_line("ra2-native: crash detail: signal %d, code %d (%s), fault address %s\n", sig, code,
+             signal_code_name(sig, code), describe_address(fault_address, at, sizeof at));
+    hostos::FaultInfo fault;
+    bool have_fault = hostos::fault_info(context, &fault);
+    if (have_fault) {
+        log_line("ra2-native: fault pc %s\n", describe_address(fault.pc, at, sizeof at));
+        log_line("ra2-native: fault sp %s\n", describe_address(fault.sp, at, sizeof at));
+        log_line("ra2-native: fault fp %s\n", describe_address(fault.fp, at, sizeof at));
+        log_line("ra2-native: fault lr %s\n", describe_address(fault.lr, at, sizeof at));
+        if (fault.fault_address)
+            log_line("ra2-native: fault kernel address %s, pstate 0x%llx\n",
+                     describe_address(fault.fault_address, at, sizeof at), (unsigned long long)fault.pstate);
+        if (fault.general) {
+            for (int i = 0; i < 31; i += 4) {
+                char regs[320];
+                int used = 0;
+                for (int j = i; j < i + 4 && j < 31; ++j)
+                    used += snprintf(regs + used, sizeof regs - (size_t)used, "%sx%d 0x%llx", j == i ? "" : " ", j,
+                                     (unsigned long long)fault.regs[j]);
+                log_line("ra2-native: registers:%s\n", regs);
+            }
+        }
+        // The faulting thread's frame chain from the context (not the handler's own stack): each
+        // [fp] is the caller's fp, [fp+8] its return address. Only ranges known readable are read.
+        uintptr_t fp = canonical_address(fault.fp);
+        for (int i = 0; i < 32 && (fp & (sizeof(uintptr_t) - 1)) == 0 &&
+                            known_range(fp, 2 * sizeof(uintptr_t), true); ++i) {
+            uintptr_t next = ((const uintptr_t *)fp)[0], ret = ((const uintptr_t *)fp)[1];
+            log_line("ra2-native: fault frame %d: lr %s (fp 0x%llx)\n", i, describe_address(ret, at, sizeof at),
+                     (unsigned long long)fp);
+            if (next <= fp) break;
+            fp = canonical_address(next);
+        }
+    }
+    // The modules with their load addresses (for symbolication of this log later).
+    for (int i = 0; i < address_range_count; ++i) {
+        const AddressRange &r = address_ranges[i];
+        if (!r.module) continue;
+        const char *name = r.name;
+        const char *slash = strrchr(name, '/');
+        if (slash && slash[1]) name = slash + 1;
+        log_line("ra2-native: module %s 0x%llx-0x%llx\n", name, (unsigned long long)r.start,
+                 (unsigned long long)r.end);
+    }
     const char *name = "an unknown function";
     unsigned long offset = 0;
-#ifndef __ANDROID__
-    for (int i = 0; i < count; ++i) {
-        Dl_info info = {};
-        if (!dladdr(candidates[i], &info) || info.dli_fbase != main_image || !info.dli_sname) continue;
-        if (strstr(info.dli_sname, "on_crash") || strstr(info.dli_sname, "ra2_unrecovered") ||
-            strstr(info.dli_sname, "ra2_trap_") || strstr(info.dli_sname, "ra2port_trap_reached")) continue;
-        name = info.dli_sname;
-        offset = (unsigned long)((char *)candidates[i] - (char *)info.dli_saddr);
-        break;
+#if defined(__ANDROID__)
+    char name_buf[96];
+    if (have_fault && fault.pc) {
+        uintptr_t pc = canonical_address(fault.pc);
+        for (int i = 0; i < address_range_count; ++i) {
+            const AddressRange &r = address_ranges[i];
+            if (pc < r.start || pc >= r.end) continue;
+            const char *slash = strrchr(r.name, '/');
+            snprintf(name_buf, sizeof name_buf, "%s", slash && slash[1] ? slash + 1 : r.name);
+            name = name_buf;
+            offset = (unsigned long)(pc - r.start);
+            break;
+        }
     }
 #else
-    (void)candidates;
-    (void)count;
-    (void)main_image;
+    {
+        void *frames[64];
+        int n = backtrace(frames, 64);
+        void *candidates[66];
+        int count = 0;
+        uintptr_t pc = 0;
+        if (sig != SIGABRT && hostos::fault_pc(context, &pc)) candidates[count++] = (void *)pc;
+        for (int i = 0; i < n; ++i) candidates[count++] = frames[i];
+        for (int i = 0; i < count; ++i) {
+            Dl_info where = {};
+            if (!dladdr(candidates[i], &where) || where.dli_fbase != main_image || !where.dli_sname) continue;
+            if (strstr(where.dli_sname, "on_crash") || strstr(where.dli_sname, "ra2_unrecovered") ||
+                strstr(where.dli_sname, "ra2_trap_") || strstr(where.dli_sname, "ra2port_trap_reached")) continue;
+            name = where.dli_sname;
+            offset = (unsigned long)((char *)candidates[i] - (char *)where.dli_saddr);
+            break;
+        }
+    }
 #endif
-    char line[1024];
-    int len = snprintf(line, sizeof line, "ra2-native: crash: signal %d (%s) in %s+%#lx\n", sig, signal_name(sig), name, offset);
-    if (len > 0) write(2, line, (size_t)len < sizeof line ? (size_t)len : sizeof line - 1);
-    backtrace_symbols_fd(frames, n, 2);
+    log_line("ra2-native: crash: signal %d (%s) in %s+%#lx\n", sig, signal_name(sig), name, offset);
+    void *frames[64];
+    int n = backtrace(frames, 64);
+    for (int i = 0; i < n; ++i)
+        log_line("ra2-native: handler frame %d: %s\n", i, describe_address((uintptr_t)frames[i], at, sizeof at));
     if (crash_dialog) {
         hostos::start_crash_report(self_path, log_path[0] ? log_path : "-");
     } else {
-        static const char skipped[] = "ra2-native: crash dialog not started (scripted run)\n";
-        write(2, skipped, sizeof skipped - 1);
+        log_line("ra2-native: crash dialog not started (scripted run)\n");
     }
     _exit(128 + sig);
 }
@@ -967,7 +1165,10 @@ void install_crash_handler()
     crash_dialog = !(no_dialog && *no_dialog && strcmp(no_dialog, "0")) && !(script && *script);
     Dl_info self = {};
     if (dladdr((void *)&install_crash_handler, &self)) main_image = self.dli_fbase;
-    static char alt_stack[256 * 1024];
+    // The address space now, for the handler to name addresses without unsafe calls later.
+    snapshot_address_ranges();
+    // The handler's own stack: the unwinder and the register dump need room.
+    static char alt_stack[512 * 1024];
     stack_t ss = {};
     ss.ss_sp = alt_stack;
     ss.ss_size = sizeof alt_stack;

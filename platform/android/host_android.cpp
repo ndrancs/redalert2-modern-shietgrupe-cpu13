@@ -45,6 +45,37 @@ bool fault_pc(void *context, uintptr_t *pc)
 #endif
 }
 
+// The arm64 sigcontext is the kernel's (asm/sigcontext.h): fault_address, x0..x30, sp,
+// pc, pstate - the same struct bionic's ucontext_t embeds, so the field offsets are the
+// compiler's, not hand-computed ones.
+bool fault_info(void *context, FaultInfo *out)
+{
+    if (!context || !out) return false;
+#if defined(__aarch64__)
+    const struct sigcontext &sc = ((ucontext_t *)context)->uc_mcontext;
+    out->fault_address = (uintptr_t)sc.fault_address;
+    out->pc = (uintptr_t)sc.pc;
+    out->sp = (uintptr_t)sc.sp;
+    out->pstate = (uint64_t)sc.pstate;
+    for (int i = 0; i < 31; ++i) out->regs[i] = (uint64_t)sc.regs[i];
+    out->lr = (uintptr_t)sc.regs[30];
+    out->fp = (uintptr_t)sc.regs[29];
+    out->registers = true;
+    out->general = true;
+    return true;
+#elif defined(__x86_64__)
+    const mcontext_t &mc = ((ucontext_t *)context)->uc_mcontext;
+    out->pc = (uintptr_t)mc.gregs[REG_RIP];
+    out->sp = (uintptr_t)mc.gregs[REG_RSP];
+    out->fp = (uintptr_t)mc.gregs[REG_RBP];
+    out->registers = true;
+    return true;
+#else
+    (void)out;
+    return false;
+#endif
+}
+
 // Android app-private storage: no permission is needed and it survives an
 // update (uninstalling removes it). SDL reports the paths once the app is
 // initialized; a missing path falls back to the process's working directory so
