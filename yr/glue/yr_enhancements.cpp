@@ -44,6 +44,7 @@
 #include "conquer.h"
 #include "infantry.h"
 #include "unit.h"
+#include "unittype.h"
 #include <stdio.h>
 #include "ra2port/controls_rules.hpp"
 
