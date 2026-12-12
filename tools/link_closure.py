@@ -165,27 +165,62 @@ def android_system_exports(sysroot, api='', libs=()):
 
 def catalog_data_names():
     """Names (C or demangled C++) the catalog binds to data (MSVC data symbols)."""
+    names = set()
     try:
         import catalog_io
+        catalog = catalog_io.load(catalog_io.locate(ROOT), references=True)
+        for table in catalog['population_references'].values():
+            for msvc, addr in table.items():
+                if addr < DATA_FROM:
+                    continue
+                if msvc.startswith('?'):
+                    m = re.match(r'\?([A-Za-z_]\w*)((?:@[A-Za-z_]\w*)*)@@[0-6]', msvc)
+                    if m:
+                        parts = [m.group(1)] + [p for p in m.group(2).split('@') if p]
+                        names.add('::'.join(reversed(parts)))
+                elif msvc.startswith('_') and not msvc.startswith('__real@') and '@' not in msvc:
+                    names.add(msvc[1:])
     except ImportError:
-        return set()
-    catalog = catalog_io.load(catalog_io.locate(ROOT), references=True)
-    names = set()
-    for table in catalog['population_references'].values():
-        for msvc, addr in table.items():
-            if addr < 0x79A000:
+        pass
+    # The rebuild's full symbol table (vendor/ra2-rebuild/symbols.tsv) has every MSVC
+    # reference, not only the catalog's population references: a data-mangled name at a
+    # data address is data even when no native storage was generated for it (SessionClass's
+    # constructor writes ManglerAddresses, which was a trap in .text without this).
+    symbols = ROOT / 'vendor/ra2-rebuild/symbols.tsv'
+    if symbols.exists():
+        try:
+            import data_globals
+        except ImportError:
+            return names
+        for line in symbols.read_text().split('\n'):
+            fields = line.split('\t')
+            if len(fields) < 3 or fields[0] != 'ref':
                 continue
-            if msvc.startswith('?'):
-                m = re.match(r'\?([A-Za-z_]\w*)((?:@[A-Za-z_]\w*)*)@@[0-6]', msvc)
-                if m:
-                    parts = [m.group(1)] + [p for p in m.group(2).split('@') if p]
-                    names.add('::'.join(reversed(parts)))
-            elif msvc.startswith('_') and not msvc.startswith('__real@') and '@' not in msvc:
-                names.add(msvc[1:])
+            try:
+                addr = int(fields[1], 16)
+            except ValueError:
+                continue
+            if addr < DATA_FROM:
+                continue
+            key = data_globals.msvc_key(fields[2])
+            if key and key[1] == 'data':
+                names.add(key[0])
     return names
 
 
 DATA_FROM = 0x79A000   # the first address past the code: RA2's .rdata (yr-native: --data-from 0x7E1000)
+# ELF object names (the Android build) carry no leading underscore: Mach-O and COFF
+# spellings do, and every name here was read in that spelling (sym[1:]).
+ELF = False
+
+
+def logical_name(sym):
+    """The undecorated name of an input symbol (`_Z...` for C++ on ELF)."""
+    return sym if ELF else sym[1:]
+
+
+def is_cxx(sym):
+    return logical_name(sym).startswith('_Z')
 
 
 def classify(missing):
@@ -195,8 +230,8 @@ def classify(missing):
     data_names = catalog_data_names()
     rows = []
     for sym, dem in zip(missing, demangled):
-        name = sym[1:]
-        if sym.startswith('__Z'):
+        name = logical_name(sym)
+        if is_cxx(sym):
             if dem.startswith('vtable for'):
                 cls, kind = 'vtable', 'data'
             elif dem.startswith(('typeinfo', 'VTT for')):
@@ -325,8 +360,9 @@ def main():
     args = ap.parse_args()
     global DATA_FROM
     DATA_FROM = args.data_from
-    global NM, PREFIX
+    global NM, PREFIX, ELF
     NM = args.nm
+    ELF = args.target == 'android'
     if args.target == 'windows':
         PREFIX = '_'
     paths =[p for p in args.inputs.read_text().split('\n') if p.strip()]

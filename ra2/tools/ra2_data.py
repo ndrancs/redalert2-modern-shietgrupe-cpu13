@@ -85,6 +85,20 @@ def is_coff(path):
     return head[:2] == b'\x64\x86'
 
 
+def is_elf(path):
+    """An ELF object (the Android build): its names carry no leading underscore."""
+    try:
+        with open(path, 'rb') as f:
+            return f.read(4) == b'\x7fELF'
+    except OSError:
+        return False
+
+
+def logical(sym, elf):
+    """The undecorated name: Mach-O/COFF symbols have a leading underscore, ELF none."""
+    return sym if elf else sym[1:]
+
+
 def nm_defined(paths):
     """The external names objects define, in the Mach-O spelling (COFF names gain the leading underscore, as
     tools/link_closure.py reads them on Windows)."""
@@ -118,16 +132,19 @@ def main():
     def section(addr):
         return next((s for s in secs if s['start'] <= addr < s['end']), None)
 
+    inputs = [p for p in (gen / 'link_inputs.txt').read_text().split('\n') if p.endswith('.o')] \
+        if (gen / 'link_inputs.txt').exists() else []
+    elf = bool(inputs) and is_elf(inputs[0])
     symbols = [s.strip() for s in a.undefined.read_text().split('\n') if s.strip()]
     names = data_globals.demangle(symbols)
     bss, unsourced, unbound = [], [], []
     for sym, dem in zip(symbols, names):
-        if sym.startswith('__Z'):
+        if logical(sym, elf).startswith('_Z'):
             if '(' in dem or dem.startswith(('vtable for', 'typeinfo', 'VTT for', 'guard variable')):
                 continue
             name = dem
         else:
-            name = sym[1:]
+            name = logical(sym, elf)
         cands = [c for c in by_key.get(name, []) if c[2] != 'func']
         addr, msvc = (cands[0][1], cands[0][0]) if cands else (None, None)
         if addr is None:
@@ -149,11 +166,11 @@ def main():
         (bss if addr >= s['raw_end'] else unsourced).append(row)
 
     # One storage per original address (as data_globals.py).
-    objs = [p for p in (gen / 'link_inputs.txt').read_text().split('\n') if p.endswith('.o')]
+    objs = inputs
     defined_at = {}
     dsyms = defined_symbols(objs)
     for sym, dem in zip(dsyms, data_globals.demangle(dsyms)):
-        name = dem if sym.startswith('__Z') else sym[1:]
+        name = dem if logical(sym, elf).startswith('_Z') else logical(sym, elf)
         if '(' in name:
             continue
         for c in by_key.get(name, []):

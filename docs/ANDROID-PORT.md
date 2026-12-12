@@ -126,3 +126,31 @@ the port progresses.
   and the Gradle project in `android/` reads SDL's Java activity from the SDL source tree. CI has
   an `apk` job (assembleDebug, APK artifact) besides the native job; the native job builds
   `libmain.so` successfully.
+- 2026-12-12 (the SIGBUS investigation; no speculative engine changes): the third run's log ended at
+  the game.exe image load with `crash: signal 7 (SIGBUS)` and no fault pc, fault address or
+  register; its three backtrace frames are the handler's own (frame 0 is `on_crash+0x68`, the
+  instruction after the inlined `_Unwind_Backtrace` call, so the unwinder only saw the handler).
+  The audit of that path, each point verified in the sources or the built artifacts, found:
+  - the deferred initialisers' section boundaries `__start_ra2_init_array`/`__stop_ra2_init_array`
+    were link-closure traps: `rb_host_glue`'s loop read the trap's machine code as function
+    pointers and called them (`nm`: both symbols are `T` inside the trap code, not at
+    `ra2_init_array`, which holds 270 relocated `_GLOBAL__sub_I_*` entries). The first word at
+    `__start` is `0xf9000bf3a9be7bfd` (the trap's `stp`/`str` instructions), a not 4-byte-aligned
+    address: an instruction fetch there is a PC alignment fault, which arm64 Linux delivers as
+    SIGBUS (BUS_ADRALN). That is the observed SIGBUS;
+  - the `ra2port::os` services had no Android implementation (`os_apple.cpp` is Apple-only), so
+    `monotonic_ns`, `thread_id`, `file_times`, `volume`, `physical_memory` and `fault_registers`
+    were closure traps;
+  - the original-address aliases were applied only on Mach-O (`-alias_list`) and COFF
+    (`-alternatename`); on ELF the aliased globals became zero holes;
+  - the SAF picker's staging folder (`ImportSource`) is under the app's own files, which
+    `import_game_files` rejected: the device log's `choose a folder outside the app's own files`.
+  Fixes in that round: the fault handler writes the evidence first (si_code, si_addr, pc/sp/fp/lr,
+  x0..x30, module-relative names from an address-space snapshot taken at install time, the
+  faulting thread's frame chain from fp, then the handler's backtrace last); every startup
+  milestone goes to the persistent log on Android and each deferred initialiser logs its index;
+  `port/src/os_android.cpp` implements the os services for bionic; the linker's
+  `__start_`/`__stop_` symbols are never trapped; the aliases are LLD `--defsym` options on ELF;
+  the importer is transactional (`ImportSource` staged, validated, then swapped) and the
+  GameData swap keeps the old files until the new ones are in place.
+
