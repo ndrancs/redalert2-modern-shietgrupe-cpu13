@@ -1,0 +1,40 @@
+# Progress
+
+Updated 2026-12-12. Details and evidence: `docs/ANDROID-PORT.md`.
+
+## Working on Android (verified on the device)
+
+- Red Alert 2, arm64-v8a, Android 17 (POCO X7 Pro): the engine starts, runs its 270
+  deferred initialisers, reaches the main menu and takes touch input.
+- Game files read where they are (a picked folder under `/storage/emulated/0`, All-files
+  access) or imported transactionally through the SAF picker; `GameData` is never
+  destroyed by a failed import.
+- User data in `Documents/Ra2Native`: settings, RA2.INI and saves (`Game`), mods, logs,
+  and the remembered in-place folder.
+- The launcher before the game: Play and the Controls section (scheme, tap-again deploy,
+  double-tap type select, two-finger tap, hold/double-tap times, sensitivity, camera
+  speed, edge scrolling, haptics, reset) on the same settings file the engine reads.
+- Touch gesture engine from RA2AndroidPort-private (plus IronHarborMobile's cursor-first
+  touch UX): tap selects/orders, second tap deploys, hold is a band box or right click,
+  two fingers pan and pinch, sidebar swipes wheel, dialog-scoped taps.
+- Crash diagnostics: full register/fault context in the log, and an exportable ZIP on
+  the next launch.
+
+## In progress: the combined RA2 + YR app
+
+- The combined configuration (YR + combined + one executable) now configures for
+  Android; the YR engine's first arm64-v8a compile is being worked through by
+  root-cause class:
+  - done: dialect flags (`-fsigned-char`, `-fms-compatibility-version=19`), the SDK
+    intrinsic renames (`yr_sdk.py --target android`), the wide-character shim,
+    `_malloca`/`_freea`, case-correct includes, YR glue includes;
+  - next: whatever the next combined log names (the YR link closure and data binding
+    are expected after compilation).
+- Then: package both engines in one APK, add the RA2/YR choice, validate on the device.
+
+## Open
+
+- YR engine runtime on Android (its trap list will be audited like RA2's).
+- Device validation of tap-again deployment and the Mobile scheme in a live skirmish.
+- The APK job's occasional failure is a Maven Central HTTP 429 on the shared runner,
+  not the code (reruns pass).
