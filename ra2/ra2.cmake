@@ -49,9 +49,16 @@ elseif(ANDROID)
   # The arm64 Android build (NDK clang, ELF objects, arm64 is LP64 like the Mac): the NDK sysroot's C headers are what
   # the probe leaves out of the rewritten Win32 ones, the link closes over the NDK's platform stubs and libc++_shared,
   # and the units are compiled with -fsigned-char (char is unsigned on Android arm64; the game expects signed).
+  # nm must be llvm-nm: GNU nm reads only .symtab, and the NDK's stub libraries are stripped (no symbols), so every
+  # libc function would be taken for missing and trapped.
+  get_filename_component(rb_toolchain_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+  set(rb_nm "${CMAKE_NM}")
+  if(EXISTS "${rb_toolchain_bin}/llvm-nm")
+    set(rb_nm "${rb_toolchain_bin}/llvm-nm")
+  endif()
   set(RB_IOS OFF)
   set(RB_SDL3 "$<TARGET_FILE:SDL3-static>")
-  set(rb_closure_sys --target android "--nm=${CMAKE_NM}" "--sysroot=${CMAKE_SYSROOT}" "--api=${CMAKE_SYSTEM_VERSION}"
+  set(rb_closure_sys --target android "--nm=${rb_nm}" "--sysroot=${CMAKE_SYSROOT}" "--api=${CMAKE_SYSTEM_VERSION}"
       --system-libs "$<TARGET_FILE:SDL3-static>")
   set(rb_probe_target --target android --host-headers "${CMAKE_SYSROOT}/usr/include")
   set(rb_layouts_target --target android "--cxx=${CMAKE_CXX_COMPILER}")

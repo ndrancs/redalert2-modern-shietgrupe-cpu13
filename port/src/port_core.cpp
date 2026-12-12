@@ -33,6 +33,13 @@ extern "C" void *aligned_alloc(size_t alignment, size_t size)
     if (posix_memalign(&p, alignment, size)) return nullptr;
     return p;
 }
+// bionic's stdlib.h declares atexit, but the NDK stubs do not export it (libc++_shared's
+// copy is hidden): the C library's __cxa_atexit is the implementation.
+extern "C" int __cxa_atexit(void (*func)(void *), void *arg, void *dso_handle);
+extern "C" int atexit(void (*fn)(void))
+{
+    return __cxa_atexit((void (*)(void *))fn, nullptr, nullptr);
+}
 #endif
 
 namespace ra2port {
