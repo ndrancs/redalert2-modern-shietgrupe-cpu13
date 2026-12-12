@@ -129,7 +129,7 @@ jobs:
         run: |
           SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
           yes | "$SDKMGR" --licenses > /dev/null || true
-          "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+          "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.30.5" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
         with:
           # The wrapper jar is SDL's own android-project one (copied from the SDL source tree),
