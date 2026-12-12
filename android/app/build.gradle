@@ -12,6 +12,18 @@ android {
     compileSdk 35
     ndkVersion '27.2.12479018'
 
+    // A fixed debug key (the standard Android debug credentials): a keystore made by
+    // each CI runner would make every APK uninstallable over the previous one, losing
+    // the app's imported game files. Debug builds only; releases are not signed here.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
     defaultConfig {
         applicationId 'io.github.ra2native.RA2'
         minSdk 24
@@ -41,6 +53,7 @@ android {
     // Keep the native code optimised in both build types (debug has symbols).
     buildTypes {
         debug {
+            signingConfig signingConfigs.debug
             externalNativeBuild {
                 cmake {
                     arguments '-DCMAKE_BUILD_TYPE=RelWithDebInfo'

@@ -152,12 +152,15 @@ def main():
     undefined = [s for s in a.undefined.read_text().split('\n') if s]
     inputs = [l for l in a.inputs.read_text().split('\n') if l]
     defined = ra2_data.nm_defined(inputs)
-    dem_defined = data_globals.demangle([s[1:] if s.startswith('_') else s for s in defined])
+    # Mach-O/COFF names carry a leading underscore, ELF (Android) names do not:
+    # stripping it from _Z... left Z..., which demangles to nothing.
+    elf = bool(inputs) and ra2_data.is_elf(inputs[0])
+    dem_defined = data_globals.demangle([s if elf else (s[1:] if s.startswith('_') else s) for s in defined])
     by_qual = defaultdict(list)
     for sym, dem in zip(defined, dem_defined):
         q, n = parse_itanium(dem)
         by_qual[q].append((sym, n, dem))
-    dem_undef = data_globals.demangle([s[1:] if s.startswith('_') else s for s in undefined])
+    dem_undef = data_globals.demangle([s if elf else (s[1:] if s.startswith('_') else s) for s in undefined])
 
     rows, skipped = [], defaultdict(int)
     for sym, dem in zip(undefined, dem_undef):

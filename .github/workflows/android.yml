@@ -176,13 +176,6 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
           restore-keys: ccache-android-${{ env.NDK_VERSION }}-
-      # The debug key must survive between runs: a fresh one per runner makes each
-      # APK uninstallable over the previous one (and its imported game files lost).
-      - name: Cache the debug keystore
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: android-debug-keystore-v1
       - name: assembleDebug
         run: |
           set -euo pipefail
