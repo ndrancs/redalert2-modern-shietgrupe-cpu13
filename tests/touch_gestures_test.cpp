@@ -46,7 +46,15 @@ int count(const char *kind, int button = -1, bool down = false)
         if (e.kind == kind && (button < 0 || (e.button == button && e.down == down))) ++n;
     return n;
 }
-void reset() { events.clear(); touch::set_screen(1336, 600, 1168); touch::set_pinch(false); }
+void reset()
+{
+    touch::reset(out);
+    events.clear();
+    touch::set_screen(1336, 600, 1168);
+    touch::set_pinch(false);
+    touch::set_config(touch::Config{});
+    touch::set_generation(0);
+}
 
 // One tap, then a second quick tap: two left clicks, never a right click (the old
 // layer waited 100 ms and merged the second tap into a two-finger tap).
@@ -168,11 +176,80 @@ void test_sidebar_swipe_wheels()
     CHECK(count("pan") == 0);
 }
 
+// A tap that began in one dialog and ended after another opened makes no click
+// (no click-through between menus).
+void test_dialog_scoped_tap()
+{
+    reset();
+    touch::set_generation(7);
+    touch::finger_down(1, 300, 300, 0, out);
+    touch::set_generation(8);   // the first tap opened a new menu
+    touch::finger_up(1, 300, 300, 60, out);
+    CHECK(count("button") == 0);
+    // A tap begun in the new dialog does click.
+    touch::finger_down(2, 300, 300, 100, out);
+    touch::finger_up(2, 300, 300, 160, out);
+    CHECK(count("button", 0, true) == 1);
+}
+
+// The hold time is the setting's: 400 ms is a hold at 350, a tap at 600.
+void test_hold_time_setting()
+{
+    reset();
+    touch::Config quick;
+    quick.hold_ms = 350;
+    touch::set_config(quick);
+    touch::finger_down(1, 400, 300, 0, out);
+    touch::finger_up(1, 400, 300, 400, out);
+    CHECK(count("button", 1, true) == 1);
+
+    reset();
+    touch::Config slow;
+    slow.hold_ms = 600;
+    touch::set_config(slow);
+    touch::finger_down(1, 400, 300, 0, out);
+    touch::finger_up(1, 400, 300, 400, out);
+    CHECK(count("button", 1) == 0);
+    CHECK(count("button", 0, true) == 1);
+}
+
+// Camera sensitivity scales the pan.
+void test_pan_speed_setting()
+{
+    reset();
+    touch::Config half;
+    half.pan_speed = 50;
+    touch::set_config(half);
+    touch::finger_down(1, 300, 300, 0, out);
+    touch::finger_move(1, 340, 300, 30, out);
+    touch::finger_up(1, 340, 300, 60, out);
+    bool found = false;
+    for (const Event &e : events)
+        if (e.kind == "pan") { found = true; CHECK(std::fabs(e.dx) == 20.0f); }
+    CHECK(found);
+}
+
+// A reset during a band box releases the left button.
+void test_reset_releases_band()
+{
+    reset();
+    touch::finger_down(1, 500, 300, 0, out);
+    touch::tick(500, out);
+    touch::finger_move(1, 560, 340, 550, out);
+    CHECK(count("button", 0, true) == 1);
+    touch::reset(out);
+    CHECK(count("button", 0, false) == 1);
+}
+
 }  // namespace
 
 int main()
 {
     test_two_quick_taps_are_two_left_clicks();
+    test_dialog_scoped_tap();
+    test_hold_time_setting();
+    test_pan_speed_setting();
+    test_reset_releases_band();
     test_two_finger_tap();
     test_drag_pans();
     test_hold_release_is_right_click();

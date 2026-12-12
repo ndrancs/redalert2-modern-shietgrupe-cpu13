@@ -25,6 +25,11 @@ bool ra2_enh_map_shown(int picture_width, int picture_height, double show[4], in
 int ra2_enh_map_generation();
 bool ra2_enh_tactical_rect(int full[4]);
 extern "C" int ra2_enh_zoom_gestures(void);
+extern "C" int ra2_enh_hold_ms(void);
+extern "C" int ra2_enh_touch_slop(void);
+extern "C" int ra2_enh_two_finger_clicks(void);
+extern "C" int ra2_enh_edge_scroll(void);
+extern "C" int ra2_enh_camera_speed(void);
 bool ra2_enh_game_in_play();   // platform/sdl/enhancements.cpp: a game frame ran since the scenario started
 bool ra2_enh_loading_shown();  // platform/sdl/enhancements.cpp: a scenario's loading screen, before its first frame (P100)
 bool ra2_enh_dialog_box(int *w, int *h);   // platform/sdl/enhancements.cpp: the in-play dialogs' box (P100)
@@ -197,6 +202,7 @@ bool text_input_on = false;
 // Keys is tapped again.
 bool keys_dismissed = false;
 uintptr_t top_dialog = 0;      // the topmost dialog last seen (a change is a screen change)
+uint64_t dialog_generation = 0;   // bumped on each change: taps do not cross dialogs
 SDL_TouchID const script_touch = 0x5C5D;   // scripted fingers: coordinates in game pixels
 SDL_FingerID toggle_finger = 0;            // the finger that pressed a toggle (its gesture is the toggle's)
 Uint32 const kScriptedToolbar = SDL_EVENT_USER + 0x5C;   // input script "toolbar ITEM" (never pushed to SDL)
@@ -1242,6 +1248,19 @@ int touch_team_button(float x, float y)
 }
 const touch::Output touch_out = {touch_move, touch_button, touch_pan_logged, touch_wheel_logged, touch_zoom,
                                  touch_team_button};
+// The Enhancements Controls settings for the gestures: read per touch event (not per frame),
+// so a change made in the page applies to the next touch.
+void update_touch_config()
+{
+    touch::Config config;
+    config.hold_ms = ra2_enh_hold_ms();
+    config.selection_hold_ms = config.hold_ms > 250 ? 250 : (config.hold_ms > 120 ? config.hold_ms - 120 : 60);
+    config.slop = ra2_enh_touch_slop();
+    config.two_finger_tap_clicks = ra2_enh_two_finger_clicks() != 0;
+    config.edge_scroll = ra2_enh_edge_scroll() != 0;
+    config.pan_speed = ra2_enh_camera_speed();
+    touch::set_config(config);
+}
 // An input script's point (test scaffolding): "@team=N" is the middle of command-bar team button N
 // (found through the same hook; lane Y15), anything else the port's and the game's resolvers.
 int script_resolve_point(const char *spec, int *x, int *y)
@@ -1440,6 +1459,7 @@ uint64_t scripted_down[10];
 int scripted_count = 0;
 void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
 {
+    update_touch_config();
     bool scripted = f.touchID == script_touch;
     if (scripted && type == SDL_EVENT_FINGER_DOWN && scripted_count < 10) scripted_down[scripted_count++] = f.fingerID;
     if (scripted && (type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED))
@@ -1831,6 +1851,11 @@ void pump_events()
         if (top != top_dialog) {
             top_dialog = top;
             keys_screen_changed();
+            // Another dialog is another screen: a gesture begun in the old one cannot
+            // click a button of the new one (menu click-through), and a band box in
+            // progress is released.
+            touch::reset(touch_out);
+            touch::set_generation(++dialog_generation);
         }
     }
     if (SDL_HasScreenKeyboardSupport() && window) {

@@ -27,13 +27,11 @@
 namespace touch {
 namespace {
 
-constexpr int kHoldMs = 450;           // stationary this long: held
-constexpr int kSelectionHoldMs = 250;  // drag after this long: band box, not pan
-constexpr int kSlop = 10;              // movement (game pixels) past which a touch is a drag
-constexpr int kTwoFingerTapMs = 300;
-constexpr int kThreeFingerTapMs = 500;
+Config cfg;                           // the Enhancements Controls settings (set_config)
 constexpr float kWheelStep = 40.0f;    // finger movement per wheel notch over the sidebar
-constexpr float kEdge = 10.0f;         // a touch never leaves the pointer at the picture's edge
+constexpr float kEdge = 10.0f;         // how far a touch keeps the pointer off the picture's edge
+uint64_t current_generation = 0;       // the top dialog's generation (set_generation)
+uint64_t gesture_generation = 0;       // ...when the gesture began
 
 enum class State { Idle, Pending, Panning, Held, BandDrag, WaitUp, TwoFinger };
 
@@ -88,8 +86,11 @@ bool remove_finger(int64_t id)
 float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 void edge(float &x, float &y)
 {
-    x = clampf(x, kEdge, (float)screen_w - 1 - kEdge);
-    y = clampf(y, kEdge, (float)screen_h - 1 - kEdge);
+    // At the very edge the game scrolls the map by itself; a touch stays off it unless the
+    // player turned edge scrolling off (then the pointer may go anywhere).
+    float margin = cfg.edge_scroll ? kEdge : 0.0f;
+    x = clampf(x, margin, (float)screen_w - 1 - margin);
+    y = clampf(y, margin, (float)screen_h - 1 - margin);
 }
 bool over_sidebar(float x) { return sidebar_x > 0 && x >= (float)sidebar_x; }
 
@@ -103,6 +104,12 @@ void click(Output const &out, int button, float x, float y)
 
 void emit_click(Output const &out, float x, float y, int button)
 {
+    if (gesture_generation != current_generation) {
+        // The dialog changed since the finger went down: this click belongs to the old
+        // screen and would press whatever button is now under it.
+        fprintf(stderr, "touch: click dropped (the dialog changed since the touch began)\n");
+        return;
+    }
     edge(x, y);
     out.move(x, y);
     out.button(button, true, x, y);
@@ -128,7 +135,8 @@ void emit_pan(Output const &out, float dx, float dy, float x, float y)
     }
     float ex = x, ey = y;
     edge(ex, ey);
-    out.pan(-dx, -dy, ex, ey);
+    float speed = cfg.pan_speed / 100.0f;
+    out.pan(-dx * speed, -dy * speed, ex, ey);
 }
 
 void start_two(int64_t id, float x, float y, uint64_t t)
@@ -152,7 +160,7 @@ void start_two(int64_t id, float x, float y, uint64_t t)
 
 void tick_state(uint64_t now)
 {
-    if (st == State::Pending && now - t0 >= (uint64_t)kHoldMs) st = State::Held;
+    if (st == State::Pending && now - t0 >= (uint64_t)cfg.hold_ms) st = State::Held;
 }
 
 }  // namespace
@@ -165,6 +173,18 @@ void set_screen(int width, int height, int sidebar)
 }
 void set_pinch(bool on) { pinch_on = on; }
 void set_window_point(float wx, float wy) { next_wx = wx; next_wy = wy; }
+void set_config(Config const &config) { cfg = config; }
+void set_generation(uint64_t generation) { current_generation = generation; }
+void reset(Output const &out)
+{
+    // A dialog opened or closed: no gesture may continue into the other screen.
+    if (st == State::BandDrag) {
+        float ex = cx, ey = cy;
+        edge(ex, ey);
+        out.button(0, false, ex, ey);
+    }
+    st = State::Idle;
+}
 
 bool active() { return fingers > 0; }
 
@@ -211,6 +231,7 @@ void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
         pan_region_drag = false;
         t0 = t;
         wheel_rest = 0;
+        gesture_generation = current_generation;
         // The pointer follows the touch at once (hover, tooltips, menu highlights);
         // the button decision still waits until the gesture is unambiguous.
         float ex = x, ey = y;
@@ -246,7 +267,7 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         const float dx = mx - mid_x, dy = my - mid_y;
         const double span = hypot((double)(cx - x1), (double)(cy - y1));
         if (pinch_on && !three && span0 > 0 && span > 0 &&
-            (pinching || (moved0 && moved1 && fabs(span - span0) > kSlop * 2))) {
+            (pinching || (moved0 && moved1 && fabs(span - span0) > cfg.slop * 2))) {
             out.zoom((float)(span / span0), (w1x + w2x) / 2, (w1y + w2y) / 2);
             span0 = span;
             pinching = true;
@@ -267,8 +288,8 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
     if (id != (uint64_t)id0) return;
     cx = x;
     cy = y;
-    const bool beyond = fabs(x - x0) > kSlop || fabs(y - y0) > kSlop;
-    if (st == State::Pending && beyond && !pan_region_drag && t - t0 >= (uint64_t)kSelectionHoldMs) {
+    const bool beyond = fabs(x - x0) > cfg.slop || fabs(y - y0) > cfg.slop;
+    if (st == State::Pending && beyond && !pan_region_drag && t - t0 >= (uint64_t)cfg.selection_hold_ms) {
         // A drag after the selection hold: band box from the start point.
         st = State::BandDrag;
         edge(x0, y0);
@@ -377,7 +398,6 @@ void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
     case State::TwoFinger: {
         if (three) {
             // The first lift of a three-finger gesture decides it; the other two are swallowed.
-            (void)kThreeFingerTapMs;
             three = false;
             st = State::WaitUp;
             up_left = 2;
@@ -385,9 +405,13 @@ void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
         }
         if ((int64_t)id != id0 && (int64_t)id != id1) return;
         // Two-finger tap (short, no travel): right click at the first finger.
-        if (two_tap_candidate && travel <= kSlop && t - t2 <= (uint64_t)kTwoFingerTapMs) {
-            fprintf(stderr, "touch: two-finger tap: right click\n");
-            emit_click(out, x0, y0, 1);
+        if (two_tap_candidate && travel <= cfg.slop && t - t2 <= (uint64_t)cfg.two_finger_tap_ms) {
+            if (cfg.two_finger_tap_clicks) {
+                fprintf(stderr, "touch: two-finger tap: right click\n");
+                emit_click(out, x0, y0, 1);
+            } else {
+                fprintf(stderr, "touch: two-finger tap (no action: the setting)\n");
+            }
         }
         st = State::WaitUp;   // wait for the other finger without re-entering a one-finger state
         id0 = (int64_t)id == id0 ? id1 : id0;

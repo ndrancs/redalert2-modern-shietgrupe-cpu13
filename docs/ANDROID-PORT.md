@@ -51,6 +51,38 @@ the port progresses.
 5. **Packaging later**: after the executable links, the game becomes `libmain.so` + a Gradle app
    using SDL3's Android template, with the SAF importer and the existing touch controls.
 
+## Touch controls
+
+The Enhancements page (Options -> Enhancements) is the controls configuration; its
+settings live in the one settings file the native engine reads, so the page and the
+game cannot disagree.
+
+Control scheme (Classic is the original mouse, Modern is left-select/right-order):
+
+| Scheme | For | Behaviour |
+| --- | --- | --- |
+| Classic | mouse | the original's clicks; a touch tap across player-controlled houses selects |
+| Modern | mouse | left selects, right orders, right drag scrolls; double-click type select |
+| Mobile | touch | tap selects/orders as the original left click; a second tap on the selected deployable unit deploys or undeploys it; a second tap that cannot deploy does nothing; no double-tap type select |
+| Hybrid | touch, the default of a new Android install | Mobile's tap-again deployment first, then Modern's double-tap type select for units whose type cannot deploy |
+
+Deployment goes through the game's own command (`Command_Deploy`, the D key's: MCVs, GIs,
+Siege Choppers, Desolators and mod-defined units by their real rules), never by editing
+unit state. Other rows: tap-again deployment, double-tap type selection, the two-finger
+tap action (right click or nothing), long-press time, double-tap time, gesture
+sensitivity, camera speed, edge scrolling, and Reset controls. Pinch zoom is the
+existing Zoom gestures row. Rows apply to the next touch (the gesture layer reads them
+per event) and are saved on Accept.
+
+The gesture recogniser (platform/sdl/touch.cpp) is RA2AndroidPort-private's
+TouchGestures, adapted: one tap is one click (a second tap after the first finger
+lifted is a new gesture, never a two-finger tap), a two-finger tap needs both fingers
+down together, hold-then-lift is a right click, hold-then-drag is a band box, a drag
+after the selection hold is a band box, two fingers pan, pinch zooms, a swipe over the
+sidebar wheels, and a new dialog drops the gesture begun in the old one (no
+click-through between menus). tests/touch_gestures_test.cpp covers these on a host,
+including the double-tap and dialog-scoping regressions.
+
 ## Milestones and evidence
 
 | Milestone | Gate | Evidence |

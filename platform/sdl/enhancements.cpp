@@ -75,8 +75,30 @@ const std::vector<Row> &rows()
         // Lane C16 (user, 2026-11-14): Modern: left click selects, right click orders
         // (link/native_modern_controls.cpp). Only local input decisions change: the orders are
         // the original's events. The Enhanced preset leaves it alone (a change of habit, not a look).
-        {"controls", "Controls", "Modern: left click selects, right click orders, right drag scrolls.",
-         {"classic", "modern"}, {"Classic", "Modern"}, true},
+        // Mobile and Hybrid are the touchscreen schemes: a tap selects and orders as the
+        // original's left click does, with tap-again deployment; Hybrid adds double-tap type
+        // selection (Mobile has none) and is the default on Android.
+        {"controls", "Control scheme", "Classic is the original mouse. Modern: left selects, right orders. Mobile and Hybrid are for touch.",
+         {"classic", "modern", "mobile", "hybrid"}, {"Classic", "Modern", "Mobile", "Hybrid"}, true},
+        // The touchscreen controls (Android; the touch layer, platform/sdl/touch.cpp).
+        {"tapagain", "Tap again to deploy", "Tap a selected unit again: it deploys or undeploys when the game allows it.",
+         {"on", "off"}, {"On", "Off"}, true},
+        {"doubletap", "Double-tap type select", "A double tap selects your units of that type (never in Mobile).",
+         {"on", "off"}, {"On", "Off"}, true},
+        {"twofinger", "Two-finger tap", "Two fingers tapped together: a right click (cancel, deselect) or nothing.",
+         {"rightclick", "none"}, {"Right click", "Nothing"}, true},
+        {"holdms", "Long-press time", "How long a still finger takes to be a held tap or start a selection box.",
+         {"450", "350", "600"}, {"450 ms", "350 ms", "600 ms"}, true},
+        {"doubletapms", "Double-tap time", "The longest gap between two taps still taken as a double tap.",
+         {"500", "300", "700"}, {"500 ms", "300 ms", "700 ms"}, true},
+        {"touchslop", "Gesture sensitivity", "How far a finger moves before it is a swipe or drag; lower is more sensitive.",
+         {"10", "6", "16"}, {"Normal", "High", "Low"}, true},
+        {"camspeed", "Camera speed", "How far the map moves with the finger.",
+         {"100", "50", "150", "200"}, {"100%", "50%", "150%", "200%"}, true},
+        {"edgescroll", "Edge scrolling", "The map scrolls by itself when the pointer stays at the picture's edge.",
+         {"on", "off"}, {"On", "Off"}, true},
+        {"resetctl", "Reset controls", "Put every control setting back to its default.",
+         {"keep", "reset"}, {"Keep", "Reset"}, false},
         // Lane C16 (user, 2026-11-14): voxel vehicles and their shadows drawn at 2x the picture's
         // resolution (link/native_hd_vehicles.cpp); the game's own drawing is unchanged.
         // Lane C16 (user, 2026-11-14): the map zoom follows the wheel and a trackpad pinch (Mac,
@@ -135,6 +157,12 @@ const std::string &default_value(const Row &r)
 #if defined(TARGET_OS_IOS) && TARGET_OS_IOS
     static const std::string on = "on";
     if (std::string(r.key) == "zoomgestures") return on;
+#endif
+#if defined(__ANDROID__)
+    // A new Android install starts with the Hybrid touch scheme; a stored choice
+    // still wins (only rows with no saved value use the default).
+    static const std::string hybrid = "hybrid";
+    if (std::string(r.key) == "controls") return hybrid;
 #endif
     return r.values[0];
 }
@@ -385,6 +413,14 @@ void ra2_enh_set_value(int i, int k)
 void ra2_enh_set_preset(int enhanced) { set_value(pending, "preset", enhanced ? "enhanced" : "original"); }
 void ra2_enh_accept(void)
 {
+    if (pending["resetctl"] == "reset") {
+        for (const Row &r : rows()) {
+            if (std::string(r.key) == "resetctl") continue;
+            pending[r.key] = default_value(r);
+        }
+        pending["resetctl"] = "keep";
+        fprintf(stderr, "enhancements: the control settings are reset to their defaults\n");
+    }
     bool full = pending["fullscreen"] == "on";
     pending.erase("fullscreen");
     std::string mod = pending["mod"];
@@ -411,12 +447,62 @@ int ra2_enh_queue_five(void)
     load();
     return current["queuefive"] == "on";
 }
-// Controls: Classic / Modern (lane C16): the map's and the radar's mouse clicks ask at each
-// click (link/native_modern_controls.cpp). Classic by default and in the Original preset.
-int ra2_enh_modern_controls(void)
+// Controls: Classic / Modern / Mobile / Hybrid (lane C16, and the touchscreen schemes): the
+// map's and the radar's mouse clicks ask at each click (link/native_modern_controls.cpp).
+// 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid.
+int ra2_enh_controls_mode(void)
 {
     load();
-    return current["controls"] == "modern";
+    if (current["controls"] == "modern") return 1;
+    if (current["controls"] == "mobile") return 2;
+    if (current["controls"] == "hybrid") return 3;
+    return 0;
+}
+// Modern's click rules: Modern itself and Hybrid (which adds double-tap type selection).
+int ra2_enh_modern_controls(void)
+{
+    int mode = ra2_enh_controls_mode();
+    return mode == 1 || mode == 3;
+}
+int ra2_enh_tap_again(void)
+{
+    load();
+    return current["tapagain"] == "on";
+}
+int ra2_enh_double_tap(void)
+{
+    load();
+    return current["doubletap"] == "on" && current["controls"] != "mobile";
+}
+int ra2_enh_two_finger_clicks(void)
+{
+    load();
+    return current["twofinger"] == "rightclick";
+}
+int ra2_enh_hold_ms(void)
+{
+    load();
+    return atoi(current["holdms"].c_str());
+}
+int ra2_enh_double_tap_ms(void)
+{
+    load();
+    return atoi(current["doubletapms"].c_str());
+}
+int ra2_enh_touch_slop(void)
+{
+    load();
+    return atoi(current["touchslop"].c_str());
+}
+int ra2_enh_camera_speed(void)
+{
+    load();
+    return atoi(current["camspeed"].c_str());
+}
+int ra2_enh_edge_scroll(void)
+{
+    load();
+    return current["edgescroll"] == "on";
 }
 // HD vehicles (lane C16): 0 off, 2 for 2x; a game takes it when it starts or loads
 // (link/native_hd_vehicles.cpp).

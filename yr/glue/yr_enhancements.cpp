@@ -50,12 +50,17 @@ extern "C" long long ra2port_now_ms(void);
 // The settings (platform/sdl/enhancements.cpp). Weak defaults: the original behaviour.
 extern "C" __attribute__((weak)) int ra2_enh_queue_five(void) { return 0; }
 extern "C" __attribute__((weak)) int ra2_enh_modern_controls(void) { return 0; }
+extern "C" __attribute__((weak)) int ra2_enh_controls_mode(void) { return 0; }
+extern "C" __attribute__((weak)) int ra2_enh_tap_again(void) { return 0; }
+extern "C" __attribute__((weak)) int ra2_enh_double_tap_ms(void) { return 500; }
+extern "C" __attribute__((weak)) int ra2_enh_double_tap(void) { return 1; }
+// The game's own deploy command (uicmnds.cpp, GAMEMD 0x00730AF0): the D key's.
+void FUN_00730AF0(void);
 
 namespace {
 
 constexpr unsigned short kShift = 0x10, kCtrl = 0x11, kAlt = 0x12;   // VK_SHIFT, VK_CONTROL, VK_MENU
 constexpr int kQueueFive = 5;
-constexpr long long kDoubleClickMs = 500;                           // Windows' default double-click time
 
 bool Held(unsigned short key) { return Keyboard != NULL && Keyboard->Down((KeyNumType)key); }
 
@@ -87,6 +92,17 @@ bool Band_Takes(ObjectClass *object)
     return house != NULL && house->Is_Player_Control() && object->CanBeSelected() && object->CanBeSelectedNow()
            && !object->IsInLimbo;
 }
+// Controls presets for touch (Mobile 2, Hybrid 3), as in RA2's controls_native.inc: the type says
+// whether a unit can deploy at all, the engine whether it may right now, so an invalid attempt is
+// swallowed instead of becoming an order.
+bool Yr_Deploy_Capable(ObjectClass *object)
+{
+    if (object == NULL || !(object->AbstractFlags & 1)) return false;
+    if (object->RTTI == RTTI_INFANTRY) return ((InfantryClass *)object)->FUN_005224E0();
+    if (object->RTTI == RTTI_UNIT) return ((UnitClass *)object)->Class->IsSimpleDeployer;
+    return false;
+}
+
 int band_objects = 0, band_unselected = 0;
 void Count_Band(ObjectClass *object)
 {
@@ -143,6 +159,34 @@ ActionType Yr_Modern_Left_Up(ObjectClass *&object, ActionType action, bool band)
         fprintf(stderr, "controls: tap on another player-controlled house's unit: selected (the original's move there)\n");
         return ACTION_SELECT;
     }
+    int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
+    if (mode == 2 && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
+        long long now = ra2port_now_ms();
+        bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
+        last_object = twice ? NULL : object;
+        last_ms = now;
+        if (twice && Selectable(object) && object->IsSelected) {
+            if (ra2_enh_tap_again() && Yr_Deploy_Capable(object)) {
+                fprintf(stderr, "controls: tap again on the selected unit: deploy (Mobile)\n");
+                FUN_00730AF0();
+            } else {
+                fprintf(stderr, "controls: tap again: no valid deployment, nothing (Mobile)\n");
+            }
+            object = NULL;
+            return ACTION_NONE;
+        }
+    }
+    if (mode == 3 && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
+        long long now = ra2port_now_ms();
+        if (object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms() &&
+            Selectable(object) && object->IsSelected && ra2_enh_tap_again() && Yr_Deploy_Capable(object)) {
+            fprintf(stderr, "controls: tap again on the selected unit: deploy (Hybrid)\n");
+            FUN_00730AF0();
+            object = NULL;
+            last_object = NULL;
+            return ACTION_NONE;
+        }
+    }
     if (!ra2_enh_modern_controls() || In_Mode() || Held(kCtrl) || Held(kAlt)) return action;
     bool shift = Held(kShift);
     if (band) {
@@ -158,10 +202,10 @@ ActionType Yr_Modern_Left_Up(ObjectClass *&object, ActionType action, bool band)
         return ACTION_NONE;
     }
     long long now = ra2port_now_ms();
-    bool twice = object == last_object && now - last_ms <= kDoubleClickMs;
+    bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
     last_object = twice ? NULL : object;
     last_ms = now;
-    if (twice && Type_Selectable(object)) {
+    if (twice && Type_Selectable(object) && (mode != 3 || ra2_enh_double_tap())) {
         if (!shift) Unselect_All();
         type_select = object;
         object = NULL;

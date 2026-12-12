@@ -34,6 +34,24 @@ struct Output {
 void set_pinch(bool on);
 void set_window_point(float wx, float wy);
 
+// Tunables from the Enhancements Controls section (host.cpp): timings, sensitivity and
+// what a two-finger tap means.
+struct Config {
+    int hold_ms = 450;              // a finger held still this long is a hold
+    int selection_hold_ms = 250;    // a drag after this long is a band box, not a pan
+    int slop = 10;                  // movement (game pixels) that makes a touch a drag
+    int two_finger_tap_ms = 300;     // both fingers down, still, this short: a two-finger tap
+    bool two_finger_tap_clicks = true;   // ...and it is a right click (else nothing)
+    bool edge_scroll = true;         // the pointer may reach the picture's edge (edge scrolling)
+    int pan_speed = 100;            // percent: the map's movement per finger movement
+};
+void set_config(Config const &config);
+
+// A new dialog is another screen: a tap that began in the previous one makes no click
+// (no click-through between menus). The host bumps the generation when the top dialog changes.
+void set_generation(uint64_t generation);
+void reset(Output const &out);      // drop the gesture in progress (a band box is released)
+
 // The game picture's size in game pixels and the sidebar's left edge (no sidebar: <= 0).
 void set_screen(int width, int height, int sidebar_x);
 void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out);
