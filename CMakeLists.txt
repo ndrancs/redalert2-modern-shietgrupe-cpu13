@@ -138,6 +138,13 @@ if(RA2_NATIVE_YR)
     # TechnoClass::VoiceDeploy at an MCV's deploy click, "Red Alert 2 stopped" on codex1's PC).
     target_compile_options(ra2_dialect INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:-fno-strict-return>")
   endif()
+  if(ANDROID)
+    # The RA2 units' Android settings (ra2_probe.py): char is unsigned on Android arm64
+    # (the game expects signed), and VS2015 compatibility keeps char16_t/char32_t as
+    # keywords for the NDK's libc++.
+    target_compile_options(ra2_dialect INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:-fsigned-char>"
+      "$<$<COMPILE_LANGUAGE:CXX>:-fms-compatibility-version=19>")
+  endif()
   # The host's Apple frameworks and zlib, and what link_closure.py counts as system.
   if(WIN32)
     set(ra2_closure_frameworks "")
