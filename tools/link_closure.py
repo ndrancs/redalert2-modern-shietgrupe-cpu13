@@ -401,7 +401,13 @@ def main():
            '    ra2port_trap_reached(name);',
            '    /* RA2_NATIVE_TRAP_CONTINUE=1 lists every trap on a path instead of stopping',
            '       at the first (diagnostics only: the caller then reads an undefined result). */',
-           '    if (!getenv("RA2_NATIVE_TRAP_CONTINUE")) abort();', '}']
+           '    if (!getenv("RA2_NATIVE_TRAP_CONTINUE")) abort();',
+           '#if defined(__aarch64__)',
+           '    /* Diagnostics only: a value-returning caller reads 0 in x0, not whatever',
+           '       the trap left there, so the run can reach and list the next traps. */',
+           '    __asm__ volatile("mov x0, xzr");',
+           '#endif',
+           '}']
     for k, r in enumerate(rows):
         label = r['symbol'][len(PREFIX):].replace('\\', '\\\\').replace('"', '\\"')
         if r['kind'] == 'function':

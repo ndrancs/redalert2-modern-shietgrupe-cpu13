@@ -710,6 +710,12 @@ void import_picked(void *user, const char *path)
 // picker. Returns false when the user gives up.
 bool setup_imported(void *native_window, bool force, std::string &data_dir, std::string &game_exe)
 {
+    // Diagnostics (adb: run-as <pkg> touch files/RA2Native/trap_continue): a run then lists
+    // every link-closure trap it reaches instead of stopping at the first one.
+    if (access((support_dir() + "/trap_continue").c_str(), F_OK) == 0 && !getenv("RA2_NATIVE_TRAP_CONTINUE")) {
+        setenv("RA2_NATIVE_TRAP_CONTINUE", "1", 1);
+        fprintf(stderr, "app: trap continue on: every trap reached is listed\n");
+    }
     recover_import();
     std::string dir = game_data_dir();
     // A folder read in place (Android All-files access) is remembered: later starts use it

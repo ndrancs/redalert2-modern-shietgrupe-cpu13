@@ -130,3 +130,39 @@ unsigned int __fastcall Hash_Window(HWND & key)
 	uintptr_t value = (uintptr_t)key;
 	return (unsigned int)(value ^ (value >> 32));
 }
+// ---------------------------------------------------------------------------------------------
+// Point_Copy (RA2's own): a Point2D by value from a pointer (the dialog slide draws pass
+// Point2D views of their rect fields through it). A copy, nothing else.
+// ---------------------------------------------------------------------------------------------
+Point2D __fastcall Point_Copy(Point2D const * source)
+{
+	return *source;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The mouse capture depth around graphic menus and dialogs (RA2's OwnerDraw::Release_Mouse and
+// Capture_Mouse, the same bookkeeping as Release_Mouse_For_Dialog / Capture_Mouse_After_Dialog
+// in this unit: a depth keeps the mouse captured while any owner-draw page is up).
+// ---------------------------------------------------------------------------------------------
+namespace OwnerDraw {
+
+int Release_Mouse(void)
+{
+	if (MouseCursor && MouseCursor->Is_Captured() == true) {
+		MouseCursor->Release_Mouse();
+	}
+	return ++Mouse_Release_Depth;
+}
+
+int Capture_Mouse(void)
+{
+	if (Mouse_Release_Depth > 0) {
+		--Mouse_Release_Depth;
+	}
+	if (Mouse_Release_Depth == 0 && MouseCursor && !MouseCursor->Is_Captured()) {
+		MouseCursor->Capture_Mouse();
+	}
+	return Mouse_Release_Depth;
+}
+
+}
