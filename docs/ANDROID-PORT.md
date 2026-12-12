@@ -172,4 +172,18 @@ the port progresses.
 - 2026-12-12: crash diagnostics export on the next launch (`RA2Application`, `Diagnostics`,
   `ReportProvider`): device identity, Android exit reasons, the system's traces for native
   crashes, and the native logs, zipped and shared on request (the device exported one).
+- 2026-12-12: **the main menu runs on the device.** The remaining trap class was closed as a
+  class, not one by one: the address-alias step had the same Mach-O underscore assumption as
+  the other tools, so on ELF no duplicate name was ever bound. With ELF names kept,
+  `ra2_aliases` bound 26 undefined functions to the function the rebuild defines at the same
+  original address (verified pairs: `Audio_Update`=`Audio_Service`,
+  `Pause_Game_Audio`=`Movie_Audio_Suspend`, `Resume_Game_Audio`=`Movie_Audio_Resume`,
+  `MSEngine::Redraw`=`Restore_And_Advance`, `MSEngine::Broadcast`=`Restore_Anims`,
+  `Get_Alternate_Drawer`=`Get_Button_Anim_Drawer`,
+  `OwnerDraw::Get_Keyboard_Key_String`=`Hotkey_Text`, ...), and the final closure dropped from
+  95 to 63 undefined symbols (27 resolved in the link). `Point_Copy` and the OwnerDraw mouse
+  capture pair were implemented from their use. The device run then went through all 270
+  initialisers, WinMain, the DirectDraw surfaces, AAudio at 44100 Hz, the menu dialogs and
+  touch input with **no trap reached**, and the process stayed up. The remaining 63 are
+  mostly online-play and late-game functions (WOL lobby, TechnoClass queries).
 

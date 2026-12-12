@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Host regression test for platform/sdl/touch.cpp (the gesture recogniser adapted
+// from RA2AndroidPort-private's TouchGestures). Compiled with platform/sdl/touch.cpp
+// and run by CI (no SDL needed).
+#include "../platform/sdl/touch.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace {
+
+struct Event {
+    std::string kind;
+    int button = 0;
+    bool down = false;
+    float x = 0, y = 0, dx = 0, dy = 0, scale = 0;
+    int notches = 0;
+};
+
+std::vector<Event> events;
+
+void on_move(float x, float y) { events.push_back({"move", 0, false, x, y}); }
+void on_button(int button, bool down, float x, float y) { events.push_back({"button", button, down, x, y}); }
+void on_pan(float dx, float dy, float x, float y) { events.push_back({"pan", 0, false, x, y, dx, dy}); }
+void on_wheel(int notches, float x, float y) { Event e; e.kind = "wheel"; e.notches = notches; e.x = x; e.y = y; events.push_back(e); }
+void on_zoom(float scale, float wx, float wy) { Event e; e.kind = "zoom"; e.scale = scale; e.x = wx; e.y = wy; events.push_back(e); }
+int on_team_button(float, float) { return 0; }
+
+const touch::Output out = {on_move, on_button, on_pan, on_wheel, on_zoom, on_team_button};
+
+int failures = 0;
+#define CHECK(condition)                                                                 \
+    do {                                                                                 \
+        if (!(condition)) {                                                              \
+            std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition);     \
+            ++failures;                                                                  \
+        }                                                                                \
+    } while (0)
+
+int count(const char *kind, int button = -1, bool down = false)
+{
+    int n = 0;
+    for (const Event &e : events)
+        if (e.kind == kind && (button < 0 || (e.button == button && e.down == down))) ++n;
+    return n;
+}
+void reset() { events.clear(); touch::set_screen(1336, 600, 1168); touch::set_pinch(false); }
+
+// One tap, then a second quick tap: two left clicks, never a right click (the old
+// layer waited 100 ms and merged the second tap into a two-finger tap).
+void test_two_quick_taps_are_two_left_clicks()
+{
+    reset();
+    touch::finger_down(1, 100, 100, 0, out);
+    touch::finger_up(1, 100, 100, 60, out);
+    touch::finger_down(2, 120, 100, 120, out);
+    touch::finger_up(2, 120, 100, 180, out);
+    CHECK(count("button", 0, true) == 2);
+    CHECK(count("button", 1) == 0);
+}
+
+// Two fingers down together, short and still: one right click.
+void test_two_finger_tap()
+{
+    reset();
+    touch::finger_down(1, 200, 200, 0, out);
+    touch::finger_down(2, 260, 200, 30, out);
+    touch::finger_up(1, 200, 200, 70, out);
+    touch::finger_up(2, 260, 200, 90, out);
+    CHECK(count("button", 1, true) == 1);
+    CHECK(count("button", 0) == 0);
+}
+
+// A one-finger drag is a pan of the view opposite the finger.
+void test_drag_pans()
+{
+    reset();
+    touch::finger_down(1, 300, 300, 0, out);
+    touch::finger_move(1, 340, 300, 30, out);
+    touch::finger_move(1, 380, 320, 60, out);
+    touch::finger_up(1, 380, 320, 90, out);
+    CHECK(count("pan") >= 2);
+    CHECK(count("button") == 0);
+    bool all_negative_x = true;
+    for (const Event &e : events)
+        if (e.kind == "pan" && e.dx > 0) all_negative_x = false;
+    CHECK(all_negative_x);
+}
+
+// Hold then lift: right click, and a hold never deselects (no left click).
+void test_hold_release_is_right_click()
+{
+    reset();
+    touch::finger_down(1, 400, 300, 0, out);
+    touch::tick(500, out);
+    touch::finger_up(1, 400, 300, 520, out);
+    CHECK(count("button", 1, true) == 1);
+    CHECK(count("button", 0) == 0);
+}
+
+// Hold then drag: band box, left pressed at the hold point and released at the lift.
+void test_hold_drag_band_box()
+{
+    reset();
+    touch::finger_down(1, 500, 300, 0, out);
+    touch::tick(500, out);
+    touch::finger_move(1, 560, 340, 550, out);
+    touch::finger_up(1, 560, 340, 600, out);
+    CHECK(count("button", 0, true) == 1);
+    CHECK(count("button", 0, false) == 1);
+    CHECK(count("button", 1) == 0);
+}
+
+// A drag after the selection hold (250 ms) is a band box, an earlier one a pan.
+void test_selection_hold()
+{
+    reset();
+    touch::finger_down(1, 500, 300, 0, out);
+    touch::finger_move(1, 560, 300, 300, out);   // 300 ms: past the selection hold
+    touch::finger_up(1, 560, 300, 340, out);
+    CHECK(count("button", 0, true) == 1);
+    CHECK(count("pan") == 0);
+
+    reset();
+    touch::finger_down(1, 500, 300, 0, out);
+    touch::finger_move(1, 560, 300, 100, out);   // 100 ms: a pan
+    touch::finger_up(1, 560, 300, 140, out);
+    CHECK(count("button", 0, true) == 0);
+    CHECK(count("pan") >= 1);
+}
+
+// A pinch zooms only when the host allows it (Zoom gestures).
+void test_pinch()
+{
+    reset();
+    touch::set_pinch(true);
+    touch::finger_down(1, 600, 300, 0, out);
+    touch::finger_down(2, 700, 300, 20, out);
+    touch::finger_move(1, 580, 300, 40, out);
+    touch::finger_move(2, 720, 300, 60, out);
+    touch::finger_up(1, 580, 300, 90, out);
+    touch::finger_up(2, 720, 300, 100, out);
+    CHECK(count("zoom") >= 1);
+    CHECK(count("button") == 0);
+}
+
+// A cancelled touch makes no click.
+void test_cancel_makes_no_click()
+{
+    reset();
+    touch::finger_down(1, 250, 250, 0, out);
+    touch::finger_cancel(1, 250, 250, 40, out);
+    touch::finger_up(1, 250, 250, 60, out);
+    CHECK(count("button") == 0);
+}
+
+// A swipe over the sidebar is a wheel scroll, not a map pan.
+void test_sidebar_swipe_wheels()
+{
+    reset();
+    touch::finger_down(1, 1250, 300, 0, out);
+    touch::finger_move(1, 1250, 360, 30, out);
+    touch::finger_move(1, 1250, 430, 60, out);
+    touch::finger_up(1, 1250, 430, 90, out);
+    CHECK(count("wheel") >= 1);
+    CHECK(count("pan") == 0);
+}
+
+}  // namespace
+
+int main()
+{
+    test_two_quick_taps_are_two_left_clicks();
+    test_two_finger_tap();
+    test_drag_pans();
+    test_hold_release_is_right_click();
+    test_hold_drag_band_box();
+    test_selection_hold();
+    test_pinch();
+    test_cancel_makes_no_click();
+    test_sidebar_swipe_wheels();
+    if (failures) {
+        std::fprintf(stderr, "%d touch gesture check(s) failed\n", failures);
+        return 1;
+    }
+    std::printf("touch gestures: all checks passed\n");
+    return 0;
+}

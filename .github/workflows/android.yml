@@ -56,10 +56,13 @@ jobs:
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
 
-      - name: Importer regression test (host g++)
+      - name: Host regression tests (importer, touch gestures)
         run: |
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/import_support_test" tests/import_support_test.cpp
           "$RUNNER_TEMP/import_support_test"
+          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/touch_gestures_test" \
+            tests/touch_gestures_test.cpp platform/sdl/touch.cpp
+          "$RUNNER_TEMP/touch_gestures_test"
 
       - name: ccache
         run: |

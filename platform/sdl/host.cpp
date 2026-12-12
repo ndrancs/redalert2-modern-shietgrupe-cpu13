@@ -1515,6 +1515,7 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                 (unsigned long long)f.fingerID, gx, gy, (unsigned long long)now);
     if (type == SDL_EVENT_FINGER_DOWN) touch::finger_down(f.fingerID, gx, gy, now, touch_out);
     else if (type == SDL_EVENT_FINGER_MOTION) touch::finger_move(f.fingerID, gx, gy, now, touch_out);
+    else if (type == SDL_EVENT_FINGER_CANCELED) touch::finger_cancel(f.fingerID, gx, gy, now, touch_out);
     else touch::finger_up(f.fingerID, gx, gy, now, touch_out);
 }
 

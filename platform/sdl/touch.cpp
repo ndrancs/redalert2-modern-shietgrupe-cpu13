@@ -1,5 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Touch gestures to the game's mouse (touch.hpp; Scout1248).
+// Touch gestures to the game's mouse (touch.hpp). The gesture model is
+// RA2AndroidPort-private's TouchGestures (its touch_gestures.cpp/hpp, GPL-3.0-or-later,
+// same owner), adapted to this host's Output callbacks: the recogniser is pure C++,
+// no SDL, so it is unit-tested on a host (tests/touch_gestures_test.cpp).
+//
+//   tap                         left click
+//   one-finger drag             pan (the map follows the finger); over the sidebar a
+//                               wheel scroll instead
+//   hold 450 ms, then drag      band box (left button held from the hold point)
+//   hold 450 ms, then lift      right click (never a deselect: marked as a hold)
+//   drag after 250 ms           band box at once (selection hold; BOX mode skips it)
+//   two-finger drag             pan
+//   two-finger pinch            zoom (when the host turns pinch on)
+//   two-finger tap             right click (both fingers down together, short, no travel)
+//   three-finger tap            ignored by the port (the reference toggles its perf overlay)
+//
+// A second tap after the first finger lifted starts a new gesture: it is never
+// merged into a two-finger tap (the reference's rule; the old layer waited 100 ms and
+// a quick second tap on a menu button became a right click - the menu then went to
+// the previous button).
 #include "touch.hpp"
 
 #include <math.h>
@@ -8,93 +27,72 @@
 namespace touch {
 namespace {
 
-constexpr uint64_t kHoldMs = 400;        // a finger held still this long is a hold
-// Two-finger tap (right click), forgiving (Scout1274; user report: on the Duo it often came
-// out as a one-finger tap that moved the selection): a one-finger tap's left click waits
-// kTapWaitMs after the lift for a second finger; the second finger may land up to
-// kSecondMs after the first, even after the first has lifted (within kTapWaitMs); both
-// fingers may move up to kTwoSlop and lift within kTwoLiftMs of the first touch. A second
-// finger within kDoubleTapRadius of a lifted first one is a double tap instead (two left
-// clicks: the game's double click selects all of a type).
-constexpr uint64_t kTapWaitMs = 100;
-constexpr uint64_t kSecondMs = 500;
-constexpr uint64_t kTwoLiftMs = 1000;
-constexpr float kTwoSlop = 40.0f;
-constexpr float kDoubleTapRadius = 15.0f;
-constexpr float kSlop = 10.0f;           // movement (game pixels) that makes a touch a swipe or a drag
-constexpr float kWheelStep = 40.0f;      // finger movement per wheel notch over the sidebar
-// Edge scrolling is the mouse's: a touch never leaves the pointer within this many
-// pixels of the picture's edge, where the game would scroll the map on its own.
-constexpr float kEdge = 10.0f;
+constexpr int kHoldMs = 450;           // stationary this long: held
+constexpr int kSelectionHoldMs = 250;  // drag after this long: band box, not pan
+constexpr int kSlop = 10;              // movement (game pixels) past which a touch is a drag
+constexpr int kTwoFingerTapMs = 300;
+constexpr int kThreeFingerTapMs = 500;
+constexpr float kWheelStep = 40.0f;    // finger movement per wheel notch over the sidebar
+constexpr float kEdge = 10.0f;         // a touch never leaves the pointer at the picture's edge
 
-enum class State {
-    idle,
-    pending,     // one finger down, not decided yet
-    pan,         // swipe over the map
-    wheel,       // swipe over the sidebar
-    armed,       // held on the map: a drag selects, a release is a right click
-    box,         // dragging the selection box (left button down)
-    done,        // the gesture already acted (a hold on the sidebar): wait for the fingers to lift
-    two,         // two fingers down: a two-finger tap until they move past kTwoSlop
-    two_pan,     // two fingers moved past kTwoSlop: the map follows them (Scout1281)
-    pinch,       // two fingers whose span changed (lane C16, Zoom gestures): they zoom the map
-    tap_wait,    // a one-finger tap lifted: its left click waits kTapWaitMs for a second finger
-};
+enum class State { Idle, Pending, Panning, Held, BandDrag, WaitUp, TwoFinger };
 
-State state = State::idle;
-// A hold on a command-bar team button (lane Y15): its right click went out; the click follows
-// kTeamClickMs later (the game takes a click made in the same frame as the right click as part of it).
+State st = State::Idle;
+int64_t id0 = -1, id1 = -1;
+float x0 = 0, y0 = 0, cx = 0, cy = 0;   // first finger: start / current
+float px = 0, py = 0;                   // one-finger pan: the last emitted point
+float x1 = 0, y1 = 0;                   // second finger current
+uint64_t t0 = 0;
+float mid_x = 0, mid_y = 0;             // two-finger centroid (last emitted)
+float travel = 0;                      // two-finger centroid travel
+double span0 = 0;
+bool pinching = false;
+bool moved0 = false, moved1 = false;
+uint64_t t2 = 0;
+bool three = false;
+bool two_tap_candidate = false;
+bool pan_region_drag = false;
+int up_left = 0;
+bool team_done = false;                // the hold on a team button already acted
+
+int screen_w = 800, screen_h = 600, sidebar_x = 0;
+bool pinch_on = false;
+float next_wx = 0, next_wy = 0;         // the finger's window point (set_window_point)
+float w1x = 0, w1y = 0, w2x = 0, w2y = 0;
+float wheel_rest = 0;
+
+// A delayed left click after a team button's right click (the game takes a click in
+// the same frame as the right click as part of it).
 constexpr uint64_t kTeamClickMs = 150;
 uint64_t team_click_ms = 0;
 float team_x = 0, team_y = 0;
-// Pinch (lane C16): on while the host's Zoom gestures apply (in play); the fingers' window points
-// (set_window_point before each event), the span when the second finger came down and at the last
-// zoom step. A pinch starts once the span changed by max(kPinchPoints, kPinchShare of it).
-constexpr float kPinchPoints = 8.0f, kPinchShare = 0.04f;
-bool pinch_on = false;
-float next_wx = 0, next_wy = 0;
-float w1x = 0, w1y = 0, w2x = 0, w2y = 0, span0 = 0, span_last = 0;
-float span() { return hypotf(w2x - w1x, w2y - w1y); }
-int screen_w = 800, screen_h = 600, sidebar_x = 0;
-uint64_t first_id = 0, second_id = 0;
-bool second_down = false;
-// The fingers down, by id (a set, not a count: a lost lift is dropped by forget_finger,
-// which the host calls when SDL no longer lists that finger; Scout1274).
+
 constexpr int kMaxFingers = 10;
 uint64_t finger_ids[kMaxFingers];
 int fingers = 0;
-float x0 = 0, y0 = 0, last_x = 0, last_y = 0, wheel_rest = 0, x2 = 0, y2 = 0;
-uint64_t down_ms = 0, up_ms = 0, second_ms = 0;
-bool moved_two = false;
-float x2_last = 0, y2_last = 0;
-float pan_x = 0, pan_y = 0;
-// The last finger that came down during another gesture and was ignored: when that gesture
-// turns out to have been a stale touch (its lift lost), this finger starts the gesture.
-uint64_t ignored_id = 0, ignored_ms = 0;
-float ignored_x = 0, ignored_y = 0;
-bool ignored_valid = false;   // the view movement this one-finger pan has made (undone if it becomes a two-finger tap)
 
-bool add_finger(uint64_t id)
+bool add_finger(int64_t id)
 {
     for (int i = 0; i < fingers; ++i)
-        if (finger_ids[i] == id) return false;
-    if (fingers < kMaxFingers) finger_ids[fingers++] = id;
+        if (finger_ids[i] == (uint64_t)id) return false;
+    if (fingers < kMaxFingers) finger_ids[fingers++] = (uint64_t)id;
     return true;
 }
-bool remove_finger(uint64_t id)
+bool remove_finger(int64_t id)
 {
     for (int i = 0; i < fingers; ++i)
-        if (finger_ids[i] == id) { finger_ids[i] = finger_ids[--fingers]; return true; }
+        if (finger_ids[i] == (uint64_t)id) { finger_ids[i] = finger_ids[--fingers]; return true; }
     return false;
 }
 
-float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 void edge(float &x, float &y)
 {
-    x = clamp(x, kEdge, (float)screen_w - 1 - kEdge);
-    y = clamp(y, kEdge, (float)screen_h - 1 - kEdge);
+    x = clampf(x, kEdge, (float)screen_w - 1 - kEdge);
+    y = clampf(y, kEdge, (float)screen_h - 1 - kEdge);
 }
 bool over_sidebar(float x) { return sidebar_x > 0 && x >= (float)sidebar_x; }
+
 void click(Output const &out, int button, float x, float y)
 {
     edge(x, y);
@@ -102,39 +100,59 @@ void click(Output const &out, int button, float x, float y)
     out.button(button, true, x, y);
     out.button(button, false, x, y);
 }
-// The waiting tap's left click goes out now.
-void flush_tap(Output const &out, uint64_t ms, const char *why)
+
+void emit_click(Output const &out, float x, float y, int button)
 {
-    if (state != State::tap_wait) return;
-    fprintf(stderr, "touch: tap (held %llu ms, click %llu ms after the lift: %s)\n",
-            (unsigned long long)(up_ms - down_ms), (unsigned long long)(ms - up_ms), why);
-    click(out, 0, x0, y0);
-    state = State::idle;
+    edge(x, y);
+    out.move(x, y);
+    out.button(button, true, x, y);
+    out.button(button, false, x, y);
 }
-void start_two(uint64_t id, float x, float y, uint64_t ms)
+
+// The map follows the finger(s): the view moves the other way (out.pan). A pan that
+// started over the sidebar is a wheel scroll instead (the sidebar's list).
+void emit_pan(Output const &out, float dx, float dy, float x, float y)
 {
-    state = State::two;
+    if (dx == 0 && dy == 0) return;
+    if (over_sidebar(x0)) {
+        wheel_rest += dy;
+        int notches = 0;
+        while (wheel_rest >= kWheelStep) { ++notches; wheel_rest -= kWheelStep; }
+        while (wheel_rest <= -kWheelStep) { --notches; wheel_rest += kWheelStep; }
+        if (notches) {
+            float wx = x0, wy = y0;
+            edge(wx, wy);
+            out.wheel(notches, wx, wy);
+        }
+        return;
+    }
+    float ex = x, ey = y;
+    edge(ex, ey);
+    out.pan(-dx, -dy, ex, ey);
+}
+
+void start_two(int64_t id, float x, float y, uint64_t t)
+{
+    two_tap_candidate = st != State::Panning;
+    st = State::TwoFinger;
+    id1 = id;
+    x1 = x;
+    y1 = y;
     w2x = next_wx;
     w2y = next_wy;
-    span0 = span_last = span();
-    second_id = id;
-    second_down = true;
-    moved_two = false;
-    x2 = x2_last = x;
-    y2 = y2_last = y;
-    second_ms = ms;
+    mid_x = (cx + x1) / 2;
+    mid_y = (cy + y1) / 2;
+    travel = 0;
+    span0 = hypot((double)(cx - x1), (double)(cy - y1));
+    pinching = false;
+    moved0 = moved1 = false;
+    t2 = t;
+    three = false;
 }
-// A hold decided by tick (the host's clock) that the finger's own events contradict:
-// the move or lift came less than kHoldMs after the touch by the events' timestamps (a
-// long frame between the touch and the next event read; Scout1281, user report: a tap
-// at the start of a skirmish began a selection box). The gesture is decided again by
-// the events' times.
-bool hold_contradicted(uint64_t ms, const char *what)
+
+void tick_state(uint64_t now)
 {
-    if (ms - down_ms >= kHoldMs) return false;
-    fprintf(stderr, "touch: hold undone: the %s came %llu ms after the touch\n", what,
-            (unsigned long long)(ms - down_ms));
-    return true;
+    if (st == State::Pending && now - t0 >= (uint64_t)kHoldMs) st = State::Held;
 }
 
 }  // namespace
@@ -145,14 +163,10 @@ void set_screen(int width, int height, int sidebar)
     screen_h = height > 2 * (int)kEdge ? height : 600;
     sidebar_x = sidebar;
 }
+void set_pinch(bool on) { pinch_on = on; }
+void set_window_point(float wx, float wy) { next_wx = wx; next_wy = wy; }
 
 bool active() { return fingers > 0; }
-void set_pinch(bool on) { pinch_on = on; }
-void set_window_point(float wx, float wy)
-{
-    next_wx = wx;
-    next_wy = wy;
-}
 
 int finger_list(uint64_t *ids, int max)
 {
@@ -163,288 +177,225 @@ int finger_list(uint64_t *ids, int max)
 
 void forget_finger(uint64_t id, uint64_t ms, Output const &out)
 {
-    // As if it lifted where it is now, without the tap or hold it would have made.
+    // SDL no longer lists it: as if it lifted where it is, without the tap or hold it
+    // would have made.
     fprintf(stderr, "touch: finger %llx has no lift from SDL: forgotten\n", (unsigned long long)id);
-    if ((state == State::box) && id == first_id) {
-        float px = last_x, py = last_y;
-        edge(px, py);
-        out.button(0, false, px, py);
-    }
-    remove_finger(id);
-    if (id == first_id && (state == State::pending || state == State::armed || state == State::box || state == State::pan || state == State::wheel))
-        state = State::idle;
-    if (fingers == 0 && state != State::tap_wait) state = State::idle;
-    (void)ms;
+    finger_cancel(id, id == (uint64_t)id0 ? cx : x1, id == (uint64_t)id0 ? cy : y1, ms, out);
+    remove_finger((int64_t)id);
 }
 
-void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out)
+void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
-    // A finger id the gestures still hold: its lift never came (UIKit reuses touch ids, so
-    // the next touch arrives under the same id). The old touch is forgotten first; kept, it
-    // stayed the gesture's first finger, its stale position and time turned the new touch
-    // into a hold, a selection box or a two-finger pan (Scout1281, user reports: a tap began
-    // a selection box; the two-finger tap panned).
+    tick_state(t);   // event timestamps decide holds even while the event queue stays busy
+    // An id the gestures still hold (a lift was lost): the old touch is cancelled first.
     for (int i = 0; i < fingers; ++i)
         if (finger_ids[i] == id) {
-            fprintf(stderr, "touch: finger %llx down again with no lift: the old touch is forgotten\n", (unsigned long long)id);
-            forget_finger(id, ms, out);
-            if (state == State::idle && ignored_valid && ms - ignored_ms < kSecondMs) {
-                bool held = false;
-                for (int k = 0; k < fingers; ++k) held = held || finger_ids[k] == ignored_id;
-                if (held) {
-                    fprintf(stderr, "touch: finger %llx (+%llu ms) starts the gesture instead\n",
-                            (unsigned long long)ignored_id, (unsigned long long)(ms - ignored_ms));
-                    state = State::pending;
-                    first_id = ignored_id;
-                    second_down = false;
-                    x0 = last_x = ignored_x;
-                    y0 = last_y = ignored_y;
-                    down_ms = ignored_ms;
-                    wheel_rest = 0;
-                    pan_x = pan_y = 0;
-                }
-            }
-            ignored_valid = false;
+            fprintf(stderr, "touch: finger %llx down again with no lift: the old touch is cancelled\n",
+                    (unsigned long long)id);
+            finger_cancel((int64_t)id, x, y, t, out);
+            remove_finger((int64_t)id);
             break;
         }
-    add_finger(id);
-    if (state == State::tap_wait) {
-        // A second finger soon after a one-finger tap: a two-finger tap whose first finger
-        // lifted early, unless it lands where the first did (a double tap).
-        if (ms - up_ms < kTapWaitMs && ms - down_ms < kSecondMs && hypotf(x - x0, y - y0) > kDoubleTapRadius) {
-            start_two(id, x, y, ms);
-            return;
-        }
-        flush_tap(out, ms, "next touch");
-    }
-    if (state == State::idle) {
-        state = State::pending;
+    add_finger((int64_t)id);
+    switch (st) {
+    case State::Idle: {
+        st = State::Pending;
+        up_left = 0;
+        three = false;
+        team_done = false;
+        id0 = (int64_t)id;
+        x0 = cx = px = x;
+        y0 = cy = py = y;
         w1x = next_wx;
         w1y = next_wy;
-        first_id = id;
-        second_down = false;
-        x0 = last_x = x;
-        y0 = last_y = y;
-        down_ms = ms;
+        pan_region_drag = false;
+        t0 = t;
         wheel_rest = 0;
-        pan_x = pan_y = 0;
+        // The pointer follows the touch at once (hover, tooltips, menu highlights);
+        // the button decision still waits until the gesture is unambiguous.
+        float ex = x, ey = y;
+        edge(ex, ey);
+        out.move(ex, ey);
         return;
     }
-    if (state == State::pending && !second_down && ms - down_ms < kSecondMs) {
-        fprintf(stderr, "touch: second finger +%llu ms: two-finger tap candidate\n", (unsigned long long)(ms - down_ms));
-        start_two(id, x, y, ms);
+    case State::Pending:
+    case State::Held:
+    case State::Panning:
+        // A second finger while the first is still down: a two-finger gesture (a
+        // one-finger pan simply continues as a two-finger pan).
+        start_two((int64_t)id, x, y, t);
         return;
-    }
-    // A second finger soon after the first began a pan (Scout1281; user report: the
-    // two-finger tap kept panning the map): the first finger moved past kSlop before the
-    // second landed. Within kSecondMs and kTwoSlop it is a two-finger tap candidate after
-    // all: the pan so far is undone.
-    if (state == State::pan && !second_down && ms - down_ms < kSecondMs && hypotf(last_x - x0, last_y - y0) <= kTwoSlop) {
-        fprintf(stderr, "touch: second finger +%llu ms during a %.0f px pan: two-finger tap candidate (pan undone)\n",
-                (unsigned long long)(ms - down_ms), hypotf(last_x - x0, last_y - y0));
-        float px = last_x, py = last_y;
-        edge(px, py);
-        if (pan_x != 0 || pan_y != 0) out.pan(-pan_x, -pan_y, px, py);
-        pan_x = pan_y = 0;
-        start_two(id, x, y, ms);
+    case State::TwoFinger:
+        three = true;
         return;
+    default:
+        return;   // extra fingers during a band box / hold are ignored
     }
-    // Other fingers during a gesture are ignored (remembered in case the gesture's own
-    // finger proves stale).
-    ignored_id = id;
-    ignored_ms = ms;
-    ignored_x = x;
-    ignored_y = y;
-    ignored_valid = true;
 }
 
-void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
+void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
-    if (id == first_id) { w1x = next_wx; w1y = next_wy; }
-    else if (id == second_id && (state == State::two || state == State::pinch)) { w2x = next_wx; w2y = next_wy; }
-    if (state == State::two && pinch_on && fingers >= 2 && !over_sidebar(x0)) {
-        // The span changed past the slop: a pinch (it zooms only: no pan, no click; lane C16).
-        float d = span() - span0;
-        float slop = kPinchPoints > kPinchShare * span0 ? kPinchPoints : kPinchShare * span0;
-        if (d >= slop || -d >= slop) {
-            state = State::pinch;
-            moved_two = true;
-            fprintf(stderr, "touch: pinch (span %.0f -> %.0f points, +%llu ms)\n", span0, span(), (unsigned long long)(ms - down_ms));
+    tick_state(t);
+    if (id == (uint64_t)id0) { w1x = next_wx; w1y = next_wy; }
+    else if (id == (uint64_t)id1 && st == State::TwoFinger) { w2x = next_wx; w2y = next_wy; }
+    if (st == State::TwoFinger) {
+        if (id == (uint64_t)id0) { cx = x; cy = y; moved0 = true; }
+        else if (id == (uint64_t)id1) { x1 = x; y1 = y; moved1 = true; }
+        else return;
+        const float mx = (cx + x1) / 2, my = (cy + y1) / 2;
+        const float dx = mx - mid_x, dy = my - mid_y;
+        const double span = hypot((double)(cx - x1), (double)(cy - y1));
+        if (pinch_on && !three && span0 > 0 && span > 0 &&
+            (pinching || (moved0 && moved1 && fabs(span - span0) > kSlop * 2))) {
+            out.zoom((float)(span / span0), (w1x + w2x) / 2, (w1y + w2y) / 2);
+            span0 = span;
+            pinching = true;
+            two_tap_candidate = false;
+            mid_x = mx;
+            mid_y = my;
+            return;
         }
-    }
-    if (state == State::pinch) {
-        float s = span();
-        if (span_last > 0 && s > 0 && fingers >= 2 && s != span_last) {
-            out.zoom(s / span_last, (w1x + w2x) / 2, (w1y + w2y) / 2);
-            span_last = s;
-        }
-        return;
-    }
-    if (state == State::two) {
-        float d = id == first_id ? hypotf(x - x0, y - y0) : id == second_id ? hypotf(x - x2, y - y2) : 0;
-        if (d <= kTwoSlop) return;
-        // Past the tap slop: no tap any more; the two fingers pan the map from where they
-        // came down (Scout1281).
-        moved_two = true;
-        state = State::two_pan;
-        last_x = x0;
-        last_y = y0;
-        x2_last = x2;
-        y2_last = y2;
-        fprintf(stderr, "touch: two fingers moved %.0f px (+%llu ms): pan\n", d, (unsigned long long)(ms - down_ms));
-    }
-    if (state == State::two_pan) {
-        // The map follows the fingers' middle: each finger's movement counts half while
-        // both are down.
-        float *lx = id == first_id ? &last_x : id == second_id ? &x2_last : nullptr;
-        float *ly = id == first_id ? &last_y : id == second_id ? &y2_last : nullptr;
-        if (!lx) return;
-        float share = fingers >= 2 ? 0.5f : 1.0f;
-        float dx = (x - *lx) * share, dy = (y - *ly) * share;
-        *lx = x;
-        *ly = y;
-        if (!over_sidebar(x0)) {
-            float px = x, py = y;
-            edge(px, py);
-            out.pan(-dx, -dy, px, py);
+        if (moved0 && moved1) { span0 = span; moved0 = moved1 = false; }
+        if (dx != 0 || dy != 0) {
+            emit_pan(out, dx, dy, mx, my);
+            travel += fabs(dx) + fabs(dy);
+            mid_x = mx;
+            mid_y = my;
         }
         return;
     }
-    if (id != first_id) return;
-    float dx = x - last_x, dy = y - last_y;
-    switch (state) {
-    case State::pending:
-        if (hypotf(x - x0, y - y0) <= kSlop) return;
-        state = over_sidebar(x0) ? State::wheel : State::pan;
-        dx = x - x0;
-        dy = y - y0;
-        // fall through: the movement so far counts
-        [[fallthrough]];
-    case State::pan:
-        if (state == State::pan) {
-            // The map follows the finger: the view moves the other way.
-            float px = x, py = y;
-            edge(px, py);
-            out.pan(-dx, -dy, px, py);
-            pan_x -= dx;
-            pan_y -= dy;
-            break;
-        }
-        [[fallthrough]];
-    case State::wheel: {
-        // Finger down pulls the list down: earlier items, as a wheel turned up.
-        wheel_rest += dy;
-        int notches = 0;
-        while (wheel_rest >= kWheelStep) { ++notches; wheel_rest -= kWheelStep; }
-        while (wheel_rest <= -kWheelStep) { --notches; wheel_rest += kWheelStep; }
-        float px = x0, py = y0;
-        edge(px, py);
-        if (notches) out.wheel(notches, px, py);
-        break;
+    if (id != (uint64_t)id0) return;
+    cx = x;
+    cy = y;
+    const bool beyond = fabs(x - x0) > kSlop || fabs(y - y0) > kSlop;
+    if (st == State::Pending && beyond && !pan_region_drag && t - t0 >= (uint64_t)kSelectionHoldMs) {
+        // A drag after the selection hold: band box from the start point.
+        st = State::BandDrag;
+        edge(x0, y0);
+        out.move(x0, y0);
+        out.button(0, true, x0, y0);
+        out.move(x, y);
+        return;
     }
-    case State::armed:
-        if (hypotf(x - x0, y - y0) <= kSlop) return;
-        if (hold_contradicted(ms, "move")) {
-            // A swipe, as it would have been without the hold.
-            state = over_sidebar(x0) ? State::wheel : State::pan;
-            dx = x - x0;
-            dy = y - y0;
-            if (state == State::pan) {
-                float px = x, py = y;
-                edge(px, py);
-                out.pan(-dx, -dy, px, py);
-                pan_x -= dx;
-                pan_y -= dy;
-            }
-            break;
-        }
-        {
-            fprintf(stderr, "touch: selection box (held %llu ms)\n", (unsigned long long)(ms - down_ms));
-            // The selection box: pressed where the hold was, then dragged.
-            float px = x0, py = y0;
-            edge(px, py);
-            out.move(px, py);
-            out.button(0, true, px, py);
-            state = State::box;
-        }
-        [[fallthrough]];
-    case State::box: {
-        float px = x, py = y;
-        edge(px, py);
-        out.move(px, py);
-        break;
+    if (st == State::Pending && beyond) {
+        st = State::Panning;
+        emit_pan(out, x - px, y - py, x, y);
+        px = x;
+        py = y;
+        return;
     }
-    default:
-        break;
+    if (st == State::Panning) {
+        emit_pan(out, x - px, y - py, x, y);
+        px = x;
+        py = y;
+        return;
     }
-    last_x = x;
-    last_y = y;
-    (void)ms;
+    if (st == State::Held && beyond && !team_done) {
+        st = State::BandDrag;
+        edge(x0, y0);
+        out.move(x0, y0);
+        out.button(0, true, x0, y0);
+    }
+    if (st == State::BandDrag) {
+        float ex = x, ey = y;
+        edge(ex, ey);
+        out.move(ex, ey);
+    }
 }
 
-void finger_up(uint64_t id, float x, float y, uint64_t ms, Output const &out)
+void finger_cancel(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
-    if (!remove_finger(id)) return;     // not a finger this gesture knows (already forgotten)
-    switch (state) {
-    case State::pending:
-        if (id == first_id) {
-            // tap: left click where the finger came down, after kTapWaitMs (tick) unless a
-            // second finger lands first
-            state = State::tap_wait;
-            up_ms = ms;
+    (void)x; (void)y; (void)t; (void)out;
+    remove_finger((int64_t)id);
+    switch (st) {
+    case State::Pending:
+    case State::Panning:
+    case State::Held:
+        if ((int64_t)id == id0) st = State::Idle;
+        return;
+    case State::WaitUp:
+        if (up_left > 0) {
+            if (--up_left == 0) st = State::Idle;
+            return;
         }
-        break;
-    case State::tap_wait:
-        // Its first finger already lifted: an ignored finger must not cancel the waiting click.
-        break;
-    case State::two:
-        if (fingers == 0) {
-            bool ok = !moved_two && ms - down_ms < kTwoLiftMs;
-            fprintf(stderr, "touch: two-finger tap %s (second +%llu ms, lifted %llu ms after the first touch%s)\n",
-                    ok ? "right click" : "dropped", (unsigned long long)(second_ms - down_ms),
-                    (unsigned long long)(ms - down_ms), moved_two ? ", moved" : "");
-            if (ok) click(out, 1, x0, y0);
-            state = State::idle;
-        }
-        break;
-    case State::pinch:
-        if (fingers == 0) {
-            fprintf(stderr, "touch: pinch ended (+%llu ms)\n", (unsigned long long)(ms - down_ms));
-            state = State::idle;
-        }
-        break;
-    case State::two_pan:
-        if (fingers == 0) {
-            fprintf(stderr, "touch: two-finger pan ended (+%llu ms)\n", (unsigned long long)(ms - down_ms));
-            state = State::idle;
-        }
-        break;
-    case State::armed:
-        if (id == first_id) {
-            if (hold_contradicted(ms, "lift")) {
-                state = State::tap_wait;   // a tap after all
-                up_ms = ms;
-                break;
-            }
-            fprintf(stderr, "touch: hold released: right click (held %llu ms)\n", (unsigned long long)(ms - down_ms));
-            click(out, 1, x0, y0);   // held still and released on the map: right click
-            state = State::idle;
-        }
-        break;
-    case State::box:
-        if (id == first_id) {
-            float px = x, py = y;
-            edge(px, py);
-            out.move(px, py);
-            out.button(0, false, px, py);
-            state = State::idle;
-        }
-        break;
-    default:
-        if (id == first_id || fingers == 0) state = State::idle;
-        break;
+        if ((int64_t)id == id0) st = State::Idle;
+        return;
+    case State::BandDrag: {
+        if ((int64_t)id != id0) return;
+        float ex = cx, ey = cy;
+        edge(ex, ey);
+        out.button(0, false, ex, ey);
+        st = State::Idle;
+        return;
     }
-    if (fingers == 0 && state != State::idle && state != State::tap_wait) state = State::idle;
+    case State::TwoFinger:
+        if (three) { three = false; st = State::WaitUp; up_left = 2; return; }
+        if ((int64_t)id != id0 && (int64_t)id != id1) return;
+        st = State::WaitUp;   // wait for the other finger, no click
+        id0 = (int64_t)id == id0 ? id1 : id0;
+        return;
+    default:
+        return;
+    }
+}
+
+void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
+{
+    tick_state(t);
+    remove_finger((int64_t)id);
+    switch (st) {
+    case State::Pending:
+        if ((int64_t)id != id0) return;
+        emit_click(out, x0, y0, 0);   // tap: left click at once
+        st = State::Idle;
+        return;
+    case State::Panning:
+        if ((int64_t)id == id0) st = State::Idle;
+        return;
+    case State::WaitUp:
+        if (up_left > 0) {
+            if (--up_left == 0) st = State::Idle;
+            return;
+        }
+        if ((int64_t)id == id0) st = State::Idle;
+        return;
+    case State::Held:
+        if ((int64_t)id != id0) return;
+        if (!team_done) {
+            fprintf(stderr, "touch: hold released: right click\n");
+            emit_click(out, x0, y0, 1);
+        }
+        st = State::Idle;
+        return;
+    case State::BandDrag:
+        if ((int64_t)id != id0) return;
+        edge(x, y);
+        out.move(x, y);
+        out.button(0, false, x, y);
+        st = State::Idle;
+        return;
+    case State::TwoFinger: {
+        if (three) {
+            // The first lift of a three-finger gesture decides it; the other two are swallowed.
+            (void)kThreeFingerTapMs;
+            three = false;
+            st = State::WaitUp;
+            up_left = 2;
+            return;
+        }
+        if ((int64_t)id != id0 && (int64_t)id != id1) return;
+        // Two-finger tap (short, no travel): right click at the first finger.
+        if (two_tap_candidate && travel <= kSlop && t - t2 <= (uint64_t)kTwoFingerTapMs) {
+            fprintf(stderr, "touch: two-finger tap: right click\n");
+            emit_click(out, x0, y0, 1);
+        }
+        st = State::WaitUp;   // wait for the other finger without re-entering a one-finger state
+        id0 = (int64_t)id == id0 ? id1 : id0;
+        return;
+    }
+    default:
+        return;
+    }
 }
 
 void tick(uint64_t ms, Output const &out)
@@ -453,30 +404,17 @@ void tick(uint64_t ms, Output const &out)
         team_click_ms = 0;
         click(out, 0, team_x, team_y);
     }
-    if (state == State::tap_wait && ms - up_ms >= kTapWaitMs) flush_tap(out, ms, "no second finger");
-    if (state != State::pending || ms - down_ms < kHoldMs) return;
+    tick_state(ms);
+    if (st != State::Held || team_done) return;
     if (int team = out.team_button ? out.team_button(x0, y0) : 0) {
-        // Held on a command-bar team button (lane Y15): the team becomes the selection. Both
-        // games' bar (TabClass::AI) disbands a team on a right click and gives an empty team the
-        // selection on a click; a held Ctrl is not read there, so touch has no other way to
-        // set a team that already has members.
+        // Held on a command-bar team button: right click (disband) then click (assign) so
+        // the team becomes the selection; see the earlier layer's note.
         fprintf(stderr, "touch: hold on team button %d: right click, then click (set the team)\n", team);
         click(out, 1, x0, y0);
         team_click_ms = ms ? ms : 1;
         team_x = x0;
         team_y = y0;
-        state = State::done;
-        return;
-    }
-    if (over_sidebar(x0)) {
-        click(out, 1, x0, y0);       // held on a cameo: right click (cancel or put on hold)
-        state = State::done;
-    } else {
-        float px = x0, py = y0;
-        edge(px, py);
-        out.move(px, py);            // the pointer shows where the hold is
-        state = State::armed;
-        fprintf(stderr, "touch: hold (%llu ms by the clock)\n", (unsigned long long)(ms - down_ms));
+        team_done = true;
     }
 }
 

@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/ucontext.h>
 #include <unistd.h>
 
@@ -86,6 +87,63 @@ static std::string internal_dir()
     return p && *p ? p : ".";
 }
 
+// mkdir -p (the port's folders: the settings, saves, mods and logs).
+static bool make_dirs(const std::string &path)
+{
+    for (size_t i = 1; i <= path.size(); ++i) {
+        if (i != path.size() && path[i] != '/') continue;
+        std::string part = path.substr(0, i);
+        if (mkdir(part.c_str(), 0755) != 0 && errno != EEXIST) return false;
+    }
+    return true;
+}
+
+static bool copy_small(const std::string &from, const std::string &to)
+{
+    FILE *in = fopen(from.c_str(), "rb");
+    if (!in) return false;
+    FILE *out = fopen(to.c_str(), "wb");
+    bool ok = out != nullptr;
+    char buf[4096];
+    size_t n;
+    while (ok && (n = fread(buf, 1, sizeof buf, in)) > 0) ok = fwrite(buf, 1, n, out) == n;
+    fclose(in);
+    if (out) fclose(out);
+    return ok;
+}
+
+// The user's data folder: Documents/Ra2Native on the shared storage when the app
+// may write it (All-files access), so settings, mods, configs and saves are the
+// user's own visible files; otherwise the app-private folder (the same layout).
+// SDL reports the external root once initialized.
+static std::string user_root()
+{
+    static std::string root;
+    if (!root.empty()) return root;
+    std::string internal = internal_dir() + "/RA2Native";
+    const char *external = SDL_GetAndroidExternalStoragePath();
+    std::string shared;
+    if (external && *external) {
+        std::string base = external;
+        size_t at = base.find("/Android/");
+        if (at != std::string::npos) shared = base.substr(0, at) + "/Documents/Ra2Native";
+    }
+    if (!shared.empty() && make_dirs(shared) && access(shared.c_str(), W_OK | X_OK) == 0) {
+        // Carry the small files of an earlier install over (the imported game files
+        // are large and stay where they are; this is the settings and the folder
+        // read in place).
+        make_dirs(internal);
+        for (const char *name : {"settings", "in_place"}) {
+            std::string from = internal + "/" + name, to = shared + "/" + name;
+            if (access(to.c_str(), F_OK) != 0 && access(from.c_str(), F_OK) == 0) copy_small(from, to);
+        }
+        root = shared;
+    } else {
+        root = internal;
+    }
+    return root;
+}
+
 void exclude_from_backup(const char *path)
 {
     // Android has no per-file backup exclusion call here; the app's
@@ -105,9 +163,9 @@ std::string executable_path()
 // Always started from the launcher (or adb am start), never from a terminal.
 bool launched_as_app() { return true; }
 
-std::string settings_dir() { return internal_dir() + "/RA2Native"; }
-std::string game_write_dir() { return settings_dir() + "/Game"; }
-std::string log_dir() { return settings_dir() + "/Logs"; }
+std::string settings_dir() { return user_root(); }
+std::string game_write_dir() { return user_root() + "/Game"; }
+std::string log_dir() { return user_root() + "/Logs"; }
 
 // Android cannot exec another copy of the app as a crash dialog (the app is a
 // single activity); the report is shown at the next start, as on iOS.

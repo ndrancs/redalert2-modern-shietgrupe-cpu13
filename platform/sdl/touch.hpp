@@ -39,6 +39,9 @@ void set_screen(int width, int height, int sidebar_x);
 void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out);
 void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out);
 void finger_up(uint64_t id, float x, float y, uint64_t ms, Output const &out);
+// The system took the touch (back-swipe, notification pull): a pending tap or hold
+// makes no click; a band box already pressed is released where it is.
+void finger_cancel(uint64_t id, float x, float y, uint64_t ms, Output const &out);
 // Called often (every event pump): a finger held still long enough becomes a hold.
 void tick(uint64_t ms, Output const &out);
 // Fingers are down (the host keeps the pointer where the gesture left it).
