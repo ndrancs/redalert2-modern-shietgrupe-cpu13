@@ -62,7 +62,9 @@ def flags(gen, target='apple', host_headers=''):
         # (-fms-compatibility-version=19) keeps char16_t/char32_t as keywords for libc++.
         i = out.index('-arch')
         del out[i:i + 2]
-        out += ['-fms-compatibility-version=19', '-fsigned-char']
+        # aarch64 clang contracts a*b+c into one FMA by default; the game's results (and its
+        # saves) must not change with the platform's instruction set.
+        out += ['-fms-compatibility-version=19', '-fsigned-char', '-ffp-contract=off']
         if host_headers:
             # libc++'s <wchar.h>/<wctype.h> refuse to compile with wide characters disabled (the prelude
             # turns them off for Android: wchar_t is the VC6 16-bit typedef), and <cwchar>/<cwctype> only

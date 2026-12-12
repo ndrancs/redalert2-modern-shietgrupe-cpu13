@@ -680,15 +680,22 @@ void import_picked(void *user, const char *path)
 {
     ImportPick *p = (ImportPick *)user;
     std::string chosen, error;
-    if (path && *path && outside_app_storage(path)) {
-        // Read where it is (Android in-place mode): no copy; validated like an import.
+    if (path && *path) {
+        char real[PATH_MAX] = {}, support[PATH_MAX] = {};
+        bool resolved = realpath(path, real) != nullptr;
+        bool inside = resolved && realpath(support_dir().c_str(), support) && import_support::under(real, support);
         chosen = path;
-        error = imported_problem(path);
-        fprintf(stderr, "app: game folder in place %s: %s\n", path, error.empty() ? "complete" : error.c_str());
-    } else if (path && *path) {
-        // The picker's folder is readable only during this call: the copy runs here.
-        chosen = path;
-        error = import_game_files(path);
+        if (resolved && !inside) {
+            // Read where it is (Android in-place mode): no copy; validated like an import.
+            error = imported_problem(path);
+            fprintf(stderr, "app: game folder in place %s: %s\n", path, error.empty() ? "complete" : error.c_str());
+        } else if (resolved) {
+            // The SAF staging copy: the picker's folder is readable only during this call,
+            // so the import runs here.
+            error = import_game_files(path);
+        } else {
+            error = "the folder cannot be read";
+        }
     }
     {
         std::lock_guard<std::mutex> g(p->lock);

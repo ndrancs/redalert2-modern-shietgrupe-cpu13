@@ -9,6 +9,7 @@
 //
 // Game data comes from the user's installation at run time (--data-dir or
 // RA2_DATA_DIR); nothing from it is built in.
+#include <atomic>
 #include <random>
 #include <SDL3/SDL.h>
 // On iOS SDL's own main starts UIKit and calls this file's main (as SDL_main) on
@@ -307,6 +308,14 @@ int main(int argc, char **argv)
 #endif
 {
 #if defined(__ANDROID__)
+    // One engine run per process: SDLActivity can start the native main again after the
+    // activity was recreated, but the game's globals and statics are not reset, so a second
+    // run would work on stale state. A relaunch then gets a fresh process.
+    static std::atomic<bool> engine_ran{false};
+    if (engine_ran.exchange(true)) {
+        fprintf(stderr, "app: main started again in the same process: exiting for a fresh start\n");
+        _exit(0);
+    }
     // Every startup milestone goes to the persistent log (progress()): after a fault,
     // the last milestone reached names the failing stage.
     if (!getenv("RA2_NATIVE_PROGRESS_LOG")) setenv("RA2_NATIVE_PROGRESS_LOG", "1", 0);

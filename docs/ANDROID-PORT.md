@@ -153,4 +153,23 @@ the port progresses.
   `__start_`/`__stop_` symbols are never trapped; the aliases are LLD `--defsym` options on ELF;
   the importer is transactional (`ImportSource` staged, validated, then swapped) and the
   GameData swap keeps the old files until the new ones are in place.
+- 2026-12-12 (device runs with the evidence in place): the SAF import ran on the device (54
+  files, 1.1 GB) and the deferred initialisers reached #90, `_GLOBAL__sub_I_globals.cpp`, where
+  `SessionClass::SessionClass()` wrote `ManglerAddresses` - a link-closure trap in read-only
+  `.text` (SEGV_ACCERR; the handler's register dump and fp chain named it). Root cause: the tools
+  assumed the Mach-O/COFF symbol spelling (`sym[1:]`, `__Z...`), so on ELF every name lost its
+  first character, catalog lookups failed and data symbols without storage became function
+  traps. After the ELF-aware fix (96 .bss storages, 69 unsourced initialised, 66 globals loaded
+  from game.exe) all 270 initialisers ran and the game reached the menus: it created its
+  dialogs, drew surfaces, opened AAudio at 44100 Hz and answered touch. The next trap was
+  `Hash_Window(HWND&)` (the window dictionaries), now implemented.
+- 2026-12-12: reading the game files in place (the user's request): the folder picker's tree
+  URI is mapped back to a real path; with All-files access (MANAGE_EXTERNAL_STORAGE on Android
+  11+, READ_EXTERNAL_STORAGE below) the engine reads the folder directly - no copy, GameData
+  untouched - and remembers it in `RA2Native/in_place`; otherwise the transactional import is
+  used. Verified on the device: a picked folder under `/storage/emulated/0` was read in place
+  (`app: game folder in place ...`), with no import.
+- 2026-12-12: crash diagnostics export on the next launch (`RA2Application`, `Diagnostics`,
+  `ReportProvider`): device identity, Android exit reasons, the system's traces for native
+  crashes, and the native logs, zipped and shared on request (the device exported one).
 

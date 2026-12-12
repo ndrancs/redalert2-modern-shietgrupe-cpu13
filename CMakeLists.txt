@@ -16,6 +16,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(ANDROID)
+  # aarch64 clang contracts a*b+c into one FMA by default (the units get the same flag from
+  # ra2_probe.py): floating-point results must not depend on the platform's instruction set.
+  add_compile_options(-ffp-contract=off)
+endif()
 if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
   set(CMAKE_OSX_ARCHITECTURES arm64)
 endif()
