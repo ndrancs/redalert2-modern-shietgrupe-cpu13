@@ -63,8 +63,8 @@ Control scheme (Classic is the original mouse, Modern is left-select/right-order
 | --- | --- | --- |
 | Classic | mouse | the original's clicks; a touch tap across player-controlled houses selects |
 | Modern | mouse | left selects, right orders, right drag scrolls; double-click type select |
-| Mobile | touch | tap selects/orders as the original left click; a second tap on the selected deployable unit deploys or undeploys it; a second tap that cannot deploy does nothing; no double-tap type select |
-| Hybrid | touch, the default of a new Android install | Mobile's tap-again deployment first, then Modern's double-tap type select for units whose type cannot deploy |
+| Mobile | touch | one tap is the original left click (select a unit, move on ground, attack an enemy); a second tap on the selected deployable unit deploys or undeploys it; a second tap that cannot deploy does nothing; no double-tap type select |
+| Hybrid | touch, the default of a new Android install | Mobile's tap-again deployment first, then double-tap type select for units whose type cannot deploy |
 
 Deployment goes through the game's own command (`Command_Deploy`, the D key's: MCVs, GIs,
 Siege Choppers, Desolators and mod-defined units by their real rules), never by editing
