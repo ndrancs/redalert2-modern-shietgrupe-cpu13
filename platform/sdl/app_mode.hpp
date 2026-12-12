@@ -21,6 +21,15 @@
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
+#if defined(__ANDROID__)
+// Breadcrumbs for logcat (stderr is not readable there before the log file exists), and the
+// program headers for image_base (dladdr crashed on a PAC-enabled device).
+#include <android/log.h>
+#include <link.h>
+#define RA2_APP_LOG(...) __android_log_print(ANDROID_LOG_INFO, "ra2native", __VA_ARGS__)
+#else
+#define RA2_APP_LOG(...) ((void)0)
+#endif
 #include "ra2port/backtrace_port.hpp"
 #include <fcntl.h>
 #include <signal.h>
@@ -867,6 +876,33 @@ const char *signal_name(int sig)
     return "a signal";
 }
 
+// The load address of the image addr belongs to. Android: dl_iterate_phdr (dladdr crashed inside
+// the linker on a PAC-enabled Android 17 device); elsewhere dladdr's dli_fbase.
+const void *image_base(const void *addr)
+{
+#if defined(__ANDROID__)
+    struct Finder { uintptr_t addr; uintptr_t base; };
+    Finder f = {(uintptr_t)addr, 0};
+    dl_iterate_phdr([](dl_phdr_info *info, size_t, void *data) -> int {
+        Finder *f = (Finder *)data;
+        for (int i = 0; i < info->dlpi_phnum; ++i) {
+            const ElfW(Phdr) &p = info->dlpi_phdr[i];
+            if (p.p_type != PT_LOAD) continue;
+            uintptr_t start = info->dlpi_addr + p.p_vaddr;
+            if (f->addr >= start && f->addr < start + p.p_memsz) {
+                f->base = info->dlpi_addr;
+                return 1;
+            }
+        }
+        return 0;
+    }, &f);
+    return (const void *)f.base;
+#else
+    Dl_info info = {};
+    return dladdr((void *)addr, &info) ? info.dli_fbase : nullptr;
+#endif
+}
+
 // The fault handler: names the function (the faulting instruction's, or for
 // an abort the first frame in the game that called it), writes the backtrace
 // to the log, then starts this executable again as the crash dialog
@@ -888,6 +924,7 @@ void on_crash(int sig, siginfo_t *, void *context)
     for (int i = 0; i < n; ++i) candidates[count++] = frames[i];
     const char *name = "an unknown function";
     unsigned long offset = 0;
+#ifndef __ANDROID__
     for (int i = 0; i < count; ++i) {
         Dl_info info = {};
         if (!dladdr(candidates[i], &info) || info.dli_fbase != main_image || !info.dli_sname) continue;
@@ -897,6 +934,11 @@ void on_crash(int sig, siginfo_t *, void *context)
         offset = (unsigned long)((char *)candidates[i] - (char *)info.dli_saddr);
         break;
     }
+#else
+    (void)candidates;
+    (void)count;
+    (void)main_image;
+#endif
     char line[1024];
     int len = snprintf(line, sizeof line, "ra2-native: crash: signal %d (%s) in %s+%#lx\n", sig, signal_name(sig), name, offset);
     if (len > 0) write(2, line, (size_t)len < sizeof line ? (size_t)len : sizeof line - 1);
@@ -912,6 +954,7 @@ void on_crash(int sig, siginfo_t *, void *context)
 
 void install_crash_handler()
 {
+    RA2_APP_LOG("install_crash_handler: exe_path");
     snprintf(self_path, sizeof self_path, "%s", exe_path().c_str());
     // Scripted and test runs (lane C19) never start the crash dialog: it would wait for a user
     // who is not there and outlive the run. An input script (--input-script, i.e.
@@ -932,6 +975,7 @@ void install_crash_handler()
     action.sa_flags = SA_SIGINFO | SA_ONSTACK;
     sigemptyset(&action.sa_mask);
     for (int sig : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP}) sigaction(sig, &action, nullptr);
+    RA2_APP_LOG("install_crash_handler: done");
 }
 
 std::string demangle(std::string const &name)
