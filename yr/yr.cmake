@@ -218,8 +218,14 @@ add_custom_command(
   DEPENDS yr_units_objs yr_data_obj ra2_port yr_host_objs "${CMAKE_CURRENT_SOURCE_DIR}/tools/link_closure.py"
           $<TARGET_FILE:ra2_port> $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
   COMMAND_EXPAND_LISTS VERBATIM)
-add_executable(yr-native $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
-               "${RA2_NATIVE_YR_GEN}/link_closure.c")
+if(ANDROID)
+  # The Android app is a library SDLActivity loads (its entry is SDL_main): no main symbol.
+  add_library(yr-native SHARED $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
+              "${RA2_NATIVE_YR_GEN}/link_closure.c")
+else()
+  add_executable(yr-native $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
+                 "${RA2_NATIVE_YR_GEN}/link_closure.c")
+endif()
 if(ANDROID)
   target_link_libraries(yr-native PRIVATE SDL3::SDL3 ra2_port z log android m)
 else()
