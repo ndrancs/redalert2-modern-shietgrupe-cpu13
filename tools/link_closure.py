@@ -156,8 +156,10 @@ def android_system_exports(sysroot, api='', libs=()):
     for batch in host_tools.batches([NM, '-g', '--defined-only'], paths, 200):
         out = subprocess.run([NM, '-g', '--defined-only'] + batch, capture_output=True, text=True).stdout
         names.update(l.split()[-1] for l in out.splitlines() if l.strip() and not l.endswith(':'))
-    # Provided by the linker and the crt objects, not by a library.
-    names.update({'_GLOBAL_OFFSET_TABLE_', '__dso_handle', '__executable_start', '_end', '__bss_start'})
+    # Provided by the linker, the crt objects and clang's runtime libraries, not by a platform stub.
+    names.update({'_GLOBAL_OFFSET_TABLE_', '__dso_handle', '__executable_start', '_end', '__bss_start',
+                  '_Unwind_Backtrace', '_Unwind_GetIP', '_Unwind_GetIPInfo', '_Unwind_GetCFA',
+                  '_Unwind_Resume', '_Unwind_RaiseException'})
     return names
 
 
