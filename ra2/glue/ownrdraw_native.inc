@@ -118,3 +118,15 @@ void RB_Widescreen_Check(void)
 	Options.ScreenHeight = h;
 	if ((w != 640 && w != 800 && w != 1024) || h > 768) Options.AllowHiResModes = true;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The window dictionaries' hash (RA2's Hash_Window, declared in ownrdraw.cpp): the
+// Dictionary<HWND, WNDPROC> tables bucket their window handles by it. A hash only has to be
+// deterministic - the dictionary compares the keys - so the handle's value folded to 32 bits
+// is faithful: the aligned handles spread over the buckets.
+// ---------------------------------------------------------------------------------------------
+unsigned int __fastcall Hash_Window(HWND & key)
+{
+	uintptr_t value = (uintptr_t)key;
+	return (unsigned int)(value ^ (value >> 32));
+}
