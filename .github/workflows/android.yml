@@ -89,7 +89,19 @@ jobs:
           export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
           export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
           export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
-          cmake --build build/android --target ra2-native -j 4
+          # What the closure will use, and with which sysroot/API (readable from the artifact below).
+          grep -E '^CMAKE_(NM|CXX_COMPILER|SYSROOT|SYSTEM_VERSION):' build/android/CMakeCache.txt | tee build-log.txt || true
+          set +e
+          cmake --build build/android --target ra2-native -j 4 2>&1 | tee -a build-log.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: build-log.txt
+          if-no-files-found: warn
 
       - name: Upload the binary and the closure report
         if: always()
