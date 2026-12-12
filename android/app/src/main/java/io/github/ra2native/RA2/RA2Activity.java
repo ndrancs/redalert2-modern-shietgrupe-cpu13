@@ -1,11 +1,16 @@
 package io.github.ra2native.RA2;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.DocumentsContract;
+import android.provider.Settings;
 import android.util.Log;
 
 import org.libsdl.app.SDLActivity;
@@ -16,30 +21,38 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * SDL's activity plus the Storage Access Framework folder picker the native game-file importer
- * uses (hostos::pick_import_folder in platform/android). The picked folder tree is copied into
- * the app's own staging folder; the native import (app_mode.hpp import_game_files) then reads it
- * and copies the game's data files into its GameData folder, so the user's folder is never
- * modified and no storage permission is needed.
+ * SDL's activity plus the folder picker the native game-file setup uses
+ * (hostos::pick_import_folder in platform/android).
+ *
+ * Two ways to use the picked folder, both never modifying it:
+ * - read in place when its tree URI maps to a real path the app may read (the system Files
+ *   provider; "All files access" on Android 11+, or the app-specific external folder): the
+ *   native engine reads the game files where they are, nothing is copied;
+ * - otherwise the tree is copied into the app's own staging folder (ImportSource) and the
+ *   native import copies the game's data files into GameData.
  *
  * The copy is transactional: it goes into a fresh temporary folder, and only a complete tree
- * replaces the staging folder (RA2Activity's ImportSource). A cancelled or failed copy changes
- * nothing, and GameData is only replaced by the native import after the staged files validate.
+ * replaces the staging folder. A cancelled or failed copy changes nothing, and GameData is only
+ * replaced by the native import after the staged files validate.
  */
 public class RA2Activity extends SDLActivity {
     private static final String TAG = "RA2Import";
     private static final int REQUEST_TREE = 0x5241;   // 'RA'
     private static RA2Activity instance;
     private static String pendingDestination;
+    private static boolean picking;        // the tree picker is showing
+    private static boolean askedForAccess; // the All-files-access page was opened once
 
-    // Implemented in platform/android/host_android.cpp: the staging folder, or "" when the
-    // user cancelled or the copy failed.
+    // Implemented in platform/android/host_android.cpp: the folder to use (a real path read in
+    // place, or the staging folder of a copy), or "" when the user cancelled or it failed.
     public static native void nativeFolderChosen(String path);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         instance = this;
+        // After a crash: offer to export the last session's log and crash records.
+        Diagnostics.promptIfCrashed(this);
     }
 
     @Override
@@ -50,9 +63,20 @@ public class RA2Activity extends SDLActivity {
         super.onDestroy();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Back from the All-files-access page: go on with the pick (the system picker works
+        // without the access too; the folder is then copied instead of read in place).
+        if (askedForAccess && pendingDestination != null && !picking) {
+            askedForAccess = false;
+            openTreePicker(this);
+        }
+    }
+
     /**
-     * Opens the system folder picker and copies the chosen tree into destination.
-     * Returns false when the activity does not exist yet.
+     * Opens the system folder picker. Returns false when the activity does not exist yet.
+     * destination is where a copy is staged when the folder cannot be read in place.
      */
     public static boolean pickFolder(final String destination) {
         final RA2Activity activity = instance;
@@ -63,13 +87,55 @@ public class RA2Activity extends SDLActivity {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                activity.startActivityForResult(intent, REQUEST_TREE);
+                if (!hasFileAccess(activity) && !askedForAccess) {
+                    askedForAccess = true;
+                    requestFileAccess(activity);
+                } else {
+                    openTreePicker(activity);
+                }
             }
         });
         return true;
+    }
+
+    private static void openTreePicker(Activity activity) {
+        picking = true;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        activity.startActivityForResult(intent, REQUEST_TREE);
+    }
+
+    private static boolean hasFileAccess(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return Environment.isExternalStorageManager();
+        }
+        return activity.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static void requestFileAccess(Activity activity) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                activity.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + activity.getPackageName())));
+            } else {
+                activity.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQUEST_TREE);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "no file-access page: picking without it", e);
+            askedForAccess = false;
+            openTreePicker(activity);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        if (requestCode == REQUEST_TREE) {
+            openTreePicker(this);
+            return;
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, results);
     }
 
     @Override
@@ -78,18 +144,77 @@ public class RA2Activity extends SDLActivity {
             super.onActivityResult(requestCode, resultCode, data);
             return;
         }
+        picking = false;
         final Uri tree = resultCode == RESULT_OK && data != null ? data.getData() : null;
         final String destination = pendingDestination;
         pendingDestination = null;
         final Activity activity = this;
-        // The copy runs off the UI thread; the native side waits for the callback.
+        // The work runs off the UI thread; the native side waits for the callback.
         new Thread(new Runnable() {
             @Override
             public void run() {
-                String path = copyTransactional(activity, tree, destination);
+                String path = "";
+                if (tree != null && destination != null) {
+                    String inPlace = realPath(tree);
+                    if (inPlace != null) {
+                        Log.i(TAG, "reading in place: " + inPlace);
+                        path = inPlace;
+                    } else {
+                        path = copyTransactional(activity, tree, destination);
+                    }
+                }
                 nativeFolderChosen(path);
             }
         }, "RA2-import").start();
+    }
+
+    /**
+     * The filesystem path behind a tree URI of the system Files provider, when the app can read
+     * it (in-place mode); null otherwise (the tree is then copied).
+     */
+    private static String realPath(Uri tree) {
+        try {
+            if (!"com.android.externalstorage.documents".equals(tree.getAuthority())) {
+                return null;
+            }
+            String[] parts = DocumentsContract.getTreeDocumentId(tree).split(":", 2);
+            String root = "primary".equalsIgnoreCase(parts[0])
+                    ? Environment.getExternalStorageDirectory().getAbsolutePath()
+                    : "/storage/" + parts[0];
+            String path = parts.length > 1 && !parts[1].isEmpty() ? root + "/" + parts[1] : root;
+            File dir = new File(path);
+            // Listing is not enough: scoped storage can hide the files' contents from a
+            // path read while the directory is visible. One file is opened as a probe.
+            return dir.isDirectory() && dir.list() != null && readProbe(dir, 0)
+                    ? dir.getAbsolutePath() : null;
+        } catch (Exception e) {
+            Log.w(TAG, "no path behind " + tree, e);
+            return null;
+        }
+    }
+
+    /** Whether one ordinary file (a few folders deep) can be opened by path. */
+    private static boolean readProbe(File dir, int depth) {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return false;
+        }
+        for (File child : children) {
+            try {
+                if (child.isDirectory()) {
+                    if (depth < 3 && readProbe(child, depth + 1)) {
+                        return true;
+                    }
+                } else if (child.isFile()) {
+                    try (InputStream in = new java.io.FileInputStream(child)) {
+                        return in.read() >= 0;
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "cannot read " + child, e);
+            }
+        }
+        return false;
     }
 
     /**
@@ -98,9 +223,6 @@ public class RA2Activity extends SDLActivity {
      * "" (the previous staging folder, if any, is untouched).
      */
     private static String copyTransactional(Activity activity, Uri tree, String destination) {
-        if (tree == null || destination == null) {
-            return "";
-        }
         final File target = new File(destination);
         final File temporary = new File(destination + ".tmp");
         deleteTree(temporary);

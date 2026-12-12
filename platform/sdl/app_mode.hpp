@@ -457,6 +457,40 @@ bool import_wanted(std::string const &lower)
 
 std::string game_data_dir() { return support_dir() + "/GameData"; }
 
+// A game folder read where it is (Android in-place mode: the user's own folder via All-files
+// access or the app-specific external one) is remembered in this one-line file, so later
+// starts use it directly: no copy into GameData and no picker.
+std::string in_place_path() { return support_dir() + "/in_place"; }
+std::string read_in_place()
+{
+    std::string out;
+    if (FILE *f = fopen(in_place_path().c_str(), "r")) {
+        char line[PATH_MAX] = {};
+        if (fgets(line, sizeof line, f)) out = line;
+        fclose(f);
+    }
+    while (!out.empty() && (out.back() == '\n' || out.back() == '\r')) out.pop_back();
+    return out;
+}
+void write_in_place(std::string const &path)
+{
+    make_dirs(support_dir());
+    std::string tmp = in_place_path() + ".tmp";
+    if (FILE *f = fopen(tmp.c_str(), "w")) {
+        fprintf(f, "%s\n", path.c_str());
+        fclose(f);
+        rename(tmp.c_str(), in_place_path().c_str());
+    }
+}
+
+// A path is outside the app's own storage (a folder read in place), as realpath resolves it.
+bool outside_app_storage(std::string const &path)
+{
+    char real[PATH_MAX] = {}, support[PATH_MAX] = {};
+    return realpath(path.c_str(), real) && realpath(support_dir().c_str(), support) &&
+           !import_support::under(real, support);
+}
+
 // The imported files are complete (for this game, or the given one): "" or why not.
 std::string imported_problem(std::string const &dir, ra2build::Game game = kHostGame)
 {
@@ -646,8 +680,13 @@ void import_picked(void *user, const char *path)
 {
     ImportPick *p = (ImportPick *)user;
     std::string chosen, error;
-    // The picker's folder is readable only during this call: the copy runs here.
-    if (path && *path) {
+    if (path && *path && outside_app_storage(path)) {
+        // Read where it is (Android in-place mode): no copy; validated like an import.
+        chosen = path;
+        error = imported_problem(path);
+        fprintf(stderr, "app: game folder in place %s: %s\n", path, error.empty() ? "complete" : error.c_str());
+    } else if (path && *path) {
+        // The picker's folder is readable only during this call: the copy runs here.
         chosen = path;
         error = import_game_files(path);
     }
@@ -666,6 +705,19 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
 {
     recover_import();
     std::string dir = game_data_dir();
+    // A folder read in place (Android All-files access) is remembered: later starts use it
+    // directly, without a copy and without the picker.
+    std::string in_place = read_in_place();
+    if (!force && !in_place.empty()) {
+        std::string problem = imported_problem(in_place);
+        if (problem.empty()) {
+            fprintf(stderr, "app: game folder in place %s\n", in_place.c_str());
+            data_dir = in_place;
+            game_exe = in_place + "/" + ra2build::exe_name(kHostGame);
+            return true;
+        }
+        fprintf(stderr, "app: the folder read in place is not usable (%s): %s\n", in_place.c_str(), problem.c_str());
+    }
     const char *scripted = getenv("RA2_NATIVE_IMPORT");
     if (scripted && *scripted && (force || !imported_problem(dir).empty())) {
         // A relative folder is in the app's Documents (a device test copies the files
@@ -725,8 +777,16 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
             picked_path = pick.path;
             picked_error = pick.error;
         }
-        // Cancelled: the files imported before, when complete, are used; else ask again.
-        problem = picked_path.empty() || picked_error.empty() ? imported_problem(dir) : picked_error;
+        // A folder read in place becomes the data folder (nothing is copied); a cancelled
+        // pick keeps the files imported before when complete, else asks again.
+        bool in_place_picked = !picked_path.empty() && picked_error.empty() && outside_app_storage(picked_path);
+        if (in_place_picked) {
+            write_in_place(picked_path);
+            dir = picked_path;
+            problem.clear();
+        } else {
+            problem = picked_path.empty() || picked_error.empty() ? imported_problem(dir) : picked_error;
+        }
         note = problem.empty() ? "" : "The import did not work: " + problem + ".\n\n";
     }
     data_dir = dir;

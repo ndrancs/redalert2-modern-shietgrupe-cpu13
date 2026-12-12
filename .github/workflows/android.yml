@@ -208,6 +208,6 @@ jobs:
         with:
           name: RA2Native-debug-unstripped
           path: |
-            android/app/.cxx/Debug/*/arm64-v8a/*.so
-            android/app/build/intermediates/cxx/Debug/*/obj/arm64-v8a/*.so
+            android/app/.cxx/*/*/arm64-v8a/*.so
+            android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/*.so
           if-no-files-found: warn

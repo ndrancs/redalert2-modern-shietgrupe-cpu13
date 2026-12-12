@@ -57,6 +57,13 @@ public class RA2Application extends Application {
         } catch (Exception e) {
             Log.w(TAG, "device identity", e);
         }
+        // A crash to export: Android's exit history or the native log of the last session
+        // (the engine's handler exits cleanly, so the exit reason alone does not tell).
+        if (Diagnostics.lastExitCrashed(this) || Diagnostics.logCrashed(this)) {
+            write("pending-crash.txt", "The last session ended in a crash.\n");
+        } else {
+            Diagnostics.clearPending(this);
+        }
         collectExits();
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
