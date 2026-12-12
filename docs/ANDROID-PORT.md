@@ -92,6 +92,12 @@ the port progresses.
   `ra2port::os::monotonic_ns()` - they ran at `dlopen` time, before the port loaded game.exe's
   data. Fixed by the ELF initialiser deferral above. The device also showed a page-size mismatch
   dialog, so the Gradle build now passes `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON`.
+- 2026-12-12: second device run (same APK): the loader-time crash is gone (the initialisers run after the
+  data now), the process then died in `install_crash_handler` (`dladdr`) with another corrupted
+  pointer. The device (POCO X7 Pro, Android 17) showed the system's "not 16 KB-compatible" dialog for
+  `libSDL3.so`, `libmain.so` and `libc++_shared.so`: the APK predates the page-size flag, and a
+  misaligned ELF mapped on a 16 KB-page device is the likely cause of the corrupted pointers. The
+  next APK is built with the flag and is being tested.
 - 2026-12-12: **M1 (G3) reached.** CI run 48840683111 built and linked the whole engine for
   arm64-v8a with SDL3; the uploaded artifact is ELF 64-bit AArch64 (verified with llvm-readelf).
   The Android target is then changed to the Gradle app's shape (a shared library `libmain.so`
