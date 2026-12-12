@@ -42,6 +42,8 @@
 #include "queue.h"
 #include "tactical.h"
 #include "conquer.h"
+#include "infantry.h"
+#include "unit.h"
 #include <stdio.h>
 #include "ra2port/controls_rules.hpp"
 
