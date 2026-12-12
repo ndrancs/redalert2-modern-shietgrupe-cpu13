@@ -112,6 +112,10 @@ jobs:
           yes | "$SDKMGR" --licenses > /dev/null || true
           "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # The wrapper jar is SDL's own android-project one (copied from the SDL source tree),
+          # not a downloaded blob: it is not in Gradle's checksum database.
+          validate-wrappers: false
       - name: Cache the toolchain sources
         uses: actions/cache@v4
         with:
