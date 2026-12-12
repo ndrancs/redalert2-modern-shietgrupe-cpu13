@@ -213,7 +213,16 @@ jobs:
           export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --no-daemon
+          set +e
+          ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --no-daemon 2>&1 | tee gradle-log.txt
+          exit ${PIPESTATUS[0]}
+      - name: Upload the Gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-gradle-log
+          path: android/gradle-log.txt
+          if-no-files-found: warn
       - name: Upload the APK
         if: always()
         uses: actions/upload-artifact@v4
