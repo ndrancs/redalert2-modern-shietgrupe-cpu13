@@ -171,6 +171,10 @@ add_custom_command(
   COMMAND_EXPAND_LISTS VERBATIM)
 # The YR globals no source defines: storage and the port's load table (yr_data.py, from the
 # undefined data of the units and yr/data/globals.tsv).
+if(ANDROID)
+  # The NDK's platform stubs are the system exports (set before the command uses it).
+  set(ra2_yr_data_target --android-sysroot "${CMAKE_SYSROOT}" --android-api 24)
+endif()
 add_custom_command(
   OUTPUT "${RA2_NATIVE_YR_GEN}/yr_original_data.cpp" "${RA2_NATIVE_YR_GEN}/yr_original_data.json"
   COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_data.py"
