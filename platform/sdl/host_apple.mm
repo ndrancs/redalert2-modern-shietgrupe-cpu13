@@ -74,6 +74,8 @@ bool fault_info(void *context, FaultInfo *out)
 #endif
 }
 
+void vibrate(int) {}   // no haptic feedback wired on Apple platforms
+
 void exclude_from_backup(const char *path)
 {
 #if TARGET_OS_IOS

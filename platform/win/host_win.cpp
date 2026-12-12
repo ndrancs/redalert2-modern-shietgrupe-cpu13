@@ -129,6 +129,8 @@ bool fault_info(void *context, FaultInfo *out)
     return true;
 }
 
+void vibrate(int) {}   // no haptic feedback on Windows
+
 // Test input through the system's queue: not on Windows yet (SDL's own events are used).
 bool post_system_click(void *, double, double) { return false; }
 bool post_system_keys(void *, const char *) { return false; }

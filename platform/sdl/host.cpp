@@ -30,6 +30,7 @@ extern "C" int ra2_enh_touch_slop(void);
 extern "C" int ra2_enh_two_finger_clicks(void);
 extern "C" int ra2_enh_edge_scroll(void);
 extern "C" int ra2_enh_camera_speed(void);
+extern "C" int ra2_enh_haptics(void);
 bool ra2_enh_game_in_play();   // platform/sdl/enhancements.cpp: a game frame ran since the scenario started
 bool ra2_enh_loading_shown();  // platform/sdl/enhancements.cpp: a scenario's loading screen, before its first frame (P100)
 bool ra2_enh_dialog_box(int *w, int *h);   // platform/sdl/enhancements.cpp: the in-play dialogs' box (P100)
@@ -1260,6 +1261,7 @@ void update_touch_config()
     config.edge_scroll = ra2_enh_edge_scroll() != 0;
     config.pan_speed = ra2_enh_camera_speed();
     touch::set_config(config);
+    touch::set_haptic([](int ms) { if (ra2_enh_haptics()) hostos::vibrate(ms); });
 }
 // An input script's point (test scaffolding): "@team=N" is the middle of command-bar team button N
 // (found through the same hook; lane Y15), anything else the port's and the game's resolvers.

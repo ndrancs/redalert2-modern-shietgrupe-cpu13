@@ -46,6 +46,8 @@ struct Config {
     int pan_speed = 100;            // percent: the map's movement per finger movement
 };
 void set_config(Config const &config);
+// Optional haptic feedback (milliseconds) when a held tap fires or two fingers tap.
+void set_haptic(void (*haptic)(int milliseconds));
 
 // A new dialog is another screen: a tap that began in the previous one makes no click
 // (no click-through between menus). The host bumps the generation when the top dialog changes.

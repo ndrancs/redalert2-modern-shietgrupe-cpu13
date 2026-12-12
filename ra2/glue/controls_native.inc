@@ -17,12 +17,16 @@
 // C18: Allied mission 2's Tanya).
 // ---------------------------------------------------------------------------------------------
 #include <stdio.h>
+#include "ra2port/controls_rules.hpp"
+#include "unit.h"
+#include "infantry.h"
 
 extern "C" long long ra2port_now_ms(void);
 extern "C" int ra2_enh_queue_five(void);
 extern "C" int ra2_enh_controls_mode(void);
 extern "C" int ra2_enh_modern_controls(void);
 extern "C" int ra2_enh_tap_again(void);
+extern "C" int ra2_enh_double_tap(void);
 extern "C" int ra2_enh_double_tap_ms(void);
 extern "C" int ra2_host_touch_click(void);
 void __cdecl Command_Deploy(void);   // uicmnds.cpp: the game's own deploy command (the D key)
@@ -132,36 +136,35 @@ ActionType RB_Modern_Left_Up(ObjectClass * & object, ActionType action, bool ban
 		fprintf(stderr, "controls: tap on another player-controlled house's unit: selected (the original's move there)\n");
 		return ACTION_SELECT;
 	}
+	// The touch presets, Mobile (2) and Hybrid (3): a second tap on the selected unit deploys
+	// it through the game's own command when its type can deploy; an attempt the game refuses
+	// is swallowed (no move order, no type selection). Hybrid otherwise lets the Modern block
+	// below do its double-tap type selection; Mobile never does. The rules are shared with YR
+	// (ra2port/controls_rules.hpp).
 	int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
-	// Mobile: a second tap on the selected unit deploys it when the game allows it; otherwise
-	// the tap does nothing at all (no move order, no type selection).
-	if (mode == 2 && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
+	if ((mode == 2 || mode == 3) && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
 		long long now = ra2port_now_ms();
 		bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
 		last_object = twice ? NULL : object;
 		last_ms = now;
 		if (twice && Selectable(object) && object->IsSelected) {
-			if (ra2_enh_tap_again() && RB_Deploy_Capable(object)) {
-				fprintf(stderr, "controls: tap again on the selected unit: deploy (Mobile)\n");
+			ra2port::controls::SecondTap what = ra2port::controls::second_tap(
+				(ra2port::controls::Scheme)mode, ra2_enh_tap_again() != 0, ra2_enh_double_tap() != 0,
+				RB_Deploy_Capable(object));
+			if (what == ra2port::controls::SecondTap::Deploy) {
+				fprintf(stderr, "controls: tap again on the selected unit: deploy (%s)\n", mode == 2 ? "Mobile" : "Hybrid");
 				Command_Deploy();
-			} else {
-				fprintf(stderr, "controls: tap again: no valid deployment, nothing (Mobile)\n");
+				object = NULL;
+				return ACTION_NONE;
 			}
-			object = NULL;
-			return ACTION_NONE;
-		}
-	}
-	// Hybrid: deployment takes precedence over the type selection below for a unit whose type
-	// can deploy; an attempt the game refuses is swallowed the same way.
-	if (mode == 3 && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
-		long long now = ra2port_now_ms();
-		if (object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms() &&
-			Selectable(object) && object->IsSelected && ra2_enh_tap_again() && RB_Deploy_Capable(object)) {
-			fprintf(stderr, "controls: tap again on the selected unit: deploy (Hybrid)\n");
-			Command_Deploy();
-			object = NULL;
-			last_object = NULL;
-			return ACTION_NONE;
+			if (what == ra2port::controls::SecondTap::Swallow) {
+				fprintf(stderr, "controls: tap again: no valid deployment, nothing (%s)\n", mode == 2 ? "Mobile" : "Hybrid");
+				object = NULL;
+				return ACTION_NONE;
+			}
+			// Type selection: the Modern block below takes it as its double tap.
+			last_object = object;
+			last_ms = now;
 		}
 	}
 	if (!ra2_enh_modern_controls() || In_Mode() || Held(kCtrl) || Held(kAlt)) return action;

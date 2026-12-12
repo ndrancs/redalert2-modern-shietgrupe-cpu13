@@ -43,6 +43,7 @@
 #include "tactical.h"
 #include "conquer.h"
 #include <stdio.h>
+#include "ra2port/controls_rules.hpp"
 
 namespace Game { void __fastcall UICommands_TypeSelect_7327D0(char const * name); }
 
@@ -159,32 +160,32 @@ ActionType Yr_Modern_Left_Up(ObjectClass *&object, ActionType action, bool band)
         fprintf(stderr, "controls: tap on another player-controlled house's unit: selected (the original's move there)\n");
         return ACTION_SELECT;
     }
+    // The touch presets, as in RA2's controls_native.inc (the shared rules are
+    // ra2port/controls_rules.hpp): Mobile deploys on a second tap or does nothing;
+    // Hybrid deploys first and otherwise leaves the type selection to the block below.
     int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
-    if (mode == 2 && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
+    if ((mode == 2 || mode == 3) && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
         long long now = ra2port_now_ms();
         bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
         last_object = twice ? NULL : object;
         last_ms = now;
         if (twice && Selectable(object) && object->IsSelected) {
-            if (ra2_enh_tap_again() && Yr_Deploy_Capable(object)) {
-                fprintf(stderr, "controls: tap again on the selected unit: deploy (Mobile)\n");
+            ra2port::controls::SecondTap what = ra2port::controls::second_tap(
+                (ra2port::controls::Scheme)mode, ra2_enh_tap_again() != 0, ra2_enh_double_tap() != 0,
+                Yr_Deploy_Capable(object));
+            if (what == ra2port::controls::SecondTap::Deploy) {
+                fprintf(stderr, "controls: tap again on the selected unit: deploy (%s)\n", mode == 2 ? "Mobile" : "Hybrid");
                 FUN_00730AF0();
-            } else {
-                fprintf(stderr, "controls: tap again: no valid deployment, nothing (Mobile)\n");
+                object = NULL;
+                return ACTION_NONE;
             }
-            object = NULL;
-            return ACTION_NONE;
-        }
-    }
-    if (mode == 3 && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
-        long long now = ra2port_now_ms();
-        if (object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms() &&
-            Selectable(object) && object->IsSelected && ra2_enh_tap_again() && Yr_Deploy_Capable(object)) {
-            fprintf(stderr, "controls: tap again on the selected unit: deploy (Hybrid)\n");
-            FUN_00730AF0();
-            object = NULL;
-            last_object = NULL;
-            return ACTION_NONE;
+            if (what == ra2port::controls::SecondTap::Swallow) {
+                fprintf(stderr, "controls: tap again: no valid deployment, nothing (%s)\n", mode == 2 ? "Mobile" : "Hybrid");
+                object = NULL;
+                return ACTION_NONE;
+            }
+            last_object = object;
+            last_ms = now;
         }
     }
     if (!ra2_enh_modern_controls() || In_Mode() || Held(kCtrl) || Held(kAlt)) return action;

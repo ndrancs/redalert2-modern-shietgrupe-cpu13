@@ -47,6 +47,29 @@ public class RA2Activity extends SDLActivity {
     // place, or the staging folder of a copy), or "" when the user cancelled or it failed.
     public static native void nativeFolderChosen(String path);
 
+    /** A short vibration for the Enhancements Haptics setting (called from native). */
+    public static void vibrate(int milliseconds) {
+        RA2Activity activity = instance;
+        if (activity == null || milliseconds <= 0) {
+            return;
+        }
+        try {
+            android.os.Vibrator vibrator =
+                    (android.os.Vibrator) activity.getSystemService(android.content.Context.VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) {
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator.vibrate(android.os.VibrationEffect.createOneShot(
+                        milliseconds, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                vibrator.vibrate(milliseconds);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "vibrate", e);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

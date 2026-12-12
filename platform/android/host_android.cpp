@@ -237,6 +237,27 @@ bool pick_import_folder(void *, void (*done)(void *, const char *), void *user)
     return started;
 }
 
+namespace {
+// RA2Activity.vibrate(int): the device's short haptic feedback.
+void vibrate_java(int milliseconds)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jobject activity = (jobject)SDL_GetAndroidActivity();
+    if (!env || !activity) return;
+    jclass cls = env->GetObjectClass(activity);
+    if (!cls) return;
+    jmethodID method = env->GetStaticMethodID(cls, "vibrate", "(I)V");
+    if (method) env->CallStaticVoidMethod(cls, method, (jint)milliseconds);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+}
+}  // namespace
+
+void vibrate(int milliseconds)
+{
+    if (milliseconds > 0) vibrate_java(milliseconds);
+}
+
 // The whole window is usable for now; display cutouts and the navigation bar
 // are handled by the SDL window and the immersive fullscreen mode.
 bool usable_rect(void *, Rect *) { return false; }

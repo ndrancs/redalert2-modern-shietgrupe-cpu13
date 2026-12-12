@@ -63,6 +63,10 @@ struct FaultInfo {
 };
 bool fault_info(void *ucontext, FaultInfo *out);
 
+// A short vibration (the Enhancements Controls' Haptics): the platform's own
+// feedback, or nothing where it has none.
+void vibrate(int milliseconds);
+
 // Test input through the system's own event queue (macOS; RA2_NATIVE_NSEVENT_KEYS,
 // packaging/README.md): a left click at a window point (points from the window's
 // top left), and key presses for the characters a-z ('<' Backspace, '|' Return).

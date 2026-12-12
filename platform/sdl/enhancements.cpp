@@ -97,6 +97,8 @@ const std::vector<Row> &rows()
          {"100", "50", "150", "200"}, {"100%", "50%", "150%", "200%"}, true},
         {"edgescroll", "Edge scrolling", "The map scrolls by itself when the pointer stays at the picture's edge.",
          {"on", "off"}, {"On", "Off"}, true},
+        {"haptics", "Haptics", "A short vibration when a held tap fires or two fingers tap.",
+         {"off", "on"}, {"Off", "On"}, true},
         {"resetctl", "Reset controls", "Put every control setting back to its default.",
          {"keep", "reset"}, {"Keep", "Reset"}, false},
         // Lane C16 (user, 2026-11-14): voxel vehicles and their shadows drawn at 2x the picture's
@@ -503,6 +505,11 @@ int ra2_enh_edge_scroll(void)
 {
     load();
     return current["edgescroll"] == "on";
+}
+int ra2_enh_haptics(void)
+{
+    load();
+    return current["haptics"] == "on";
 }
 // HD vehicles (lane C16): 0 off, 2 for 2x; a game takes it when it starts or loads
 // (link/native_hd_vehicles.cpp).

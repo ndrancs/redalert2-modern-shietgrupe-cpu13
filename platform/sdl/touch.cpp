@@ -32,6 +32,7 @@ constexpr float kWheelStep = 40.0f;    // finger movement per wheel notch over t
 constexpr float kEdge = 10.0f;         // how far a touch keeps the pointer off the picture's edge
 uint64_t current_generation = 0;       // the top dialog's generation (set_generation)
 uint64_t gesture_generation = 0;       // ...when the gesture began
+void (*haptic)(int milliseconds) = nullptr;   // set_haptic: the host's feedback, if any
 
 enum class State { Idle, Pending, Panning, Held, BandDrag, WaitUp, TwoFinger };
 
@@ -160,7 +161,10 @@ void start_two(int64_t id, float x, float y, uint64_t t)
 
 void tick_state(uint64_t now)
 {
-    if (st == State::Pending && now - t0 >= (uint64_t)cfg.hold_ms) st = State::Held;
+    if (st == State::Pending && now - t0 >= (uint64_t)cfg.hold_ms) {
+        st = State::Held;
+        if (haptic) haptic(20);   // the hold fired
+    }
 }
 
 }  // namespace
@@ -174,6 +178,7 @@ void set_screen(int width, int height, int sidebar)
 void set_pinch(bool on) { pinch_on = on; }
 void set_window_point(float wx, float wy) { next_wx = wx; next_wy = wy; }
 void set_config(Config const &config) { cfg = config; }
+void set_haptic(void (*fn)(int)) { haptic = fn; }
 void set_generation(uint64_t generation) { current_generation = generation; }
 void reset(Output const &out)
 {
@@ -408,6 +413,7 @@ void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
         if (two_tap_candidate && travel <= cfg.slop && t - t2 <= (uint64_t)cfg.two_finger_tap_ms) {
             if (cfg.two_finger_tap_clicks) {
                 fprintf(stderr, "touch: two-finger tap: right click\n");
+                if (haptic) haptic(10);
                 emit_click(out, x0, y0, 1);
             } else {
                 fprintf(stderr, "touch: two-finger tap (no action: the setting)\n");
