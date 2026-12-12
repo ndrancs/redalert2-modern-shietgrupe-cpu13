@@ -3,7 +3,7 @@
 // port/src/user32.cpp), for yr-native (lanes Y1, Y2). The YR globals' table is generated
 // (yr/tools/yr_data.py); there are no RA2 self-tests here.
 #include <stdint.h>
-#ifndef __MINGW32__
+#ifdef __APPLE__
 #include <mach-o/getsect.h>
 #include <dlfcn.h>
 #endif
@@ -47,6 +47,14 @@ void ra2_native_original_records()
         }
     }
     fprintf(stderr, "yr-native: %lu static initialisers run after the original data\n", count);
+}
+#elif defined(__ANDROID__)
+// Android (ELF): the units' initialiser deferral is not wired for YR yet (it is the
+// ra2_init_array mechanism on the RA2 side), so the units' own initialisers ran at
+// load. The YR data globals are still constructed here, before WinMain.
+void ra2_native_original_records()
+{
+    yr_construct_globals();
 }
 #else
 void ra2_native_original_records()
