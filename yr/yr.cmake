@@ -37,6 +37,11 @@ elseif(WIN32)
   # A Windows host (lane P42): no macOS SDK, so the tracked list of the headers it would have left out.
   set(ra2_yr_sdk_args --host-headers "${CMAKE_CURRENT_SOURCE_DIR}/yr/data/host_c_headers.txt")
 endif()
+if(ANDROID)
+  # The NDK clang has the MS intrinsics as builtins (LP64 signatures); yr_sdk.py renames them
+  # the same way ra2_probe.py's Android mode does for the RA2 units.
+  list(APPEND ra2_yr_sdk_args --target android)
+endif()
 execute_process(
   COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_sdk.py"
           --mingw "${RA2_NATIVE_YR_MINGW}" --out "${RA2_NATIVE_YR_GEN}/mingw" ${ra2_yr_sdk_args}
