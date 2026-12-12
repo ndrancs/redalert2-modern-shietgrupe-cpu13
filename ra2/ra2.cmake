@@ -56,9 +56,15 @@ elseif(ANDROID)
   if(EXISTS "${rb_toolchain_bin}/llvm-nm")
     set(rb_nm "${rb_toolchain_bin}/llvm-nm")
   endif()
+  # The stub API level: CMAKE_SYSTEM_VERSION is not the platform level under the NDK toolchain (it is 1
+  # here); the compiler's target triple ends in the real one (aarch64-none-linux-android24).
+  set(rb_android_api "${CMAKE_SYSTEM_VERSION}")
+  if(CMAKE_CXX_COMPILER_TARGET MATCHES "android([0-9]+)$")
+    set(rb_android_api "${CMAKE_MATCH_1}")
+  endif()
   set(RB_IOS OFF)
   set(RB_SDL3 "$<TARGET_FILE:SDL3-static>")
-  set(rb_closure_sys --target android "--nm=${rb_nm}" "--sysroot=${CMAKE_SYSROOT}" "--api=${CMAKE_SYSTEM_VERSION}"
+  set(rb_closure_sys --target android "--nm=${rb_nm}" "--sysroot=${CMAKE_SYSROOT}" "--api=${rb_android_api}"
       --system-libs "$<TARGET_FILE:SDL3-static>")
   set(rb_probe_target --target android --host-headers "${CMAKE_SYSROOT}/usr/include")
   set(rb_layouts_target --target android "--cxx=${CMAKE_CXX_COMPILER}")

@@ -134,14 +134,22 @@ def android_system_exports(sysroot, api='', libs=()):
     """Names the Android link's libraries define: the NDK platform stubs (libc, libm, libdl, liblog, libandroid,
     libz), libc++_shared, the compiler's builtins and the libraries given (the static SDL3)."""
     base = Path(sysroot) / 'usr/lib/aarch64-linux-android'
+    # The API-level folder may be named differently from --api (or be absent): any existing one has the
+    # stub. The fallback takes the highest (symbols only grow with the API level), so a wrong --api
+    # cannot silently turn a real system symbol into a trap; if it is too new, the link says so.
+    def stub(name):
+        if api and (base / api / name).exists():
+            return base / api / name
+        dirs = sorted((p for p in base.glob('[0-9]*') if p.is_dir()), key=lambda p: int(p.name))
+        for d in reversed(dirs):
+            if (d / name).exists():
+                return d / name
+        return base / name
     paths = []
     for name in ('libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libz.so', 'libc++_shared.so'):
-        # The platform dir holds linker scripts (or thin stubs); the API-level dir has the real stub .so.
-        for p in ([base / api / name] if api else []) + [base / name]:
-            if p.exists():
-                paths.append(str(p))
-                break
-    paths += sorted(str(p) for p in base.glob('[0-9]*/libc.so'))[:1]   # any API stub for the libc exports
+        p = stub(name)
+        if p.exists():
+            paths.append(str(p))
     paths += [l for l in libs if l]
     paths += sorted(str(p) for p in Path(sysroot).parent.glob('lib/clang/*/lib/linux/libclang_rt.builtins-aarch64-android.a'))
     names = set()
