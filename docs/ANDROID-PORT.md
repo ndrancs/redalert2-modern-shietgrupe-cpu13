@@ -85,6 +85,13 @@ the port progresses.
   `kernel32.cpp`, `port_core.cpp`, `run_progress.cpp`, `app_mode.hpp` and the SDK test TU for
   `aarch64-linux-android24` with no errors (single-file `-fsyntax-only` checks, not a full build).
 - Game files for testing: `D:\Games\Red Alert 2\Game` (own copy, never bundled).
+- 2026-12-12: **first device run.** The CI APK installed on the POCO X7 Pro (Android 17, arm64-v8a)
+  and started; it crashed with SIGSEGV at startup. The tombstone showed the crash inside
+  `linker64 call_constructors` -> the units' C++ static initialisers (`MouseClass`,
+  `ScrollClass`, `TabClass`, `SidebarClass`, `PowerClass`, `RadarClass` constructors) ->
+  `ra2port::os::monotonic_ns()` - they ran at `dlopen` time, before the port loaded game.exe's
+  data. Fixed by the ELF initialiser deferral above. The device also showed a page-size mismatch
+  dialog, so the Gradle build now passes `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON`.
 - 2026-12-12: **M1 (G3) reached.** CI run 48840683111 built and linked the whole engine for
   arm64-v8a with SDL3; the uploaded artifact is ELF 64-bit AArch64 (verified with llvm-readelf).
   The Android target is then changed to the Gradle app's shape (a shared library `libmain.so`

@@ -22,6 +22,9 @@ android {
             cmake {
                 // c++_shared: the NDK's libc++ is shared between SDL3 and the game.
                 arguments '-DANDROID_STL=c++_shared', '-DANDROID_PLATFORM=android-24',
+                          // 16 KB page-size compatible ELF segments (NDK r27 switch; the reference app
+                          // sets it too: the device showed a page-size mismatch dialog).
+                          '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
                           "-DRA2_SDL_SOURCE=${sdlSource}", '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
                 // -Pccache: CI compiles through ccache (a warm cache makes rebuilds short).
                 if (project.hasProperty('ccache')) {
