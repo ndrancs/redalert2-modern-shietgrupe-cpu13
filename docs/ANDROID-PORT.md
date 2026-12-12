@@ -98,6 +98,17 @@ the port progresses.
   `libSDL3.so`, `libmain.so` and `libc++_shared.so`: the APK predates the page-size flag, and a
   misaligned ELF mapped on a 16 KB-page device is the likely cause of the corrupted pointers. The
   next APK is built with the flag and is being tested.
+- 2026-12-12: the corrupted pointers were the link closure's traps: the NDK stub libraries are
+  stripped and GNU `nm` reads only `.symtab`, so `stderr`, `stdout`, `dladdr`, `dlsym`, `pow`,
+  `log`... were taken for missing and replaced by trap functions (`stderr` as a "function" is why
+  `fprintf` faulted). The Android closure now uses llvm-nm, and the stub API level comes from the
+  compiler's target triple (the NDK toolchain leaves `CMAKE_SYSTEM_VERSION` at 1, so the API folder
+  lookup found nothing). `atexit` (declared by bionic, not exported by the stubs) is provided by
+  the port over `__cxa_atexit`.
+- 2026-12-12: the SAF importer is added: `RA2Activity` (an `SDLActivity` subclass) opens the
+  system folder picker, copies the chosen tree into the app's staging folder, and
+  `host_android.cpp` hands it to the engine's existing import (`import_game_files`), which copies
+  the game's data files into `GameData`.
 - 2026-12-12: **M1 (G3) reached.** CI run 48840683111 built and linked the whole engine for
   arm64-v8a with SDL3; the uploaded artifact is ELF 64-bit AArch64 (verified with llvm-readelf).
   The Android target is then changed to the Gradle app's shape (a shared library `libmain.so`

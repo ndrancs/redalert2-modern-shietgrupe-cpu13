@@ -60,6 +60,10 @@ bool post_system_keys(void *native_window, const char *text);
 // read a folder in place from one start to the next) instead of reading the
 // installation where it is (macOS).
 bool imports_game_files();
+// The import goes straight to the folder picker, without a message box first
+// (Android: SDL's message box shows its text but no buttons on a phone, so the
+// picker is the first screen).
+bool import_picks_directly();
 // iOS one-time import of the game files (README "iOS"): the folder picker. The
 // callback receives the chosen folder's path (empty: cancelled) while the
 // folder is readable (inside the picker's security scope), on the main thread.

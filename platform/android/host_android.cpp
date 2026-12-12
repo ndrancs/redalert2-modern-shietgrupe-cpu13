@@ -96,6 +96,9 @@ bool post_system_keys(void *, const char *) { return false; }
 // staging folder, and app_mode.hpp's import_game_files reads it and copies the
 // game's data files into GameData.
 bool imports_game_files() { return true; }
+// The message box before the picker shows no buttons on a phone (SDL's Android
+// dialog): the picker is the first screen.
+bool import_picks_directly() { return true; }
 
 namespace {
 struct ImportPick {
