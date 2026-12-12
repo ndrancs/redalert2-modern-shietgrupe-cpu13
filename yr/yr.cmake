@@ -177,7 +177,7 @@ add_custom_command(
           --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt" --host $<TARGET_OBJECTS:yr_host_objs>
           --gen "${RA2_NATIVE_YR_GEN}" --out "${RA2_NATIVE_YR_GEN}/yr_original_data.cpp"
           --aliases "${RA2_NATIVE_YR_GEN}/aliases.tsv"
-          ${ra2_yr_sys_args} --system-libs ${RA2_NATIVE_CLOSURE_SYSTEM_LIBS}
+          ${ra2_yr_sys_args} --system-libs ${RA2_NATIVE_CLOSURE_SYSTEM_LIBS} ${ra2_yr_data_target}
   DEPENDS yr_units_objs ra2_port yr_host_objs "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_data.py" "${RA2_NATIVE_YR_GEN}/aliases.tsv"
           "${CMAKE_CURRENT_SOURCE_DIR}/yr/data/globals.tsv" "${CMAKE_CURRENT_SOURCE_DIR}/tools/link_closure.py"
           $<TARGET_FILE:ra2_port> $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs>
@@ -202,6 +202,7 @@ if(ANDROID)
   # The closure reads the NDK's platform stubs as the system exports (the RA2
   # Android build does the same); without it it defaults to Apple and calls xcrun.
   set(ra2_yr_closure_target --target android --sysroot "${CMAKE_SYSROOT}" --api 24)
+  set(ra2_yr_data_target --android-sysroot "${CMAKE_SYSROOT}" --android-api 24)
 endif()
 add_custom_command(
   OUTPUT "${RA2_NATIVE_YR_GEN}/link_closure.c" "${RA2_NATIVE_YR_GEN}/link_closure.json" "${RA2_NATIVE_YR_GEN}/alias_list.txt"

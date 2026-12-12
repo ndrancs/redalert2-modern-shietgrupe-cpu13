@@ -171,6 +171,8 @@ def main():
     ap.add_argument('--system-libs', nargs='*', default=[])
     ap.add_argument('--frameworks', nargs='*', default=[])
     ap.add_argument('--sdk', default='', help="the SDK whose system libraries count (the iOS build's; lane Y7)")
+    ap.add_argument('--android-sysroot', default='', help='Android: the NDK sysroot whose platform stubs are the system exports')
+    ap.add_argument('--android-api', default='')
     ap.add_argument('--target', choices=('apple', 'windows'), default='apple', help='object format (lane Y13: x86_64 Windows)')
     ap.add_argument('--nm', default='nm', help="nm for the objects (Windows: the toolchain's llvm-nm)")
     ap.add_argument('--sysroot', default='', help='Windows: the mingw-w64 sysroot')
@@ -182,6 +184,8 @@ def main():
     paths = [p for p in paths if not p.endswith(a.out.with_suffix('.cpp.o').name)]
     if a.target == 'windows':
         system = link_closure.windows_system_exports(a.sysroot, a.system_libs)
+    elif a.android_sysroot:
+        system = link_closure.android_system_exports(a.android_sysroot, a.android_api, a.system_libs)
     else:
         system = link_closure.system_exports(a.sdk, frameworks=a.frameworks, libs=a.system_libs)
     link_closure.DATA_FROM = RDATA[0]
