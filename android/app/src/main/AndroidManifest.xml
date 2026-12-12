@@ -55,6 +55,17 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <!-- The launcher: Play and the Controls section, before the game starts. -->
+        <activity android:name="io.github.ra2native.RA2.LauncherActivity"
+            android:label="@string/app_name"
+            android:screenOrientation="sensorLandscape"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <activity android:name="io.github.ra2native.RA2.RA2Activity"
             android:label="@string/app_name"
             android:alwaysRetainTaskState="true"
@@ -63,10 +74,6 @@
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:preferMinimalPostProcessing="true"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>
