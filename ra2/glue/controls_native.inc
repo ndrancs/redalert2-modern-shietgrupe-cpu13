@@ -132,17 +132,18 @@ bool RB_Queue_Five_Add(EventClass const & event)
 ActionType RB_Modern_Left_Up(ObjectClass * & object, ActionType action, bool band)
 {
 	type_select = NULL;
-	if (!ra2_enh_modern_controls() && Tap_Selects_Across_Houses(object, action)) {
+	int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
+	bool touch_scheme = mode == 2 || mode == 3;
+	if ((!ra2_enh_modern_controls() || touch_scheme) && Tap_Selects_Across_Houses(object, action)) {
 		fprintf(stderr, "controls: tap on another player-controlled house's unit: selected (the original's move there)\n");
 		return ACTION_SELECT;
 	}
-	// The touch presets, Mobile (2) and Hybrid (3): a second tap on the selected unit deploys
-	// it through the game's own command when its type can deploy; an attempt the game refuses
-	// is swallowed (no move order, no type selection). Hybrid otherwise lets the Modern block
-	// below do its double-tap type selection; Mobile never does. The rules are shared with YR
+	// The touch presets, Mobile (2) and Hybrid (3): one tap keeps the original's left click
+	// (select a unit, move on ground, attack an enemy); a second tap on the selected unit
+	// deploys it through the game's own command when its type can deploy, does nothing for
+	// Mobile otherwise, and type-selects for Hybrid. The rules are shared with YR
 	// (ra2port/controls_rules.hpp).
-	int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
-	if ((mode == 2 || mode == 3) && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
+	if (touch_scheme && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
 		long long now = ra2port_now_ms();
 		bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
 		last_object = twice ? NULL : object;
@@ -162,10 +163,16 @@ ActionType RB_Modern_Left_Up(ObjectClass * & object, ActionType action, bool ban
 				object = NULL;
 				return ACTION_NONE;
 			}
-			// Type selection: the Modern block below takes it as its double tap.
-			last_object = object;
-			last_ms = now;
+			if (Type_Selectable(object)) {
+				if (!Held(kShift)) Unselect_All();
+				Select_Type(object->Class_Of()->IniName);
+				fprintf(stderr, "controls: double tap: %d selected of the type\n", CurrentObject.Count());
+			}
+			object = NULL;
+			return ACTION_NONE;
 		}
+		// A single tap: the original's left click runs (select, move, attack).
+		return action;
 	}
 	if (!ra2_enh_modern_controls() || In_Mode() || Held(kCtrl) || Held(kAlt)) return action;
 	bool shift = Held(kShift);

@@ -156,15 +156,16 @@ bool Yr_Queue_Five_Add(EventClass const &event)
 ActionType Yr_Modern_Left_Up(ObjectClass *&object, ActionType action, bool band)
 {
     type_select = NULL;
-    if (!ra2_enh_modern_controls() && !band && Tap_Selects_Across_Houses(object, action)) {
+    int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
+    bool touch_scheme = mode == 2 || mode == 3;
+    if ((!ra2_enh_modern_controls() || touch_scheme) && !band && Tap_Selects_Across_Houses(object, action)) {
         fprintf(stderr, "controls: tap on another player-controlled house's unit: selected (the original's move there)\n");
         return ACTION_SELECT;
     }
     // The touch presets, as in RA2's controls_native.inc (the shared rules are
-    // ra2port/controls_rules.hpp): Mobile deploys on a second tap or does nothing;
-    // Hybrid deploys first and otherwise leaves the type selection to the block below.
-    int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
-    if ((mode == 2 || mode == 3) && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
+    // ra2port/controls_rules.hpp): one tap keeps the original's left click (select, move,
+    // attack); a second tap deploys, does nothing (Mobile) or type-selects (Hybrid).
+    if (touch_scheme && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
         long long now = ra2port_now_ms();
         bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
         last_object = twice ? NULL : object;
@@ -184,9 +185,15 @@ ActionType Yr_Modern_Left_Up(ObjectClass *&object, ActionType action, bool band)
                 object = NULL;
                 return ACTION_NONE;
             }
-            last_object = object;
-            last_ms = now;
+            if (Type_Selectable(object)) {
+                if (!Held(kShift)) Unselect_All();
+                Game::UICommands_TypeSelect_7327D0(object->Class_Of()->IniName);
+                fprintf(stderr, "controls: double tap: %d selected of the type\n", CurrentObject.Count());
+            }
+            object = NULL;
+            return ACTION_NONE;
         }
+        return action;   // a single tap: the original's left click
     }
     if (!ra2_enh_modern_controls() || In_Mode() || Held(kCtrl) || Held(kAlt)) return action;
     bool shift = Held(kShift);
