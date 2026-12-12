@@ -1857,7 +1857,7 @@ void pump_events()
             // click a button of the new one (menu click-through), and a band box in
             // progress is released.
             touch::reset(touch_out);
-            touch::set_generation(++dialog_generation);
+            touch::set_generation(++dialog_generation, SDL_GetTicks());
         }
     }
     if (SDL_HasScreenKeyboardSupport() && window) {

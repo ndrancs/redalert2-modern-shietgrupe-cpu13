@@ -49,9 +49,10 @@ void set_config(Config const &config);
 // Optional haptic feedback (milliseconds) when a held tap fires or two fingers tap.
 void set_haptic(void (*haptic)(int milliseconds));
 
-// A new dialog is another screen: a tap that began in the previous one makes no click
-// (no click-through between menus). The host bumps the generation when the top dialog changes.
-void set_generation(uint64_t generation);
+// A new dialog is another screen: a tap that began in the previous one makes no click, and
+// neither does a tap in the first kDialogGuardMs after the change (no click-through between
+// menus). now_ms is the host's clock when the top dialog changed.
+void set_generation(uint64_t generation, uint64_t now_ms = 0);
 void reset(Output const &out);      // drop the gesture in progress (a band box is released)
 
 // The game picture's size in game pixels and the sidebar's left edge (no sidebar: <= 0).

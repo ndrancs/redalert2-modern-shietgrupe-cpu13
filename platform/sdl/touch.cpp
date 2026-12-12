@@ -32,6 +32,9 @@ constexpr float kWheelStep = 40.0f;    // finger movement per wheel notch over t
 constexpr float kEdge = 10.0f;         // how far a touch keeps the pointer off the picture's edge
 uint64_t current_generation = 0;       // the top dialog's generation (set_generation)
 uint64_t gesture_generation = 0;       // ...when the gesture began
+uint64_t generation_ms = 0;            // ...when it changed
+uint64_t last_event_ms = 0;            // the time of the touch event being handled
+constexpr uint64_t kDialogGuardMs = 120;   // a new menu settles this long before it takes taps
 void (*haptic)(int milliseconds) = nullptr;   // set_haptic: the host's feedback, if any
 
 enum class State { Idle, Pending, Panning, Held, BandDrag, WaitUp, TwoFinger };
@@ -111,6 +114,13 @@ void emit_click(Output const &out, float x, float y, int button)
         fprintf(stderr, "touch: click dropped (the dialog changed since the touch began)\n");
         return;
     }
+    if (generation_ms && last_event_ms >= generation_ms && last_event_ms - generation_ms < kDialogGuardMs) {
+        // The new menu has just appeared: the tap that opened it (or one queued with it)
+        // must not press a button of the new one. After the guard, rapid taps work.
+        fprintf(stderr, "touch: click dropped (%llu ms after the menu changed)\n",
+                (unsigned long long)(last_event_ms - generation_ms));
+        return;
+    }
     edge(x, y);
     out.move(x, y);
     out.button(button, true, x, y);
@@ -179,7 +189,11 @@ void set_pinch(bool on) { pinch_on = on; }
 void set_window_point(float wx, float wy) { next_wx = wx; next_wy = wy; }
 void set_config(Config const &config) { cfg = config; }
 void set_haptic(void (*fn)(int)) { haptic = fn; }
-void set_generation(uint64_t generation) { current_generation = generation; }
+void set_generation(uint64_t generation, uint64_t now_ms)
+{
+    current_generation = generation;
+    generation_ms = now_ms;
+}
 void reset(Output const &out)
 {
     // A dialog opened or closed: no gesture may continue into the other screen.
@@ -211,6 +225,7 @@ void forget_finger(uint64_t id, uint64_t ms, Output const &out)
 
 void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
+    last_event_ms = t;
     tick_state(t);   // event timestamps decide holds even while the event queue stays busy
     // An id the gestures still hold (a lift was lost): the old touch is cancelled first.
     for (int i = 0; i < fingers; ++i)
@@ -261,6 +276,7 @@ void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
 
 void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
+    last_event_ms = t;
     tick_state(t);
     if (id == (uint64_t)id0) { w1x = next_wx; w1y = next_wy; }
     else if (id == (uint64_t)id1 && st == State::TwoFinger) { w2x = next_wx; w2y = next_wy; }
@@ -331,6 +347,7 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
 
 void finger_cancel(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
+    last_event_ms = t;
     (void)x; (void)y; (void)t; (void)out;
     remove_finger((int64_t)id);
     switch (st) {
@@ -367,6 +384,7 @@ void finger_cancel(uint64_t id, float x, float y, uint64_t t, Output const &out)
 
 void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
+    last_event_ms = t;
     tick_state(t);
     remove_finger((int64_t)id);
     switch (st) {

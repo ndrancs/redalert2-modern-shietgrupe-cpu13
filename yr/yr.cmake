@@ -108,7 +108,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR WIN32)
   target_compile_definitions(yr_units_objs PRIVATE NDEBUG)
 endif()
 target_include_directories(yr_units_objs BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk"
-  "${RA2_NATIVE_YR_GEN}/hdr" "${RA2_NATIVE_YR_GEN}/hdr/vqalib" ${ra2_yr_glue_dir})
+  "${RA2_NATIVE_YR_GEN}/hdr" "${RA2_NATIVE_YR_GEN}/hdr/vqalib" ${ra2_yr_glue_dir}
+  "${CMAKE_CURRENT_SOURCE_DIR}/port/include")
 
 # The host (platform/sdl), compiled again for this game.
 add_library(yr_host_objs OBJECT ${ra2_host_sources})

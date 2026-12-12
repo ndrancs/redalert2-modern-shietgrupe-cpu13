@@ -229,6 +229,19 @@ void test_pan_speed_setting()
     CHECK(found);
 }
 
+// A new menu settles briefly: a tap right after the change is dropped, a later one clicks.
+void test_new_dialog_guard()
+{
+    reset();
+    touch::set_generation(1, 1000);
+    touch::finger_down(1, 300, 300, 1050, out);
+    touch::finger_up(1, 300, 300, 1100, out);
+    CHECK(count("button") == 0);
+    touch::finger_down(2, 300, 300, 1200, out);
+    touch::finger_up(2, 300, 300, 1260, out);
+    CHECK(count("button", 0, true) == 1);
+}
+
 // A reset during a band box releases the left button.
 void test_reset_releases_band()
 {
@@ -249,6 +262,7 @@ int main()
     test_dialog_scoped_tap();
     test_hold_time_setting();
     test_pan_speed_setting();
+    test_new_dialog_guard();
     test_reset_releases_band();
     test_two_finger_tap();
     test_drag_pans();

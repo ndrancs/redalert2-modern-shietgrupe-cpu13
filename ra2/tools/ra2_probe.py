@@ -46,7 +46,7 @@ def flags(gen, target='apple', host_headers=''):
         out.append('-fno-strict-return')
         return out
     out = ['-DRA2_NATIVE_YR=1', '-DRA2_NATIVE_RB=1', '-DWIN32', '-D_WIN32', '-D__GNUC_MINOR__=2', '-D__GNUC__=4',
-            '-I' + str(ROOT / 'ra2/sdk'), '-I' + str(sdk), '-I' + str(gen / 'hdr'),
+            '-I' + str(ROOT / 'ra2/sdk'), '-I' + str(sdk), '-I' + str(gen / 'hdr'), '-I' + str(ROOT / 'port/include'),
             '-O2', '-DNDEBUG', '-std=c++17', '-arch', 'arm64',
             '-fms-extensions', '-fms-compatibility', '-fdelayed-template-parsing', '-Xclang', '-fno-wchar',
             '-fshort-wchar', '-fwrapv', '-fno-strict-aliasing', '-fno-delete-null-pointer-checks', '-mms-bitfields',
