@@ -23,6 +23,10 @@ android {
                 // c++_shared: the NDK's libc++ is shared between SDL3 and the game.
                 arguments '-DANDROID_STL=c++_shared', '-DANDROID_PLATFORM=android-24',
                           "-DRA2_SDL_SOURCE=${sdlSource}", '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                // -Pccache: CI compiles through ccache (a warm cache makes rebuilds short).
+                if (project.hasProperty('ccache')) {
+                    arguments '-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'
+                }
                 abiFilters 'arm64-v8a'
             }
         }

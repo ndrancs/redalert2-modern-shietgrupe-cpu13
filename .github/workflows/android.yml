@@ -56,6 +56,24 @@ jobs:
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
 
+      - name: ccache
+        run: |
+          command -v ccache > /dev/null || sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          ccache --max-size=2G
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-android-${{ env.NDK_VERSION }}-
+      - name: Cache the CMake build (incremental)
+        uses: actions/cache@v4
+        with:
+          path: build/android
+          key: cmake-android-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: cmake-android-${{ env.NDK_VERSION }}-
+
       - name: Configure (arm64-v8a, android-24)
         run: |
           set -euo pipefail
@@ -65,6 +83,7 @@ jobs:
           export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
           cmake -S . -B build/android -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
             -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
@@ -134,13 +153,31 @@ jobs:
           if [ ! -d "$LLVM_MINGW" ]; then
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
+      - name: ccache
+        run: |
+          command -v ccache > /dev/null || sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          ccache --max-size=2G
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-android-${{ env.NDK_VERSION }}-
+      - name: Cache the Gradle native build (incremental)
+        uses: actions/cache@v4
+        with:
+          path: android/app/.cxx
+          key: gradle-native-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: gradle-native-${{ env.NDK_VERSION }}-
+
       - name: assembleDebug
         run: |
           set -euo pipefail
           export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" --no-daemon
+          ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --no-daemon
       - name: Upload the APK
         if: always()
         uses: actions/upload-artifact@v4

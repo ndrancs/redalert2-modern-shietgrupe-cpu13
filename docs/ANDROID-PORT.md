@@ -92,3 +92,8 @@ the port progresses.
 - Local verification loop (lightweight): the units are generated with `ra2_units.py` and single
   units are compiled with the NDK clang and the exact probe flags; around 70 units plus the SDK
   test TU, all port sources and the host sources have been checked this way.
+- 2026-12-12: the Android target is the Gradle shape from SDL's documentation: on Android
+  `ra2-native` is a shared library named `main` (`libmain.so`, entry `SDL_main`), SDL3 is shared,
+  and the Gradle project in `android/` reads SDL's Java activity from the SDL source tree. CI has
+  an `apk` job (assembleDebug, APK artifact) besides the native job; the native job builds
+  `libmain.so` successfully.
