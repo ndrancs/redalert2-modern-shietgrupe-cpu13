@@ -220,7 +220,11 @@ add_custom_command(
   COMMAND_EXPAND_LISTS VERBATIM)
 add_executable(yr-native $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
                "${RA2_NATIVE_YR_GEN}/link_closure.c")
-target_link_libraries(yr-native PRIVATE SDL3::SDL3 ra2_port ${ra2_host_frameworks})
+if(ANDROID)
+  target_link_libraries(yr-native PRIVATE SDL3::SDL3 ra2_port z log android m)
+else()
+  target_link_libraries(yr-native PRIVATE SDL3::SDL3 ra2_port ${ra2_host_frameworks})
+endif()
 target_compile_definitions(yr-native PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1)
 if(WIN32)
   # The x86_64 Windows build (lane Y13; cmake/windows.cmake as the RA2 game's): repeated definitions
@@ -280,7 +284,9 @@ if(WIN32)
   include("${CMAKE_CURRENT_SOURCE_DIR}/yr/combined.cmake")   # lane Y16: RA2.exe (target RA2YRNative) and the engine DLLs
   return()   # the other ctests below run the Mac build
 endif()
-target_link_options(yr-native PRIVATE "LINKER:-alias_list,${RA2_NATIVE_YR_GEN}/alias_list.txt")
+if(NOT ANDROID)
+  target_link_options(yr-native PRIVATE "LINKER:-alias_list,${RA2_NATIVE_YR_GEN}/alias_list.txt")
+endif()
 set_property(TARGET yr-native APPEND PROPERTY LINK_DEPENDS "${RA2_NATIVE_YR_GEN}/alias_list.txt")
 # Repeated definitions across units (explicit template instantiations in several units, as VC6's
 # COMDATs) get select-any semantics, as in the RA2 game (tools/weaken_duplicates.py).
