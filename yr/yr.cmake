@@ -62,6 +62,16 @@ if(ANDROID)
       "#ifndef RA2_SHIM${guard}\n#define RA2_SHIM${guard}\n#define ${guard} 1\n"
       "#include \"${CMAKE_SYSROOT}/usr/include/${header}\"\n#endif\n")
   endforeach()
+  # The YR headers were spelled on Windows: includes whose case differs from the
+  # vendored file (_WSProto.h for _wsproto.h) fail on the case-sensitive Linux host.
+  # yr_case_shim.py writes a shim of the requested spelling for each of them.
+  execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_case_shim.py"
+            --out "${RA2_NATIVE_YR_GEN}/case-shim"
+            --dirs "${CMAKE_CURRENT_SOURCE_DIR}/vendor/ra2-decomp/include"
+                   "${CMAKE_CURRENT_SOURCE_DIR}/vendor/tibsun/code"
+                   "${RA2_NATIVE_YR_GEN}/hdr" "${RA2_NATIVE_YR_GEN}/mingw"
+                   "${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk")
 endif()
 if(WIN32)
   # The original-layout dumps' i686 side (tools/original_layouts.py) reads the headers as the Mac build rewrites them
@@ -130,8 +140,10 @@ target_include_directories(yr_units_objs BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_
   "${RA2_NATIVE_YR_GEN}/hdr" "${RA2_NATIVE_YR_GEN}/hdr/vqalib" ${ra2_yr_glue_dir}
   "${CMAKE_CURRENT_SOURCE_DIR}/port/include")
 if(ANDROID)
-  # The wide-character shim made above (it must come before libc++'s <wchar.h>).
-  target_include_directories(yr_units_objs BEFORE PRIVATE "${RA2_NATIVE_YR_GEN}/shim")
+  # The wide-character shim made above (it must come before libc++'s <wchar.h>) and
+  # the case shims of the Windows-spelled includes.
+  target_include_directories(yr_units_objs BEFORE PRIVATE "${RA2_NATIVE_YR_GEN}/shim"
+    "${RA2_NATIVE_YR_GEN}/case-shim")
 endif()
 
 # The host (platform/sdl), compiled again for this game.
