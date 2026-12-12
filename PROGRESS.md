@@ -22,15 +22,19 @@ Updated 2026-12-12. Details and evidence: `docs/ANDROID-PORT.md`.
 
 ## In progress: the combined RA2 + YR app
 
-- The combined configuration (YR + combined + one executable) now configures for
-  Android; the YR engine's first arm64-v8a compile is being worked through by
-  root-cause class:
-  - done: dialect flags (`-fsigned-char`, `-fms-compatibility-version=19`), the SDK
-    intrinsic renames (`yr_sdk.py --target android`), the wide-character shim,
-    `_malloca`/`_freea`, case-correct includes, YR glue includes;
-  - next: whatever the next combined log names (the YR link closure and data binding
-    are expected after compilation).
-- Then: package both engines in one APK, add the RA2/YR choice, validate on the device.
+- The YR engine now **compiles and links for arm64-v8a**: `libyr-native.so`
+  (`[739/740] Linking CXX shared library libyr-native.so`, run 48988391557). The
+  combined configuration (YR + combined + one executable) also configures.
+- Android compatibility applied to the YR pipeline by class, mostly reused from the
+  RA2 build: dialect flags (`-fsigned-char`, `-fms-compatibility-version=19`), the SDK
+  intrinsic renames (`yr_sdk.py --target android`), the wide-character shim,
+  `_malloca`/`_freea`, case-correct includes, YR glue includes, the ELF host-glue
+  branch, the Android closure target, `yr_data.py`'s NDK system exports, the NDK link
+  libraries, `--allow-multiple-definition`, the `--defsym` aliases, and the shared
+  library target (the app's entry is `SDL_main`).
+- Next: the one-executable (`ra2yr-one`) ELF link in `combined.cmake` (its partial
+  link and initialiser deferral are Mach-O-specific), packaging both engines in one
+  APK, the RA2/YR choice, and device validation.
 
 ## Open
 
