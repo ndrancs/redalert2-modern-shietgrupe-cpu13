@@ -128,7 +128,7 @@ public class LauncherActivity extends Activity {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
-        view.setTextColor(0xFFE8EDEE);
+        view.setTextColor(bold ? 0xFF7FD4C6 : 0xFFB8C6CC);
         if (bold) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
         return view;
     }
@@ -168,10 +168,10 @@ public class LauncherActivity extends Activity {
         super.onCreate(savedInstanceState);
         load();
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xFF101619);
+        scroll.setBackgroundColor(0xFF0B1114);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(48, 32, 48, 32);
+        content.setPadding(64, 40, 64, 64);
         scroll.addView(content);
 
         content.addView(label("RA2 Native", 26, true));
@@ -179,13 +179,13 @@ public class LauncherActivity extends Activity {
         content.addView(status);
         Button play = new Button(this);
         play.setText("Play");
-        play.setOnClickListener(v -> {
-            collect();
-            save();
-            startActivity(new Intent(this, RA2Activity.class));
-        });
+        play.setOnClickListener(v -> startGame());
         content.addView(play);
 
+        View divider = new View(this);
+        divider.setBackgroundColor(0xFF2A3A40);
+        divider.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2));
+        content.addView(divider);
         content.addView(label("Controls", 20, true));
         content.addView(label("The same settings as the game's Enhancements page; saved when you press Play.", 12, false));
         for (String[] c : CHOICES) choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4]);
@@ -198,7 +198,18 @@ public class LauncherActivity extends Activity {
             recreate();
         });
         content.addView(reset);
+        Button playAgain = new Button(this);
+        playAgain.setText("Play");
+        playAgain.setOnClickListener(v -> startGame());
+        content.addView(playAgain);
         setContentView(scroll);
+    }
+
+    private void startGame()
+    {
+        collect();
+        save();
+        startActivity(new Intent(this, RA2Activity.class));
     }
 
     private String gameFolder() {

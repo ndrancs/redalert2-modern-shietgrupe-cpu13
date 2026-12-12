@@ -238,8 +238,8 @@ void test_new_dialog_guard()
     touch::finger_down(1, 300, 300, 1050, out);
     touch::finger_up(1, 300, 300, 1100, out);
     CHECK(count("button") == 0);
-    touch::finger_down(2, 300, 300, 1200, out);
-    touch::finger_up(2, 300, 300, 1260, out);
+    touch::finger_down(2, 300, 300, 1400, out);
+    touch::finger_up(2, 300, 300, 1460, out);
     CHECK(count("button", 0, true) == 1);
 }
 

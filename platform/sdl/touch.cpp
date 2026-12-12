@@ -34,7 +34,7 @@ uint64_t current_generation = 0;       // the top dialog's generation (set_gener
 uint64_t gesture_generation = 0;       // ...when the gesture began
 uint64_t generation_ms = 0;            // ...when it changed
 uint64_t last_event_ms = 0;            // the time of the touch event being handled
-constexpr uint64_t kDialogGuardMs = 120;   // a new menu settles this long before it takes taps
+constexpr uint64_t kDialogGuardMs = 350;   // a new menu settles this long before it takes taps
 bool menu_mode = false;               // a menu (not the battlefield) is shown: holds stay taps
 // Two fingers further apart than this are not one two-finger tap (a palm or a second hand
 // would otherwise fire a right click): pinch and pan still work.
@@ -292,17 +292,23 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         const float mx = (cx + x1) / 2, my = (cy + y1) / 2;
         const float dx = mx - mid_x, dy = my - mid_y;
         const double span = hypot((double)(cx - x1), (double)(cy - y1));
-        if (pinch_on && !three && span0 > 0 && span > 0 &&
-            (pinching || (moved0 && moved1 && fabs(span - span0) > cfg.slop * 2))) {
+        // Pinch zoom, smooth: the first step starts the pinch without replaying the
+        // accumulated span (no jump), every later step is the ratio since the last one,
+        // anchored at the fingers' current middle.
+        if (!pinching) {
+            if (pinch_on && !three && span0 > 0 && span > 0 && fabs(span - span0) > cfg.slop) {
+                pinching = true;
+                span0 = span;
+                two_tap_candidate = false;
+            }
+        } else if (span > 0 && span0 > 0 && span != span0) {
             out.zoom((float)(span / span0), (w1x + w2x) / 2, (w1y + w2y) / 2);
             span0 = span;
-            pinching = true;
-            two_tap_candidate = false;
             mid_x = mx;
             mid_y = my;
             return;
         }
-        if (moved0 && moved1) { span0 = span; moved0 = moved1 = false; }
+        moved0 = moved1 = false;
         if (dx != 0 || dy != 0) {
             emit_pan(out, dx, dy, mx, my);
             travel += fabs(dx) + fabs(dy);
