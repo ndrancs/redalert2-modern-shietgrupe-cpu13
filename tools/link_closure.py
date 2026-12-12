@@ -203,7 +203,9 @@ def catalog_data_names():
             if addr < DATA_FROM:
                 continue
             key = data_globals.msvc_key(fields[2])
-            if key and key[1] == 'data':
+            # Anything at or past DATA_FROM is data whatever its mangling (the C names
+            # CPUType, VendorID, CLSID_*, IID_* included); code is below it.
+            if key:
                 names.add(key[0])
     return names
 

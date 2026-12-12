@@ -900,7 +900,9 @@ const char *signal_name(int sig)
 // dynamic linker or reading /proc at crash time: dladdr crashed inside the linker on a
 // PAC-enabled Android 17 device, and neither dl_iterate_phdr nor /proc is async-signal-safe.
 struct AddressRange { uintptr_t start, end; bool readable, module; char name[96]; };
-constexpr int kMaxAddressRanges = 1200;
+// The app's address space is a few thousand mappings (its own libraries, the ART
+// runtime, the SDK's), so the snapshot must hold all of them.
+constexpr int kMaxAddressRanges = 8192;
 AddressRange address_ranges[kMaxAddressRanges];
 int address_range_count = 0;
 
@@ -917,6 +919,28 @@ void add_address_range(uintptr_t start, uintptr_t end, bool readable, bool modul
     snprintf(r.name, sizeof r.name, "%s", name && *name ? name : "[anon]");
 }
 
+#if defined(__ANDROID__)
+// The SONAME of a loaded ELF (libmain.so, ...): dlpi_name is the APK all the
+// libraries were loaded from, which names none of them. Empty if unreadable.
+void elf_soname(dl_phdr_info *info, char *out, size_t size)
+{
+    out[0] = 0;
+    for (int i = 0; i < info->dlpi_phnum; ++i) {
+        const ElfW(Phdr) &p = info->dlpi_phdr[i];
+        if (p.p_type != PT_DYNAMIC) continue;
+        const ElfW(Dyn) *dyn = (const ElfW(Dyn) *)((uintptr_t)info->dlpi_addr + p.p_vaddr);
+        const char *strtab = nullptr;
+        ElfW(Sword) soname = -1;
+        for (const ElfW(Dyn) *d = dyn; d->d_tag != DT_NULL; ++d) {
+            if (d->d_tag == DT_STRTAB) strtab = (const char *)((uintptr_t)info->dlpi_addr + d->d_un.d_ptr);
+            else if (d->d_tag == DT_SONAME) soname = (ElfW(Sword))d->d_un.d_val;
+        }
+        if (strtab && soname >= 0) snprintf(out, size, "%s", strtab + soname);
+        return;
+    }
+}
+#endif
+
 void snapshot_address_ranges()
 {
     address_range_count = 0;
@@ -930,7 +954,10 @@ void snapshot_address_ranges()
             if (start < lo) lo = start;
             if (end > hi) hi = end;
         }
-        add_address_range(lo, hi, true, true, info->dlpi_name && *info->dlpi_name ? info->dlpi_name : "main");
+        char soname[96];
+        elf_soname(info, soname, sizeof soname);
+        add_address_range(lo, hi, true, true,
+                          soname[0] ? soname : info->dlpi_name && *info->dlpi_name ? info->dlpi_name : "main");
         return 0;
     }, nullptr);
 #endif
@@ -988,7 +1015,11 @@ const char *describe_address(uintptr_t address, char *out, size_t size)
         const char *name = r.name;
         const char *slash = strrchr(name, '/');
         if (slash && slash[1]) name = slash + 1;
-        snprintf(out, size, "%s+0x%llx (0x%llx)", name, (unsigned long long)(a - r.start), (unsigned long long)a);
+        if (r.module)
+            snprintf(out, size, "%s+0x%llx (0x%llx, module 0x%llx-0x%llx)", name, (unsigned long long)(a - r.start),
+                     (unsigned long long)a, (unsigned long long)r.start, (unsigned long long)r.end);
+        else
+            snprintf(out, size, "%s+0x%llx (0x%llx)", name, (unsigned long long)(a - r.start), (unsigned long long)a);
         return out;
     }
     snprintf(out, size, "0x%llx (not in a known range)", (unsigned long long)a);
@@ -1094,7 +1125,7 @@ void on_crash(int sig, siginfo_t *info, void *context)
         log_line("ra2-native: fault fp %s\n", describe_address(fault.fp, at, sizeof at));
         log_line("ra2-native: fault lr %s\n", describe_address(fault.lr, at, sizeof at));
         if (fault.fault_address)
-            log_line("ra2-native: fault kernel address %s, pstate 0x%llx\n",
+            log_line("ra2-native: fault FAR %s, pstate 0x%llx\n",
                      describe_address(fault.fault_address, at, sizeof at), (unsigned long long)fault.pstate);
         if (fault.general) {
             for (int i = 0; i < 31; i += 4) {
@@ -1117,16 +1148,6 @@ void on_crash(int sig, siginfo_t *info, void *context)
             if (next <= fp) break;
             fp = canonical_address(next);
         }
-    }
-    // The modules with their load addresses (for symbolication of this log later).
-    for (int i = 0; i < address_range_count; ++i) {
-        const AddressRange &r = address_ranges[i];
-        if (!r.module) continue;
-        const char *name = r.name;
-        const char *slash = strrchr(name, '/');
-        if (slash && slash[1]) name = slash + 1;
-        log_line("ra2-native: module %s 0x%llx-0x%llx\n", name, (unsigned long long)r.start,
-                 (unsigned long long)r.end);
     }
     const char *name = "an unknown function";
     unsigned long offset = 0;
