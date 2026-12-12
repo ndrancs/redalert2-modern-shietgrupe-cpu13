@@ -209,12 +209,12 @@ if(ANDROID)
   set(ra2_yr_data_target --android-sysroot "${CMAKE_SYSROOT}" --android-api 24)
 endif()
 add_custom_command(
-  OUTPUT "${RA2_NATIVE_YR_GEN}/link_closure.c" "${RA2_NATIVE_YR_GEN}/link_closure.json" "${RA2_NATIVE_YR_GEN}/alias_list.txt"
+  OUTPUT "${RA2_NATIVE_YR_GEN}/link_closure.c" "${RA2_NATIVE_YR_GEN}/link_closure.json" "${RA2_NATIVE_YR_GEN}/alias_list.txt" "${RA2_NATIVE_YR_GEN}/alias_defsym.txt"
   COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/link_closure.py"
           --inputs "${RA2_NATIVE_YR_GEN}/closure_inputs.txt" --host $<TARGET_OBJECTS:yr_host_objs>
           --out "${RA2_NATIVE_YR_GEN}/link_closure.c" --system-libs ${RA2_NATIVE_CLOSURE_SYSTEM_LIBS} ${ra2_yr_closure_target}
           ${ra2_yr_sys_args} --data-from 0x7E1000
-          --aliases "${RA2_NATIVE_YR_GEN}/aliases.tsv" --alias-list "${RA2_NATIVE_YR_GEN}/alias_list.txt"
+          --aliases "${RA2_NATIVE_YR_GEN}/aliases.tsv" --alias-list "${RA2_NATIVE_YR_GEN}/alias_list.txt" --alias-defsym "${RA2_NATIVE_YR_GEN}/alias_defsym.txt"
   DEPENDS yr_units_objs yr_data_obj ra2_port yr_host_objs "${CMAKE_CURRENT_SOURCE_DIR}/tools/link_closure.py"
           $<TARGET_FILE:ra2_port> $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
   COMMAND_EXPAND_LISTS VERBATIM)
@@ -287,7 +287,7 @@ endif()
 if(ANDROID)
   # ELF allows repeated definitions (the units define the same header constants),
   # as the RA2 Android build does.
-  target_link_options(yr-native PRIVATE -Wl,--allow-multiple-definition)
+  target_link_options(yr-native PRIVATE -Wl,--allow-multiple-definition "-Wl,@${RA2_NATIVE_YR_GEN}/alias_defsym.txt")
 else()
   target_link_options(yr-native PRIVATE "LINKER:-alias_list,${RA2_NATIVE_YR_GEN}/alias_list.txt")
 endif()
