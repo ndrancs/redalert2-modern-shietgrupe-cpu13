@@ -49,6 +49,11 @@ void set_config(Config const &config);
 // Optional haptic feedback (milliseconds) when a held tap fires or two fingers tap.
 void set_haptic(void (*haptic)(int milliseconds));
 
+// A menu is shown (the top dialog is a RA2 menu, not the battlefield): a held finger stays
+// a tap there (a slow tap on a button is still a left click), while in play a hold is the
+// right click / band box gesture.
+void set_menu(bool on);
+
 // A new dialog is another screen: a tap that began in the previous one makes no click, and
 // neither does a tap in the first kDialogGuardMs after the change (no click-through between
 // menus). now_ms is the host's clock when the top dialog changed.

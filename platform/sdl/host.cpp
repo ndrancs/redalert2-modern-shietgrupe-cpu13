@@ -1262,6 +1262,8 @@ void update_touch_config()
     config.pan_speed = ra2_enh_camera_speed();
     touch::set_config(config);
     touch::set_haptic([](int ms) { if (ra2_enh_haptics()) hostos::vibrate(ms); });
+    // In a menu a slow tap is still a tap (never the battlefield's hold right click).
+    touch::set_menu(ra2port_menu_shown() != 0);
 }
 // An input script's point (test scaffolding): "@team=N" is the middle of command-bar team button N
 // (found through the same hook; lane Y15), anything else the port's and the game's resolvers.

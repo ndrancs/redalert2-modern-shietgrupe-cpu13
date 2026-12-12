@@ -35,6 +35,10 @@ uint64_t gesture_generation = 0;       // ...when the gesture began
 uint64_t generation_ms = 0;            // ...when it changed
 uint64_t last_event_ms = 0;            // the time of the touch event being handled
 constexpr uint64_t kDialogGuardMs = 120;   // a new menu settles this long before it takes taps
+bool menu_mode = false;               // a menu (not the battlefield) is shown: holds stay taps
+// Two fingers further apart than this are not one two-finger tap (a palm or a second hand
+// would otherwise fire a right click): pinch and pan still work.
+constexpr float kTwoFingerMaxPx = 350.0f;
 void (*haptic)(int milliseconds) = nullptr;   // set_haptic: the host's feedback, if any
 
 enum class State { Idle, Pending, Panning, Held, BandDrag, WaitUp, TwoFinger };
@@ -152,7 +156,7 @@ void emit_pan(Output const &out, float dx, float dy, float x, float y)
 
 void start_two(int64_t id, float x, float y, uint64_t t)
 {
-    two_tap_candidate = st != State::Panning;
+    two_tap_candidate = st != State::Panning && hypot((double)(cx - x), (double)(cy - y)) <= kTwoFingerMaxPx;
     st = State::TwoFinger;
     id1 = id;
     x1 = x;
@@ -171,7 +175,7 @@ void start_two(int64_t id, float x, float y, uint64_t t)
 
 void tick_state(uint64_t now)
 {
-    if (st == State::Pending && now - t0 >= (uint64_t)cfg.hold_ms) {
+    if (st == State::Pending && !menu_mode && now - t0 >= (uint64_t)cfg.hold_ms) {
         st = State::Held;
         if (haptic) haptic(20);   // the hold fired
     }
@@ -189,6 +193,7 @@ void set_pinch(bool on) { pinch_on = on; }
 void set_window_point(float wx, float wy) { next_wx = wx; next_wy = wy; }
 void set_config(Config const &config) { cfg = config; }
 void set_haptic(void (*fn)(int)) { haptic = fn; }
+void set_menu(bool on) { menu_mode = on; }
 void set_generation(uint64_t generation, uint64_t now_ms)
 {
     current_generation = generation;

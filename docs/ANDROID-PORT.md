@@ -83,6 +83,14 @@ sidebar wheels, and a new dialog drops the gesture begun in the old one (no
 click-through between menus). tests/touch_gestures_test.cpp covers these on a host,
 including the double-tap and dialog-scoping regressions.
 
+Verified on the device (POCO X7 Pro, Android 17, arm64): the app starts with the game
+folder read in place, its data in Documents/Ra2Native (Game, Logs, Mods, settings,
+in_place), the fresh install logs "controls hybrid", and the main menu shows and
+settles its dialogs with the new gesture engine. Not yet verified on a device: the
+tap-again deployment in a running skirmish, the Enhancements page itself, and the
+Mobile scheme; their decision rules are the host-tested controls matrix, and the
+deployment call is the game's own Command_Deploy.
+
 ## Milestones and evidence
 
 | Milestone | Gate | Evidence |

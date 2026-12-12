@@ -54,6 +54,7 @@ void reset()
     touch::set_pinch(false);
     touch::set_config(touch::Config{});
     touch::set_generation(0);
+    touch::set_menu(false);
 }
 
 // One tap, then a second quick tap: two left clicks, never a right click (the old
@@ -242,6 +243,25 @@ void test_new_dialog_guard()
     CHECK(count("button", 0, true) == 1);
 }
 
+// In a menu a slow tap is still a tap: no right click from the hold.
+void test_menu_hold_is_tap()
+{
+    reset();
+    touch::set_menu(true);
+    touch::finger_down(1, 400, 300, 0, out);
+    touch::tick(600, out);
+    touch::finger_up(1, 400, 300, 650, out);
+    CHECK(count("button", 0, true) == 1);
+    CHECK(count("button", 1) == 0);
+
+    // On the battlefield the same input is a hold-release right click.
+    reset();
+    touch::finger_down(1, 400, 300, 0, out);
+    touch::tick(600, out);
+    touch::finger_up(1, 400, 300, 650, out);
+    CHECK(count("button", 1, true) == 1);
+}
+
 // A reset during a band box releases the left button.
 void test_reset_releases_band()
 {
@@ -263,6 +283,7 @@ int main()
     test_hold_time_setting();
     test_pan_speed_setting();
     test_new_dialog_guard();
+    test_menu_hold_is_tap();
     test_reset_releases_band();
     test_two_finger_tap();
     test_drag_pans();
@@ -279,3 +300,4 @@ int main()
     std::printf("touch gestures: all checks passed\n");
     return 0;
 }
+
