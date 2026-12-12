@@ -32,6 +32,12 @@ extern "C" void *aligned_alloc(size_t, size_t);
 #include <wchar.h>
 #include <wctype.h>
 #define _WINT_T 1
+// MSVC's stack allocation helpers (comip.h, the COM smart pointers): bionic has none,
+// and the mingw headers' own ones are not in this tree after the SDK rewrite.
+#ifndef _malloca
+#define _malloca(size) __builtin_alloca(size)
+#define _freea(block) ((void)(block))
+#endif
 #endif
 // The C runtime types are the host's (mingw's corecrt.h skips each one it finds defined).
 #define _SIZE_T_DEFINED
