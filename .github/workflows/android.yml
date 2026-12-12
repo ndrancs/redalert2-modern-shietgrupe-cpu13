@@ -67,13 +67,6 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
           restore-keys: ccache-android-${{ env.NDK_VERSION }}-
-      - name: Cache the CMake build (incremental)
-        uses: actions/cache@v4
-        with:
-          path: build/android
-          key: cmake-android-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: cmake-android-${{ env.NDK_VERSION }}-
-
       - name: Configure (arm64-v8a, android-24)
         run: |
           set -euo pipefail
@@ -164,13 +157,6 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
           restore-keys: ccache-android-${{ env.NDK_VERSION }}-
-      - name: Cache the Gradle native build (incremental)
-        uses: actions/cache@v4
-        with:
-          path: android/app/.cxx
-          key: gradle-native-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: gradle-native-${{ env.NDK_VERSION }}-
-
       - name: assembleDebug
         run: |
           set -euo pipefail

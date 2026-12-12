@@ -287,7 +287,7 @@ elseif(ANDROID)
   # The arm64 Android build (NDK clang, ELF objects): SDL3 and the NDK's platform libraries. ELF allows repeated
   # definitions (the units define the same header constants); the alias list and the initialiser deferral are
   # Mach-O/COFF steps (their ELF equivalents are a follow-up before the game runs).
-  target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z log android)
+  target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z log android m)
   target_link_options(ra2-native PRIVATE -Wl,--allow-multiple-definition)
 else()
   target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z "-framework Foundation" "-framework AppKit")
