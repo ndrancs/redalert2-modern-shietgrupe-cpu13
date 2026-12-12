@@ -126,6 +126,31 @@ jobs:
             build/android/CMakeFiles/CMakeOutput.log
           if-no-files-found: warn
 
+      # The first step of the combined RA2 + YR app on Android: configure it and keep
+      # the log (continue-on-error: this is a probe of what the YR tree still needs,
+      # not a gate of the RA2 build).
+      - name: Try the combined RA2 + YR configure (Android)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cmake -S . -B build/android-combined -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+            -DRA2_LLVM_MINGW="$RA2_LLVM_MINGW" \
+            -DRA2_NATIVE_YR=ON -DRA2_NATIVE_COMBINED=ON -DRA2_NATIVE_ONE_EXECUTABLE=ON 2>&1 | tee combined-log.txt
+      - name: Upload the combined configure log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-combined-log
+          path: combined-log.txt
+          if-no-files-found: warn
+
   # The APK around the native library: SDL3's activity (from the SDL source tree) and libmain.so.
   apk:
     needs: arm64
