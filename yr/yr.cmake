@@ -284,7 +284,11 @@ if(WIN32)
   include("${CMAKE_CURRENT_SOURCE_DIR}/yr/combined.cmake")   # lane Y16: RA2.exe (target RA2YRNative) and the engine DLLs
   return()   # the other ctests below run the Mac build
 endif()
-if(NOT ANDROID)
+if(ANDROID)
+  # ELF allows repeated definitions (the units define the same header constants),
+  # as the RA2 Android build does.
+  target_link_options(yr-native PRIVATE -Wl,--allow-multiple-definition)
+else()
   target_link_options(yr-native PRIVATE "LINKER:-alias_list,${RA2_NATIVE_YR_GEN}/alias_list.txt")
 endif()
 set_property(TARGET yr-native APPEND PROPERTY LINK_DEPENDS "${RA2_NATIVE_YR_GEN}/alias_list.txt")
