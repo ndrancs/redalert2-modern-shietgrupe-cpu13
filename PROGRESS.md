@@ -82,3 +82,26 @@ Verified evidence this session: YR compiles and links standalone for arm64-v8a (
 link); RA2 remains the working device baseline. Next smallest action: G0's CI contract
 (separate required combined lane) and A03's file-scope declarations, then the G2
 localization fixture.
+## PLAN.md gate evidence - 2026-12-13
+
+- G0/A01: **executed**. The combined build is its own required combined CI job (no
+  continue-on-error); its log and unstripped library are always archived. Baseline
+  arm64 and apk lanes stay independent. Run 49064312440: combined failed, baseline
+  passed - the intended honest signal.
+- A03: **executed**. The engine initialiser boundaries are file-scope extern "C".
+- A02/G2 localization: **executed, duplicates resolved**. llvm-objcopy -G keeps only
+  each engine's entry and markers global (fixture verified first: other globals local,
+  undefined imports stay U). Run 49065628134: the final libra2yr-one.so link no longer
+  reports cross-engine duplicate symbols (app::support_dir and the rest are gone).
+- A06: **now the first final-link error**: ld.lld: error: undefined symbol:
+  __cxa_finalize_ranges - the host still calls Apple libSystem's range finalizer on
+  Android (finalize_linked). Engine-scoped teardown is required (no global
+  __cxa_finalize, no no-op).
+- Cross-engine undefined references after localization: FUN_006CFD40(int),
+  FUN_0040A7A0(), FUN_0050DAC0(HouseClass*), FUN_0050DA80(HouseClass*) are undefined in
+  the final link. The localization must keep intentional cross-object contracts: the
+  next step is the ownership audit the plan requires (which partial object or closure
+  defined each name, and whether the reference crosses engines), not widening the
+  keep list blindly.
+- A04: implemented locally (yr_init_array deferral + yr_host_glue runner); not yet
+  pushed/tested. A08's shared-object interaction remains open.
