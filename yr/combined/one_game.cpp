@@ -111,7 +111,8 @@ std::string settings_path()
     // else the app's private one. Never a desktop HOME path.
     // The env var is not set in every Android app process; the primary shared
     // storage's path is fixed, so both are tried.
-    for (const char *root : {getenv("EXTERNAL_STORAGE"), "/storage/emulated/0"}) {
+    const char *roots[2] = {getenv("EXTERNAL_STORAGE"), "/storage/emulated/0"};
+    for (const char *root : roots) {
         if (!root || !*root) continue;
         std::string shared = std::string(root) + "/Documents/Ra2Native/settings";
         if (access(shared.c_str(), F_OK) == 0) return shared;
