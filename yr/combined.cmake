@@ -211,11 +211,13 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       # (ld64's -alias has no ELF form), no exported_symbol (for a partial link), and the
       # initialisers moved to their own section by objcopy.
       set(ra2_one_arch_flags "")
+      set(ra2_one_filelist_arg "@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
       set(ra2_one_alias_flags "-Wl,--defsym,_ra2_engine_main_${engine}=_ra2_engine_main")
       set(ra2_one_export_flags "")
       set(ra2_one_defer_args --section "${engine}e_init" --objcopy "${CMAKE_OBJCOPY}")
     else()
       set(ra2_one_arch_flags -arch arm64 ${ra2_one_r_target})
+      set(ra2_one_filelist_arg "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
       set(ra2_one_alias_flags "-Wl,-alias_list,${ra2_one_alias_${engine}}"
           "-Wl,-alias,_ra2_engine_main,_ra2_engine_main_${engine}")
       set(ra2_one_export_flags "-Wl,-exported_symbol,_ra2_engine_main_${engine}"
@@ -224,7 +226,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     endif()
     add_custom_command(OUTPUT "${out}"
       COMMAND "${CMAKE_CXX_COMPILER}" ${ra2_one_arch_flags} -r -nostdlib -o "${out}"
-              "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
+              ${ra2_one_filelist_arg}
               ${ra2_one_alias_flags} ${ra2_one_export_flags}
       COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
               --object "${out}" ${ra2_one_defer_args}
