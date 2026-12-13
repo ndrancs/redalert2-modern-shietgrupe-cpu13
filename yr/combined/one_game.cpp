@@ -46,6 +46,7 @@
 #endif
 #endif
 #include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,6 +56,24 @@
 #include <map>
 #include <string>
 #include <vector>
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif
+
+// The host's messages: logcat on Android (its stderr is not captured there), stderr
+// elsewhere. ONE_LOG takes fprintf's (stderr, format, ...) arguments.
+static void one_log(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+#if defined(__ANDROID__)
+    __android_log_vprint(ANDROID_LOG_INFO, "ra2yr-one", format, args);
+#else
+    vfprintf(stderr, format, args);
+#endif
+    va_end(args);
+}
+#define ONE_LOG(...) one_log(__VA_ARGS__)
 
 #include "../../platform/sdl/engine_api.h"
 #include "engine_teardown.hpp"
@@ -249,18 +268,18 @@ bool load_engine(std::string const &dir, int game, int serial, Engine &out)
     char copy[MAX_PATH];
     snprintf(copy, sizeof copy, "%sra2yr-%lu-%d-%s.dll", temp_dir().c_str(), (unsigned long)GetCurrentProcessId(), serial, game_key(game));
     if (!CopyFileA(dll.c_str(), copy, FALSE)) {
-        fprintf(stderr, "one-game: cannot copy %s: error %lu\n", dll.c_str(), (unsigned long)GetLastError());
+        ONE_LOG("one-game: cannot copy %s: error %lu\n", dll.c_str(), (unsigned long)GetLastError());
         return false;
     }
     HMODULE module = LoadLibraryA(copy);
     if (!module) {
-        fprintf(stderr, "one-game: %s: LoadLibrary error %lu\n", dll.c_str(), (unsigned long)GetLastError());
+        ONE_LOG("one-game: %s: LoadLibrary error %lu\n", dll.c_str(), (unsigned long)GetLastError());
         DeleteFileA(copy);
         return false;
     }
     auto entry = (ra2_engine_main_fn)(void *)GetProcAddress(module, "ra2_engine_main");
     if (!entry) {
-        fprintf(stderr, "one-game: %s has no ra2_engine_main\n", dll.c_str());
+        ONE_LOG("one-game: %s has no ra2_engine_main\n", dll.c_str());
         return false;
     }
     out.handle = module;
@@ -292,19 +311,19 @@ bool load_engine(std::string const &dir, int game, int serial, Engine &out)
     char copy[1024];
     snprintf(copy, sizeof copy, "%s/ra2yr-%d-%d-%s.so", tmpdir && *tmpdir ? tmpdir : "/tmp", (int)getpid(), serial, game_key(game));
     if (copyfile(bundle.c_str(), copy, nullptr, COPYFILE_DATA | COPYFILE_STAT) != 0) {
-        fprintf(stderr, "one-game: cannot copy %s: %s\n", bundle.c_str(), strerror(errno));
+        ONE_LOG("one-game: cannot copy %s: %s\n", bundle.c_str(), strerror(errno));
         return false;
     }
     void *handle = dlopen(copy, RTLD_NOW | RTLD_LOCAL);
     unlink(copy);
     if (!handle) {
-        fprintf(stderr, "one-game: %s: %s\n", bundle.c_str(), dlerror());
+        ONE_LOG("one-game: %s: %s\n", bundle.c_str(), dlerror());
         return false;
     }
     auto entry = (ra2_engine_main_fn)dlsym(handle, "ra2_engine_main");
     Dl_info info = {};
     if (!entry || !dladdr((const void *)entry, &info)) {
-        fprintf(stderr, "one-game: %s has no ra2_engine_main\n", bundle.c_str());
+        ONE_LOG("one-game: %s has no ra2_engine_main\n", bundle.c_str());
         return false;
     }
     out.handle = handle;
@@ -371,7 +390,7 @@ void start_linked(int game)
 {
     Linked &l = linked[game];
     for (Span *s : {&l.data, &l.bss, &l.common}) {
-        if (s->end <= s->begin) { fprintf(stderr, "one-game: %s: bad engine span\n", game_key(game)); abort(); }
+        if (s->end <= s->begin) { ONE_LOG("one-game: %s: bad engine span\n", game_key(game)); abort(); }
         if (!l.started) s->pristine.assign(s->begin, s->end);
         else memcpy(s->begin, s->pristine.data(), s->pristine.size());
     }
@@ -386,7 +405,7 @@ void start_linked(int game)
 #endif
     typedef void (*Initialiser)(void);
     for (unsigned long i = 0; i < size / sizeof(Initialiser); ++i) ((Initialiser *)start)[i]();
-    fprintf(stderr, "one-game: %s engine %s: data %zu + bss %zu + common %zu bytes, %lu initialisers\n", game_key(game),
+    ONE_LOG("one-game: %s engine %s: data %zu + bss %zu + common %zu bytes, %lu initialisers\n", game_key(game),
             l.started ? "reset" : "first start", l.data.pristine.size(), l.bss.pristine.size(), l.common.pristine.size(),
             size / sizeof(Initialiser));
     l.started = true;
@@ -397,7 +416,7 @@ void finalize_linked(int game, int generation = -1)
     // bionic: the exit handlers registered by this engine generation (engine_teardown.hpp),
     // newest first, exactly once. No global finalize, no range finalizer.
     int ran = engine_teardown::finalize(game, generation);
-    fprintf(stderr, "one-game: %s teardown: %d exit handler(s) run\n", game_key(game), ran);
+    ONE_LOG("one-game: %s teardown: %d exit handler(s) run\n", game_key(game), ran);
 #else
     Linked const &l = linked[game];
     uintptr_t a = (uintptr_t)l.text_begin, b = (uintptr_t)l.text_end;
@@ -449,9 +468,9 @@ int main(int argc, char **argv)
     if (game < 0) {
         std::string saved = persist ? read_setting("game") : "";
         game = saved == "yr" ? RA2_ENGINE_YR : RA2_ENGINE_RA2;
-        fprintf(stderr, "one-game: starting %s (%s)\n", game_name(game), saved.empty() ? "default" : "the game chosen last");
+        ONE_LOG("one-game: starting %s (%s)\n", game_name(game), saved.empty() ? "default" : "the game chosen last");
     } else {
-        fprintf(stderr, "one-game: starting %s (--game)\n", game_name(game));
+        ONE_LOG("one-game: starting %s (--game)\n", game_name(game));
     }
     if (persist) write_setting("game", game_key(game));
 #ifdef _WIN32
@@ -459,7 +478,7 @@ int main(int argc, char **argv)
     delete_stale_copies();
 #endif
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
-        fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
+        ONE_LOG("SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
     const char *dump = getenv("RA2_NATIVE_WINDOW_DUMP");
@@ -489,7 +508,7 @@ int main(int argc, char **argv)
         // Test runs' window dumps (RA2_NATIVE_WINDOW_DUMP=<prefix>): each engine numbers its own
         // from 0, so each start writes under <prefix>-e<n>.
         if (!dump_prefix.empty()) setenv("RA2_NATIVE_WINDOW_DUMP", (dump_prefix + "-e" + std::to_string(serial)).c_str(), 1);
-        fprintf(stderr, "one-game: engine %d: %s%s\n", serial, game_name(game), first ? "" : " (after a swap: no start-up movies)");
+        ONE_LOG("one-game: engine %d: %s%s\n", serial, game_name(game), first ? "" : " (after a swap: no start-up movies)");
         fflush(stderr);
         // A test run's time limit (--run-seconds) is the whole run's: each engine gets what is left.
         std::vector<char *> engine_args = args;
@@ -515,7 +534,7 @@ int main(int argc, char **argv)
         engine_teardown::leave();
 #endif
         if (!host.swap) {
-            fprintf(stderr, "one-game: %s ended (%d)\n", game_name(game), code);
+            ONE_LOG("one-game: %s ended (%d)\n", game_name(game), code);
 #ifdef _WIN32
             // Its exit handlers now, while its threads still run (ExitProcess would run them in the
             // DLL's detach after ending every other thread), then its threads.
@@ -541,11 +560,11 @@ int main(int argc, char **argv)
         // runs into the game's next start (a reset of its data in place, ra2yr-one).
         if (host.stop_threads) {
             int left = host.stop_threads();
-            if (left) fprintf(stderr, "one-game: %s left %d thread(s) running\n", game_name(game), left);
+            if (left) ONE_LOG("one-game: %s left %d thread(s) running\n", game_name(game), left);
         }
         game = game == RA2_ENGINE_YR ? RA2_ENGINE_RA2 : RA2_ENGINE_YR;
         if (persist) write_setting("game", game_key(game));
-        fprintf(stderr, "one-game: swap: %s next\n", game_name(game));
+        ONE_LOG("one-game: swap: %s next\n", game_name(game));
         first = false;
     }
 }
