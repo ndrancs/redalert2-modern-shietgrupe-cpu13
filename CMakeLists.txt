@@ -152,6 +152,12 @@ if(RA2_NATIVE_YR)
   elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(ra2_closure_frameworks Foundation UIKit UniformTypeIdentifiers AVFAudio CoreGraphics)
     set(RA2_NATIVE_CLOSURE_SYSTEM_LIBS "$<TARGET_FILE:SDL3-static>")
+  elseif(ANDROID)
+    # SDL3's exports are system symbols for both engines' closures (the app links
+    # SDL3): without this every SDL3 function the host calls became a trap
+    # ('unrecovered SDL_GetAndroidInternalStoragePath/SDL_SetAppMetadata reached').
+    set(ra2_closure_frameworks "")
+    set(RA2_NATIVE_CLOSURE_SYSTEM_LIBS "$<TARGET_FILE:SDL3-static>")
   else()
     set(ra2_closure_frameworks Foundation AppKit)
     set(RA2_NATIVE_CLOSURE_SYSTEM_LIBS "")
