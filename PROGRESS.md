@@ -119,3 +119,13 @@ llvm-nm on a2-engine-one.o[.local] and yr-engine-one.o[.local]:
   arm64 argument shape (	his/HouseClass* in x0).
 - Next: extend the YR alias generation for these pairs (same-address, shape-compatible
   member/free) and let alias_defsym.txt bind them, then rerun the combined lane.
+## A02 alias audit follow-up (2026-12-13)
+
+- Run 49069927663 still listed the four YR alias symbols. Running yr_aliases.py on
+  the archived yr-engine-one.o with --target android binds all of them locally
+  (274 address names bound), e.g. FUN_0050DAC0 -> HouseClass::FUN_0050DAC0,
+  FUN_006CFD40 -> TabClass::Get_Button.
+- The gap: the combined engine partial links applied only the entry alias, not the
+  engines' alias_defsym.txt response files. Commit 0dca06b adds both engines'
+  response files to their partial links (and carries A06's teardown wiring).
+- Pending: run 49071939154's combined log.
