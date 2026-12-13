@@ -159,7 +159,11 @@ def android_system_exports(sysroot, api='', libs=()):
     # Provided by the linker, the crt objects and clang's runtime libraries, not by a platform stub.
     names.update({'_GLOBAL_OFFSET_TABLE_', '__dso_handle', '__executable_start', '_end', '__bss_start',
                   '_Unwind_Backtrace', '_Unwind_GetIP', '_Unwind_GetIPInfo', '_Unwind_GetCFA',
-                  '_Unwind_Resume', '_Unwind_RaiseException'})
+                  '_Unwind_Resume', '_Unwind_RaiseException',
+                  # SDL3's own functions the host calls: the app links SDL3, so they are never
+                  # the closure's traps (the YR closure lacked the RA2 one's SDL entries and
+                  # 'unrecovered SDL_GetAndroidInternalStoragePath reached' aborted its start).
+                  'SDL_GetAndroidInternalStoragePath', 'SDL_GetAndroidExternalStoragePath'})
     return names
 
 
