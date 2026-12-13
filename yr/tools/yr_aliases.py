@@ -181,6 +181,10 @@ def main():
     for line in NAME_ALIASES.read_text().splitlines():
         if line and not line.startswith(('#', 'alias\t')):
             alias, target = line.split('\t')[:2]
+            if ELF:
+                # The file is written in the Mach-O spelling (one leading underscore);
+                # ELF names have none, so every row was skipped on Android.
+                alias, target = alias[1:], target[1:]
             if alias in undefined and target in defined:
                 rows.append((alias, target))
     a.out.write_text('# yr_aliases.py: YR address names bound to the definition at that address\n'

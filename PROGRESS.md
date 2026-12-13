@@ -222,3 +222,12 @@ const*, char**, char const*, int), the Windows LoadString macro spelling of
 the defined StringTable::LoadString (vendor/ra2-decomp/data/names.csv,
 0x00734E60). Bound with a name alias
 (__ZN11StringTable11LoadStringAEPKcPPcS1_i -> __ZN11StringTable10LoadStringEPKcPPcS1_i).
+
+## YR: the name aliases are applied on ELF (2026-12-14)
+
+The LoadStringA trap survived 4caa5ea because yr_aliases.py looked up the
+name_aliases.tsv rows verbatim: the file is written in the Mach-O spelling
+(one leading underscore) and ELF symbols have none, so every row was skipped
+on Android ("alias in undefined" was never true). The rows are now stripped
+of that underscore when ELF, which applies the whole alias file (the audit's
+55 alias pairs) instead of one at a time.
