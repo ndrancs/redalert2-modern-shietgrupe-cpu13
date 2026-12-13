@@ -40,8 +40,10 @@
 #include <copyfile.h>
 #endif
 #include <dlfcn.h>
+#if !defined(__ANDROID__)
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
+#endif
 #endif
 #include <errno.h>
 #include <stdio.h>
@@ -55,7 +57,7 @@
 #include <vector>
 
 #include "../../platform/sdl/engine_api.h"
-#if RA2_NATIVE_ONE_EXECUTABLE
+#if RA2_NATIVE_ONE_EXECUTABLE && !defined(__ANDROID__)
 #include <mach-o/getsect.h>
 #include <mach-o/ldsyms.h>
 #endif
@@ -168,8 +170,14 @@ std::string executable_dir()
 #endif
 #ifndef _WIN32
     char buf[4096];
+#if defined(__ANDROID__)
+    ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);   // no dyld on Android
+    if (n <= 0) return ".";
+    buf[n] = 0;
+#else
     uint32_t size = sizeof buf;
     if (_NSGetExecutablePath(buf, &size) != 0) return ".";
+#endif
     char real[PATH_MAX];
     std::string path = realpath(buf, real) ? real : buf;
     size_t slash = path.rfind('/');
@@ -338,7 +346,14 @@ void start_linked(int game)
         else memcpy(s->begin, s->pristine.data(), s->pristine.size());
     }
     unsigned long size = 0;
+#if defined(__ANDROID__)
+    // ELF: the linker boundaries of the section objcopy made (${engine}e_init).
+    extern char __start_ra2e_init[], __stop_ra2e_init[], __start_yre_init[], __stop_yre_init[];
+    uint8_t *start = game == RA2_ENGINE_RA2 ? (uint8_t *)__start_ra2e_init : (uint8_t *)__start_yre_init;
+    size = (unsigned long)((game == RA2_ENGINE_RA2 ? __stop_ra2e_init : __stop_yre_init) - (char *)start);
+#else
     uint8_t *start = getsectiondata(&_mh_execute_header, "__DATA", l.init_section, &size);
+#endif
     typedef void (*Initialiser)(void);
     for (unsigned long i = 0; i < size / sizeof(Initialiser); ++i) ((Initialiser *)start)[i]();
     fprintf(stderr, "one-game: %s engine %s: data %zu + bss %zu + common %zu bytes, %lu initialisers\n", game_key(game),
