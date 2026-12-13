@@ -57,6 +57,7 @@
 #include <vector>
 
 #include "../../platform/sdl/engine_api.h"
+#include "engine_teardown.hpp"
 #if RA2_NATIVE_ONE_EXECUTABLE && !defined(__ANDROID__)
 #include <mach-o/getsect.h>
 #include <mach-o/ldsyms.h>
@@ -75,6 +76,13 @@ void __cxa_finalize_ranges(const struct __cxa_range_t ranges[], unsigned int cou
 // them (a block-scope declaration in the anonymous namespace warned as internal).
 extern "C" {
 extern char __start_ra2e_init[], __stop_ra2e_init[], __start_yre_init[], __stop_yre_init[];
+}
+// bionic has no __cxa_finalize_ranges: the engines' static-destructor registrations go
+// to the engine-scoped table (engine_teardown.hpp), run when that engine ends; the
+// host's own go to the C library's table as usual.
+extern "C" int __cxa_atexit(void (*call)(void *), void *arg, void *dso)
+{
+    return engine_teardown::register_handler(call, arg, dso);
 }
 #endif
 
@@ -371,16 +379,28 @@ void start_linked(int game)
 }
 void finalize_linked(int game)
 {
+#if defined(__ANDROID__)
+    // bionic: the exit handlers registered while this engine ran (engine_teardown.hpp),
+    // newest first, exactly once. No global finalize, no range finalizer.
+    fprintf(stderr, "one-game: %s teardown: %s exit handler(s)\n", game_key(game),
+            engine_teardown::finalize(game) ? "ran its" : "no");
+#else
     Linked const &l = linked[game];
     uintptr_t a = (uintptr_t)l.text_begin, b = (uintptr_t)l.text_end;
     __cxa_range_t range = {(const void *)(a < b ? a : b), (size_t)(a < b ? b - a : a - b) + 16};
     __cxa_finalize_ranges(&range, 1);
+#endif
 }
 #endif
 }  // namespace
 
 int main(int argc, char **argv)
 {
+#if defined(__ANDROID__) && RA2_NATIVE_ONE_EXECUTABLE
+    // Our interposed __cxa_atexit records engine registrations; everything registered
+    // outside an engine goes to the C library's own table through this.
+    engine_teardown::set_real_register((int (*)(void (*)(void *), void *, void *))dlsym(RTLD_NEXT, "__cxa_atexit"));
+#endif
     int game = -1;
     std::string engine_dir = executable_dir();
     bool test_run = false;
@@ -471,7 +491,13 @@ int main(int argc, char **argv)
         // script, window dump prefix) is set: initialisers read it, as at a process start.
         start_linked(game);
 #endif
+#if defined(__ANDROID__)
+        engine_teardown::enter(game);   // its exit registrations are its own now
+#endif
         int code = e.main((int)engine_args.size() - 1, engine_args.data(), &host);
+#if defined(__ANDROID__)
+        engine_teardown::leave();
+#endif
         if (!host.swap) {
             fprintf(stderr, "one-game: %s ended (%d)\n", game_name(game), code);
 #ifdef _WIN32
@@ -479,6 +505,11 @@ int main(int argc, char **argv)
             // DLL's detach after ending every other thread), then its threads.
             finalize_engine(e);
             if (host.stop_threads) host.stop_threads();
+#endif
+#if defined(__ANDROID__)
+            // The process ends: this engine's handlers run now (they were not given to
+            // the C library's table).
+            finalize_linked(game);
 #endif
             SDL_Quit();
             return code;
