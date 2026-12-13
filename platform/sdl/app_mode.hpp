@@ -1158,6 +1158,11 @@ void log_line(const char *format, ...)
     va_end(args);
     if (len <= 0) return;
     size_t n = (size_t)len < sizeof line ? (size_t)len : sizeof line - 1;
+#if defined(__ANDROID__)
+    // Also to logcat: before the engine has opened its log file, fd 2 goes nowhere,
+    // and an early crash (the first engine start) must still leave its record.
+    __android_log_print(ANDROID_LOG_ERROR, "ra2native", "%s", line);
+#endif
     ssize_t written = write(2, line, n);
     (void)written;
 }
