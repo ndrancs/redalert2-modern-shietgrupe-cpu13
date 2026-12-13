@@ -303,6 +303,12 @@ jobs:
           name: android-combined-unstripped
           path: |
             build/android-combined/libra2yr-one.so
+            build/android-combined/ra2-engine-one.o
+            build/android-combined/ra2-engine-one.o.local
+            build/android-combined/yr-engine-one.o
+            build/android-combined/yr-engine-one.o.local
             build/android-combined/gen-yr/link_closure.json
+            build/android-combined/gen-yr/link_closure.c
             build/android-combined/gen/link_closure.json
+            build/android-combined/gen/link_closure.c
           if-no-files-found: warn
