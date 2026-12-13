@@ -129,3 +129,12 @@ llvm-nm on a2-engine-one.o[.local] and yr-engine-one.o[.local]:
   engines' alias_defsym.txt response files. Commit 0dca06b adds both engines'
   response files to their partial links (and carries A06's teardown wiring).
 - Pending: run 49071939154's combined log.
+## Combined link: PASSED (run 49071939154, 0dca06b)
+
+- combined CI job: success. [739/740] Linking CXX shared library libyr-native.so
+  and the final libra2yr-one.so link completed (Build the combined library ✓).
+  The alias response files on the partial links resolved the four YR symbols.
+- Not yet done: packaging libra2yr-one.so as the APK's libmain.so, the RA2/YR
+  selector in the launcher, and any device run of the combined library. The APK job
+  still packages the RA2-only libmain.so from the RA2 lane: an APK success is not
+  combined-engine success until the packaged library's provenance is checked.
