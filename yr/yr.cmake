@@ -301,11 +301,19 @@ set_property(TARGET yr-native APPEND PROPERTY LINK_DEPENDS "${RA2_NATIVE_YR_GEN}
 # Repeated definitions across units (explicit template instantiations in several units, as VC6's
 # COMDATs) get select-any semantics, as in the RA2 game (tools/weaken_duplicates.py).
 # The units' static initialisers run after the original data is in place (defer_initializers.py).
+# Android (ELF): each unit's .init_array becomes yr_init_array through llvm-objcopy (RA2's
+# units use ra2_init_array the same way); yr_host_glue.cpp then runs the list after the YR
+# data globals are constructed.
+if(ANDROID)
+  set(ra2_yr_defer_args --section yr_init_array --objcopy "${CMAKE_OBJCOPY}" --only /gen-yr/units/)
+else()
+  set(ra2_yr_defer_args "")
+endif()
 add_custom_command(TARGET yr-native PRE_LINK
   COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/weaken_duplicates.py"
           --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt" --report "${RA2_NATIVE_YR_GEN}/duplicates.json"
   COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
-          --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt"
+          --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt" ${ra2_yr_defer_args}
   VERBATIM)
 
 # The iOS app (lane Y7; README "yr-native on iOS"): YR.app, its own bundle id and home-screen name,

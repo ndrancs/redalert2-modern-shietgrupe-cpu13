@@ -49,12 +49,26 @@ void ra2_native_original_records()
     fprintf(stderr, "yr-native: %lu static initialisers run after the original data\n", count);
 }
 #elif defined(__ANDROID__)
-// Android (ELF): the units' initialiser deferral is not wired for YR yet (it is the
-// ra2_init_array mechanism on the RA2 side), so the units' own initialisers ran at
-// load. The YR data globals are still constructed here, before WinMain.
+// Android (ELF): defer_initializers.py --objcopy renamed each unit's .init_array to
+// yr_init_array (lld places it by name, so it is not in the loader's array) and the
+// linker defines these boundaries; the pointers run here, in link order, after the
+// YR data globals are constructed - as the original's _initterm ran them with its
+// data in place. (RA2's units use the same mechanism under ra2_init_array.)
+extern "C" {
+extern void (*__start_yr_init_array)(void);
+extern void (*__stop_yr_init_array)(void);
+}
 void ra2_native_original_records()
 {
     yr_construct_globals();
+    unsigned long count = 0;
+    for (void (**p)(void) = &__start_yr_init_array; p < &__stop_yr_init_array; ++p) {
+        if (*p) {
+            (*p)();
+            ++count;
+        }
+    }
+    fprintf(stderr, "yr-native: %lu static initialisers run after the original data\n", count);
 }
 #else
 void ra2_native_original_records()
