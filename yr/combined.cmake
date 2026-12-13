@@ -190,6 +190,9 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       $<TARGET_OBJECTS:ra2_one_port_objs> $<TARGET_OBJECTS:yr_one_marker_end>)
   set(ra2_one_alias_ra2 "${ra2_engine_ra2_alias_list}")
   set(ra2_one_alias_yr "${RA2_NATIVE_YR_GEN}/alias_list.txt")
+  # ELF: the same aliases as LLD --defsym response files (each engine's closure writes one).
+  set(ra2_one_alias_defsym_ra2 "${RB_GEN}/alias_defsym.txt")
+  set(ra2_one_alias_defsym_yr "${RA2_NATIVE_YR_GEN}/alias_defsym.txt")
   set(ra2_one_after_ra2 ra2-native)
   set(ra2_one_after_yr yr-native)
   set(ra2_one_r_target "")
@@ -212,7 +215,8 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       # initialisers moved to their own section by objcopy.
       set(ra2_one_arch_flags "--target=${CMAKE_CXX_COMPILER_TARGET}")
       set(ra2_one_filelist_arg "@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
-      set(ra2_one_alias_flags "-Wl,--allow-multiple-definition" "-Wl,--defsym,ra2_engine_main_${engine}=ra2_engine_main")
+      set(ra2_one_alias_flags "-Wl,--allow-multiple-definition" "-Wl,--defsym,ra2_engine_main_${engine}=ra2_engine_main"
+          "-Wl,@${ra2_one_alias_defsym_${engine}}")
       # ELF: everything but this engine's entry and its marker boundaries becomes local
       # (llvm-objcopy -G, verified: other globals go local, undefined imports stay U),
       # the ELF form of ld64's -exported_symbol list. The host then sees one definition
@@ -240,6 +244,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
               --object "${out}" ${ra2_one_defer_args}
       DEPENDS ${ra2_one_inputs_${engine}} "${ra2_one_alias_${engine}}" ${ra2_one_after_${engine}}
+              "${ra2_one_alias_defsym_${engine}}"
               "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
       COMMENT "One executable: the ${engine} engine object"
       COMMAND_EXPAND_LISTS VERBATIM)
