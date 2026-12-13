@@ -211,3 +211,14 @@ tab.cpp crashed YR's static initialisers).
 - yr_data.py: pick_declaration prefers the first usable declaration, and
   stars >= 1 covers any pointer depth (4be155b).
 - The combined artifact carries yr_original_data.json and aliases.tsv.
+
+## YR: the static initialisers run; the first link trap named (2026-12-14)
+
+Run 49136289840 (7501fbe): yr_data loads 526 globals from gamemd.exe (was 2;
+1015 .bss, 13 zero left - the ELF name spelling fix). On the phone YR then
+runs 268 static initialisers after the original data, reaches main and
+winmain, and stops at the first link trap: StringTable::LoadStringA(char
+const*, char**, char const*, int), the Windows LoadString macro spelling of
+the defined StringTable::LoadString (vendor/ra2-decomp/data/names.csv,
+0x00734E60). Bound with a name alias
+(__ZN11StringTable11LoadStringAEPKcPPcS1_i -> __ZN11StringTable10LoadStringEPKcPPcS1_i).
