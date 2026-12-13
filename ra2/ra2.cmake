@@ -192,7 +192,13 @@ if(ANDROID)
   # of main.cpp's main(). All the same objects as ra2-native elsewhere.
   add_library(ra2-native SHARED ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
               $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")
-  set_target_properties(ra2-native PROPERTIES OUTPUT_NAME main)
+  # The combined app puts both engines in ra2yr-one, which is the APK's libmain.so:
+  # the standalone Red Alert 2 library then has another name (not loaded).
+  if(RA2_NATIVE_COMBINED)
+    set_target_properties(ra2-native PROPERTIES OUTPUT_NAME ra2)
+  else()
+    set_target_properties(ra2-native PROPERTIES OUTPUT_NAME main)
+  endif()
 else()
   add_executable(ra2-native ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
                  $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")

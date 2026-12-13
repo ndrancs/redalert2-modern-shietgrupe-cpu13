@@ -263,6 +263,8 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
   if(ANDROID)
     # The Android app is a library SDLActivity loads (its entry is SDL_main).
     add_library(ra2yr-one SHARED "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
+    # The APK's entry library: SDLActivity loads "main", and both games are inside it.
+    set_target_properties(ra2yr-one PROPERTIES OUTPUT_NAME main)
     target_link_libraries(ra2yr-one PRIVATE SDL3::SDL3 ra2_port z log android m)
   else()
     add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})

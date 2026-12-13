@@ -33,6 +33,7 @@ import java.util.Map;
 public class LauncherActivity extends Activity {
     // key, label, values, names, help
     private static final String[][] CHOICES = {
+        {"game", "Game", "ra2|yr", "Red Alert 2|Yuri's Revenge", "Which game starts (both are in this app; the in-game menu can switch too)."},
         {"controls", "Control scheme", "classic|modern|mobile|hybrid", "Classic|Modern|Mobile|Hybrid",
          "Classic is the original mouse. Modern: left selects, right orders. Mobile and Hybrid are for touch."},
         {"twofinger", "Two-finger tap", "rightclick|none", "Right click|Nothing",
@@ -55,6 +56,7 @@ public class LauncherActivity extends Activity {
     };
     private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
     static {
+        DEFAULTS.put("game", "ra2");
         DEFAULTS.put("controls", "hybrid");
         DEFAULTS.put("tapagain", "on");
         DEFAULTS.put("doubletap", "on");
@@ -96,6 +98,7 @@ public class LauncherActivity extends Activity {
                 if (eq <= 0) continue;
                 String key = line.substring(0, eq).trim();
                 if (key.startsWith("enh_")) values.put(key.substring(4), line.substring(eq + 1).trim());
+                else if (key.equals("game")) values.put(key, line.substring(eq + 1).trim());
             }
         } catch (Exception ignored) {
             // no file yet: the defaults
@@ -114,7 +117,8 @@ public class LauncherActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
-        for (Map.Entry<String, String> e : values.entrySet()) lines.put("enh_" + e.getKey(), e.getValue());
+        for (Map.Entry<String, String> e : values.entrySet())
+            lines.put(e.getKey().equals("game") ? "game" : "enh_" + e.getKey(), e.getValue());
         StringBuilder text = new StringBuilder();
         for (Map.Entry<String, String> e : lines.entrySet()) text.append(e.getKey()).append('=').append(e.getValue()).append('\n');
         try (FileOutputStream out = new FileOutputStream(file)) {

@@ -192,6 +192,16 @@ jobs:
           set +e
           ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --no-daemon 2>&1 | tee gradle-log.txt
           exit ${PIPESTATUS[0]}
+      # An APK success is not combined-engine success: the packaged entry library must
+      # be the combined one (both games), not the standalone RA2 library.
+      - name: Verify the packaged libmain.so is the combined library
+        run: |
+          set -euo pipefail
+          lib=$(find android/app/build/intermediates/cxx -name libmain.so | head -1)
+          echo "entry library: $lib"
+          strings "$lib" | grep -q "Yuri's Revenge"   # one_game.cpp's game_name, only in the combined host
+          strings "$lib" | grep -q "Red Alert 2"
+          echo "the packaged libmain.so carries both games"
       - name: Upload the Gradle log
         if: always()
         uses: actions/upload-artifact@v4
