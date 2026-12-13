@@ -136,8 +136,11 @@ std::string settings_path()
         std::string shared = std::string(root) + "/Documents/Ra2Native/settings";
         if (access(shared.c_str(), F_OK) == 0) return shared;
     }
-    const char *internal = SDL_GetAndroidInternalStoragePath();
-    return std::string(internal && *internal ? internal : ".") + "/RA2Native/settings";
+    // The app host keeps its data in Documents/Ra2Native (host_android.cpp); without
+    // a readable file there yet, that is still the one place it will be. (SDL's
+    // internal-storage call is not used: it was a link-closure trap in the combined
+    // library - 'unrecovered SDL_GetAndroidInternalStoragePath reached'.)
+    return "/storage/emulated/0/Documents/Ra2Native/settings";
 #else
     const char *home = getenv("HOME");
     return std::string(home ? home : "") + "/Library/Application Support/RA2Native/settings";
