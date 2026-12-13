@@ -148,3 +148,13 @@ llvm-nm on a2-engine-one.o[.local] and yr-engine-one.o[.local]:
   (build.gradle syntax, then the run in progress).
 - A10: one_game.cpp's settings path on Android is the app's own storage, not
   HOME/Library (committed).
+## 2026-12-13: Yuri's Revenge starts on Android (device)
+
+- logcat of the combined APK (run 49082339968 installed): "one-game: starting
+  Yuri's Revenge (the game chosen last)", "engine 0: Yuri's Revenge", "yr engine first
+  start: data 3481076 + bss 20 + common 20 bytes, 19 initialisers".
+- Not yet observed: a YR menu. The process ends before the YR engine opens its log and
+  no tombstone was written; the crash record went to fd 2, which is not the log before
+  open_log. a45491b routes the handler's record to logcat as well (run 49083801236).
+- Next batch: install that run, start with game=yr, read the fault record from logcat,
+  fix the first YR startup fault and the YR initialiser-order items (A04/A08) together.
