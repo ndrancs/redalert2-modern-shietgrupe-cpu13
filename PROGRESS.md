@@ -175,3 +175,22 @@ in C:\Users\justi\AppData\Local\Temp\opencode\yr-trap-audit.md:
 Batch order after the current run: SDL3 (done in 20a48c3) -> COM GUIDs and the Win32/OLE
 calls in port/src -> the member_aliases pairs (the ELF application of member_aliases.tsv)
 -> the 225 addressed data names through yr_data.
+## YR runtime crash symbolized (2026-12-13)
+
+The YR start now survives the initialiser traps (SDL3 as a closure system library, 20a48c3)
+and crashes later with SIGSEGV at address 0x0. Symbolized with the archived unstripped
+libmain.so (run 49125687397) through llvm-symbolizer:
+
+  Run_Order (yr/glue/yr_harness.cpp:602)
+   -> FUN_00732950 (vendor/ra2-decomp/src/uicmnds.cpp:1007)
+   -> VectorClass::Clear (gen-yr/hdr/vector.h:145)
+   -> Send_Packets (vendor/ra2-decomp/src/queue.cpp:1076)
+   -> FUN_00575870 (vendor/ra2-decomp/src/map.cpp:5062)
+   -> cfb_less (port/src/storage.cpp:433)
+   -> std::string::__get_long_pointer (libc++ string)
+   -> compound_streams (port/src/storage.cpp:367)  <- null pointer
+
+Next: inspect the null in port/src/storage.cpp:367/433 (the compound-file storage the YR
+asset load uses) and map.cpp:5062; decide whether it is a port defect, a YR data-binding
+hole (a global left zero), or a closure placeholder - with the ownership evidence from
+the archived objects, then fix and retest on the device.
