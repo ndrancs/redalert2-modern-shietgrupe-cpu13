@@ -377,13 +377,13 @@ void start_linked(int game)
             size / sizeof(Initialiser));
     l.started = true;
 }
-void finalize_linked(int game)
+void finalize_linked(int game, int generation = -1)
 {
 #if defined(__ANDROID__)
-    // bionic: the exit handlers registered while this engine ran (engine_teardown.hpp),
+    // bionic: the exit handlers registered by this engine generation (engine_teardown.hpp),
     // newest first, exactly once. No global finalize, no range finalizer.
-    fprintf(stderr, "one-game: %s teardown: %s exit handler(s)\n", game_key(game),
-            engine_teardown::finalize(game) ? "ran its" : "no");
+    int ran = engine_teardown::finalize(game, generation);
+    fprintf(stderr, "one-game: %s teardown: %d exit handler(s) run\n", game_key(game), ran);
 #else
     Linked const &l = linked[game];
     uintptr_t a = (uintptr_t)l.text_begin, b = (uintptr_t)l.text_end;
@@ -486,13 +486,15 @@ int main(int argc, char **argv)
             for (char *&a : engine_args)
                 if (a && !strncmp(a, "--run-seconds=", 14)) a = seconds_arg;
         }
+#if defined(__ANDROID__)
+        // The engine's ownership scope opens before its initialisers run: what they register
+        // (static destructors) is this engine generation's (A06, reopened by the audit).
+        int generation = engine_teardown::enter(game);
+#endif
 #if RA2_NATIVE_ONE_EXECUTABLE
         // The game's data reset and initialisers run now, after this start's environment (input
         // script, window dump prefix) is set: initialisers read it, as at a process start.
         start_linked(game);
-#endif
-#if defined(__ANDROID__)
-        engine_teardown::enter(game);   // its exit registrations are its own now
 #endif
         int code = e.main((int)engine_args.size() - 1, engine_args.data(), &host);
 #if defined(__ANDROID__)
@@ -509,14 +511,14 @@ int main(int argc, char **argv)
 #if defined(__ANDROID__)
             // The process ends: this engine's handlers run now (they were not given to
             // the C library's table).
-            finalize_linked(game);
+            finalize_linked(game, generation);
 #endif
             SDL_Quit();
             return code;
         }
         window = host.window;
 #if RA2_NATIVE_ONE_EXECUTABLE
-        finalize_linked(game);
+        finalize_linked(game, generation);
 #else
         finalize_engine(e);
 #endif

@@ -130,3 +130,22 @@ Pinned source:
 - [CI run 49055853984](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/49055853984).
 
 Audit limitations: focused static review of the above files and one CI log, not exhaustive review of every generated or recovered unit, Java class, upstream dependency, current private reference repo, or device runtime. Risk entries are hypotheses to verify, not confirmed crashes. New commits may resolve findings; re-check HEAD before work.
+
+---
+
+## Status appendix (maintained by the implementation, 2026-12-13)
+
+The findings above are the audit's snapshot and are kept unchanged. A06 is **reopened**
+by a second audit at 0dca06b:
+
+- start_linked(game) ran the engine's static initialisers before
+  engine_teardown::enter(game), so their exit registrations were attributed to the
+  host. Fixed: the engine's ownership scope now opens before its initialisers.
+- Registration tracking is generation-aware (a number per engine start) and
+  synchronized; inalize(engine, generation) runs exactly that generation's
+  handlers, newest first, exactly once.
+- A host registration whose real registrar is unreachable now returns failure
+  (nonzero), never silent success.
+- Still open: proving no surviving engine thread touches reset memory; an ABI-level
+  fixture of the interposed __cxa_atexit (the host fixture calls the helpers
+  directly); and the packaged libmain.so provenance check (libra2yr-one.so).

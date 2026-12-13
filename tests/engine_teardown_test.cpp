@@ -36,26 +36,26 @@ int main()
 {
     et::set_real_register(real_register);
 
-    et::enter(0);   // RA2
+    int ra2_gen = et::enter(0);   // RA2
     et::register_handler(record_a, nullptr, nullptr);
     et::register_handler(record_b, nullptr, nullptr);
     et::register_handler(record_c, nullptr, nullptr);
     et::leave();
-    et::enter(1);   // YR
+    int yr_gen = et::enter(1);   // YR
     et::register_handler(record_yr, nullptr, nullptr);
     et::leave();
     et::register_handler(record_host, nullptr, nullptr);   // the host: the C library's table
 
     CHECK(forwarded.size() == 1 && forwarded[0] == "host");
 
-    CHECK(et::finalize(0));
+    CHECK(et::finalize(0, ra2_gen) == 3);
     CHECK((ran == std::vector<std::string>{"c", "b", "a"}));   // reverse order
-    CHECK(!et::finalize(0));                                   // exactly once
+    CHECK(et::finalize(0) == 0);                               // exactly once
     CHECK(ran.size() == 3);                                    // YR's handler untouched
 
-    CHECK(et::finalize(1));
+    CHECK(et::finalize(1, yr_gen) == 1);
     CHECK((ran == std::vector<std::string>{"c", "b", "a", "yr"}));
-    CHECK(!et::finalize(1));
+    CHECK(et::finalize(1) == 0);
 
     if (failures) {
         std::fprintf(stderr, "%d engine teardown check(s) failed\n", failures);
