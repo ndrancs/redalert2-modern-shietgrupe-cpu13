@@ -158,3 +158,20 @@ llvm-nm on a2-engine-one.o[.local] and yr-engine-one.o[.local]:
   open_log. a45491b routes the handler's record to logcat as well (run 49083801236).
 - Next batch: install that run, start with game=yr, read the fault record from logcat,
   fix the first YR startup fault and the YR initialiser-order items (A04/A08) together.
+## YR trap audit (subagent, read-only) - 2026-12-13
+
+832 undefined YR symbols from build/run49078180492/gen-yr/link_closure.json, classified
+in C:\Users\justi\AppData\Local\Temp\opencode\yr-trap-audit.md:
+- (a) online-play/WOL only: 60 (32 have a vendor body)
+- (b) member/free alias pairs: 61 (55 already in name_aliases/member_aliases TSVs;
+  6 spelling leaks: 5 Mach-O __Z spellings, 1 LoadStringA)
+- (c) vendor body in ra2-decomp/tibsun: 43
+- (d) SDL3/Win32: 210 (94 SDL_* - now covered by SDL3 as a closure system lib -
+  and 109 COM GUIDs plus 7 Win32/OLE calls)
+- (e) other: 458 (170 have a body in vendor/ra2-rebuild; 257 declared/assigned only,
+  225 with a pinned address in globals.tsv; 26 use-only; 5 no reference)
+577 of 832 carry a gamemd.exe address in yr/data/globals.tsv.
+
+Batch order after the current run: SDL3 (done in 20a48c3) -> COM GUIDs and the Win32/OLE
+calls in port/src -> the member_aliases pairs (the ELF application of member_aliases.tsv)
+-> the 225 addressed data names through yr_data.
