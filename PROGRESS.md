@@ -105,3 +105,17 @@ localization fixture.
   keep list blindly.
 - A04: implemented locally (yr_init_array deferral + yr_host_glue runner); not yet
   pushed/tested. A08's shared-object interaction remains open.
+## A02 ownership audit (run 49067537492, archived partial objects)
+
+llvm-nm on a2-engine-one.o[.local] and yr-engine-one.o[.local]:
+- __cxa_finalize_ranges: no definition anywhere (the host's call; A06, Apple-only API).
+- _Z12FUN_006CFD40i, _Z12FUN_0040A7A0v, _Z12FUN_0050DAC0P10HouseClass,
+  _Z12FUN_0050DA80P10HouseClass: referenced **U** by the YR engine object only.
+  For the last two the object also defines the member spellings
+  _ZNK10HouseClass12FUN_0050DAC0Ev / _ZNK10HouseClass12FUN_0050DA80Ev (T, then t
+  after localization): the same original function under a free-function name, an
+  address-alias pair the YR alias generation does not bind (the RA2 alias tool was
+  fixed for ELF; the YR one was not). The member call and the free call have the same
+  arm64 argument shape (	his/HouseClass* in x0).
+- Next: extend the YR alias generation for these pairs (same-address, shape-compatible
+  member/free) and let alias_defsym.txt bind them, then rerun the combined lane.
