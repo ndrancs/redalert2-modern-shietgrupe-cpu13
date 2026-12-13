@@ -138,3 +138,13 @@ llvm-nm on a2-engine-one.o[.local] and yr-engine-one.o[.local]:
   selector in the launcher, and any device run of the combined library. The APK job
   still packages the RA2-only libmain.so from the RA2 lane: an APK success is not
   combined-engine success until the packaged library's provenance is checked.
+## 2026-12-13 (later): combined links, APK packaging under test
+
+- Runs 49071939154 and 49075813428: the combined CI job passed again
+  (libra2yr-one.so links) and the RA2 lane stayed green.
+- APK packaging: the Gradle app builds only ra2yr-one (the packaged libmain.so),
+  with a CI provenance check that it carries both games; the Debug keystore is
+  fixed in the repository. Packaging was still being fixed in CI
+  (build.gradle syntax, then the run in progress).
+- A10: one_game.cpp's settings path on Android is the app's own storage, not
+  HOME/Library (committed).
