@@ -162,10 +162,14 @@ endif()
 file(GENERATE OUTPUT "${RA2_NATIVE_YR_GEN}/link_inputs.txt"
      CONTENT "$<JOIN:$<TARGET_OBJECTS:yr_units_objs>;$<TARGET_FILE:ra2_port>,\n>\n")
 # The tree's address names bound to the definitions at those addresses (yr_aliases.py; ld64 aliases).
+if(ANDROID)
+  # ELF names have no leading underscore (as ra2_aliases.py's Android fix).
+  set(ra2_yr_alias_target --target android)
+endif()
 add_custom_command(
   OUTPUT "${RA2_NATIVE_YR_GEN}/aliases.tsv"
   COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_aliases.py"
-          --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt" --out "${RA2_NATIVE_YR_GEN}/aliases.tsv" ${ra2_yr_obj_args}
+          --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt" --out "${RA2_NATIVE_YR_GEN}/aliases.tsv" ${ra2_yr_obj_args} ${ra2_yr_alias_target}
   DEPENDS yr_units_objs "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_aliases.py" "${CMAKE_CURRENT_SOURCE_DIR}/yr/data/globals.tsv" "${CMAKE_CURRENT_SOURCE_DIR}/yr/data/name_aliases.tsv"
           $<TARGET_OBJECTS:yr_units_objs>
   COMMAND_EXPAND_LISTS VERBATIM)

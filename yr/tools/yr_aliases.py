@@ -66,7 +66,8 @@ def demangle(names):
 
 
 NM = 'nm'
-PREFIX = ''   # '_' on Windows (lane Y13): COFF names are read in the Mach-O spelling, as link_closure.py does
+PREFIX = ''
+ELF = False   # '_' on Windows (lane Y13): COFF names are read in the Mach-O spelling, as link_closure.py does
 
 
 def nm(paths):
@@ -101,18 +102,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--inputs', type=Path, required=True)
     ap.add_argument('--out', type=Path, required=True)
-    ap.add_argument('--target', choices=('apple', 'windows'), default='apple')
+    ap.add_argument('--target', choices=('apple', 'windows', 'android'), default='apple')
     ap.add_argument('--nm', default='nm', help="nm for the objects (Windows: the toolchain's llvm-nm)")
     a = ap.parse_args()
-    global NM, PREFIX
+    global NM, PREFIX, ELF
     NM = a.nm
+    ELF = a.target == 'android'
     if a.target == 'windows':
         PREFIX = '_'
     paths = [l.strip() for l in a.inputs.read_text().splitlines() if l.strip()]
     defined, undefined = nm(paths)
     dem_undefined = demangle(sorted(undefined))
     # Plain (unmangled) C++ globals: _HouseTypes is HouseTypes (c++filt leaves the underscore).
-    dem_undefined = {s: (d[1:] if not s.startswith('__Z') and d.startswith('_') else d) for s, d in dem_undefined.items()}
+    dem_undefined = {s: (d if ELF or s.startswith('__Z') else (d[1:] if d.startswith('_') else d)) for s, d in dem_undefined.items()}
     data_by_name = {}
     for line in GLOBALS.read_text().splitlines():
         if line and not line.startswith('#') and not line.startswith('name\t'):
@@ -125,7 +127,7 @@ def main():
     by_name = defaultdict(list)            # qualified name (no parameters) -> [(symbol, demangled)]
     for sym, dem in dem_defined.items():
         base = dem.split('(')[0] if '(' in dem else dem
-        base = re.sub(r'^_', '', base) if not sym.startswith('__Z') else base
+        base = re.sub(r'^_', '', base) if not ELF and not sym.startswith('__Z') else base
         by_name[base].append((sym, dem))
     functions = {int(r['address'], 16): r['symbol'] for r in csv.DictReader(MANIFEST.open())}
     data = {}
