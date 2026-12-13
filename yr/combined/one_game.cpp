@@ -109,9 +109,11 @@ std::string settings_path()
     // The same settings file the launcher and the engine host use: Documents/Ra2Native
     // on the shared storage when it exists (the launcher writes the game choice there),
     // else the app's private one. Never a desktop HOME path.
-    const char *external = getenv("EXTERNAL_STORAGE");
-    if (external && *external) {
-        std::string shared = std::string(external) + "/Documents/Ra2Native/settings";
+    // The env var is not set in every Android app process; the primary shared
+    // storage's path is fixed, so both are tried.
+    for (const char *root : {getenv("EXTERNAL_STORAGE"), "/storage/emulated/0"}) {
+        if (!root || !*root) continue;
+        std::string shared = std::string(root) + "/Documents/Ra2Native/settings";
         if (access(shared.c_str(), F_OK) == 0) return shared;
     }
     const char *internal = SDL_GetAndroidInternalStoragePath();
