@@ -194,3 +194,20 @@ Next: inspect the null in port/src/storage.cpp:367/433 (the compound-file storag
 asset load uses) and map.cpp:5062; decide whether it is a port defect, a YR data-binding
 hole (a global left zero), or a closure placeholder - with the ownership evidence from
 the archived objects, then fix and retest on the device.
+
+## YR data: ELF names lost their first character (2026-12-14)
+
+The YR data table loaded 2 of 1055 globals. The combined artifact's
+yr_original_data.json (now archived) shows the cause: every unloaded name is
+reported as `AT_007E1748` - logical_name (tools/link_closure.py) strips the
+first character of a symbol unless link_closure.ELF is set, and yr_data.py was
+invoked with --android-sysroot but no --target android, so the Linux CI read
+plain ELF names as Mach-O ones. The declaration index is keyed by the real
+names, so the lookup missed and the storage stayed a zero block
+(DAT_008427D0, the 11 command-bar sound names: strcmp(NULL, "AttackMove") in
+tab.cpp crashed YR's static initialisers).
+
+- yr_data.py: --target android (or an Android sysroot) sets link_closure.ELF.
+- yr_data.py: pick_declaration prefers the first usable declaration, and
+  stars >= 1 covers any pointer depth (4be155b).
+- The combined artifact carries yr_original_data.json and aliases.tsv.
