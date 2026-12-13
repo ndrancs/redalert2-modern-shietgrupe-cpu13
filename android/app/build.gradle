@@ -37,13 +37,13 @@ android {
                 // packaged libmain.so (the standalone libraries get other names).
                 arguments '-DANDROID_STL=c++_shared', '-DANDROID_PLATFORM=android-24',
                           '-DRA2_NATIVE_YR=ON', '-DRA2_NATIVE_COMBINED=ON', '-DRA2_NATIVE_ONE_EXECUTABLE=ON',
-                // Only the combined library is built (and packaged): the separate engine
-                // bundles and the standalone games are Mac/Windows targets.
-                targets 'ra2yr-one'
                           // 16 KB page-size compatible ELF segments (NDK r27 switch; the reference app
                           // sets it too: the device showed a page-size mismatch dialog).
                           '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
                           "-DRA2_SDL_SOURCE=${sdlSource}", '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                // Only the combined library is built (and packaged): the separate engine
+                // bundles and the standalone games are Mac/Windows targets.
+                targets 'ra2yr-one'
                 // -Pccache: CI compiles through ccache (a warm cache makes rebuilds short).
                 if (project.hasProperty('ccache')) {
                     arguments '-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'
