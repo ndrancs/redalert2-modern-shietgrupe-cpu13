@@ -32,9 +32,15 @@ Updated 2026-12-12. Details and evidence: `docs/ANDROID-PORT.md`.
   branch, the Android closure target, `yr_data.py`'s NDK system exports, the NDK link
   libraries, `--allow-multiple-definition`, the `--defsym` aliases, and the shared
   library target (the app's entry is `SDL_main`).
-- Next: the one-executable (`ra2yr-one`) ELF link in `combined.cmake` (its partial
-  link and initialiser deferral are Mach-O-specific), packaging both engines in one
-  APK, the RA2/YR choice, and device validation.
+- The one-executable (`ra2yr-one`) now reaches its final link on Android: both engine
+  partial links pass (`ra2-engine-one.o`, `yr-engine-one.o`, with `--defsym` entry
+  aliases) and `one_game.cpp` compiles with its ELF branch. The last error is duplicate
+  symbols between the two engines (`app::support_dir`, `hostos::settings_dir`, ...): the
+  Mach-O build localises everything but each engine entry and its markers with
+  `-exported_symbol`, which on ELF is an `objcopy --keep-global-symbol` pass after each
+  partial link (the same set: `<engine>_*_begin/end`, `ra2_engine_main_<engine>`).
+- Next after that: package `libra2yr-one.so` as the APK's `libmain.so`, add the
+  RA2/YR choice to the launcher, and validate both games on the device.
 
 ## Open
 
