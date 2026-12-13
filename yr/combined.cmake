@@ -210,7 +210,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       # ELF (the Android app is one library): no -arch, the entry aliased with --defsym
       # (ld64's -alias has no ELF form), no exported_symbol (for a partial link), and the
       # initialisers moved to their own section by objcopy.
-      set(ra2_one_arch_flags "")
+      set(ra2_one_arch_flags "--target=${CMAKE_CXX_COMPILER_TARGET}")
       set(ra2_one_filelist_arg "@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
       set(ra2_one_alias_flags "-Wl,--defsym,_ra2_engine_main_${engine}=_ra2_engine_main")
       set(ra2_one_export_flags "")
