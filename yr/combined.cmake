@@ -212,7 +212,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       # initialisers moved to their own section by objcopy.
       set(ra2_one_arch_flags "--target=${CMAKE_CXX_COMPILER_TARGET}")
       set(ra2_one_filelist_arg "@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
-      set(ra2_one_alias_flags "-Wl,--allow-multiple-definition" "-Wl,--defsym,_ra2_engine_main_${engine}=_ra2_engine_main")
+      set(ra2_one_alias_flags "-Wl,--allow-multiple-definition" "-Wl,--defsym,ra2_engine_main_${engine}=ra2_engine_main")
       set(ra2_one_export_flags "")
       set(ra2_one_defer_args --section "${engine}e_init" --objcopy "${CMAKE_OBJCOPY}")
     else()
