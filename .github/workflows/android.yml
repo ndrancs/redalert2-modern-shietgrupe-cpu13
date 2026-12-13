@@ -315,6 +315,8 @@ jobs:
             build/android-combined/libmain.so
             build/android-combined/libyr-native.so
             build/android-combined/ra2-engine-one.o
+            build/android-combined/gen-yr/yr_original_data.json
+            build/android-combined/gen-yr/aliases.tsv
             build/android-combined/ra2-engine-one.o.local
             build/android-combined/yr-engine-one.o
             build/android-combined/yr-engine-one.o.local

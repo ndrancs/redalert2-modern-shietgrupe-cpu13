@@ -60,6 +60,25 @@ POD_SIZES = {'TheaterDataType': 0x70, 'VoxelRenderOrientation': 36, 'ZGradStruct
 ADDRESS = re.compile(r'_([0-9A-Fa-f]{8})$')
 
 
+def pick_declaration(short, lines, enums):
+    """The first declaration of `short` the shapes can use (a pointer, a scalar, an enum or
+    a known POD), else the first declaration at all. One header can declare a global with a
+    type the load cannot size (`extern void X;`, an unknown struct) before the unit that
+    declares the real one (`extern char const * X[11];`): the first parseable line alone
+    left the global unloaded (YR: DAT_008427D0, strcmp(NULL, "AttackMove") in tab.cpp)."""
+    first = None
+    for line in lines:
+        d = original_data.declaration(short, [line])
+        if d is None:
+            continue
+        if first is None:
+            first = d
+        base = ' '.join(w for w in d[0].split() if w not in ('EXTERN_C', 'const', 'volatile', 'static'))
+        if d[1] >= 1 or base in original_data.SCALARS or base in enums or base in POD_STRUCTS:
+            return d
+    return first
+
+
 def known_addresses():
     by_name = {}
     for line in GLOBALS.read_text().splitlines():
@@ -247,7 +266,7 @@ def main():
         primary[address] = symbol
         short = name.split('::')[-1]
         lines = (index.get('::'.join(name.split('::')[-2:]), []) if '::' in name else []) or index.get(short, [])
-        decl = original_data.declaration(short, lines)
+        decl = pick_declaration(short, lines, enums)
         if decl is None and re.match(r'(?:IID|CLSID|LIBID|FMTID)_\w+$', short):
             decl = ('GUID', 0, False)     # declared by the Win32 headers (objidl.h: EXTERN_C const IID)
         nxt = starts[bisect.bisect_right(starts, address)] if bisect.bisect_right(starts, address) < len(starts) else address + 4
@@ -260,7 +279,9 @@ def main():
             # qualifiers are not part of the type.
             base = ' '.join(w for w in base.split() if w not in ('EXTERN_C', 'const', 'volatile', 'static'))
             count = dims(short, lines) if is_array else 1
-            if stars == 1:
+            if stars >= 1:
+                # Any pointer depth is one original 32-bit address per slot (char ** is a
+                # pointer too): the native slot is the 8-byte pointer to its storage.
                 extent = 4 * (count if count else gap // 4)
                 shape, storage = (1 if not is_array else 2), 2 * extent
             elif stars == 0 and base in original_data.SCALARS:
@@ -317,7 +338,7 @@ def main():
             report['bss'].append(name)
             continue
         if shape is None:
-            report['zero'].append(name)
+            report['zero'].append('%s 0x%08X lines=%d decl=%s' % (name, address, len(lines), decl))
             continue
         out.append('    {%s, 0x%08X, %d, %d},   // %s' % (var, address, extent, shape, name))
         report['loaded'].append(name)
