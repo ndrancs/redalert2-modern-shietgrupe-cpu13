@@ -105,6 +105,12 @@ std::string settings_path()
 #ifdef _WIN32
     const char *appdata = getenv("APPDATA");     // host_win.cpp settings_dir: %APPDATA%\RA2Native
     return std::string(appdata ? appdata : ".") + "\\RA2Native\\settings";
+#elif defined(__ANDROID__)
+    // The Android app's own settings file (host_android.cpp settings_dir): app-private
+    // storage, never a desktop HOME path. The shared Documents/Ra2Native copy is the
+    // engine host's choice, made after SDL is up.
+    const char *internal = SDL_GetAndroidInternalStoragePath();
+    return std::string(internal && *internal ? internal : ".") + "/RA2Native/settings";
 #else
     const char *home = getenv("HOME");
     return std::string(home ? home : "") + "/Library/Application Support/RA2Native/settings";
