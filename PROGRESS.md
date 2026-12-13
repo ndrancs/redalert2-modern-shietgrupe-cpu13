@@ -48,3 +48,37 @@ Updated 2026-12-12. Details and evidence: `docs/ANDROID-PORT.md`.
 - Device validation of tap-again deployment and the Mobile scheme in a live skirmish.
 - The APK job's occasional failure is a Maven Central HTTP 429 on the shared runner,
   not the code (reruns pass).
+
+## PLAN.md (revision 0) reconciliation - started 2026-12-13
+
+Audit SHA 73e66d6; reconciled at HEAD 8d5e66d (PLAN.md itself is 58c5bd9). No finding is
+closed by this entry; it records what the newer commits already changed and what is next.
+
+- A01 (combined step continue-on-error): **open**. The arm64 job still marks the combined
+  probe continue-on-error; the APK job does not consume a verified combined result.
+- A02 (duplicate definitions between the engines): **in progress**. Since the audit, the
+  ELF partial link got its response file, Android target triple, multiple-definition
+  allowance and entry alias, and one_game.cpp compiles; the final link still stops on
+  cross-engine duplicates. Next: llvm-objcopy --keep-global-symbol localization per engine
+  object, validated on a fixture first (G2).
+- A03 (undefined-internal section boundaries): **open**. one_game.cpp declares the
+  __start_*e_init arrays inside start_linked(); move them to file scope with C linkage.
+- A04 (YR unit deferral: 0 sections in 435 objects): **open**. yr.cmake's deferral has no
+  --objcopy on Android and yr_host_glue.cpp does not run a YR unit list.
+- A05 (address aliases in the combined partial links): **open**. Only the entry alias is
+  applied there; the standalone engines use alias_defsym.txt.
+- A06 (__cxa_finalize_ranges called on Android): **open**.
+- A07 (engine_marker.c Mach-O section names / contiguous span reset): **open**.
+- A08 (defer_initializers.py exact-match only): **open**.
+- A09 (one JNI bridge, engine routing): **open** - host_android.cpp is compiled into both
+  engines in the combined build.
+- A10 (HOME/Library path in one_game.cpp): **open**.
+- A11 (deterministic teardown/switch): **open**.
+- A12 (Gradle does not enable the combined options): **open**.
+- A13-A20: **open / to verify** (no newer evidence yet).
+
+Verified evidence this session: YR compiles and links standalone for arm64-v8a (run
+48988391557); the combined YR units compile (link errors only at the final combined
+link); RA2 remains the working device baseline. Next smallest action: G0's CI contract
+(separate required combined lane) and A03's file-scope declarations, then the G2
+localization fixture.
