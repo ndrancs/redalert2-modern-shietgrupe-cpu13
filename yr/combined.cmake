@@ -213,6 +213,15 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       set(ra2_one_arch_flags "--target=${CMAKE_CXX_COMPILER_TARGET}")
       set(ra2_one_filelist_arg "@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
       set(ra2_one_alias_flags "-Wl,--allow-multiple-definition" "-Wl,--defsym,ra2_engine_main_${engine}=ra2_engine_main")
+      # ELF: everything but this engine's entry and its marker boundaries becomes local
+      # (llvm-objcopy -G, verified: other globals go local, undefined imports stay U),
+      # the ELF form of ld64's -exported_symbol list. The host then sees one definition
+      # of each port symbol per engine object.
+      set(ra2_one_localize_flags "")
+      foreach(sym ra2_engine_main_${engine} ${engine}_text_begin ${engine}_text_end ${engine}_data_begin
+                  ${engine}_data_end ${engine}_bss_begin ${engine}_bss_end ${engine}_common_begin ${engine}_common_end)
+        list(APPEND ra2_one_localize_flags "--keep-global-symbol=${sym}")
+      endforeach()
       set(ra2_one_export_flags "")
       set(ra2_one_defer_args --section "${engine}e_init" --objcopy "${CMAKE_OBJCOPY}")
     else()
@@ -234,6 +243,15 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
               "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
       COMMENT "One executable: the ${engine} engine object"
       COMMAND_EXPAND_LISTS VERBATIM)
+    if(ANDROID)
+      # The localization pass (above): its output is what the combined library takes.
+      add_custom_command(OUTPUT "${out}.local"
+        COMMAND "${CMAKE_OBJCOPY}" ${ra2_one_localize_flags} "${out}" "${out}.local"
+        DEPENDS "${out}"
+        COMMENT "One executable: ${engine} symbols localized"
+        VERBATIM)
+      set(out "${out}.local")
+    endif()
     list(APPEND ra2_one_engine_objects "${out}")
   endforeach()
   set_source_files_properties(${ra2_one_engine_objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
