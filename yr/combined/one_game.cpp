@@ -404,7 +404,11 @@ void start_linked(int game)
     uint8_t *start = getsectiondata(&_mh_execute_header, "__DATA", l.init_section, &size);
 #endif
     typedef void (*Initialiser)(void);
-    for (unsigned long i = 0; i < size / sizeof(Initialiser); ++i) ((Initialiser *)start)[i]();
+    for (unsigned long i = 0; i < size / sizeof(Initialiser); ++i) {
+        // Each one named before it runs: after a fault, the last line is the culprit.
+        ONE_LOG("one-game: %s initialiser %lu at %p\n", game_key(game), i, (void *)((Initialiser *)start)[i]);
+        ((Initialiser *)start)[i]();
+    }
     ONE_LOG("one-game: %s engine %s: data %zu + bss %zu + common %zu bytes, %lu initialisers\n", game_key(game),
             l.started ? "reset" : "first start", l.data.pristine.size(), l.bss.pristine.size(), l.common.pristine.size(),
             size / sizeof(Initialiser));
