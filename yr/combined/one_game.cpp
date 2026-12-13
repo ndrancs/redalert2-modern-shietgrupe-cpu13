@@ -69,6 +69,14 @@ struct __cxa_range_t { const void *addr; size_t length; };
 void __cxa_finalize_ranges(const struct __cxa_range_t ranges[], unsigned int count);
 }
 #endif
+#if defined(__ANDROID__) && RA2_NATIVE_ONE_EXECUTABLE
+// The linker's own boundaries of the engines' deferred initialiser sections (objcopy
+// made ${engine}e_init): declared at file scope with C linkage, as the linker defines
+// them (a block-scope declaration in the anonymous namespace warned as internal).
+extern "C" {
+extern char __start_ra2e_init[], __stop_ra2e_init[], __start_yre_init[], __stop_yre_init[];
+}
+#endif
 
 namespace {
 
@@ -347,8 +355,8 @@ void start_linked(int game)
     }
     unsigned long size = 0;
 #if defined(__ANDROID__)
-    // ELF: the linker boundaries of the section objcopy made (${engine}e_init).
-    extern char __start_ra2e_init[], __stop_ra2e_init[], __start_yre_init[], __stop_yre_init[];
+    // ELF: the linker boundaries of the section objcopy made (${engine}e_init), declared
+    // at file scope above.
     uint8_t *start = game == RA2_ENGINE_RA2 ? (uint8_t *)__start_ra2e_init : (uint8_t *)__start_yre_init;
     size = (unsigned long)((game == RA2_ENGINE_RA2 ? __stop_ra2e_init : __stop_yre_init) - (char *)start);
 #else
