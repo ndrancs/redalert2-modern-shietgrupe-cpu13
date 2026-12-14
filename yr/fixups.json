@@ -1931,6 +1931,78 @@
    "old": "\t\t} else {\n\t\t\treturn(TechnoClass::VoiceDeploy());\n\t\t}\n\t} else {\n\t\treturn(TechnoClass::VoiceDeploy());\n\t}\n}",
    "new": "\t\t} else {\n\t\t\treturn(TechnoClass::VoiceDeploy());\n\t\t}\n\t} else {\n\t\treturn(TechnoClass::VoiceDeploy());\n\t}\n\treturn(0);\n}",
    "why": "clang: BuildingClass::VoiceDeploy (0x00459C20) is int and the harvest-voice path has no return; the original returns at 0x459C95 with the QueueVoice leftover and no caller reads it. Same fall-through class as VoiceDeploy."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::IronCurtain(int duration, HouseClass * source, bool force_shield)\n{\n\tIronCurtainTimer = duration;\n\tIronTintStage = 0;\n\tif (force_shield) {\n\t\tForceShielded = 1;\n\t} else {\n\t\tForceShielded = 0;\n\t}\n}",
+   "new": "int TechnoClass::IronCurtain(int duration, HouseClass * source, bool force_shield)\n{\n\tIronCurtainTimer = duration;\n\tIronTintStage = 0;\n\tif (force_shield) {\n\t\tForceShielded = 1;\n\t} else {\n\t\tForceShielded = 0;\n\t}\n\treturn(0);\n}",
+   "why": "clang: TechnoClass::IronCurtain (0x0070E2B0) is int and ends after the ForceShielded if/else with no return. The original is xor eax,eax followed by ret 0xC at 0x70E2F1 and 0x70E2FD, so eax is exactly 0 on both paths; return(0) reproduces it. BuildingClass::IronCurtain and FootClass::IronCurtain propagate it and their callers (taction.cpp:1997, super.cpp:758/790) discard it."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\t\tcase RTTI_UNIT:\n\t\t\t\tif (object->IsDisguised()) {\n\t\t\t\t\tDisguise = object->GetDisguise(true);\n\t\t\t\t\tDisguisedAsHouse = object->GetDisguiseHouse(true);\n\t\t\t\t\tTechnoClass::DisguiseAs(target);\n\t\t\t\t}\n\t\t\t\tbreak;\n\t\t}\n\t}\n}",
+   "new": "\t\t\tcase RTTI_UNIT:\n\t\t\t\tif (object->IsDisguised()) {\n\t\t\t\t\tDisguise = object->GetDisguise(true);\n\t\t\t\t\tDisguisedAsHouse = object->GetDisguiseHouse(true);\n\t\t\t\t\tTechnoClass::DisguiseAs(target);\n\t\t\t\t}\n\t\t\t\tbreak;\n\t\t}\n\t}\n\treturn(0);\n}",
+   "why": "clang: UnitClass::DisguiseAs (0x00746670) is unsigned and the NULL-target, non-matching-RTTI and RTTI_UNIT paths reach the closing brace without a return. The original has ret 4 at 0x7466B8 (after TechnoClass::DisguiseAs) and at the common tail 0x746714, i.e. an epilogue on every path. The value is unread (virtual override; bullet.cpp:1021 discards it), so return(0) after the if terminates every path."
+  },
+  {
+   "file": "hdr/object.h",
+   "old": "\t\tvirtual int IronCurtain(int duration, HouseClass * source, bool force_shield) {}",
+   "new": "\t\tvirtual int IronCurtain(int duration, HouseClass * source, bool force_shield) {return(0);}",
+   "why": "clang: the ObjectClass default IronCurtain is int with an empty body (the 4716 pragma at object.h:50 covers exactly this), so clang emits no ret and execution falls into the next inline function with the wrong stack cleanup. taction.cpp:1997 and super.cpp:758 call object->IronCurtain through an ObjectClass * (Cell_Occupier), so any non-Techno occupier (terrain, smudge) reaches this default. MSVC's empty body was a bare ret; return(0) makes it a defined no-op."
+  },
+  {
+   "file": "src/map.cpp",
+   "old": "Map.sub_657CE0();",
+   "new": "Map.Complete_Radar_Refresh();",
+   "why": "0x00657CE0 is RadarClass::Complete_Radar_Refresh (manifest.csv) and Map is a MouseClass, which derives from RadarClass through ScrollClass/TabClass/SidebarClass/PowerClass; the RA2 tree spells Map.Complete_Radar_Refresh() at the same sites. The real body never calls sub_657CE0, so this cannot recurse."
+  },
+  {
+   "file": "src/saveload.cpp",
+   "old": "Map.sub_657CE0();",
+   "new": "Map.Complete_Radar_Refresh();",
+   "why": "Same function (0x00657CE0, radar.cpp); the RA2 tree's Load_Game calls Map.Complete_Radar_Refresh."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "Map.sub_657CE0();",
+   "new": "Map.Complete_Radar_Refresh();",
+   "why": "Same function (0x00657CE0, radar.cpp); the RA2 tree's TechnoClass calls Map.Complete_Radar_Refresh."
+  },
+  {
+   "file": "src/planmgr.cpp",
+   "old": "Line_In_Bounds",
+   "new": "Clip_Line_To_Rect",
+   "why": "0x007BC2B0 is Clip_Line_To_Rect (manifest.csv, declared xsurface.h:74 with the same prototype); the RA2 tree calls it by this name in Planning_Draw_Line. The real body never calls Line_In_Bounds."
+  },
+  {
+   "file": "src/radbeam.cpp",
+   "old": "Line_In_Bounds",
+   "new": "Clip_Line_To_Rect",
+   "why": "Same function (0x007BC2B0); the RA2 tree's RadBeam::Draw_Line calls Clip_Line_To_Rect."
+  },
+  {
+   "file": "src/mpscore.cpp",
+   "old": "struct OwnerDraw {\n\tstatic void __fastcall GetRectangle(HWND window, RECT * rect);\n};",
+   "new": "extern BOOL Get_Display_Rect(HWND window, LPRECT rect);",
+   "why": "0x00775690 is Get_Display_Rect (manifest.csv, windlg.cpp); the local OwnerDraw struct only gives it another name. The RA2 tree calls Get_Display_Rect directly."
+  },
+  {
+   "file": "src/mpscore.cpp",
+   "old": "OwnerDraw::GetRectangle(",
+   "new": "Get_Display_Rect(",
+   "why": "The struct has no definition; the real function is Get_Display_Rect."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "namespace OwnerDraw { wchar_t ConvertIMECharToWide(WPARAM, LPARAM); }",
+   "new": "namespace OwnerDraw { wchar_t ConvertIMECharToWide(unsigned int, long); }",
+   "why": "winstub.cpp defines OwnerDraw::ConvertIMECharToWide(unsigned int, long) at 0x007781B0; the WPARAM/LPARAM declaration mangles differently (and WPARAM/LPARAM widths are host-dependent, so an alias row is not portable). The definition uses both as 32-bit values."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "ch = ConvertIMECharToWide(wparam, lparam);",
+   "new": "ch = ConvertIMECharToWide((unsigned int)wparam, (long)lparam);",
+   "why": "The IME message fields are 32-bit; the explicit casts match the declaration above."
   }
  ]
 }

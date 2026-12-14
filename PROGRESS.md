@@ -320,3 +320,25 @@ InfantryClass::DisguiseAs and BuildingClass::VoiceDeploy also end in a call
 with no return. Each original returns at a real ret (0x709050/0x709090/
 0x70E2A2/0x522754/0x459C95) with garbage eax that no caller reads; all six got
 a `return(0);` fixup and were verified in the generated units.
+
+## YR: the duplicate names, one batch (2026-12-14)
+
+The real YR link closure (build/run49307273555-combined/gen-yr/link_closure.json,
+108 symbols - an earlier 63-name list was the RA2 side) plus an audit of
+same-address/different-name functions found 12 where the build references a name
+nothing defines while the same gamemd address is implemented under another name.
+Fixed with the mechanism that fits each:
+- call-site renames via yr/fixups.json: Map.sub_657CE0() ->
+  Map.Complete_Radar_Refresh() (map, saveload, techno; 8 calls),
+  Line_In_Bounds -> Clip_Line_To_Rect (planmgr, radbeam), the local OwnerDraw
+  struct in mpscore.cpp -> Get_Display_Rect, and ConvertIMECharToWide's
+  WPARAM/LPARAM declaration -> (unsigned int, long).
+- forwards in yr/glue: OwnerDraw::DrawItem -> Draw_Item (yr_ownerdraw.cpp),
+  INIClass::GetSection -> Find_Section (yr_ini.cpp), UI::CenterWindow ->
+  Center_Window_Within_Window (yr_ui.cpp), InputManagerClass::DoSomething ->
+  WWKeyboardClass::Clear (yr_input.cpp), Speech_Name -> FUN_00752460
+  (yr_vox.cpp), LightningStorm/PsyDom::PrintMessage -> FUN_0053AE00/B410
+  (yr_ion.cpp). Each was checked not to recurse.
+- yr_aliases.py now also accepts ELF's one-underscore C++ spelling, so the
+  automatic functions.csv-name binding runs on Android too.
+All 336 fixups verified with yr_units.py (435 units).

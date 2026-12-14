@@ -40,3 +40,11 @@ TechnoTypeClass * INIClass::GetTechnoType(char const * section, char const * ent
 	}
 	return(NULL);
 }
+
+// INIClass::GetSection(char const *): grphmenu.cpp and wolpersonainformation.cpp call it;
+// gamemd 0x00526810 is the tree's INIClass::Find_Section (ini.cpp:435). Forward (Find_Section
+// never calls GetSection, so no recursion).
+INIClass::INISection * INIClass::GetSection(char const * section)
+{
+	return Find_Section(section);
+}

@@ -167,7 +167,10 @@ def main():
     by_csv = []
     for sym in sorted(undefined - bound):
         dem = dem_undefined[sym]
-        if not sym.startswith('__Z') or '(' not in dem:
+        # The symbol spelling differs by target: Mach-O prefixes a C++ name with two
+        # underscores, ELF with one (the same mangled name underneath), so this check
+        # used to skip every ELF name on Android.
+        if not (sym.startswith('__Z') or (ELF and sym.startswith('_Z'))) or '(' not in dem:
             continue
         addresses = named.get(dem.split('(')[0], set())
         if len(addresses) != 1:

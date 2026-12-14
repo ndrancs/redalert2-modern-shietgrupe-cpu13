@@ -19,3 +19,17 @@ void UI::FocusOnWindow(HWND window)
 	ShowWindow(window, SW_SHOWNORMAL);
 	SetForegroundWindow(window);
 }
+
+// UI::CenterWindow(HWND): netdlg2.cpp declares and calls it; gamemd 0x00777060 is the tree's
+// Center_Window_Within_Window (winfix.h:59, winfix.cpp). Forward (it calls its two-argument
+// overload, never CenterWindow, so no recursion).
+void Center_Window_Within_Window(HWND window);
+
+namespace UI {
+void CenterWindow(HWND window);
+}
+
+void UI::CenterWindow(HWND window)
+{
+	Center_Window_Within_Window(window);
+}
