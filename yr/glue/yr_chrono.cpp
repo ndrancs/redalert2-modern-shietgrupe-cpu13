@@ -12,3 +12,19 @@ bool ChronoScreenEffect::Active(void)
 {
 	return DAT_00A9FAB0 != 0;
 }
+
+// NukeFlash::IsFadingIn / IsFadingOut (gamemd.exe 0x0053A110 / 0x0053A120, 15 bytes each): the
+// nuke flash state at NukeFlash::Status (0x00A9FABC; 1 fading in, 2 fading out, set by FadeIn/FadeOut):
+//   53a110: movl 0xa9fabc, %ecx ; xorl %eax, %eax ; cmpl $0x1, %ecx ; sete %al ; retl
+//   53a120: ... cmpl $0x2, %ecx ...
+struct NukeFlash { static int Status; static bool IsFadingIn(void); static bool IsFadingOut(void); };
+
+bool NukeFlash::IsFadingIn(void)
+{
+	return NukeFlash::Status == 1;
+}
+
+bool NukeFlash::IsFadingOut(void)
+{
+	return NukeFlash::Status == 2;
+}

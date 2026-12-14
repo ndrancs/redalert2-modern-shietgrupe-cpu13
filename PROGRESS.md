@@ -231,3 +231,11 @@ name_aliases.tsv rows verbatim: the file is written in the Mach-O spelling
 on Android ("alias in undefined" was never true). The rows are now stripped
 of that underscore when ELF, which applies the whole alias file (the audit's
 55 alias pairs) instead of one at a time.
+
+## YR: the next traps are the screen-effect states (2026-12-14)
+
+fca224c's device run: ChronoScreenEffect::Active is past, the next trap is
+NukeFlash::IsFadingIn. Both NukeFlash functions are 15-byte reads of
+NukeFlash::Status (0x00A9FABC, already bound): IsFadingIn is Status == 1,
+IsFadingOut Status == 2, now in yr/glue/yr_chrono.cpp from gamemd.exe's
+disassembly (0x0053A110/0x0053A120).
