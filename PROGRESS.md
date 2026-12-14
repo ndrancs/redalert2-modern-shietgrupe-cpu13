@@ -277,3 +277,20 @@ The same batch closes the two other traps the click run named:
   their type arrays, returning the first match.
 - HouseClass::IonSensitivesShouldBeOffline (0x0053A130, yr/glue/yr_house.cpp):
   3 bytes, `xor al,al; ret` - always false.
+
+## Java: the launcher log (2026-12-14)
+
+Everything before the engine starts is now recorded, not just shown on screen:
+- SessionLog (android/app/src/main/java/io/github/ra2native/RA2/SessionLog.java)
+  sends every line to logcat and appends it to Logs/java.log next to the
+  engine's log (Documents/Ra2Native when shared storage is available, else the
+  app's private folder), fsynced, one rotation at 1 MB.
+- RA2Application logs the process start; its uncaught-exception handler now
+  writes the full stack trace to the same file (the Diagnostics record stays).
+- LauncherActivity logs onCreate/onPause, every settings read and write (the
+  file and the values) and the Play choice.
+- RA2Activity logs the SDL library list (getLibraries), onCreate/onResume/
+  onPause/onDestroy, the folder-picker flow, the in-place-or-copy decision and
+  the nativeFolderChosen JNI call.
+Compiled locally with javac against android-35's android.jar (SDLActivity
+stubbed - SDL is fetched in CI, never copied here): exit 0.

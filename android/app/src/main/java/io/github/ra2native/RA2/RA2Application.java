@@ -46,6 +46,8 @@ public class RA2Application extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        SessionLog.i(this, "application created: pid=" + android.os.Process.myPid()
+                + " log=" + SessionLog.file(this));
         try {
             write("device.txt", "package=" + getPackageName()
                     + "\nversion=" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName
@@ -67,6 +69,8 @@ public class RA2Application extends Application {
         collectExits();
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            SessionLog.crash(this, "uncaught exception on " + thread.getName()
+                    + "\n" + Log.getStackTraceString(error));
             write("java-crash.txt", "thread=" + thread.getName() + "\n" + Log.getStackTraceString(error));
             if (previous != null) previous.uncaughtException(thread, error);
         });

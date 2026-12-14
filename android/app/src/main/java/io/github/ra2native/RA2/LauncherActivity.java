@@ -100,9 +100,11 @@ public class LauncherActivity extends Activity {
                 if (key.startsWith("enh_")) values.put(key.substring(4), line.substring(eq + 1).trim());
                 else if (key.equals("game")) values.put(key, line.substring(eq + 1).trim());
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
             // no file yet: the defaults
+            SessionLog.i(this, "settings: nothing read from " + settingsFile() + " (" + e + "), the defaults");
         }
+        SessionLog.i(this, "settings read from " + settingsFile() + ": " + values);
     }
 
     private void save() {
@@ -125,7 +127,10 @@ public class LauncherActivity extends Activity {
             out.write(text.toString().getBytes("UTF-8"));
         } catch (Exception e) {
             status.setText("The settings could not be saved: " + e.getMessage());
+            SessionLog.w(this, "the settings could not be saved to " + file, e);
+            return;
         }
+        SessionLog.i(this, "settings written to " + file + ": " + values);
     }
 
     private TextView label(String text, int size, boolean bold) {
@@ -170,6 +175,7 @@ public class LauncherActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        SessionLog.i(this, "launcher: onCreate");
         load();
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xFF0B1114);
@@ -213,6 +219,8 @@ public class LauncherActivity extends Activity {
     {
         collect();
         save();
+        SessionLog.i(this, "Play: starting " + values.get("game") + " with the "
+                + values.get("controls") + " controls");
         startActivity(new Intent(this, RA2Activity.class));
     }
 
@@ -244,6 +252,7 @@ public class LauncherActivity extends Activity {
     protected void onPause()
     {
         super.onPause();
+        SessionLog.i(this, "launcher: onPause");
         collect();
     }
 }

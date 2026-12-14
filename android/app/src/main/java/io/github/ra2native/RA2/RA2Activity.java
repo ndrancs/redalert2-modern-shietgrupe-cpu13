@@ -71,15 +71,24 @@ public class RA2Activity extends SDLActivity {
     }
 
     @Override
+    protected String[] getLibraries() {
+        String[] libraries = super.getLibraries();
+        SessionLog.i(this, "native libraries to load: " + java.util.Arrays.toString(libraries));
+        return libraries;
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         instance = this;
+        SessionLog.i(this, "game activity: onCreate (the native libraries are loaded)");
         // After a crash: offer to export the last session's log and crash records.
         Diagnostics.promptIfCrashed(this);
     }
 
     @Override
     protected void onDestroy() {
+        SessionLog.i(this, "game activity: onDestroy");
         if (instance == this) {
             instance = null;
         }
@@ -89,12 +98,20 @@ public class RA2Activity extends SDLActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        SessionLog.i(this, "game activity: onResume (access=" + hasFileAccess(this)
+                + ", pending=" + pendingDestination + ", picking=" + picking + ")");
         // Back from the All-files-access page: go on with the pick (the system picker works
         // without the access too; the folder is then copied instead of read in place).
         if (askedForAccess && pendingDestination != null && !picking) {
             askedForAccess = false;
             openTreePicker(this);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        SessionLog.i(this, "game activity: onPause");
+        super.onPause();
     }
 
     /**
@@ -107,11 +124,14 @@ public class RA2Activity extends SDLActivity {
             return false;
         }
         pendingDestination = destination;
+        SessionLog.i(activity, "pickFolder: destination=" + destination
+                + ", access=" + hasFileAccess(activity) + ", asked=" + askedForAccess);
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 if (!hasFileAccess(activity) && !askedForAccess) {
                     askedForAccess = true;
+                    SessionLog.i(activity, "pickFolder: opening the All-files-access page");
                     requestFileAccess(activity);
                 } else {
                     openTreePicker(activity);
@@ -122,6 +142,7 @@ public class RA2Activity extends SDLActivity {
     }
 
     private static void openTreePicker(Activity activity) {
+        SessionLog.i(activity, "pickFolder: opening the folder picker");
         picking = true;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -172,6 +193,7 @@ public class RA2Activity extends SDLActivity {
         final String destination = pendingDestination;
         pendingDestination = null;
         final Activity activity = this;
+        SessionLog.i(this, "picker result: tree=" + tree + ", destination=" + destination);
         // The work runs off the UI thread; the native side waits for the callback.
         new Thread(new Runnable() {
             @Override
@@ -180,12 +202,13 @@ public class RA2Activity extends SDLActivity {
                 if (tree != null && destination != null) {
                     String inPlace = realPath(tree);
                     if (inPlace != null) {
-                        Log.i(TAG, "reading in place: " + inPlace);
+                        SessionLog.i(activity, "reading in place: " + inPlace);
                         path = inPlace;
                     } else {
                         path = copyTransactional(activity, tree, destination);
                     }
                 }
+                SessionLog.i(activity, "calling nativeFolderChosen(\"" + path + "\")");
                 nativeFolderChosen(path);
             }
         }, "RA2-import").start();
@@ -250,24 +273,25 @@ public class RA2Activity extends SDLActivity {
         final File temporary = new File(destination + ".tmp");
         deleteTree(temporary);
         if (!temporary.mkdirs() && !temporary.isDirectory()) {
-            Log.w(TAG, "cannot create " + temporary);
+            SessionLog.w(activity, "cannot create " + temporary, new java.io.IOException("mkdirs failed"));
             return "";
         }
         try {
             copyTree(activity, tree, DocumentsContract.getTreeDocumentId(tree), temporary);
             int files = countFiles(temporary);
             if (files == 0) {
-                Log.w(TAG, "the picked folder has no files");
+                SessionLog.w(activity, "the picked folder has no files", new java.io.IOException("empty tree"));
                 return "";
             }
             if (!replaceDirectory(temporary, target)) {
-                Log.w(TAG, "cannot put " + temporary + " in place of " + target);
+                SessionLog.w(activity, "cannot put " + temporary + " in place of " + target,
+                        new java.io.IOException("rename failed"));
                 return "";
             }
-            Log.i(TAG, "staged " + files + " file(s) in " + target);
+            SessionLog.i(activity, "staged " + files + " file(s) in " + target);
             return target.getAbsolutePath();
         } catch (Exception e) {
-            Log.w(TAG, "the copy failed", e);
+            SessionLog.w(activity, "the copy failed", e);
             return "";
         } finally {
             deleteTree(temporary);
