@@ -246,3 +246,15 @@ The device run after 6ccd5e9 stops at PsyDom::Active, the last of the four
 tiny screen-effect state reads functions.csv lists (with NukeFlash's two and
 ChronoScreenEffect::Active, all now defined from gamemd.exe's bytes).
 0x0053B400 is 11 bytes: PsyDom::Status (0x00A9FAC0) != 0.
+
+## YR: the COM ids and WideToCharString in one batch (2026-12-14)
+
+After PsyDom::Active the next trap is OwnerDraw::WideToCharString, and the
+link-closure audit's (d) batch is 109 COM ids with no definition:
+- yr/glue/yr_ownerdraw.cpp: WideToCharString from the tree's RA2 twin
+  (vendor/ra2-rebuild/src/strtable.cpp:867), exact behaviour.
+- yr_data_obj now compiles the 15 MIDL *_i.c units of
+  vendor/ra2-rebuild/include (nothing linked them). They are compiled with
+  yr/sdk/iid32.h so IID is the Windows 16-byte layout: midliid.h's
+  unsigned long field is 8 bytes on LP64. Verified locally with the NDK
+  clang (all 15 compile; the GUID bytes are Data1/2/3/4).

@@ -204,7 +204,13 @@ add_custom_command(
           "${CMAKE_CURRENT_SOURCE_DIR}/port/include/ra2port/prelude.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk/yr_prelude.h"
           ${ra2_yr_i686_shims} "${RA2_NATIVE_YR_GEN}/units.cmake" ${YR_NATIVE_UNITS}
   VERBATIM)
-add_library(yr_data_obj OBJECT "${RA2_NATIVE_YR_GEN}/yr_original_data.cpp" "${RA2_NATIVE_YR_GEN}/original_layouts.cpp")
+# The COM interface ids the units reference: the MIDL *_i.c units of the rebuild tree, which nothing
+# linked (each id was a link-closure hole). They are compiled with the Windows headers' 32-bit IID
+# (yr/sdk/iid32.h: midliid.h's `unsigned long` is 8 bytes on LP64).
+file(GLOB ra2_yr_midl_iids "${CMAKE_CURRENT_SOURCE_DIR}/vendor/ra2-rebuild/include/*_i.c")
+add_library(yr_data_obj OBJECT "${RA2_NATIVE_YR_GEN}/yr_original_data.cpp" "${RA2_NATIVE_YR_GEN}/original_layouts.cpp" ${ra2_yr_midl_iids})
+target_include_directories(yr_data_obj PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/vendor/ra2-rebuild/include")
+target_compile_options(yr_data_obj PRIVATE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk/iid32.h")
 file(GENERATE OUTPUT "${RA2_NATIVE_YR_GEN}/closure_inputs.txt"
      CONTENT "$<JOIN:$<TARGET_OBJECTS:yr_units_objs>;$<TARGET_OBJECTS:yr_data_obj>;$<TARGET_FILE:ra2_port>,\n>\n")
 if(ANDROID)
