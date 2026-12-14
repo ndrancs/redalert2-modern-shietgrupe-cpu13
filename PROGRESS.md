@@ -258,3 +258,22 @@ link-closure audit's (d) batch is 109 COM ids with no definition:
   yr/sdk/iid32.h so IID is the Windows 16-byte layout: midliid.h's
   unsigned long field is 8 bytes on LP64. Verified locally with the NDK
   clang (all 15 compile; the GUID bytes are Data1/2/3/4).
+
+## YR: the click path is one real function, not missing code (2026-12-14)
+
+ProcessClickCoords is not unimplemented: gamemd.exe has exactly one function
+at 0x00692300 and its symbol is ScrollClass::Resolve_Point
+(vendor/ra2-decomp/data/manifest.csv). display.h declares the same address a
+second time as DisplayClass::ProcessClickCoords and display.cpp calls it
+under that name, but the decomp already implements it
+(vendor/ra2-decomp/src/scroll.cpp:97) and house.cpp:2260 calls
+Map.Resolve_Point. yr/glue/yr_display.cpp forwards the DisplayClass spelling
+to that one implementation (Map is a MouseClass, which derives from
+ScrollClass) instead of carrying a second copy of the code.
+
+The same batch closes the two other traps the click run named:
+- INIClass::GetTechnoType (0x00476EB0, yr/glue/yr_ini.cpp): read the entry as
+  a string, then Infantry, Unit, Aircraft, Building TypeClass::From_Name over
+  their type arrays, returning the first match.
+- HouseClass::IonSensitivesShouldBeOffline (0x0053A130, yr/glue/yr_house.cpp):
+  3 bytes, `xor al,al; ret` - always false.
