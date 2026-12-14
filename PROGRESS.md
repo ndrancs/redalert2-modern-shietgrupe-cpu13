@@ -239,3 +239,10 @@ NukeFlash::IsFadingIn. Both NukeFlash functions are 15-byte reads of
 NukeFlash::Status (0x00A9FABC, already bound): IsFadingIn is Status == 1,
 IsFadingOut Status == 2, now in yr/glue/yr_chrono.cpp from gamemd.exe's
 disassembly (0x0053A110/0x0053A120).
+
+## YR: PsyDom::Active (2026-12-14)
+
+The device run after 6ccd5e9 stops at PsyDom::Active, the last of the four
+tiny screen-effect state reads functions.csv lists (with NukeFlash's two and
+ChronoScreenEffect::Active, all now defined from gamemd.exe's bytes).
+0x0053B400 is 11 bytes: PsyDom::Status (0x00A9FAC0) != 0.

@@ -28,3 +28,13 @@ bool NukeFlash::IsFadingOut(void)
 {
 	return NukeFlash::Status == 2;
 }
+
+// PsyDom::Active (gamemd.exe 0x0053B400, 11 bytes): whether the psychic dominator effect runs,
+// the state at PsyDom::Status (0x00A9FAC0, set by Start/Update):
+//   53b400: movl 0xa9fac0, %eax ; testl %eax, %eax ; setne %al ; retl
+struct PsyDom { static int Status; static bool Active(void); };
+
+bool PsyDom::Active(void)
+{
+	return PsyDom::Status != 0;
+}
