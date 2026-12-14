@@ -133,6 +133,22 @@ std::string overlay_path(const std::string &host);
 void set_data_dir(const char *dir) { data_root() = dir ? dir : ""; }
 const char *data_dir() { return data_root().empty() ? "." : data_root().c_str(); }
 
+// Diagnostics for the link closure (link_closure.c): when the marker file exists the run
+// continues past a trap and lists every one on the path (the effect of
+// RA2_NATIVE_TRAP_CONTINUE), instead of stopping at the first. Read once.
+extern "C" int ra2port_trap_continue(void)
+{
+    static int cached = -1;
+    if (cached < 0) {
+        char path[1024];
+        host_path_write("trap-continue", path, sizeof path);
+        FILE *f = fopen(path, "rb");
+        cached = f ? 1 : 0;
+        if (f) fclose(f);
+    }
+    return cached;
+}
+
 // File-system operations on the game's behalf (Scout1209 diagnostics).
 namespace {
 std::atomic<unsigned long> fs_counts[FS_OP_KINDS];
