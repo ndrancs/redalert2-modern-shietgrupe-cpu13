@@ -294,3 +294,29 @@ Everything before the engine starts is now recorded, not just shown on screen:
   the nativeFolderChosen JNI call.
 Compiled locally with javac against android-35's android.jar (SDLActivity
 stubbed - SDL is fetched in CI, never copied here): exit 0.
+
+## YR: the click crash is a missing return, not a missing function (2026-12-14)
+
+The first tap on the menu after bd39cc9 crashed with SIGSEGV at fault address
+0x3b9 and no trap in the log. Symbolized with the run's own unstripped
+libmain.so: the fault is `ldr x8,[x0,#0x3b8]` (SlaveOwner) at the entry of
+TechnoClass::Response_Select with x0 = 1, reached from the VoiceDeploy slot of
+the vtable (a25c8c `blr QueueVoice`, no epilogue, falling into Response_Select).
+
+Cause: TechnoClass::VoiceDeploy (gamemd 0x00708E00) is declared `int` but the
+decompiled source has no return statement. That is undefined behaviour, and
+clang emits no epilogue for it: QueueVoice returns to the next function in the
+layout. The original binary returns normally at 0x708EA0 (its eax is whatever
+the last call left; no caller reads it).
+
+Fix: yr/fixups.json appends `return(0);` to VoiceDeploy's body. Verified with
+the real generator (yr/tools/yr_units.py, 435 units) - the fixup applies and
+the generated techno.cpp has the return.
+
+The same class, found by scanning the shipped libmain.so for functions whose
+last instruction is not a terminator (27958 functions; 10 candidates, of which
+one is .plt): TechnoClass::VoiceCapture, VoiceEnter, VoiceHarvest, DisguiseAs,
+InfantryClass::DisguiseAs and BuildingClass::VoiceDeploy also end in a call
+with no return. Each original returns at a real ret (0x709050/0x709090/
+0x70E2A2/0x522754/0x459C95) with garbage eax that no caller reads; all six got
+a `return(0);` fixup and were verified in the generated units.

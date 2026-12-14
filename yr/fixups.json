@@ -1889,6 +1889,48 @@
    "old": "\tAllowHiResModes = INI_RA2MD.Get_Bool(\"Video\", \"AllowHiResModes\", AllowHiResModes);\n",
    "new": "\tAllowHiResModes = INI_RA2MD.Get_Bool(\"Video\", \"AllowHiResModes\", AllowHiResModes);\n\tAllowHiResModes = true;   /* NATIVE (lane P100): every mode the port lists, for the session */\n",
    "why": "Native addition (lane P100, codex1's real-PC check of 0.1.1, 2026-12-03; not original behaviour): the Options dialog's Set Game Resolution lists modes wider than 1024 or taller than 768 only with RA2MD.INI's [Video] AllowHiResModes (the Options dialog's mode list in mainopt.cpp, as the original). On Windows (and the Mac with widescreen off) the port's driver offers 12 modes (lane P99: the usual 16:9 and 16:10 ones) but only 640x480, 800x600 and 1024x768 reached the list unless the player's INI set the key. Set for the session after the settings are read, on every platform; Save_Settings never writes the key, so the player's INI is untouched."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tunknown_bool_4F8 = false;\n}",
+   "new": "\tunknown_bool_4F8 = false;\n\treturn(0);",
+   "why": "clang: VoiceDeploy (0x00708E00) is int with no return statement. Its last call (QueueVoice) was emitted without an epilogue, so it fell through into the next function in the layout (Response_Select) with a garbage this (the device SIGSEGV at fault address 0x3b9, reading SlaveOwner of this=1). The original returns at 0x708EA0 with whatever eax the last call left, and no caller reads it; return(0) terminates the function and changes nothing a caller can observe."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::VoiceCapture(void)\n{\n\tif (Techno_Type_Class()->VoiceCapture != -1) {\n\t\tQueueVoice(Techno_Type_Class()->VoiceCapture);\n\t} else {\n\t\tVoiceEnter();\n\t}\n}",
+   "new": "int TechnoClass::VoiceCapture(void)\n{\n\tif (Techno_Type_Class()->VoiceCapture != -1) {\n\t\tQueueVoice(Techno_Type_Class()->VoiceCapture);\n\t} else {\n\t\tVoiceEnter();\n\t}\n\treturn(0);\n}",
+   "why": "clang: VoiceCapture (0x00708DC0) is int with no return on any path. The original returns at 0x708DF0/0x708DFC with whatever eax the last call left, and no caller reads it. Without a return clang omits the epilogue, so the function falls into the next one (the same class as the VoiceDeploy crash at 0x3b9)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::VoiceEnter(void)\n{\n\tif (Techno_Type_Class()->VoiceEnter != -1) {\n\t\tQueueVoice(Techno_Type_Class()->VoiceEnter);\n\t} else {\n\t\tResponse_Move();\n\t}\n}",
+   "new": "int TechnoClass::VoiceEnter(void)\n{\n\tif (Techno_Type_Class()->VoiceEnter != -1) {\n\t\tQueueVoice(Techno_Type_Class()->VoiceEnter);\n\t} else {\n\t\tResponse_Move();\n\t}\n\treturn(0);\n}",
+   "why": "clang: VoiceEnter (0x00709020) is int with no return; the original returns at 0x709050/0x70905C and no caller reads eax. Same fall-through class as VoiceDeploy."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::VoiceHarvest(void)\n{\n\tif (Techno_Type_Class()->VoiceHarvest != -1) {\n\t\tQueueVoice(Techno_Type_Class()->VoiceHarvest);\n\t} else {\n\t\tResponse_Move();\n\t}\n}",
+   "new": "int TechnoClass::VoiceHarvest(void)\n{\n\tif (Techno_Type_Class()->VoiceHarvest != -1) {\n\t\tQueueVoice(Techno_Type_Class()->VoiceHarvest);\n\t} else {\n\t\tResponse_Move();\n\t}\n\treturn(0);\n}",
+   "why": "clang: VoiceHarvest (0x00709060) is int with no return; the original returns at 0x709090/0x70909C and no caller reads eax. Same fall-through class as VoiceDeploy."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "unsigned TechnoClass::DisguiseAs(AbstractClass * target)\n{\n\tif (target != NULL) {\n\t\tDisguised = true;\n\t\tDisguiseCreationFrame = Unsorted::CurrentFrame;\n\t}\n\tPlot_On_Radar();\n}",
+   "new": "unsigned TechnoClass::DisguiseAs(AbstractClass * target)\n{\n\tif (target != NULL) {\n\t\tDisguised = true;\n\t\tDisguiseCreationFrame = Unsorted::CurrentFrame;\n\t}\n\tPlot_On_Radar();\n\treturn(0);\n}",
+   "why": "clang: DisguiseAs (0x0070E280) is unsigned with no return; the original returns at 0x70E2A2 with Plot_On_Radar's eax (a void function's garbage). Same fall-through class as VoiceDeploy."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\t\tDisguise = (ObjectTypeClass *)object->Class_Of();\n\t\t\tDisguisedAsHouse = object->Owner_HouseClass();\n\t\t}\n\t}\n}",
+   "new": "\t\t\tDisguise = (ObjectTypeClass *)object->Class_Of();\n\t\t\tDisguisedAsHouse = object->Owner_HouseClass();\n\t\t}\n\t}\n\treturn(0);\n}",
+   "why": "clang: InfantryClass::DisguiseAs (0x00522700) is unsigned with no return; the original returns at 0x522754/0x522774 with garbage eax. Same fall-through class as VoiceDeploy."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t} else {\n\t\t\treturn(TechnoClass::VoiceDeploy());\n\t\t}\n\t} else {\n\t\treturn(TechnoClass::VoiceDeploy());\n\t}\n}",
+   "new": "\t\t} else {\n\t\t\treturn(TechnoClass::VoiceDeploy());\n\t\t}\n\t} else {\n\t\treturn(TechnoClass::VoiceDeploy());\n\t}\n\treturn(0);\n}",
+   "why": "clang: BuildingClass::VoiceDeploy (0x00459C20) is int and the harvest-voice path has no return; the original returns at 0x459C95 with the QueueVoice leftover and no caller reads it. Same fall-through class as VoiceDeploy."
   }
  ]
 }
