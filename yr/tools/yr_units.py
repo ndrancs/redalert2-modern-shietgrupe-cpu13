@@ -134,7 +134,9 @@ def member_alias_text(rows):
                 symbol, owner = r['symbol'], r['owner_symbol']
                 if elf:
                     symbol = symbol[1:] if symbol.startswith('_') else symbol
-                    owner = owner[1:] if owner.startswith('__') else owner
+                    # A C name has one extra underscore in the Mach-O spelling, a C++ name two;
+                    # ELF has neither, so exactly one is dropped from both kinds.
+                    owner = owner[1:] if owner.startswith('_') else owner
                 out.append('__asm__(".globl %s\\n%s = %s + %s");   // %s = %s.%s (0x%s)\n' % (
                     symbol, symbol, owner, r[column], r['name'], r['owner'],
                     re.sub(r'base:[^.]*\.', '', r['member']), r['address'][2:]))
