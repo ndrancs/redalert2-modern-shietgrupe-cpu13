@@ -126,6 +126,22 @@ int main()
         CHECK(frames > 1);
         CHECK(std::fabs(zoom - 0.49) < 1e-6);
     }
+    // Alternating directions: no single applied piece may exceed the limit (the 1.08 / 0.95
+    // hole that made a 13.7% step after a zoom-out).
+    {
+        ZoomSteps q;
+        q.add(0.95, 10, 0);
+        q.add(1.4, 20, 0);
+        double biggest = 0;
+        while (!q.empty()) {
+            ra2port::take_limited(q, 1.08, [&](double f, double, double) {
+                if (f > biggest) biggest = f;
+                if (1.0 / f > biggest) biggest = 1.0 / f;
+                return true;
+            });
+        }
+        CHECK(biggest <= 1.08 + 1e-9);
+    }
     // A sample that cannot move the camera (at a zoom limit) is dropped, not retried.
     {
         ZoomSteps q;

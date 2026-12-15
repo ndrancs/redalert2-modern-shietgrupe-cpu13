@@ -60,18 +60,15 @@ void take_limited(ZoomSteps &steps, double max_step, Apply apply)
     double taken = 1.0;
     while (!steps.empty()) {
         ZoomStep step = steps.front();
-        double next = taken * step.factor;
+        // Every applied piece is at most max_step - not only the frame's net: after a
+        // small zoom-out a step of 1.08 / 0.95 was 13.7%, felt as a jump.
         bool split = false;
-        if (next > max_step) {
-            step.factor = max_step / taken;
-            taken = max_step;
+        if (step.factor > max_step) {
+            step.factor = max_step;
             split = true;
-        } else if (next < 1.0 / max_step) {
-            step.factor = (1.0 / max_step) / taken;
-            taken = 1.0 / max_step;
+        } else if (step.factor < 1.0 / max_step) {
+            step.factor = 1.0 / max_step;
             split = true;
-        } else {
-            taken = next;
         }
         if (!apply(step.factor, step.ax, step.ay)) {
             steps.pop();
@@ -82,6 +79,7 @@ void take_limited(ZoomSteps &steps, double max_step, Apply apply)
             break;
         }
         steps.pop();
+        taken *= step.factor;
         if (taken >= max_step || taken <= 1.0 / max_step) break;
     }
 }
