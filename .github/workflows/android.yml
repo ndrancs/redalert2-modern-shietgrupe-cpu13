@@ -83,6 +83,8 @@ jobs:
           "$RUNNER_TEMP/yr_trajectory_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ini_inherit_test" tests/yr_ini_inherit_test.cpp
           "$RUNNER_TEMP/yr_ini_inherit_test"
+          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_map_test" tests/yr_ext_map_test.cpp
+          "$RUNNER_TEMP/yr_ext_map_test"
 
       - name: ccache
         run: |
