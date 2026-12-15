@@ -97,7 +97,7 @@ public class LauncherActivity extends Activity {
     private LinearLayout tabsBar;
     private LinearLayout controlsTab, displayTab, systemTab;
     private LinearLayout advanced;
-    private TextView advancedButton, mobileButton, pcButton, profileNote;
+    private TextView advancedButton, mobileButton, pcButton, profileNote, railAction;
     private TextView status;
     private String tab = "controls";
 
@@ -286,6 +286,7 @@ public class LauncherActivity extends Activity {
             profileNote.setText(mobile
                     ? "Touch: no pointer, the touch controls and the command rail."
                     : "Mouse and keyboard: the game's pointer is shown. No mouse? Connect one, or pick Mobile.");
+            if (railAction != null) railAction.setVisibility(mobile ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -381,6 +382,11 @@ public class LauncherActivity extends Activity {
         profileNote = label("", 11, MUTED, false);
         profileNote.setPadding(0, dp(8), 0, 0);
         controlsPanel.addView(profileNote);
+        // One action, Mobile only (PLAN1 U4): the dedicated rail editor.
+        railAction = label("Customize command rail", 13, ACCENT, true);
+        railAction.setPadding(0, dp(10), 0, 0);
+        railAction.setOnClickListener(v -> startActivity(new Intent(this, RailEditorActivity.class)));
+        controlsPanel.addView(railAction);
 
         // ---- 03 game data
         LinearLayout dataPanel = panel();
