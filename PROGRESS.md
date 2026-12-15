@@ -546,3 +546,34 @@ Not yet verified: the PC cursor visually (the modality log is the receipt), the
 250/450 ms boundaries on the device (the host tests cover them), the rail scroll
 gesture, and the U6 campaign itself. Next: reconnect the phone, rerun the
 baseline scenes, then the heavy/3k scenes.
+
+## PLAN1 U6 device benchmarks: start-present and the instant ceiling (2026-12-16)
+
+The phone: POCO 2412DPC0AG, Android 17 (SDK 37), arm64-v8a. The screenshots and
+logs are in %TEMP%\ra2bench\<scene>-<time>-<tag> (manifest, monitors.csv,
+ra2-native.log, summary.json). fps/p95/1% low are the medians of the measured
+window between the "bench: STARTED" and "bench: DONE" markers (warm-up
+dropped); the stages are the overlay's wall-time bands.
+
+| scene | game | APK SHA-256 | fps | p95 ms | 1% low | stages avg ms (game/present/input) | spawns | units |
+|---|---|---|---|---|---|---|---|---|
+| start-present | RA2 | D54EAE25...C29 | 62.0 | 16.5 | 56.5 | 10.0 / 6.0 / 0.0 | 500 ok, 0 no room | 254 |
+| start-present | YR | C9B19A05...AF8 | 71.0 | 15.0 | 64.0 | 2.1 / 5.95 / 5.95 | 500 ok, 0 no room | - |
+| 500-instant (as defined) | YR | C9B19A05...AF8 | 1.0 | 30.4 | 28.0 | 1420.5 / 14.6 / 0.0 | 79895 ok, 0 no room | - |
+
+- start-present = "spawn MTNK x500" as ONE burst at the first harness frame
+  (RA2_NATIVE_ORDERS="+1 spawn MTNK x500", no repeat). Both games: every
+  spawn succeeded and the midpoint anchor error was 0.00 at every zoom step.
+- 500-instant was defined as "+1800/1 spawn MTNK x500": 500 EVERY frame, not
+  500 at once. Over about 160 frames 79,895 tanks were created (no "no room"
+  at all), game time reached 1420 ms a frame, RSS 792 MB, and the phone became
+  unresponsive; the scene now reads "+1800 spawn MTNK x500" (one burst).
+- The spawn ceiling is therefore not 500 and not 80k: the ring search kept
+  finding cells; the limit observed is CPU/memory (the 80k run at 1 fps), not
+  "harness-spawn: no room". No run has produced a "no room" line yet.
+- units = the count in the last harness-state line; RA2's 254 of the 500 spawned
+  is the enemy AI's kills over the measured window, not a spawn failure.
+- Zoom defects seen on device and fixed in source since (not in these APKs):
+  the 1.0x crossing logged a 57 px anchor error (a stale pixel origin), and the
+  pinch jumped up to 6x per event; the current tree reads the origin after its
+  update, rebases impossible span jumps and slew-limits a frame's zoom to 8%.
