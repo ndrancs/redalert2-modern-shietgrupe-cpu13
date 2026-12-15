@@ -93,6 +93,10 @@ Point2D set_view_origin(Tactical * t, int x, int y)
 {
 	Point2D now = view_origin(t), centre = t->Get_Tactical_Position();
 	t->Set_Tactical_Position(Point2D(x + centre.X - now.X, y + centre.Y - now.Y));
+	// The pixel origin follows on a second update (view_origin's rule): read it after one,
+	// else the caller's show offset absorbs a stale value - a visible jump when the view
+	// size changes (the 1.0x crossing logged a 57 px anchor error).
+	t->Set_Tactical_Position(t->Get_Tactical_Position());
 	return Point2D(t->TacPixelX, t->TacPixelY);
 }
 void apply_zoom_step(double factor, double ax_in, double ay_in)
