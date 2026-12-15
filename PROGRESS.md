@@ -342,3 +342,41 @@ Fixed with the mechanism that fits each:
 - yr_aliases.py now also accepts ELF's one-underscore C++ spelling, so the
   automatic functions.csv-name binding runs on Android too.
 All 336 fixups verified with yr_units.py (435 units).
+
+## YR: the menu-tap crash was a failed surface lock (2026-12-15)
+
+After the click-path batch, a tap in the menu crashed with SIGSEGV at fault
+address 0x13689e and no trap. Symbolized with the run's unstripped libmain.so:
+XSurface::Draw_Ellipse wrote through Lock()'s NULL. DSurface::Lock returns
+NULL while the window is not in focus (Restore_Surface's
+!WindowedMode && !GameInFocus), and the port keeps rendering the menu when
+unfocused (the phone was locked during the adb test); RA2's menu simply never
+draws a radial indicator. The original never draws while unfocused, so it has
+no check; Put_Pixel does, and Draw_Ellipse's own result is Unlock()'s, so the
+fixup makes it return false. Device check after the fix: four taps, no trap,
+no crash.
+
+## YR: the UI/data and codec trap batches (2026-12-15)
+
+The YR closure (108 symbols) shrinks by these, all verified with yr_units.py:
+- MSTextLayout is the original's BinkHandle (same five gamemd addresses), so
+  yr/glue/yr_msbink.cpp forwards through a heap BinkHandle (the storage is the
+  32-bit size, 0x34) with fixups widening the truncated Surface* arguments.
+- Data defined as the original stores it: ObjectType SelectShapes/Pip2Shapes
+  (NULL), OwnerDraw combo-drop HWNDs (NULL), Game::bVideoBackBuffer (true),
+  TeamEvent/TeamNumber (0). The sidebar shape statics are really
+  DAT_00B0B468/6C/70 (fixup, no split storage), and EnableMPSyncDebug is the
+  same byte as DAT_00B04880 (fixup).
+- LCW_Comp gets its C linkage (lcw.h declares it extern C; the body was
+  already the RA2 transliteration); TechnoClass::ForceCreate returns false
+  like the original's shared base slot; VeinholeMonsterClass::Class_Of
+  returns Rule->VeinholeTypeClass.
+- ELF label spellings: the StringTable::LoadStringA alias target, the
+  member-alias owner symbol in yr_units.py, and the two FUN_0072D450/
+  FUN_0072E280 asm labels in ownrdraw_native.inc (Mach-O has two leading
+  underscores, ELF one).
+- Reports not yet integrated: the VQA/voxel codec group (ASM_UnVQ*, SOS,
+  AudioUnzap - movie playback) and the Int<64>/getch group, in
+  C:\Users\justi\AppData\Local\Temp\opencode\yr-batch-codec.md.
+Device check: the YR menu runs four taps with no trap and no crash; RA2 still
+runs the same taps.
