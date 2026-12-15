@@ -82,16 +82,30 @@ void test_two_finger_tap()
     CHECK(count("button", 0) == 0);
 }
 
-// A one-finger drag is a pan of the view opposite the finger.
-void test_drag_pans()
+// A one-finger drag is the left button, not a pan: a select box (or a UI drag).
+void test_drag_bands()
 {
     reset();
     touch::finger_down(1, 300, 300, 0, out);
     touch::finger_move(1, 340, 300, 30, out);
     touch::finger_move(1, 380, 320, 60, out);
     touch::finger_up(1, 380, 320, 90, out);
-    CHECK(count("pan") >= 2);
-    CHECK(count("button") == 0);
+    CHECK(count("button", 0, true) == 1);
+    CHECK(count("button", 0, false) == 1);
+    CHECK(count("pan") == 0);
+}
+
+// Two fingers drag: a pan of the view opposite the fingers.
+void test_two_finger_pan()
+{
+    reset();
+    touch::finger_down(1, 300, 300, 0, out);
+    touch::finger_down(2, 400, 300, 10, out);
+    touch::finger_move(1, 340, 300, 30, out);
+    touch::finger_move(2, 440, 300, 40, out);
+    touch::finger_up(1, 340, 300, 60, out);
+    touch::finger_up(2, 440, 300, 70, out);
+    CHECK(count("pan") >= 1);
     bool all_negative_x = true;
     for (const Event &e : events)
         if (e.kind == "pan" && e.dx > 0) all_negative_x = false;
@@ -109,35 +123,27 @@ void test_hold_release_is_right_click()
     CHECK(count("button", 0) == 0);
 }
 
-// Hold then drag: band box, left pressed at the hold point and released at the lift.
-void test_hold_drag_band_box()
+// Hold then drag: the right click fires when the hold matures; the drag is consumed.
+void test_hold_then_drag()
 {
     reset();
     touch::finger_down(1, 500, 300, 0, out);
     touch::tick(500, out);
     touch::finger_move(1, 560, 340, 550, out);
     touch::finger_up(1, 560, 340, 600, out);
-    CHECK(count("button", 0, true) == 1);
-    CHECK(count("button", 0, false) == 1);
-    CHECK(count("button", 1) == 0);
+    CHECK(count("button", 1, true) == 1);
+    CHECK(count("button", 0) == 0);
 }
 
-// A drag after the selection hold (250 ms) is a band box, an earlier one a pan.
-void test_selection_hold()
+// A drag is a band box at once, however early (no selection hold).
+void test_drag_is_band_at_once()
 {
     reset();
     touch::finger_down(1, 500, 300, 0, out);
-    touch::finger_move(1, 560, 300, 300, out);   // 300 ms: past the selection hold
-    touch::finger_up(1, 560, 300, 340, out);
+    touch::finger_move(1, 560, 300, 100, out);
+    touch::finger_up(1, 560, 300, 140, out);
     CHECK(count("button", 0, true) == 1);
     CHECK(count("pan") == 0);
-
-    reset();
-    touch::finger_down(1, 500, 300, 0, out);
-    touch::finger_move(1, 560, 300, 100, out);   // 100 ms: a pan
-    touch::finger_up(1, 560, 300, 140, out);
-    CHECK(count("button", 0, true) == 0);
-    CHECK(count("pan") >= 1);
 }
 
 // A pinch zooms only when the host allows it (Zoom gestures).
@@ -165,15 +171,17 @@ void test_cancel_makes_no_click()
     CHECK(count("button") == 0);
 }
 
-// A swipe over the sidebar is a wheel scroll, not a map pan.
-void test_sidebar_swipe_wheels()
+// A swipe over the sidebar holds the left button (a slider or list drag), not a wheel.
+void test_sidebar_drag_holds_left()
 {
     reset();
     touch::finger_down(1, 1250, 300, 0, out);
     touch::finger_move(1, 1250, 360, 30, out);
     touch::finger_move(1, 1250, 430, 60, out);
     touch::finger_up(1, 1250, 430, 90, out);
-    CHECK(count("wheel") >= 1);
+    CHECK(count("button", 0, true) == 1);
+    CHECK(count("button", 0, false) == 1);
+    CHECK(count("wheel") == 0);
     CHECK(count("pan") == 0);
 }
 
@@ -214,7 +222,7 @@ void test_hold_time_setting()
     CHECK(count("button", 0, true) == 1);
 }
 
-// Camera sensitivity scales the pan.
+// Camera sensitivity scales the pan (two fingers).
 void test_pan_speed_setting()
 {
     reset();
@@ -222,11 +230,13 @@ void test_pan_speed_setting()
     half.pan_speed = 50;
     touch::set_config(half);
     touch::finger_down(1, 300, 300, 0, out);
+    touch::finger_down(2, 320, 300, 10, out);
     touch::finger_move(1, 340, 300, 30, out);
     touch::finger_up(1, 340, 300, 60, out);
+    touch::finger_up(2, 320, 300, 70, out);
     bool found = false;
     for (const Event &e : events)
-        if (e.kind == "pan") { found = true; CHECK(std::fabs(e.dx) == 20.0f); }
+        if (e.kind == "pan") { found = true; CHECK(std::fabs(e.dx) == 10.0f); }
     CHECK(found);
 }
 
@@ -267,8 +277,7 @@ void test_reset_releases_band()
 {
     reset();
     touch::finger_down(1, 500, 300, 0, out);
-    touch::tick(500, out);
-    touch::finger_move(1, 560, 340, 550, out);
+    touch::finger_move(1, 560, 340, 50, out);   // a one-finger drag: the band
     CHECK(count("button", 0, true) == 1);
     touch::reset(out);
     CHECK(count("button", 0, false) == 1);
@@ -286,13 +295,14 @@ int main()
     test_menu_hold_is_tap();
     test_reset_releases_band();
     test_two_finger_tap();
-    test_drag_pans();
+    test_drag_bands();
+    test_two_finger_pan();
     test_hold_release_is_right_click();
-    test_hold_drag_band_box();
-    test_selection_hold();
+    test_hold_then_drag();
+    test_drag_is_band_at_once();
     test_pinch();
     test_cancel_makes_no_click();
-    test_sidebar_swipe_wheels();
+    test_sidebar_drag_holds_left();
     if (failures) {
         std::fprintf(stderr, "%d touch gesture check(s) failed\n", failures);
         return 1;
