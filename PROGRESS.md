@@ -441,4 +441,23 @@ audit):
 | A17 | in progress | the YR closure is the work queue (link_closure.json; batches in PROGRESS). |
 | A18 | carried open | the MCV voice report is a runtime check (G5). |
 | A19 | carried open | desktop-executable CTests in combined.cmake remain host-only. |
-| A20 | addressed by this entry | receipts distinguish RA2-only, YR-only and combined. |
+| A20 | addressed by this entry | receipts distinguish RA2-only, YR-only and combined.
+
+## U1-U5: implementation receipts (2026-12-15)
+
+Source: the commits named below on android-port. Baseline device: POCO 2412DPC0AG,
+Android 17 (SDK 37), arm64-v8a.
+
+| Gate | Commit | Host test | CI | Device |
+|---|---|---|---|---|
+| U1 portrait launcher, Mobile/PC, Mobile default, modality | 38d5c96 | javac (android-35 android.jar) exit 0 | run 49509611050, green (arm64 + combined + apk) | pending: needs the APK with U1 installed |
+| U2 250 ms arm vs 450 ms right click | af38959 | touch_gestures_test: all checks pass, incl. 249/250/251 and 449/450/451 | run 49509611050, green | pending |
+| U3 ordered zoom steps + pinch/pan mode | 901991d | touch_gestures_test: all checks pass, incl. pinch-crossing/centroid | run 49511856611 (with U4a), pending | pending: RA2 and YR zoom anchor checks |
+| U4a rail model | 34d2bb3 | command_rail_test: all checks pass | run 49511856611, pending | n/a (model) |
+| U4b in-game rail | 914c83d | none (host.cpp needs SDL) | not yet dispatched | pending |
+| U4c launcher rail editor | 54af29d | javac exit 0 | not yet dispatched | pending |
+| U5 overlay phases | 8764829 | none (host.cpp needs SDL) | not yet dispatched | pending: overlay-on/off overhead |
+
+Unresolved / next: push U4b-U5 once 49511856611 ends, then device-test
+launcher portrait, Mobile/PC cursor, gesture timings, rail interaction and
+the overlay, and only then start U6. |
