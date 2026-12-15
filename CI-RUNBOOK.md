@@ -31,9 +31,11 @@ uploaded to the private repository, never published.
 
 ## 3. Secrets and pinned inputs
 
-- `RA2MODERN_FILES_TOKEN` - a fine-grained personal access token with
-  **Contents: read** on `RA2ModernFiles` only (and Contents: write for the jobs
-  that upload outputs). It is a repository secret of the public repo.
+- `RA2MODERN_FILES_TOKEN` - one fine-grained personal access token with
+  **Contents: read and write** on `RA2ModernFiles` only (everything else
+  none). The same secret fetches the private inputs and uploads the restricted
+  outputs; no second write token exists. It is a repository secret of the
+  public repo.
 - Every private input is referenced by an exact revision (a tag or a commit
   SHA) in `inputs.lock`, never a moving branch.
 - The workflow checks out private inputs only on trusted events (`push`,
@@ -49,10 +51,10 @@ used for heavy builds):
    Phobos repository at a pinned tag.
 3. `ares-phobos` - fetches the Ares inputs from `RA2ModernFiles` with the
    token, builds for personal testing, and uploads the APK to `RA2ModernFiles`
-   (never as a workflow artifact).
+   with the same token (never as a workflow artifact).
 
-Each job's `permissions:` is `contents: read` unless it uploads, which needs a
-token, not the workflow's own permissions.
+The workflow's own `permissions:` stay `contents: read`: the private access is
+the secret's, not the `GITHUB_TOKEN`'s.
 
 ## 5. Security rules (audited)
 
