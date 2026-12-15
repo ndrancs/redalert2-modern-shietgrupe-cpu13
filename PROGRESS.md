@@ -461,3 +461,45 @@ Android 17 (SDK 37), arm64-v8a.
 Unresolved / next: push U4b-U5 once 49511856611 ends, then device-test
 launcher portrait, Mobile/PC cursor, gesture timings, rail interaction and
 the overlay, and only then start U6. |
+
+## PLAN1 U1-U5 audit fixes and early device receipts (2026-12-15)
+
+Status: source fixes committed, CI green through d7a85e5, the device matrix still
+pending on the owner's phone. No gate is claimed passed by this entry alone.
+
+CI runs (exact SHAs):
+- 49515275779 @ ccac16d: failed, the U5 compile error below (arm64 + combined).
+- 49516602158 @ d225f43: green (arm64, combined, apk). APK SHA-256 07DD763C...C0727.
+- 49518977599 @ d7a85e5: green (arm64, combined, apk). APK SHA-256 15A0D03C...38890.
+- 49521449720 @ d9c157f: pending when this was written.
+
+Commits after the U1-U5 receipt table:
+- d225f43 U5: SDL3's SDL_GetCurrentDisplayMode returns a pointer (49515275779 caught it).
+- 4b5d43f Touch tests: band takeover and survivor re-anchor (host test passes).
+- 99cbb7c U4c: the editor previews the rail's real tile height.
+- c1fc11e Android test hook: RA2_NATIVE_* environment from an adb extra.
+- dc283ab U4b: 30-point tiles with rows capped by the usable height (the old
+  40-point tiles made a 464-point rail on a 375-point screen), reload on entering
+  play, clamped saved place, opacity on the rail and tiles, modifiers released on pause.
+- d7a85e5 U5: the second's worst frame (it was never written) and input/game/present
+  averages and p95; the overlay sits beside the rail.
+- 81aef1b U5: the stats math in platform/sdl/perf_stats.hpp with tests/perf_stats_test.cpp.
+- d2c64d4 U1: the SDL pointer switches with the profile, not once per process.
+- d9c157f U3: port/include/ra2port/zoom_steps.hpp shared by both engines, with
+  tests/zoom_steps_test.cpp (order, anchors, bound, sequential-vs-coalesced).
+- e73a069 U4: a control group tile recalls on tap, assigns on a 500 ms hold
+  (Ctrl+digit), centres on the game's double press.
+- d5ae485 Android test hook: the --play/--skirmish harness switches from the environment.
+
+Device evidence so far (POCO 2412DPC0AG, Android 17, arm64-v8a):
+- Launcher portrait: uiautomator hierarchy rotation=0, bounds [0,0][1220,2712];
+  the game's SurfaceView is 2712x1220 at rotation=1 (the game stays landscape).
+- The launcher shows the Mobile profile with its touch note and Customize command
+  rail (the saved enh_controls=mobile); the rail editor opened on the device and
+  its onPause saved enh_rail=v1;... (18 items) to the one settings file.
+- Two-finger tap: the device had enh_twofinger=none, so the gesture did nothing by
+  setting; it is rightclick now (the owner asked for the deselect action).
+- Not yet verified on device: the PC profile and its cursor, the 249/250/251 and
+  449/450/451 ms boundaries, pinch anchor stability in RA2 and YR, rail
+  scroll/drag/collapse/tap in play, the three-finger overlay. The owner is using
+  the phone; these need it in the foreground.
