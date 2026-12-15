@@ -30,7 +30,9 @@ $tag = if ($Tag) { "-$Tag" } else { '' }
 if (-not $OutDir) { $OutDir = Join-Path $env:TEMP "ra2bench\$Scene-$stamp$tag" }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
-function Adb { adb.exe @args 2>&1 }   # .exe: not this function; 2>&1: adb's chatter is not an error
+# .exe: not this function itself. adb writes progress to stderr, which the script's
+# Stop preference would take as an error: merged and continued inside only.
+function Adb { $ErrorActionPreference = 'Continue'; adb.exe @args 2>&1 }
 
 # ---- the device and the manifest -------------------------------------------------
 $props = @{}
@@ -56,6 +58,12 @@ $settingsPath = '/storage/emulated/0/Documents/Ra2Native/settings'
 $settingsBackup = Join-Path $OutDir 'settings.backup'
 cmd /c "adb exec-out cat $settingsPath > `"$settingsBackup`""
 $settingsBefore = Get-Content $settingsBackup -Raw
+# The phone prep (the TA recipe): awake, keyguard dismissed, screen kept on, so the app
+# is never backgrounded (and its frames paused) in the middle of a measured run.
+$stayOn = ((Adb shell settings get global stay_on_while_plugged_in) -join '').Trim()
+Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
+Adb shell wm dismiss-keyguard | Out-Null
+Adb shell svc power stayon true | Out-Null
 try {
     if ($Game -ne 'keep') {
         Adb shell "sed -i 's/^game=.*/game=$Game/' $settingsPath"
@@ -74,13 +82,14 @@ try {
         $envPairs += "RA2_NATIVE_INPUT_SCRIPT=$deviceScript"
     }
     $envPairs += 'RA2_NATIVE_INPUT_LOG=30'   # the harness state lines every 30 frames
-    $ra2Env = $envPairs -join ';'
+    $ra2Env = $envPairs -join '|'
 
     # ---- launch and measure ---------------------------------------------------------
     Adb logcat -c
     Adb shell am force-stop io.github.ra2native.RA2
     $startArgs = "am start -n io.github.ra2native.RA2/.RA2Activity --es ra2_env `"$ra2Env`" -f 0x10000000"
     Adb shell $startArgs | Out-Null
+    Start-Sleep -Seconds 4     # the process appears after the activity starts
     $deadline = (Get-Date).AddSeconds($Seconds + 30)
     $started = Get-Date
     # The device monitors (thermal, CPU, memory) every five seconds while the run lasts:
@@ -116,7 +125,7 @@ try {
     $log = Join-Path $OutDir 'ra2-native.log'
     cmd /c "adb exec-out cat /storage/emulated/0/Documents/Ra2Native/Logs/ra2-native.log > `"$log`""
     $manifest = [ordered]@{
-        scene = $sceneDef; tag = $Tag; started = $started.ToString('o'); measured_seconds = [math]::Round($measured, 1)
+        scene = $Scene; tag = $Tag; started = $started.ToString('o'); measured_seconds = [math]::Round($measured, 1)
         commit = (git -C $repo rev-parse HEAD); branch = (git -C $repo rev-parse --abbrev-ref HEAD)
         dirty = (git -C $repo status --porcelain).Count -gt 0
         apk_sha256 = $apkHash; ra2_env = $ra2Env
@@ -128,12 +137,13 @@ try {
     }
     $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutDir 'manifest.json')
     $warmup = if ($null -ne $sceneDef.warmup) { [int]$sceneDef.warmup } else { 0 }
-    python (Join-Path $bench 'analyze.py') --log $log --scene $sceneDef --warmup $warmup --json (Join-Path $OutDir 'summary.json') | Tee-Object -FilePath (Join-Path $OutDir 'summary.txt')
+    python (Join-Path $bench 'analyze.py') --log $log --scene $Scene --warmup $warmup --json (Join-Path $OutDir 'summary.json') | Tee-Object -FilePath (Join-Path $OutDir 'summary.txt')
     Write-Output "manifest: $(Join-Path $OutDir 'manifest.json')"
 } finally {
     # Only the lines this runner changed: the whole file is put back from the backup.
     if (Test-Path $settingsBackup) {
         cmd /c "adb push `"$settingsBackup`" $settingsPath >nul 2>&1"
     }
+    if ($stayOn -match '^\d+$') { Adb shell settings put global stay_on_while_plugged_in $stayOn | Out-Null }
 }
 

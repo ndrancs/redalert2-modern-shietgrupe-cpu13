@@ -29,6 +29,27 @@
       "seconds": 120,
       "warmup": 30
     },
+    "yr-skirmish-heavy": {
+      "purpose": "YR skirmish under a growing unit load: one tank spawned every 20 frames (-Game yr)",
+      "env": {"RA2_NATIVE_ORDERS": "+1800/20 spawn MTNK"},
+      "script": "yr-idle.txt",
+      "seconds": 180,
+      "warmup": 60
+    },
+    "yr-skirmish-3k": {
+      "purpose": "YR skirmish, about 3000 tanks spawned (one a frame from 1800); the stress scene (-Game yr)",
+      "env": {"RA2_NATIVE_ORDERS": "+1800/1 spawn MTNK"},
+      "script": "yr-idle.txt",
+      "seconds": 300,
+      "warmup": 90
+    },
+    "yr-skirmish-3k-combat": {
+      "purpose": "YR skirmish, two sides of about 1500 tanks each fighting (spawn, spawn enemy, hunt; -Game yr)",
+      "env": {"RA2_NATIVE_ORDERS": "+1800/1 spawn MTNK; +1801/1 spawn MTNK enemy 12 0; +2100/100 hunt"},
+      "script": "yr-idle.txt",
+      "seconds": 300,
+      "warmup": 90
+    },
     "yr-zoomcheck": {
       "purpose": "YR zoom anchor errors and mapcheck at several zooms (-Game yr)",
       "env": {},
