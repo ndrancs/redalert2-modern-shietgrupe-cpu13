@@ -21,11 +21,16 @@ import os
 import re
 import sys
 
-HOOK = re.compile(r'DEFINE_HOOK(?:_AGAIN)?\s*\(\s*(0x[0-9A-Fa-f]+)\s*,\s*([A-Za-z0-9_]+)\s*,')
-JUMP = re.compile(r'DEFINE_JUMP\s*\(\s*[A-Z]+\s*,\s*(0x[0-9A-Fa-f]+)')
-PATCH = re.compile(r'DEFINE_PATCH\s*\(\s*(0x[0-9A-Fa-f]+)')
-FUNC_JUMP = re.compile(r'DEFINE_FUNCTION_JUMP\s*\(\s*[A-Z]+\s*,\s*(0x[0-9A-Fa-f]+)')
-NAKED = re.compile(r'DEFINE_NAKED_HOOK\s*\(\s*(0x[0-9A-Fa-f]+)')
+# Matched on the whole file text (a macro may span lines), after '//' comments are
+# stripped: a commented-out hook is not a hook.
+HOOK = re.compile(r'DEFINE_HOOK(?:_AGAIN)?\s*\(\s*(0x[0-9A-Fa-f]+)\s*,\s*([A-Za-z0-9_]+)\s*,', re.S)
+JUMP = re.compile(r'DEFINE_JUMP\s*\(\s*[A-Z]+\s*,\s*(0x[0-9A-Fa-f]+)', re.S)
+PATCH = re.compile(r'DEFINE_PATCH(?:_TYPED)?\s*\(\s*(0x[0-9A-Fa-f]+)', re.S)
+FUNC_JUMP = re.compile(r'DEFINE_FUNCTION_JUMP\s*\(\s*[A-Z]+\s*,\s*(0x[0-9A-Fa-f]+)', re.S)
+NAKED = re.compile(r'DEFINE_NAKED_HOOK\s*\(\s*(0x[0-9A-Fa-f]+)', re.S)
+DYNAMIC = re.compile(r'DEFINE_DYNAMIC_(?:PATCH|JUMP)\s*\(\s*(0x[0-9A-Fa-f]+)', re.S)
+# The runtime patches: applied at load or scenario start (Patch::Apply_RAW(0x...)).
+APPLY = re.compile(r'Patch::Apply_(?:RAW|LJMP|CALL6?|VTABLE|OFFSET)\s*\(\s*(0x[0-9A-Fa-f]+)', re.S)
 SOURCE = ('.cpp', '.h', '.hpp', '.cxx', '.c')
 
 # The status sidecar's states, in the order a hook passes through them.
@@ -86,20 +91,19 @@ def scan(phobos_root):
             path = os.path.join(folder, name)
             try:
                 with open(path, encoding='utf-8', errors='replace') as f:
-                    lines = f.readlines()
+                    text = f.read()
             except OSError:
                 continue
-            for number, line in enumerate(lines, 1):
-                for match in HOOK.finditer(line):
-                    sites.append((int(match.group(1), 16), 'hook', match.group(2), path, number))
-                for match in JUMP.finditer(line):
-                    sites.append((int(match.group(1), 16), 'jump', '', path, number))
-                for match in PATCH.finditer(line):
-                    sites.append((int(match.group(1), 16), 'patch', '', path, number))
-                for match in FUNC_JUMP.finditer(line):
-                    sites.append((int(match.group(1), 16), 'function_jump', '', path, number))
-                for match in NAKED.finditer(line):
-                    sites.append((int(match.group(1), 16), 'naked_hook', '', path, number))
+            # '//' comments out: a commented hook is not a hook (the block comments are left).
+            lines = [line.split('//')[0] for line in text.split('\n')]
+            text = '\n'.join(lines)
+            def line_of(offset):
+                return text.count('\n', 0, offset) + 1
+            for pattern, kind, named in ((HOOK, 'hook', True), (JUMP, 'jump', False), (PATCH, 'patch', False),
+                                         (FUNC_JUMP, 'function_jump', False), (NAKED, 'naked_hook', False),
+                                         (DYNAMIC, 'dynamic', False), (APPLY, 'apply', False)):
+                for match in pattern.finditer(text):
+                    sites.append((int(match.group(1), 16), kind, match.group(2) if named else '', path, line_of(match.start())))
     sites.sort(key=lambda s: (s[0], s[3], s[4]))
     return sites
 

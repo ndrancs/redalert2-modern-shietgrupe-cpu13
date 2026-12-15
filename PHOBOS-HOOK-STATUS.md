@@ -6,17 +6,17 @@ Phobos revision: `?`
 
 | metric | hooks |
 |---|---:|
-| total | 2087 |
-| addresses | 2066 |
-| mapped_by_tool | 2029 |
+| total | 2099 |
+| addresses | 2050 |
+| mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
 | manual | 58 |
 | implemented | 0 |
 | integrated | 0 |
 | validated | 0 |
 | unsupported | 0 |
-| name agrees with the mapped symbol | 1576 |
-| name differs (needs a look) | 260 |
+| name agrees with the mapped symbol | 1556 |
+| name differs (needs a look) | 258 |
 
 Blocked: 0 (see the blocker column)
 
@@ -26,28 +26,29 @@ Blocked: 0 (see the blocker column)
 |---|---:|---:|---:|
 | TechnoClass | 293 | 293 | 0 |
 | BuildingClass | 172 | 172 | 0 |
-| UnitClass | 135 | 135 | 0 |
+| UnitClass | 133 | 133 | 0 |
 | function_jump | 114 | 64 | 50 |
-| jump | 83 | 77 | 6 |
 | FootClass | 82 | 82 | 0 |
+| jump | 80 | 74 | 6 |
 | InfantryClass | 78 | 78 | 0 |
 | AircraftClass | 71 | 71 | 0 |
 | HouseClass | 61 | 61 | 0 |
-| EventClass | 58 | 58 | 0 |
+| EventClass | 57 | 57 | 0 |
 | BulletClass | 57 | 57 | 0 |
 | patch | 51 | 51 | 0 |
-| CellClass | 44 | 44 | 0 |
-| AnimClass | 36 | 36 | 0 |
-| ScenarioClass | 36 | 36 | 0 |
+| CellClass | 43 | 43 | 0 |
+| apply | 37 | 37 | 0 |
+| AnimClass | 35 | 35 | 0 |
+| ScenarioClass | 35 | 35 | 0 |
 | MapClass | 30 | 30 | 0 |
 | SidebarClass | 23 | 23 | 0 |
 | JumpjetLocomotionClass | 22 | 22 | 0 |
 | ObjectClass | 19 | 19 | 0 |
 | TacticalClass | 18 | 18 | 0 |
 | FlyLocomotionClass | 14 | 14 | 0 |
-| TiberiumClass | 14 | 14 | 0 |
 | TeamClass | 13 | 13 | 0 |
 | TeleportLocomotionClass | 13 | 13 | 0 |
+| TiberiumClass | 13 | 13 | 0 |
 | SpawnManagerClass | 12 | 12 | 0 |
 | RadSiteClass | 11 | 11 | 0 |
 | TunnelLocomotionClass | 11 | 11 | 0 |
@@ -55,21 +56,20 @@ Blocked: 0 (see the blocker column)
 | EBolt | 10 | 10 | 0 |
 | RulesClass | 10 | 10 | 0 |
 | TerrainClass | 10 | 10 | 0 |
-| BuildingTypeClass | 9 | 9 | 0 |
-| CCToolTip | 9 | 9 | 0 |
 | Game | 9 | 9 | 0 |
 | TeamTypeClass | 9 | 9 | 0 |
 | StripClass | 9 | 9 | 0 |
 | TechnoTypeClass | 9 | 9 | 0 |
-| WeaponTypeClass | 9 | 9 | 0 |
+| BuildingTypeClass | 8 | 8 | 0 |
+| CCToolTip | 8 | 8 | 0 |
 | LaserDrawClass | 8 | 8 | 0 |
 | ParasiteClass | 8 | 8 | 0 |
+| WeaponTypeClass | 8 | 8 | 0 |
 | AirstrikeClass | 7 | 7 | 0 |
 | INIClass | 7 | 7 | 0 |
 | WaveClass | 7 | 7 | 0 |
 | SuperClass | 7 | 7 | 0 |
 | UnitTypeClass | 7 | 7 | 0 |
-| VoxelAnimClass | 7 | 7 | 0 |
 | VoxelAnimTypeClass | 7 | 7 | 0 |
 | AircraftTypeClass | 6 | 6 | 0 |
 | CaptureManagerClass | 6 | 6 | 0 |
@@ -84,41 +84,41 @@ Blocked: 0 (see the blocker column)
 | TemporalClass | 6 | 6 | 0 |
 | TEventClass | 6 | 6 | 0 |
 | TriggerClass | 6 | 6 | 0 |
-| WarheadTypeClass | 5 | 5 | 0 |
+| VoxelAnimClass | 6 | 6 | 0 |
 | DriveLocomotionClass | 5 | 5 | 0 |
 | HouseTypeClass | 5 | 5 | 0 |
-| OverlayTypeClass | 5 | 5 | 0 |
 | LoadGame | 5 | 5 | 0 |
 | AbstractClass | 4 | 4 | 0 |
 | AITriggerTypeClass | 4 | 4 | 0 |
-| AnimTypeClass | 4 | 4 | 0 |
-| BulletTypeClass | 4 | 4 | 0 |
+| WarheadTypeClass | 4 | 4 | 0 |
 | EndPiggyback | 4 | 4 | 0 |
 | FactoryClass | 4 | 4 | 0 |
-| LogicClass | 4 | 4 | 0 |
 | OverlayClass | 4 | 4 | 0 |
-| ParticleSystemTypeClass | 4 | 4 | 0 |
+| OverlayTypeClass | 4 | 4 | 0 |
 | Scen | 4 | 4 | 0 |
 | ShipLocomotionClass | 4 | 4 | 0 |
-| SuperWeaponTypeClass | 4 | 4 | 0 |
 | Replace | 4 | 4 | 0 |
-| Tactical | 4 | 4 | 0 |
 | TerrainTypeClass | 4 | 4 | 0 |
 | TypeSelectExecute | 4 | 4 | 0 |
 | StringTable | 4 | 4 | 0 |
+| AnimTypeClass | 3 | 3 | 0 |
 | BeaconManagerClass | 3 | 3 | 0 |
 | BombClass | 3 | 3 | 0 |
+| BulletTypeClass | 3 | 3 | 0 |
 | SelectDamageAnimation | 3 | 3 | 0 |
 | Locomotion | 3 | 3 | 0 |
 | GScreenClass | 3 | 3 | 0 |
+| LogicClass | 3 | 3 | 0 |
 | ParticleSystemClass | 3 | 3 | 0 |
-| LoadingScreen | 3 | 3 | 0 |
+| ParticleSystemTypeClass | 3 | 3 | 0 |
 | ParticleTypeClass | 3 | 3 | 0 |
 | sub | 3 | 3 | 0 |
 | RadarClass | 3 | 3 | 0 |
 | RulesData | 3 | 3 | 0 |
 | SideClass | 3 | 3 | 0 |
 | SlaveManagerClass | 3 | 3 | 0 |
+| SuperWeaponTypeClass | 3 | 3 | 0 |
+| Tactical | 3 | 3 | 0 |
 | PrintTimerOnTactical | 3 | 3 | 0 |
 | TriggerTypeClass | 3 | 3 | 0 |
 | BaseClass | 2 | 2 | 0 |
@@ -134,13 +134,13 @@ Blocked: 0 (see the blocker column)
 | DroppodLocomotionClass | 2 | 2 | 0 |
 | EvadeClass | 2 | 2 | 0 |
 | GadgetClass | 2 | 2 | 0 |
-| InitRules | 2 | 2 | 0 |
 | LoadProgressMgr | 2 | 2 | 0 |
 | SyncDelay | 2 | 2 | 0 |
 | SetDisappearContext | 2 | 2 | 0 |
 | ParticleClass | 2 | 2 | 0 |
 | PlanningNodeClass | 2 | 2 | 0 |
 | PowerClass | 2 | 2 | 0 |
+| LoadingScreen | 2 | 2 | 0 |
 | Random2Class | 2 | 2 | 0 |
 | LoadOptionsClass | 2 | 2 | 0 |
 | PhobosSaveVariables | 2 | 2 | 0 |
@@ -165,6 +165,7 @@ Blocked: 0 (see the blocker column)
 | Networking | 1 | 1 | 0 |
 | FacingClass | 1 | 1 | 0 |
 | GetHouseIndexFromName | 1 | 1 | 0 |
+| InitRules | 1 | 1 | 0 |
 |  | 1 | 1 | 0 |
 | CommandClassCallback | 1 | 1 | 0 |
 | Map | 1 | 1 | 0 |
@@ -209,7 +210,6 @@ Blocked: 0 (see the blocker column)
 | WinMain | 1 | 1 | 0 |
 | TechnoClas | 1 | 1 | 0 |
 | cyka707280 | 1 | 1 | 0 |
-| TeleportLocomotion | 1 | 1 | 0 |
 | ScriptActionNode | 1 | 1 | 0 |
 | AnnounceInvalidPointer | 1 | 1 | 0 |
 | InitSideRectangles | 1 | 1 | 0 |
@@ -308,6 +308,7 @@ Blocked: 0 (see the blocker column)
 | 0x41A96C | hook | AircraftClass_Mission_AreaGuard | src/Ext/Aircraft/Hooks.cpp:821 | src/aircraft.cpp | 44 | agree | mapped |  |
 | 0x41A982 | hook | AircraftClass_Mission_AreaGuard | src/Ext/Aircraft/Hooks.cpp:820 | src/aircraft.cpp | 66 | agree | mapped |  |
 | 0x41AA80 | hook | AircraftClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:466 | src/aircraft.cpp | 0 | agree | mapped |  |
+| 0x41AA80 | apply |  | src/Phobos.cpp:460 | src/aircraft.cpp | 0 | - | mapped |  |
 | 0x41AB09 | function_jump |  | src/Ext/Aircraft/Hooks.cpp:567 | src/aircraft.cpp | 137 | - | mapped |  |
 | 0x41AC0A | function_jump |  | src/Ext/Aircraft/Hooks.cpp:568 | src/aircraft.cpp | 394 | - | mapped |  |
 | 0x41AC2E | function_jump |  | src/Ext/Aircraft/Hooks.cpp:569 | src/aircraft.cpp | 430 | - | mapped |  |
@@ -316,6 +317,7 @@ Blocked: 0 (see the blocker column)
 | 0x41ACB9 | function_jump |  | src/Ext/Aircraft/Hooks.cpp:572 | src/aircraft.cpp | 569 | - | mapped |  |
 | 0x41AE00 | hook | AircraftClass_See_DynamicSight | src/Ext/Techno/Hooks.cpp:2105 | src/aircraft.cpp | 16 | agree | mapped |  |
 | 0x41BB30 | hook | AircraftClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:512 | src/aircraft.cpp | 0 | agree | mapped |  |
+| 0x41BB30 | apply |  | src/Phobos.cpp:472 | src/aircraft.cpp | 0 | - | mapped |  |
 | 0x41C8C0 | hook | AircraftTypeClass_CTOR | src/Ext/AircraftType/Body.cpp:97 | src/airctype.cpp | 16 | agree | mapped |  |
 | 0x41CA96 | hook | AircraftTypeClass_DTOR | src/Ext/AircraftType/Body.cpp:122 | src/airctype.cpp | 118 | agree | mapped |  |
 | 0x41CD54 | hook | AircraftTypeClass_ReadINI | src/Ext/Rules/Hooks.Image.cpp:100 | src/airctype.cpp | 308 | agree | mapped |  |
@@ -354,7 +356,6 @@ Blocked: 0 (see the blocker column)
 | 0x423855 | hook | AnimClass_DrawIt_ShadowLocation | src/Ext/Anim/Hooks.cpp:482 | src/anim.cpp | 2997 | agree | mapped |  |
 | 0x423939 | hook | AnimClass_BounceAI_AttachedSystem | src/Ext/Anim/Hooks.cpp:201 | src/anim.cpp | 9 | agree | mapped |  |
 | 0x423B95 | hook | AnimClass_AI_Early | src/Ext/Anim/Hooks.cpp:14 | src/anim.cpp | 213 | agree | mapped |  |
-| 0x423BC8 | hook | AnimClass_AI_CreateUnit_MarkOccupationBits | src/Ext/Anim/Hooks.AnimCreateUnit.cpp:35 | src/anim.cpp | 264 | agree | mapped |  |
 | 0x423CC7 | hook | AnimClass_AI_HasExtras_Expired | src/Ext/Anim/Hooks.cpp:220 | src/anim.cpp | 519 | agree | mapped |  |
 | 0x4242E1 | hook | AnimClass_AI_TrailerAnim | src/Ext/Anim/Hooks.cpp:184 | src/anim.cpp | 2081 | agree | mapped |  |
 | 0x4243BC | hook | AnimClass_Update_VeinholeAttack | src/Misc/Hooks.VeinholeMonster.cpp:86 | src/anim.cpp | 2300 | agree | mapped |  |
@@ -376,7 +377,6 @@ Blocked: 0 (see the blocker column)
 | 0x426598 | hook | AnimClass_SDDTOR | src/Ext/Anim/Body.cpp:580 | src/anim.cpp | 8 | agree | mapped |  |
 | 0x42784B | hook | AnimTypeClass_CTOR | src/Ext/AnimType/Body.cpp:259 | src/animtype.cpp | 795 | agree | mapped |  |
 | 0x4287DC | hook | AnimTypeClass_LoadFromINI | src/Ext/AnimType/Body.cpp:278 | src/animtype.cpp | 2780 | agree | mapped |  |
-| 0x4287E9 | hook | AnimTypeClass_LoadFromINI | src/Ext/AnimType/Body.cpp:277 | src/animtype.cpp | 2793 | agree | mapped |  |
 | 0x428EA8 | hook | AnimTypeClass_SDDTOR | src/Ext/AnimType/Body.cpp:269 | src/animtype.cpp | 8 | agree | mapped |  |
 | 0x429E9B | patch |  | src/Misc/Hooks.BugFixes.cpp:2796 | src/astar.cpp | 1035 | - | mapped |  |
 | 0x42A46A | patch |  | src/Misc/Hooks.BugFixes.cpp:2771 | src/astar.cpp | 10 | - | mapped |  |
@@ -410,6 +410,7 @@ Blocked: 0 (see the blocker column)
 | 0x438D44 | hook | BombListClass_AI_Visibility | src/Ext/WeaponType/Hooks.Bomb.cpp:33 | src/bomb.cpp | 340 | agree | mapped |  |
 | 0x4393F2 | hook | BombClass_SDDTOR | src/Ext/WeaponType/Hooks.Bomb.cpp:22 | src/bomb.cpp | 2 | agree | mapped |  |
 | 0x43B150 | hook | TechnoClass_PsychicSensorCheck_PsychicDetectable | src/Ext/Techno/Hooks.Misc.cpp:1193 | src/building.cpp | 0 | agree | mapped |  |
+| 0x43B150 | apply |  | src/Phobos.cpp:425 | src/building.cpp | 0 | - | mapped |  |
 | 0x43B694 | jump |  | src/Misc/Hooks.BugFixes.cpp:898 | src/building.cpp | 20 | - | mapped |  |
 | 0x43B750 | hook | BuildingClass_CTOR | src/Ext/Building/Body.cpp:644 | src/building.cpp | 16 | agree | mapped |  |
 | 0x43C0B6 | hook | BuildingClass_DTOR | src/Ext/Building/Body.cpp:675 | src/building.cpp | 966 | agree | mapped |  |
@@ -427,6 +428,7 @@ Blocked: 0 (see the blocker column)
 | 0x43F9E0 | hook | BuildingClass_Mark_Airstrike | src/Ext/Techno/Hooks.Airstrike.cpp:211 | src/building.cpp | 2144 | agree | mapped |  |
 | 0x43FA19 | hook | BuildingClass_Mark_TintIntensity | src/Ext/Techno/Hooks.Tint.cpp:288 | src/building.cpp | 2201 | agree | mapped |  |
 | 0x43FB23 | hook | BuildingClass_AI_Radiation | src/Ext/RadSite/Hooks.cpp:123 | src/building.cpp | 3 | agree | mapped |  |
+| 0x43FB23 | apply |  | src/Phobos.cpp:410 | src/building.cpp | 3 | - | mapped |  |
 | 0x43FBEF | hook | BuildingClass_AI_PoweredKillSpawns | src/Ext/Building/Hooks.cpp:30 | src/building.cpp | 207 | agree | mapped |  |
 | 0x43FCF9 | hook | TechnoClass_AI_TemporalTargetingMe_Fix | src/Misc/Hooks.BugFixes.cpp:324 | src/building.cpp | 473 | differ | mapped |  |
 | 0x43FDD6 | hook | BuildingClass_AI_Airstrike | src/Ext/Techno/Hooks.Airstrike.cpp:199 | src/building.cpp | 694 | agree | mapped |  |
@@ -474,6 +476,7 @@ Blocked: 0 (see the blocker column)
 | 0x443AB0 | hook | TechnoClass_AllowDeployControlledMCV | src/Ext/Unit/Hooks.DeploysInto.cpp:12 | src/building.cpp | 592 | differ | mapped |  |
 | 0x443B1C | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:56 | src/building.cpp | 700 | differ | mapped |  |
 | 0x443B90 | hook | BuildingClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:439 | src/building.cpp | 0 | agree | mapped |  |
+| 0x443B90 | apply |  | src/Phobos.cpp:454 | src/building.cpp | 0 | - | mapped |  |
 | 0x443C81 | hook | BuildingClass_ExitObject_InitialClonedHealth | src/Ext/Building/Hooks.cpp:87 | src/building.cpp | 33 | agree | mapped |  |
 | 0x443CCA | hook | BuildingClass_KickOutUnit_AircraftType_Phobos | src/Ext/Building/Hooks.Production.cpp:221 | src/building.cpp | 106 | agree | mapped |  |
 | 0x443FC7 | hook | BuildingClass_ExitObject_PoseDir1 | src/Ext/Aircraft/Hooks.cpp:428 | src/building.cpp | 871 | agree | mapped |  |
@@ -589,6 +592,7 @@ Blocked: 0 (see the blocker column)
 | 0x4555E4 | hook | BuildingClass_IsPowerOnline_Overpower | src/Ext/Building/Hooks.cpp:953 | src/building.cpp | 20 | agree | mapped |  |
 | 0x45563B | hook | BuildingClass_IsPowerOnline_Overpower | src/Ext/Building/Hooks.cpp:952 | src/building.cpp | 107 | agree | mapped |  |
 | 0x455D50 | hook | BuildingClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:477 | src/building.cpp | 0 | agree | mapped |  |
+| 0x455D50 | apply |  | src/Phobos.cpp:463 | src/building.cpp | 0 | - | mapped |  |
 | 0x45670D | hook | BuildingClass_GetRadialIndicatorRange_Extras | src/Ext/Building/Hooks.cpp:1253 | src/building.cpp | 93 | agree | mapped |  |
 | 0x456776 | hook | BuildingClass_DrawRadialIndicator_Visibility | src/Misc/Hooks.UI.cpp:295 | src/building.cpp | 38 | agree | mapped |  |
 | 0x456E5A | hook | BuildingClass_Flash_Airstrike | src/Ext/Techno/Hooks.Airstrike.cpp:247 | src/building.cpp | 90 | agree | mapped |  |
@@ -613,7 +617,6 @@ Blocked: 0 (see the blocker column)
 | 0x460285 | hook | BuildingTypeClass_LoadFromINI_Muzzle | src/Ext/BuildingType/Hooks.cpp:6 | src/builtype.cpp | 1077 | agree | mapped |  |
 | 0x464749 | hook | BuildingTypeClass_ReadINI_PowerUpAnims | src/Ext/BuildingType/Hooks.Upgrade.cpp:133 | src/builtype.cpp | 18681 | agree | mapped |  |
 | 0x464A49 | hook | BuildingTypeClass_LoadFromINI | src/Ext/BuildingType/Body.cpp:1070 | src/builtype.cpp | 19449 | agree | mapped |  |
-| 0x464A56 | hook | BuildingTypeClass_LoadFromINI | src/Ext/BuildingType/Body.cpp:1069 | src/builtype.cpp | 19462 | agree | mapped |  |
 | 0x465D40 | hook | BuildingTypeClass_IsVehicle | src/Ext/BuildingType/Hooks.cpp:154 | src/builtype.cpp | 0 | agree | mapped |  |
 | 0x465D40 | hook | BuildingClass_Is1x1AndUndeployable_BuildingMassSelectable | src/Misc/Selection.cpp:239 | src/builtype.cpp | 0 | differ | mapped |  |
 | 0x4664BA | hook | BulletClass_CTOR | src/Ext/Bullet/Body.cpp:547 | src/bullet.cpp | 314 | agree | mapped |  |
@@ -682,7 +685,6 @@ Blocked: 0 (see the blocker column)
 | 0x46B3E6 | hook | BulletClass_NukeMaker_BulletParams | src/Misc/Hooks.BugFixes.cpp:487 | src/bullet.cpp | 214 | agree | mapped |  |
 | 0x46BDD9 | hook | BulletTypeClass_CTOR | src/Ext/BulletType/Body.cpp:226 | src/bullettype.cpp | 537 | agree | mapped |  |
 | 0x46C41C | hook | BulletTypeClass_LoadFromINI | src/Ext/BulletType/Body.cpp:243 | src/bullettype.cpp | 1340 | agree | mapped |  |
-| 0x46C429 | hook | BulletTypeClass_LoadFromINI | src/Ext/BulletType/Body.cpp:242 | src/bullettype.cpp | 1353 | agree | mapped |  |
 | 0x46C8B6 | hook | BulletTypeClass_SDDTOR | src/Ext/BulletType/Body.cpp:235 | src/bullettype.cpp | 38 | agree | mapped |  |
 | 0x471C90 | hook | CaptureManagerClass_CanCapture | src/Ext/CaptureManager/Hooks.cpp:25 | src/capturemanager.cpp | 0 | agree | mapped |  |
 | 0x471D40 | hook | CaptureManagerClass_CaptureUnit | src/Ext/CaptureManager/Hooks.cpp:5 | src/capturemanager.cpp | 0 | agree | mapped |  |
@@ -691,9 +693,11 @@ Blocked: 0 (see the blocker column)
 | 0x4722AA | hook | CaptureManagerClass_CannotControlAnyMore_ControlledCount | src/Ext/CaptureManager/Hooks.cpp:55 | src/capturemanager.cpp | 10 | agree | mapped |  |
 | 0x4722D0 | function_jump |  | src/Ext/CaptureManager/Hooks.cpp:44 | src/capturemanager.cpp | 0 | - | mapped |  |
 | 0x4726C7 | hook | CaptureManagerClass_IsOverloading_ControlledCount | src/Ext/CaptureManager/Hooks.cpp:46 | src/capturemanager.cpp | 7 | agree | mapped |  |
+| 0x474200 | apply |  | src/Phobos.cpp:104 | src/ccini.cpp | 16 | - | mapped |  |
 | 0x474230 | hook | CCINIClass_Load_Inheritance | src/Misc/Hooks.INIInheritance.cpp:214 | src/ccini.cpp | 64 | agree | mapped |  |
+| 0x474230 | apply |  | src/Phobos.cpp:114 | src/ccini.cpp | 64 | - | mapped |  |
+| 0x474314 | apply |  | src/Phobos.cpp:108 | src/ccini.cpp | 292 | - | mapped |  |
 | 0x478E10 | hook | CCToolTip_Draw1 | src/Misc/PhobosToolTip.cpp:273 | src/cctooltip.cpp | 0 | agree | mapped |  |
-| 0x478E30 | hook | CCToolTip_Draw2 | src/Misc/PhobosToolTip.cpp:454 | src/cctooltip.cpp | 0 | agree | mapped |  |
 | 0x478E4A | hook | CCToolTip_Draw2_SetSurface | src/Misc/PhobosToolTip.cpp:298 | src/cctooltip.cpp | 26 | agree | mapped |  |
 | 0x478EE1 | hook | CCToolTip_Draw2_SetBuffer | src/Misc/PhobosToolTip.cpp:266 | src/cctooltip.cpp | 177 | agree | mapped |  |
 | 0x478EF8 | hook | CCToolTip_Draw2_SetMaxWidth | src/Misc/PhobosToolTip.cpp:308 | src/cctooltip.cpp | 200 | agree | mapped |  |
@@ -711,7 +715,6 @@ Blocked: 0 (see the blocker column)
 | 0x47DA74 | hook | CellClass_RecalcAttributes_TileAnimDrawer | src/Ext/Anim/Hooks.cpp:748 | src/cell.cpp | 1988 | agree | mapped |  |
 | 0x47E8CA | hook | CellClass_AddContent_CustomTerrainTail | src/Ext/TerrainType/Hooks.cpp:521 | src/cell.cpp | 42 | agree | mapped |  |
 | 0x47EA52 | hook | CellClass_AddContent_CustomTerrainOccupation | src/Ext/TerrainType/Hooks.cpp:543 | src/cell.cpp | 434 | agree | mapped |  |
-| 0x47EAF7 | hook | CellClass_RemoveContent_BeforeUnmarkOccupationBits | src/Misc/Hooks.BugFixes.cpp:2250 | src/cell.cpp | 103 | agree | mapped |  |
 | 0x47EB62 | hook | CellClass_RemoveContent_CustomTerrainOccupation | src/Ext/TerrainType/Hooks.cpp:552 | src/cell.cpp | 210 | agree | mapped |  |
 | 0x47EEBC | hook | CellClass_DrawPlaceGrid_RecordCell | src/Ext/BuildingType/Hooks.Placing.cpp:627 | src/cell.cpp | 556 | agree | mapped |  |
 | 0x47EFAE | hook | CellClass_Draw_It_SetPlacementGridTranslucency | src/Ext/BuildingType/Hooks.cpp:138 | src/cell.cpp | 798 | agree | mapped |  |
@@ -861,7 +864,6 @@ Blocked: 0 (see the blocker column)
 | 0x4C74CB | hook | EventClass_RespondToEvent_CheckControllability | src/Ext/Techno/Hooks.Misc.cpp:1168 | src/event.cpp | 2075 | agree | mapped |  |
 | 0x4C7512 | hook | EventClass_Execute_StopCommand | src/Ext/Techno/Hooks.Misc.cpp:1075 | src/event.cpp | 2146 | agree | mapped |  |
 | 0x4C752A | jump |  | src/Misc/Hooks.BugFixes.cpp:1248 | src/event.cpp | 2170 | - | mapped |  |
-| 0x4C75DA | hook | EventClass_RespondToEvent_Stop | src/Ext/Aircraft/Hooks.cpp:1069 | src/event.cpp | 2346 | agree | mapped |  |
 | 0x4C75DA | hook | EventClass_RespondToEvent_Stop | src/Misc/Hooks.BugFixes.cpp:1250 | src/event.cpp | 2346 | agree | mapped |  |
 | 0x4C7665 | hook | EventClass_RespondToEvent_StopDeployInIdleEvent | src/Ext/BuildingType/Hooks.Placing.cpp:1147 | src/event.cpp | 2485 | agree | mapped |  |
 | 0x4C76BC | hook | EventClass_RespondToEvent_CheckControllability | src/Ext/Techno/Hooks.Misc.cpp:1170 | src/event.cpp | 2572 | agree | mapped |  |
@@ -869,6 +871,7 @@ Blocked: 0 (see the blocker column)
 | 0x4C7859 | hook | EventClass_RespondToEvent_CheckControllability | src/Ext/Techno/Hooks.Misc.cpp:1169 | src/event.cpp | 2985 | agree | mapped |  |
 | 0x4C7D5B | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:93 | src/event.cpp | 4267 | agree | mapped |  |
 | 0x4C9300 | hook | FacingClass_Set_SyncLog | src/Misc/SyncLogging.cpp:416 | src/facing.cpp | 0 | agree | mapped |  |
+| 0x4C9300 | apply |  | src/Phobos.cpp:448 | src/facing.cpp | 0 | - | mapped |  |
 | 0x4C9C7B | hook | FactoryClass_QueueProduction_ForceCheckBuilding | src/Ext/Building/Hooks.cpp:700 | src/factory.cpp | 11 | agree | mapped |  |
 | 0x4CA016 | jump |  | src/Ext/Building/Hooks.Production.cpp:123 | src/factory.cpp | 38 | - | mapped |  |
 | 0x4CA05B | hook | FactoryClass_AbandonProduction_AbandonCurrentBuilding | src/Ext/BuildingType/Hooks.Placing.cpp:851 | src/factory.cpp | 107 | agree | mapped |  |
@@ -904,6 +907,7 @@ Blocked: 0 (see the blocker column)
 | 0x4D5A34 | hook | FootClass_ApproachTarget_StopWhenInRange | src/Ext/Techno/Hooks.Firing.cpp:1370 | src/foot.cpp | 932 | agree | mapped |  |
 | 0x4D5FBD | hook | FootClass_ApproachTarget_BeforeSearching | src/Ext/Techno/Hooks.WeaponRange.cpp:279 | src/foot.cpp | 2349 | agree | mapped |  |
 | 0x4D62C0 | hook | FootClass_ApproachTarget_CheckArcCell | src/Misc/Hooks.BugFixes.cpp:3688 | src/foot.cpp | 3120 | agree | mapped |  |
+| 0x4D62C0 | apply |  | src/Phobos.cpp:420 | src/foot.cpp | 3120 | - | mapped |  |
 | 0x4D6874 | hook | FootClass_ApproachTarget_NextRadius | src/Ext/Techno/Hooks.WeaponRange.cpp:320 | src/foot.cpp | 4580 | agree | mapped |  |
 | 0x4D6AAB | hook | FootClass_Mission_AreaGuard_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:253 | src/foot.cpp | 11 | agree | mapped |  |
 | 0x4D6D34 | hook | FootClass_MissionAreaGuard_Miner | src/Ext/Unit/Hooks.Harvester.cpp:71 | src/foot.cpp | 660 | agree | mapped |  |
@@ -918,6 +922,7 @@ Blocked: 0 (see the blocker column)
 | 0x4D7EB5 | hook | FootClass_ActiveClickWith_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:244 | src/foot.cpp | 357 | agree | mapped |  |
 | 0x4D8606 | hook | FootClass_UpdatePosition_Sensors | src/Misc/Hooks.BugFixes.cpp:1556 | src/foot.cpp | 54 | agree | mapped |  |
 | 0x4D8F40 | hook | FootClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:523 | src/foot.cpp | 0 | agree | mapped |  |
+| 0x4D8F40 | apply |  | src/Phobos.cpp:475 | src/foot.cpp | 0 | - | mapped |  |
 | 0x4D92BF | hook | FootClass_Mission_Enter_CheckLink | src/Ext/Techno/Hooks.Transport.cpp:488 | src/foot.cpp | 47 | agree | mapped |  |
 | 0x4D9510 | hook | FootClass_SetDestination_OpenToppedFireWhileMoving | src/Ext/Techno/Hooks.Transport.cpp:938 | src/foot.cpp | 96 | agree | mapped |  |
 | 0x4D9563 | hook | FootClass_AssignDestination_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:228 | src/foot.cpp | 179 | agree | mapped |  |
@@ -973,7 +978,9 @@ Blocked: 0 (see the blocker column)
 | 0x4F6532 | hook | HouseClass_CTOR | src/Ext/House/Body.cpp:1258 | src/house.cpp | 4242 | agree | mapped |  |
 | 0x4F7371 | hook | HouseClass_DTOR | src/Ext/House/Body.cpp:1268 | src/house.cpp | 561 | agree | mapped |  |
 | 0x4F7877 | hook | HouseClass_CanBuild_UpgradesInteraction_WithoutAres | src/Ext/BuildingType/Hooks.Upgrade.cpp:113 | src/house.cpp | 7 | agree | mapped |  |
+| 0x4F7877 | apply |  | src/Ext/BuildingType/Hooks.Upgrade.cpp:121 | src/house.cpp | 7 | - | mapped |  |
 | 0x4F8361 | hook | HouseClass_CanBuild_UpgradesInteraction | src/Ext/BuildingType/Hooks.Upgrade.cpp:93 | src/house.cpp | 2801 | agree | mapped |  |
+| 0x4F8361 | apply |  | src/Ext/BuildingType/Hooks.Upgrade.cpp:117 | src/house.cpp | 2801 | - | mapped |  |
 | 0x4F84D9 | hook | HouseClass_Update_RecheckUnitPower | src/Ext/House/Hooks.cpp:41 | src/house.cpp | 153 | agree | mapped |  |
 | 0x4F8ACC | hook | HouseClass_Update_ResetTeamDelay | src/Ext/House/Hooks.cpp:598 | src/house.cpp | 1676 | agree | mapped |  |
 | 0x4F8B14 | hook | HouseClass_AI_OwnedBuildingsOverride | src/Ext/House/Hooks.cpp:938 | src/house.cpp | 1748 | agree | mapped |  |
@@ -1068,9 +1075,11 @@ Blocked: 0 (see the blocker column)
 | 0x51A304 | hook | InfantryClass_UpdatePosition_EnterBioReactor | src/Misc/Hooks.BugFixes.cpp:2125 | src/infantry.cpp | 3284 | agree | mapped |  |
 | 0x51A996 | hook | InfantryClass_PerCellProcess_KillOnImpassable | src/Misc/Hooks.BugFixes.cpp:648 | src/infantry.cpp | 4966 | agree | mapped |  |
 | 0x51AA40 | hook | InfantryClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:488 | src/infantry.cpp | 0 | agree | mapped |  |
+| 0x51AA40 | apply |  | src/Phobos.cpp:466 | src/infantry.cpp | 0 | - | mapped |  |
 | 0x51AA84 | hook | InfantryClass_AssignDestination_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:44 | src/infantry.cpp | 68 | agree | mapped |  |
 | 0x51AB5C | hook | InfantryClass_SetDestination_JJInfFix | src/Misc/Hooks.BugFixes.cpp:2834 | src/infantry.cpp | 284 | agree | mapped |  |
 | 0x51B1F0 | hook | InfantryClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:428 | src/infantry.cpp | 0 | agree | mapped |  |
+| 0x51B1F0 | apply |  | src/Phobos.cpp:451 | src/infantry.cpp | 0 | - | mapped |  |
 | 0x51B20E | hook | InfantryClass_AssignTarget_FireOnce | src/Ext/Techno/Hooks.Misc.cpp:884 | src/infantry.cpp | 30 | agree | mapped |  |
 | 0x51B2BD | hook | InfantryClass_UpdateTarget_IsControlledByHuman | src/Ext/Infantry/Hooks.cpp:53 | src/infantry.cpp | 205 | agree | mapped |  |
 | 0x51B389 | hook | FootClass_TunnelAI_Enter | src/Ext/Techno/Hooks.cpp:105 | src/infantry.cpp | 57 | differ | mapped |  |
@@ -1078,6 +1087,7 @@ Blocked: 0 (see the blocker column)
 | 0x51BAFB | hook | InfantryClass_ChronoSparkleDelay | src/Ext/Techno/Hooks.Misc.cpp:831 | src/infantry.cpp | 75 | agree | mapped |  |
 | 0x51BB6E | hook | TechnoClass_AI_TemporalTargetingMe_Fix | src/Misc/Hooks.BugFixes.cpp:327 | src/infantry.cpp | 190 | differ | mapped |  |
 | 0x51BFA2 | hook | InfantryClass_IsCellOccupied_Start | src/Misc/Hooks.BugFixes.cpp:3674 | src/infantry.cpp | 18 | agree | mapped |  |
+| 0x51BFA2 | apply |  | src/Phobos.cpp:418 | src/infantry.cpp | 18 | - | mapped |  |
 | 0x51C1F1 | hook | InfantryClass_CanEnterCell_WallWeapon | src/Ext/Techno/Hooks.TargetEvaluation.cpp:91 | src/infantry.cpp | 609 | agree | mapped |  |
 | 0x51CB8C | hook | InfantryClass_GetFireError_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:104 | src/infantry.cpp | 732 | agree | mapped |  |
 | 0x51CBE5 | jump |  | src/Misc/Hooks.BugFixes.cpp:3432 | src/infantry.cpp | 69 | - | mapped |  |
@@ -1137,16 +1147,18 @@ Blocked: 0 (see the blocker column)
 | 0x52473F | hook | InfantryTypeClass_LoadFromINI | src/Ext/InfantryType/Body.cpp:117 | src/infatype.cpp | 1695 | agree | mapped |  |
 | 0x524B53 | hook | InfantryTypeClass_Load | src/Ext/Rules/Hooks.Image.cpp:66 | src/infatype.cpp | 499 | agree | mapped |  |
 | 0x524E90 | hook | InfantryTypeClass_DTOR | src/Ext/InfantryType/Body.cpp:130 | src/infatype.cpp | 288 | agree | mapped |  |
+| 0x526CC0 | apply |  | src/Phobos.cpp:125 | src/ini.cpp | 0 | - | mapped |  |
 | 0x5276D0 | hook | INIClass_ReadInt_Overwrite | src/Misc/Hooks.INIInheritance.cpp:252 | src/ini.cpp | 0 | agree | mapped |  |
 | 0x5278C6 | patch |  | src/Misc/Hooks.INIInheritance.cpp:186 | src/ini.cpp | 502 | - | mapped |  |
 | 0x527920 | hook | INIClass_ReadGUID_Overwrite | src/Misc/Hooks.INIInheritance.cpp:287 | src/ini.cpp | 0 | agree | mapped |  |
 | 0x5283D0 | hook | INIClass_ReadDouble_Overwrite | src/Misc/Hooks.INIInheritance.cpp:266 | src/ini.cpp | 0 | agree | mapped |  |
+| 0x528A10 | apply |  | src/Phobos.cpp:121 | src/ini.cpp | 0 | - | mapped |  |
 | 0x528BAC | hook | INIClass_GetString_Inheritance_NoEntry | src/Misc/Hooks.INIInheritance.cpp:188 | src/ini.cpp | 412 | agree | mapped |  |
+| 0x528BAC | apply |  | src/Phobos.cpp:131 | src/ini.cpp | 412 | - | mapped |  |
 | 0x5295F0 | hook | INIClass_ReadBool_Overwrite | src/Misc/Hooks.INIInheritance.cpp:259 | src/ini.cpp | 0 | agree | mapped |  |
 | 0x529880 | hook | INIClass_ReadPoint2D_Overwrite | src/Misc/Hooks.INIInheritance.cpp:273 | src/ini.cpp | 0 | agree | mapped |  |
 | 0x529CA0 | hook | INIClass_ReadPoint3D_Overwrite | src/Misc/Hooks.INIInheritance.cpp:280 | src/ini.cpp | 0 | agree | mapped |  |
 | 0x52C9C4 | jump |  | src/Misc/Hooks.BugFixes.cpp:728 | src/init.cpp | 3940 | - | mapped |  |
-| 0x52D149 | hook | InitRules_PostInit | src/Ext/Rules/Body.cpp:1311 | src/init.cpp | 985 | differ | mapped |  |
 | 0x52D21F | hook | InitRules_ThingsThatShouldntBeSerailized | src/Phobos.INI.cpp:269 | src/init.cpp | 1199 | differ | mapped |  |
 | 0x52F639 | hook | _YR_CmdLineParse | src/Phobos.cpp:290 | src/init.cpp | 25 | - | mapped |  |
 | 0x533066 | hook | CommandClassCallback_Register | src/Commands/Commands.cpp:26 | src/init.cpp | 3862 | differ | mapped |  |
@@ -1204,12 +1216,13 @@ Blocked: 0 (see the blocker column)
 | 0x558F4E | hook | LoadOptionClass_Dialog_CenterListBox | src/Misc/RetryDialog.cpp:72 | src/loaddlg.cpp | 382 | differ | mapped |  |
 | 0x55A814 | function_jump |  | src/Ext/TechnoType/Hooks.MatrixOp.cpp:604 | src/loco.cpp | 68 | - | mapped |  |
 | 0x55B4E1 | hook | LogicClass_Update_BeforeAll | src/Ext/Scenario/Body.cpp:295 | src/logic.cpp | 1329 | agree | mapped |  |
-| 0x55B4E1 | hook | LogicClass_Update_Veinhole | src/Misc/Hooks.VeinholeMonster.cpp:83 | src/logic.cpp | 1329 | agree | mapped |  |
 | 0x55B5FF | hook | LogicClass_AI_UpdateObjects | src/Misc/Hooks.BugFixes.cpp:3345 | src/logic.cpp | 1615 | agree | mapped |  |
 | 0x55BB09 | hook | LogicClass_RemoveObject_FixIndex | src/Misc/Hooks.BugFixes.cpp:3364 | src/logic.cpp | 41 | agree | mapped |  |
 | 0x55CFFE | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:66 | src/mainloop.cpp | 46 | differ | mapped |  |
 | 0x55D14F | hook | AuxLoop_ShowBriefing | src/Misc/Hooks.UI.cpp:388 | src/mainloop.cpp | 383 | differ | mapped |  |
 | 0x55D360 | hook | MainLoop_FrameStep_Begin | src/Commands/FrameByFrame.cpp:85 | src/mainloop.cpp | 0 | differ | mapped |  |
+| 0x55D77A | apply |  | src/Phobos.INI.cpp:142 | src/mainloop.cpp | 1050 | - | mapped |  |
+| 0x55D78D | apply |  | src/Phobos.INI.cpp:143 | src/mainloop.cpp | 1069 | - | mapped |  |
 | 0x55D871 | hook | MainLoop_FrameStep_End | src/Commands/FrameByFrame.cpp:98 | src/mainloop.cpp | 1297 | differ | mapped |  |
 | 0x55DBCD | hook | MainLoop_SaveGame | src/Phobos.Save.cpp:207 | src/mainloop.cpp | 2157 | differ | mapped |  |
 | 0x55DDA0 | hook | MainLoop_FrameStep_NewMessageListManage | src/Misc/MessageColumn.cpp:1071 | src/mainloop.cpp | 2624 | differ | mapped |  |
@@ -1219,7 +1232,6 @@ Blocked: 0 (see the blocker column)
 | 0x55E160 | hook | SyncDelay_Start | src/Misc/Hooks.Gamespeed.cpp:19 | src/mainloop.cpp | 0 | differ | mapped |  |
 | 0x55E33B | hook | SyncDelay_End | src/Misc/Hooks.Gamespeed.cpp:39 | src/mainloop.cpp | 475 | differ | mapped |  |
 | 0x55E477 | hook | Game_ComScenarioDialog_ChatBox | src/Misc/Hooks.MessageList.cpp:3 | src/mainloop.cpp | 87 | differ | mapped |  |
-| 0x55E484 | jump |  | src/Misc/TextInput.cpp:4 | src/mainloop.cpp | 100 | - | mapped |  |
 | 0x55E62F | hook | Game_ComScenarioDialog_ChatBox2 | src/Misc/Hooks.MessageList.cpp:11 | src/mainloop.cpp | 527 | differ | mapped |  |
 | 0x55E693 | hook | Game_ComScenarioDialog_ChatBox3 | src/Misc/Hooks.MessageList.cpp:19 | src/mainloop.cpp | 627 | differ | mapped |  |
 | 0x55E746 | hook | Game_ComScenarioDialog_ChatBox4 | src/Misc/Hooks.MessageList.cpp:27 | src/mainloop.cpp | 806 | differ | mapped |  |
@@ -1232,7 +1244,9 @@ Blocked: 0 (see the blocker column)
 | 0x568862 | hook | MapClass_RemoveContentAt_TerrainFoundation | src/Ext/TerrainType/Hooks.cpp:466 | src/map.cpp | 114 | agree | mapped |  |
 | 0x56BD8B | hook | MapClass_PlaceRandomCrate_Sampling | src/Misc/Hooks.Crates.cpp:3 | src/map.cpp | 75 | agree | mapped |  |
 | 0x577AFF | hook | MapClass_ResetShroud_CellCheck | src/Misc/Hooks.BugFixes.cpp:3607 | src/map.cpp | 79 | agree | mapped |  |
+| 0x577AFF | apply |  | src/Phobos.cpp:436 | src/map.cpp | 79 | - | mapped |  |
 | 0x577BF1 | hook | MapClass_ResetShroudForTMission_CellCheck | src/Misc/Hooks.BugFixes.cpp:3629 | src/map.cpp | 65 | agree | mapped |  |
+| 0x577BF1 | apply |  | src/Phobos.cpp:439 | src/map.cpp | 65 | - | mapped |  |
 | 0x586780 | hook | MapClass_IsAreaFree | src/Ext/TerrainType/Hooks.Passable.cpp:118 | src/map.cpp | 0 | agree | mapped |  |
 | 0x5885D1 | hook | MapClass_BuildingToFirestormWall_SkipExtraWalls | src/Ext/BuildingType/Hooks.Placing.cpp:153 | src/map.cpp | 97 | agree | mapped |  |
 | 0x588664 | hook | MapClass_BuildingToFirestormWall_DisableWhenHaveTechnos | src/Ext/BuildingType/Hooks.Placing.cpp:1047 | src/map.cpp | 244 | agree | mapped |  |
@@ -1274,7 +1288,6 @@ Blocked: 0 (see the blocker column)
 | 0x5FE3A2 | hook | OverlayTypeClass_CTOR | src/Ext/OverlayType/Body.cpp:74 | src/overtype.cpp | 338 | agree | mapped |  |
 | 0x5FE3AF | hook | OverlayTypeClass_CTOR | src/Ext/OverlayType/Body.cpp:73 | src/overtype.cpp | 351 | agree | mapped |  |
 | 0x5FEA11 | hook | OverlayTypeClass_LoadFromINI | src/Ext/OverlayType/Body.cpp:93 | src/overtype.cpp | 673 | agree | mapped |  |
-| 0x5FEA1E | hook | OverlayTypeClass_LoadFromINI | src/Ext/OverlayType/Body.cpp:92 | src/overtype.cpp | 686 | agree | mapped |  |
 | 0x5FEF61 | hook | OverlayTypeClass_SDDTOR | src/Ext/OverlayType/Body.cpp:83 | src/overtype.cpp | 49 | agree | mapped |  |
 | 0x604985 | hook | GetDialogUIStatusLabels_ShowBriefing | src/Misc/Hooks.UI.cpp:437 | src/ownrdraw.cpp | 2261 | differ | mapped |  |
 | 0x61510E | hook | WWUI_NewEditCtrl | src/Misc/TextInput.cpp:34 | src/ownrdraw.cpp | 1502 | differ | mapped |  |
@@ -1308,14 +1321,12 @@ Blocked: 0 (see the blocker column)
 | 0x63FB5D | hook | PowerClass_DrawIt | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:65 | src/power.cpp | 61 | agree | mapped |  |
 | 0x6403DF | hook | PowerClass_InitGUI | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:72 | src/power.cpp | 63 | agree | mapped |  |
 | 0x640B8D | hook | LoadingScreen_DisableEmptySpawnPositions | src/Misc/Hooks.UI.cpp:29 | src/preview.cpp | 333 | differ | mapped |  |
-| 0x640E78 | hook | LoadingScreen_DisableColorPoints | src/Misc/Hooks.UI.cpp:39 | src/preview.cpp | 1080 | differ | mapped |  |
 | 0x641B41 | hook | LoadingScreen_SkipPreview | src/Misc/Hooks.UI.cpp:45 | src/preview.cpp | 65 | differ | mapped |  |
 | 0x641EE0 | hook | PreviewClass_ReadPreview | src/Misc/Hooks.UI.cpp:55 | src/preview.cpp | 0 | agree | mapped |  |
 | 0x642213 | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1763 | src/preview.cpp | 227 | - | mapped |  |
 | 0x6423D6 | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1764 | src/preview.cpp | 678 | - | mapped |  |
 | 0x644215 | hook | ParticleSystemTypeClass_CTOR | src/Ext/ParticleSystemType/Body.cpp:58 | src/psystype.cpp | 373 | agree | mapped |  |
 | 0x644615 | hook | ParticleSystemTypeClass_LoadFromINI | src/Ext/ParticleSystemType/Body.cpp:77 | src/psystype.cpp | 837 | agree | mapped |  |
-| 0x644620 | hook | ParticleSystemTypeClass_LoadFromINI | src/Ext/ParticleSystemType/Body.cpp:76 | src/psystype.cpp | 848 | agree | mapped |  |
 | 0x644986 | hook | ParticleSystemTypeClass_SDDTOR | src/Ext/ParticleSystemType/Body.cpp:67 | src/psystype.cpp | 38 | agree | mapped |  |
 | 0x644DBB | hook | ParticleTypeClass_CTOR | src/Ext/ParticleType/Body.cpp:67 | src/ptype.cpp | 475 | agree | mapped |  |
 | 0x6453FF | hook | ParticleTypeClass_LoadFromINI | src/Ext/ParticleType/Body.cpp:88 | src/ptype.cpp | 1199 | agree | mapped |  |
@@ -1337,8 +1348,11 @@ Blocked: 0 (see the blocker column)
 | 0x64C30E | hook | sub_64BDD0_GetEventSize2 | src/Ext/Event/Body.cpp:180 | src/queue.cpp | 1342 | differ | mapped |  |
 | 0x64CD11 | hook | ExecuteDoList_WriteDesyncLog | src/Misc/SyncLogging.cpp:369 | src/queue.cpp | 2449 | differ | mapped |  |
 | 0x64D575 | hook | Game_PreProcessMegaMissionList_CheckForTargetCrdRecal2 | src/Misc/Hooks.BugFixes.cpp:3660 | src/queue.cpp | 2005 | differ | mapped |  |
+| 0x64D575 | apply |  | src/Phobos.cpp:416 | src/queue.cpp | 2005 | - | mapped |  |
 | 0x64D592 | hook | Game_PreProcessMegaMissionList_CheckForTargetCrdRecal1 | src/Misc/Hooks.BugFixes.cpp:3653 | src/queue.cpp | 2034 | differ | mapped |  |
+| 0x64D592 | apply |  | src/Phobos.cpp:415 | src/queue.cpp | 2034 | - | mapped |  |
 | 0x64D5C5 | hook | Game_PreProcessMegaMissionList_CheckForTargetCrdRecal3 | src/Misc/Hooks.BugFixes.cpp:3667 | src/queue.cpp | 2085 | differ | mapped |  |
+| 0x64D5C5 | apply |  | src/Phobos.cpp:417 | src/queue.cpp | 2085 | - | mapped |  |
 | 0x6521C9 | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:97 | src/queue.cpp | 9 | agree | mapped |  |
 | 0x652EAB | hook | RadarClass_InitForHouse | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:19 | src/radar.cpp | 27 | agree | mapped |  |
 | 0x652F4F | hook | RadarClass_InitForHouse_RadarOffset | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:25 | src/radar.cpp | 191 | agree | mapped |  |
@@ -1357,7 +1371,9 @@ Blocked: 0 (see the blocker column)
 | 0x65BC6E | hook | RadSiteClass_UpdateLevel | src/Ext/RadSite/Hooks.cpp:465 | src/ramfile.cpp | 286 | agree | mapped |  |
 | 0x65BE01 | hook | RadSiteClass_UpdateLevel | src/Ext/RadSite/Hooks.cpp:464 | src/ramfile.cpp | 257 | agree | mapped |  |
 | 0x65C7D0 | hook | Random2Class_Random_SyncLog | src/Misc/SyncLogging.cpp:392 | src/random.cpp | 80 | agree | mapped |  |
+| 0x65C7D0 | apply |  | src/Phobos.cpp:442 | src/random.cpp | 80 | - | mapped |  |
 | 0x65C88A | hook | Random2Class_RandomRanged_SyncLog | src/Misc/SyncLogging.cpp:402 | src/random.cpp | 170 | agree | mapped |  |
+| 0x65C88A | apply |  | src/Phobos.cpp:445 | src/random.cpp | 170 | - | mapped |  |
 | 0x65DBD0 | hook | TeamTypeClass_CreateInstance_Plane | src/Ext/TeamType/Hooks.cpp:3 | src/reinf.cpp | 752 | agree | mapped |  |
 | 0x65DE82 | hook | TeamTypeClass_CreateTeamMembers_Veterancy | src/Misc/Hooks.BugFixes.cpp:3273 | src/reinf.cpp | 338 | agree | mapped |  |
 | 0x65DF67 | hook | TeamTypeClass_CreateMembers_LoadOntoTransport | src/Ext/Team/Hooks.cpp:7 | src/reinf.cpp | 567 | agree | mapped |  |
@@ -1381,7 +1397,6 @@ Blocked: 0 (see the blocker column)
 | 0x667A1D | hook | RulesClass_CTOR | src/Ext/Rules/Body.cpp:1249 | src/rules.cpp | 9165 | agree | mapped |  |
 | 0x667A30 | hook | RulesClass_DTOR | src/Ext/Rules/Body.cpp:1258 | src/rules.cpp | 0 | agree | mapped |  |
 | 0x668BF0 | hook | RulesClass_Addition | src/Ext/Rules/Body.cpp:1317 | src/rules.cpp | 0 | agree | mapped |  |
-| 0x668EB5 | jump |  | src/Ext/Rules/Body.cpp:1445 | src/rules.cpp | 709 | - | mapped |  |
 | 0x668F6A | hook | RulesData_InitializeAfterAllLoaded | src/Ext/Rules/Body.cpp:1349 | src/rules.cpp | 890 | differ | mapped |  |
 | 0x668FDB | hook | RulesClass_Read_SpecialWeapons | src/Ext/Rules/Body.cpp:1427 | src/rules.cpp | 43 | agree | mapped |  |
 | 0x66919B | jump |  | src/Ext/Rules/Body.cpp:1426 | src/rules.cpp | 491 | - | mapped |  |
@@ -1452,13 +1467,13 @@ Blocked: 0 (see the blocker column)
 | 0x68BD80 | hook | ScenarioClass_Is_Waypoint_Valid | src/Ext/Scenario/Hooks.Waypoints.cpp:40 | src/scenario.cpp | 0 | agree | mapped |  |
 | 0x68BDC0 | hook | ScenarioClass_ReadWaypoints | src/Ext/Scenario/Hooks.Waypoints.cpp:50 | src/scenario.cpp | 0 | agree | mapped |  |
 | 0x68BE90 | hook | ScenarioClass_Write_Waypoints | src/Ext/Scenario/Hooks.Waypoints.cpp:87 | src/scenario.cpp | 0 | agree | mapped |  |
-| 0x68BF30 | hook | ScenarioClass_Set_Default_Waypoint | src/Ext/Scenario/Hooks.Waypoints.cpp:103 | src/scenario.cpp | 0 | agree | mapped |  |
 | 0x68BF50 | hook | ScenarioClass_Set_Waypoint | src/Ext/Scenario/Hooks.Waypoints.cpp:109 | src/scenario.cpp | 0 | agree | mapped |  |
 | 0x68BF74 | hook | ScenarioClass_Get_Waypoint_Cell | src/Ext/Scenario/Hooks.Waypoints.cpp:119 | src/scenario.cpp | 4 | agree | mapped |  |
 | 0x68BF90 | hook | ScenarioClass_Get_Waypoint_As_String | src/Ext/Scenario/Hooks.Waypoints.cpp:172 | src/scenario.cpp | 0 | agree | mapped |  |
 | 0x68C4C4 | hook | GenerateColorSpread_ShadeCountSet | src/Ext/Anim/Hooks.cpp:659 | src/scheme.cpp | 276 | differ | mapped |  |
 | 0x692419 | hook | DisplayClass_ProcessClickCoords_SkipOnNewButtons | src/Ext/Sidebar/Hooks.cpp:102 | src/scroll.cpp | 281 | differ | mapped |  |
 | 0x692AD6 | hook | ScrollClass_ChooseAction_SellWall | src/Misc/Hooks.BugFixes.cpp:3285 | src/scroll.cpp | 1222 | agree | mapped |  |
+| 0x69A310 | apply |  | src/Phobos.INI.cpp:306 | src/session.cpp | 0 | - | mapped |  |
 | 0x69A317 | hook | SessionClass_PlayerColorIndexToColorSchemeIndex | src/Misc/Hooks.UI.cpp:466 | src/session.cpp | 7 | agree | mapped |  |
 | 0x69BAE7 | hook | SessionClass_Resume_CampaignGameSpeed | src/Misc/Hooks.Gamespeed.cpp:11 | src/session.cpp | 55 | agree | mapped |  |
 | 0x69F05D | hook | EndPiggyback_PowerOn | src/Misc/Hooks.BugFixes.cpp:1505 | src/ship.cpp | 29 | differ | mapped |  |
@@ -1546,11 +1561,11 @@ Blocked: 0 (see the blocker column)
 | 0x6CC390 | hook | SuperClass_Launch | src/Ext/SWType/Hooks.cpp:4 | src/super.cpp | 0 | agree | mapped |  |
 | 0x6CC390 | hook | SuperClass_Place_FireExt | src/Ext/SWType/Hooks.cpp:19 | src/super.cpp | 0 | agree | mapped |  |
 | 0x6CDE40 | hook | SuperClass_Place_FireExt | src/Ext/SWType/Hooks.cpp:20 | src/super.cpp | 6832 | agree | mapped |  |
+| 0x6CDE40 | apply |  | src/Utilities/AresAddressInit.cpp:147 | src/super.cpp | 6832 | - | mapped |  |
 | 0x6CE6F6 | hook | SuperWeaponTypeClass_CTOR | src/Ext/SWType/Body.cpp:359 | src/suprtype.cpp | 326 | agree | mapped |  |
 | 0x6CE8AA | hook | Replace_XXICON_With_New | src/Misc/Hooks.UI.cpp:195 | src/suprtype.cpp | 170 | differ | mapped |  |
 | 0x6CEE31 | hook | Replace_XXICON_With_New | src/Misc/Hooks.UI.cpp:196 | src/suprtype.cpp | 1041 | differ | mapped |  |
 | 0x6CEE43 | hook | SuperWeaponTypeClass_LoadFromINI | src/Ext/SWType/Body.cpp:377 | src/suprtype.cpp | 1059 | agree | mapped |  |
-| 0x6CEE50 | hook | SuperWeaponTypeClass_LoadFromINI | src/Ext/SWType/Body.cpp:376 | src/suprtype.cpp | 1072 | agree | mapped |  |
 | 0x6CEFE0 | hook | SuperWeaponTypeClass_SDDTOR | src/Ext/SWType/Body.cpp:368 | src/suprtype.cpp | 0 | agree | mapped |  |
 | 0x6D3D10 | hook | TacticalClass_Render_BeforeAll | src/Misc/Hooks.UI.cpp:545 | src/tactical.cpp | 0 | differ | mapped |  |
 | 0x6D4455 | hook | Tactical_Render_UpdateLightSources | src/Ext/TAction/Hooks.cpp:88 | src/tactical.cpp | 1861 | agree | mapped |  |
@@ -1572,7 +1587,6 @@ Blocked: 0 (see the blocker column)
 | 0x6D57C1 | hook | TacticalClass_DrawLaserFencePlacement_BuildableTerrain | src/Ext/BuildingType/Hooks.Placing.cpp:441 | src/tactical.cpp | 145 | differ | mapped |  |
 | 0x6D5A9D | hook | TacticalClass_DrawFirestormWallGrid_DisableWhenHaveTechnos | src/Ext/BuildingType/Hooks.Placing.cpp:1019 | src/tactical.cpp | 205 | differ | mapped |  |
 | 0x6D5D38 | hook | TacticalClass_DrawOverlayWallGrid_DisableWhenHaveTechnos | src/Ext/BuildingType/Hooks.Placing.cpp:1005 | src/tactical.cpp | 232 | differ | mapped |  |
-| 0x6D6070 | hook | Tactical_SetTacticalPosition | src/Ext/Scenario/Hooks.Waypoints.cpp:210 | src/tactical.cpp | 0 | agree | mapped |  |
 | 0x6D9076 | hook | TacticalClass_RenderLayers_DrawBefore | src/Ext/Techno/Hooks.Pips.cpp:4 | src/tactical.cpp | 710 | differ | mapped |  |
 | 0x6D9134 | hook | TacticalClass_RenderLayers_DrawBefore | src/Ext/Techno/Hooks.Pips.cpp:3 | src/tactical.cpp | 900 | differ | mapped |  |
 | 0x6D9430 | jump |  | src/Misc/Hooks.BugFixes.cpp:812 | src/tactical.cpp | 1664 | - | mapped |  |
@@ -1725,7 +1739,9 @@ Blocked: 0 (see the blocker column)
 | 0x6FB0CF | hook | TechnoClass_StartReloading_EmptyReload_Veterancy | src/Ext/Techno/Hooks.Firing.cpp:1254 | src/techno.cpp | 79 | agree | mapped |  |
 | 0x6FB14C | hook | TechnoClass_StartReloading_Reload_Veterancy | src/Ext/Techno/Hooks.Firing.cpp:1266 | src/techno.cpp | 204 | agree | mapped |  |
 | 0x6FB2FB | hook | TechnoClass_CreateGap_CellCheck | src/Misc/Hooks.BugFixes.cpp:3594 | src/techno.cpp | 395 | agree | mapped |  |
+| 0x6FB2FB | apply |  | src/Phobos.cpp:433 | src/techno.cpp | 395 | - | mapped |  |
 | 0x6FB5E5 | hook | TechnoClass_DeleteGap_CellCheck | src/Misc/Hooks.BugFixes.cpp:3582 | src/techno.cpp | 373 | agree | mapped |  |
+| 0x6FB5E5 | apply |  | src/Phobos.cpp:430 | src/techno.cpp | 373 | - | mapped |  |
 | 0x6FB9D7 | hook | TechnoClass_Cloak_RestoreMCAnim | src/Ext/Techno/Hooks.Cloak.cpp:120 | src/techno.cpp | 663 | agree | mapped |  |
 | 0x6FBBC3 | hook | TechnoClass_Cloak_BeforeDetach | src/Ext/Techno/Hooks.Cloak.cpp:93 | src/techno.cpp | 1155 | agree | mapped |  |
 | 0x6FBBCE | hook | TechnoClass_Cloak_AfterDetach | src/Ext/Techno/Hooks.Cloak.cpp:109 | src/techno.cpp | 1166 | agree | mapped |  |
@@ -1749,6 +1765,7 @@ Blocked: 0 (see the blocker column)
 | 0x6FCD1D | hook | TechnoClass_CanFire_OpenTopCloakFix | src/Ext/Techno/Hooks.Cloak.cpp:201 | src/techno.cpp | 3181 | agree | mapped |  |
 | 0x6FCD95 | hook | SetDisappearContext | src/Misc/Hooks.BugFixes.cpp:1817 | src/techno.cpp | 85 | differ | mapped |  |
 | 0x6FCDB0 | hook | TechnoClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:450 | src/techno.cpp | 0 | agree | mapped |  |
+| 0x6FCDB0 | apply |  | src/Phobos.cpp:457 | src/techno.cpp | 0 | - | mapped |  |
 | 0x6FCDD2 | hook | TechnoClass_AssignTarget_DisallowMoving_ResetTarget | src/Ext/Foot/Hooks.DisallowMoving.cpp:339 | src/techno.cpp | 34 | agree | mapped |  |
 | 0x6FCF3E | hook | TechnoClass_SetTarget_After | src/Ext/Techno/Hooks.cpp:1170 | src/techno.cpp | 398 | agree | mapped |  |
 | 0x6FCFE0 | hook | TechnoClass_RearmDelay_CanCloakDuringRearm | src/Ext/Techno/Hooks.Firing.cpp:1163 | src/techno.cpp | 64 | agree | mapped |  |
@@ -1817,6 +1834,7 @@ Blocked: 0 (see the blocker column)
 | 0x7010C1 | hook | TechnoClass_CanShowDeployCursor_UnitsAndAircraft | src/Ext/Techno/Hooks.cpp:1474 | src/techno.cpp | 881 | agree | mapped |  |
 | 0x7012C2 | hook | TechnoClass_WeaponRange | src/Ext/Techno/Hooks.WeaponRange.cpp:5 | src/techno.cpp | 2 | agree | mapped |  |
 | 0x7013A0 | hook | TechnoClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:534 | src/techno.cpp | 0 | agree | mapped |  |
+| 0x7013A0 | apply |  | src/Phobos.cpp:478 | src/techno.cpp | 0 | - | mapped |  |
 | 0x7015A2 | hook | TechnoClass_SetOwningHouse_RefreshSidebar | src/Misc/Hooks.BugFixes.cpp:3709 | src/techno.cpp | 258 | agree | mapped |  |
 | 0x7015C9 | hook | TechnoClass_Captured_UpdateTracking | src/Ext/House/Hooks.cpp:198 | src/techno.cpp | 297 | agree | mapped |  |
 | 0x701664 | hook | TechnoClass_SetOwningHouse_TunnelFix | src/Misc/Hooks.BugFixes.cpp:3775 | src/techno.cpp | 452 | agree | mapped |  |
@@ -1949,7 +1967,6 @@ Blocked: 0 (see the blocker column)
 | 0x718F1E | hook | TeleportLocomotionClass_MovingTo_ReplaceMovementZone | src/Ext/Techno/Hooks.Transport.cpp:594 | src/teleport.cpp | 942 | agree | mapped |  |
 | 0x7190B0 | hook | TeleportLocomotionClass_MovingTo_ReplaceMovementZone | src/Ext/Techno/Hooks.Transport.cpp:593 | src/teleport.cpp | 1344 | agree | mapped |  |
 | 0x7193F6 | hook | TeleportLocomotionClass_ILocomotion_Process_WarpoutAnim | src/Ext/TechnoType/Hooks.Teleport.cpp:13 | src/teleport.cpp | 262 | agree | mapped |  |
-| 0x719580 | hook | TeleportLocomotion_Weeder | src/Misc/Hooks.VeinholeMonster.cpp:299 | src/teleport.cpp | 656 | agree | mapped |  |
 | 0x7196BB | hook | TeleportLocomotionClass_Process_MarkDown | src/Ext/Techno/Hooks.Transport.cpp:530 | src/teleport.cpp | 971 | agree | mapped |  |
 | 0x719742 | hook | TeleportLocomotionClass_ILocomotion_Process_WarpInAnim | src/Ext/TechnoType/Hooks.Teleport.cpp:74 | src/teleport.cpp | 1106 | agree | mapped |  |
 | 0x7197E4 | hook | TeleportLocomotionClass_Process_ChronospherePreDelay | src/Ext/TechnoType/Hooks.Teleport.cpp:154 | src/teleport.cpp | 1268 | agree | mapped |  |
@@ -1991,7 +2008,6 @@ Blocked: 0 (see the blocker column)
 | 0x721888 | hook | TiberiumClass_DTOR | src/Ext/Tiberium/Body.cpp:72 | src/tiberium.cpp | 8 | agree | mapped |  |
 | 0x721C7B | hook | TiberiumClass_LoadFromINI | src/Ext/Tiberium/Body.cpp:83 | src/tiberium.cpp | 555 | agree | mapped |  |
 | 0x721CDC | hook | TiberiumClass_LoadFromINI | src/Ext/Tiberium/Body.cpp:82 | src/tiberium.cpp | 652 | agree | mapped |  |
-| 0x721CE9 | hook | TiberiumClass_LoadFromINI | src/Ext/Tiberium/Body.cpp:81 | src/tiberium.cpp | 665 | agree | mapped |  |
 | 0x72252E | hook | TiberiumClass_Spread_NodeSanityCheck | src/Ext/Tiberium/Hooks.cpp:217 | src/tiberium.cpp | 238 | agree | mapped |  |
 | 0x722574 | hook | TiberiumClass_Spread_StallFix | src/Ext/Tiberium/Hooks.cpp:248 | src/tiberium.cpp | 308 | agree | mapped |  |
 | 0x722586 | hook | TiberiumClass_Spread_RequeueGuard | src/Ext/Tiberium/Hooks.cpp:232 | src/tiberium.cpp | 326 | agree | mapped |  |
@@ -2075,7 +2091,6 @@ Blocked: 0 (see the blocker column)
 | 0x737E6E | hook | UnitClass_ReceiveDamage_SkipExplode | src/Ext/Techno/Hooks.ReceiveDamage.cpp:588 | src/unit.cpp | 478 | agree | mapped |  |
 | 0x737F05 | hook | UnitClass_ReceiveDamage_SinkingWake | src/Ext/Techno/Hooks.Misc.cpp:455 | src/unit.cpp | 629 | agree | mapped |  |
 | 0x737F6D | hook | UnitClass_TakeDamage_Destroy | src/Ext/Anim/Hooks.AnimCreateUnit.cpp:8 | src/unit.cpp | 733 | agree | mapped |  |
-| 0x737F74 | hook | UnitClass_ReceiveDamage_NowDead_MarkUp | src/Misc/Hooks.BugFixes.cpp:2237 | src/unit.cpp | 740 | agree | mapped |  |
 | 0x737F80 | hook | UnitClass_ReceiveDamage_Cargo_SyncOwner | src/Ext/Techno/Hooks.Transport.cpp:125 | src/unit.cpp | 752 | agree | mapped |  |
 | 0x7384BD | hook | UnitClass_ReceiveDamage_Nonprovocative | src/Ext/WarheadType/Hooks.cpp:567 | src/unit.cpp | 2093 | agree | mapped |  |
 | 0x738807 | hook | UnitClass_Destroy_DestroyAnim | src/Ext/Anim/Hooks.AnimCreateUnit.cpp:22 | src/unit.cpp | 391 | agree | mapped |  |
@@ -2138,8 +2153,6 @@ Blocked: 0 (see the blocker column)
 | 0x73E4D0 | hook | UnitClass_Mission_Unload_CheckBalanceAfter | src/Ext/Building/Hooks.Refinery.cpp:23 | src/unit.cpp | 3744 | agree | mapped |  |
 | 0x73E730 | hook | UnitClass_MissionHarvest_HarvesterScanAfterUnload | src/Ext/Unit/Hooks.Harvester.cpp:145 | src/unit.cpp | 336 | agree | mapped |  |
 | 0x73E739 | hook | UnitClass_Mission_Harvest_SkipUselessArchiveTarget | src/Ext/Unit/Hooks.Harvester.cpp:25 | src/unit.cpp | 345 | agree | mapped |  |
-| 0x73E844 | jump |  | src/Misc/Hooks.VeinholeMonster.cpp:310 | src/unit.cpp | 612 | - | mapped |  |
-| 0x73E84A | hook | UnitClass_Mission_Harvest | src/Misc/Hooks.VeinholeMonster.cpp:313 | src/unit.cpp | 618 | agree | mapped |  |
 | 0x73E951 | hook | UnitClass_Harvest_HarvesterLoadRate | src/Ext/Unit/Hooks.Harvester.cpp:133 | src/unit.cpp | 881 | agree | mapped |  |
 | 0x73E9A0 | hook | UnitClass_Weeder_StopHarvesting | src/Misc/Hooks.VeinholeMonster.cpp:327 | src/unit.cpp | 960 | agree | mapped |  |
 | 0x73ED66 | hook | UnitClass_Mission_Harvest_PathfindingFix | src/Misc/Hooks.BugFixes.cpp:1224 | src/unit.cpp | 1926 | agree | mapped |  |
@@ -2147,6 +2160,7 @@ Blocked: 0 (see the blocker column)
 | 0x73EFC4 | hook | UnitClass_Mission_Hunt_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:187 | src/unit.cpp | 4 | agree | mapped |  |
 | 0x73EFD8 | hook | UnitClass_Mission_Hunt_DeploysInto | src/Misc/Hooks.BugFixes.cpp:527 | src/unit.cpp | 24 | agree | mapped |  |
 | 0x73F0A7 | hook | UnitClass_IsCellOccupied_Start | src/Misc/Hooks.BugFixes.cpp:3681 | src/unit.cpp | 7 | agree | mapped |  |
+| 0x73F0A7 | apply |  | src/Phobos.cpp:419 | src/unit.cpp | 7 | - | mapped |  |
 | 0x73F495 | hook | UnitClass_CanEnterCell_WallWeapon | src/Ext/Techno/Hooks.TargetEvaluation.cpp:103 | src/unit.cpp | 1013 | agree | mapped |  |
 | 0x73F5A7 | hook | UnitClass_IsCellOccupied_UnlimboDirection | src/Ext/BuildingType/Hooks.cpp:425 | src/unit.cpp | 1287 | agree | mapped |  |
 | 0x73F63F | hook | UnitClass_IsCellOccupied_NoQueueUpToEnter | src/Ext/Techno/Hooks.Transport.cpp:802 | src/unit.cpp | 1439 | agree | mapped |  |
@@ -2171,6 +2185,7 @@ Blocked: 0 (see the blocker column)
 | 0x741406 | jump |  | src/Ext/Unit/Hooks.Firing.cpp:5 | src/unit.cpp | 198 | - | mapped |  |
 | 0x741941 | hook | UnitClass_OverrunSquare_TiltWhenCrushes | src/Ext/Unit/Hooks.Crushing.cpp:23 | src/unit.cpp | 673 | agree | mapped |  |
 | 0x741970 | hook | UnitClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:499 | src/unit.cpp | 0 | agree | mapped |  |
+| 0x741970 | apply |  | src/Phobos.cpp:469 | src/unit.cpp | 0 | - | mapped |  |
 | 0x741A66 | hook | UnitClass_SetDestination_JJVehFix | src/Misc/Hooks.BugFixes.cpp:2857 | src/unit.cpp | 246 | agree | mapped |  |
 | 0x741A96 | hook | UnitClass_SetDestination_ResetFiringFrame | src/Ext/Unit/Hooks.Firing.cpp:152 | src/unit.cpp | 294 | agree | mapped |  |
 | 0x741AA7 | hook | UnitClass_AssignDestination_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:119 | src/unit.cpp | 311 | agree | mapped |  |
@@ -2198,7 +2213,6 @@ Blocked: 0 (see the blocker column)
 | 0x74809E | hook | UnitTypeClass_Load | src/Ext/Rules/Hooks.Image.cpp:89 | src/unittype.cpp | 142 | agree | mapped |  |
 | 0x748206 | hook | UnitTypeClass_DTOR | src/Ext/UnitType/Body.cpp:248 | src/unittype.cpp | 118 | agree | mapped |  |
 | 0x74942E | hook | VoxelAnimClass_CTOR | src/Ext/VoxelAnim/Body.cpp:67 | src/vanim.cpp | 126 | agree | mapped |  |
-| 0x749951 | hook | VoxelAnimClass_CTOR | src/Ext/VoxelAnim/Body.cpp:66 | src/vanim.cpp | 129 | agree | mapped |  |
 | 0x7499F1 | hook | VoxelAnimClass_DTOR | src/Ext/VoxelAnim/Body.cpp:77 | src/vanim.cpp | 1 | agree | mapped |  |
 | 0x749CAC | function_jump |  | src/Ext/TechnoType/Hooks.MatrixOp.cpp:1125 | src/vanim.cpp | 316 | - | mapped |  |
 | 0x749D97 | hook | VoxelAnimClass_DrawIt_LightingFix | src/Misc/Hooks.BugFixes.cpp:3754 | src/vanim.cpp | 551 | agree | mapped |  |
@@ -2226,7 +2240,6 @@ Blocked: 0 (see the blocker column)
 | 0x75BD70 | hook | WalkLocomotionClass_ProcessMoving_SlowdownDistance | src/Misc/Hooks.BugFixes.cpp:1027 | src/walk.cpp | 3760 | agree | mapped |  |
 | 0x75D1A9 | hook | WarheadTypeClass_CTOR | src/Ext/WarheadType/Body.cpp:904 | src/warhead.cpp | 745 | agree | mapped |  |
 | 0x75DEA0 | hook | WarheadTypeClass_LoadFromINI | src/Ext/WarheadType/Body.cpp:923 | src/warhead.cpp | 2816 | agree | mapped |  |
-| 0x75DEAF | hook | WarheadTypeClass_LoadFromINI | src/Ext/WarheadType/Body.cpp:922 | src/warhead.cpp | 2831 | agree | mapped |  |
 | 0x75E5C8 | hook | WarheadTypeClass_SDDTOR | src/Ext/WarheadType/Body.cpp:913 | src/warhead.cpp | 184 | agree | mapped |  |
 | 0x75EE49 | hook | WaveClass_DrawSonic_CrashFix | src/Misc/Hooks.BugFixes.cpp:1878 | src/wave.cpp | 89 | agree | mapped |  |
 | 0x75F39D | hook | WaveClass_DamageAI_AmbientDamageWarhead | src/Ext/Techno/Hooks.WeaponEffects.cpp:150 | src/wave.cpp | 109 | agree | mapped |  |
@@ -2247,7 +2260,6 @@ Blocked: 0 (see the blocker column)
 | 0x771EE9 | hook | WeaponTypeClass_CTOR | src/Ext/WeaponType/Body.cpp:544 | src/weapon.cpp | 633 | agree | mapped |  |
 | 0x7729B0 | hook | WeaponTypeClass_LoadFromINI | src/Ext/WeaponType/Body.cpp:564 | src/weapon.cpp | 2352 | agree | mapped |  |
 | 0x7729C7 | hook | WeaponTypeClass_LoadFromINI | src/Ext/WeaponType/Body.cpp:563 | src/weapon.cpp | 2375 | agree | mapped |  |
-| 0x7729D6 | hook | WeaponTypeClass_LoadFromINI | src/Ext/WeaponType/Body.cpp:562 | src/weapon.cpp | 2390 | agree | mapped |  |
 | 0x772A0A | hook | WeaponTypeClass_SetSpeed_ApplyGravity | src/Ext/WeaponType/Hooks.cpp:5 | src/weapon.cpp | 26 | agree | mapped |  |
 | 0x772AA2 | hook | WeaponTypeClass_AllowedThreats_AAOnly | src/Ext/WeaponType/Hooks.cpp:25 | src/weapon.cpp | 18 | agree | mapped |  |
 | 0x772AB3 | hook | WeaponTypeClass_AllowedThreats_AU | src/Ext/Techno/Hooks.cpp:1559 | src/weapon.cpp | 35 | agree | mapped |  |

@@ -89,9 +89,19 @@ is: the INI vocabulary and type registries, then self-contained systems
 (AttachEffect, shields, trajectories), then behaviour extensions.
 
 - Extensions are loaded per mod from the one settings file, through the existing
-  mods support (`Mods/<name>`, `RA2_NATIVE_MOD`), and are off by default.
-- The extension data lives on the real classes (this tree has their source), not
-  in side tables; the `yr/glue/yr_*.hpp` foundation holds what is engine-neutral.
+  mods support (`Mods/<name>`, `RA2_NATIVE_MOD`), and are off by default. A mod
+  activates a feature by shipping its INI sections; the natural load point is
+  after `Rule->Initialize(*RuleINI)` (`vendor/ra2-decomp/src/scenario.cpp:1884`),
+  through an `IniSource` adapter over the engine's `CCINIClass`.
+- Extension state: **not** new members on saved engine classes. The port's
+  original-layout check (`tools/original_layouts.py`) fails on any member that
+  exists only on the arm64 side, and the original save format has no room for
+  them. Use (1) pointer-keyed side tables with a lifecycle, as Phobos itself
+  does, (2) parallel type registries indexed by the engine type index, or (3)
+  both - object state in a side table, type data in the registry.
+- The `yr/glue/yr_*.hpp` foundation holds what is engine-neutral; the engine
+  wiring goes into `yr/glue/*.cpp` (globbed into the build) plus `fixups.json`
+  rows at the reconstructed functions the mapping pipeline names.
 - Phobos's hook sites become direct edits at the reconstructed function the
   mapping pipeline names; no hook mechanism at runtime.
 - Save/load is this port's own format; original saves map through
