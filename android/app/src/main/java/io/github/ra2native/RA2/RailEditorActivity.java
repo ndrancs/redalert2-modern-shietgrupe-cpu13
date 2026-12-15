@@ -333,7 +333,7 @@ public class RailEditorActivity extends Activity {
             tile.setGravity(Gravity.CENTER);
             int tint = Color.argb(opacity, Color.red(color), Color.green(color), Color.blue(color));
             tile.setBackground(shape(tint, 3, color));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(18 * zoom / 100f));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(30 * zoom / 100f));
             params.topMargin = dp(3);
             preview.addView(tile, params);
         }
