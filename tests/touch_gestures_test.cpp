@@ -235,6 +235,28 @@ void test_survivor_lift_is_not_a_tap()
     CHECK(count("button", 1, true) == 0);
 }
 
+// A pinch that starts nearly closed does not slam the zoom: under the minimum spread the
+// baseline follows the fingers, and every emitted ratio is one two fingers can make; a
+// replaced finger's jump rebases instead of zooming (PLAN1 ZOOM-02).
+void test_pinch_min_span_and_rebase()
+{
+    reset();
+    touch::set_pinch(true);
+    touch::finger_down(1, 400, 300, 0, out);
+    touch::finger_down(2, 403, 300, 10, out);    // 3 px apart
+    touch::finger_move(2, 410, 300, 20, out);    // 10 px: still under 16
+    CHECK(count("zoom") == 0);
+    for (int i = 0; i < 12; ++i) touch::finger_move(2, 410 + 4 * i, 300, 30 + 10 * i, out);
+    CHECK(count("zoom") > 0);
+    for (Event const &e : events)
+        if (e.kind == "zoom") CHECK(e.scale >= 0.25f && e.scale <= 4.0f);
+    int before = count("zoom");
+    touch::finger_move(1, 100, 300, 200, out);   // one end 300 px away at once: rebase
+    CHECK(count("zoom") == before);
+    touch::finger_up(1, 100, 300, 210, out);
+    touch::finger_up(2, 458, 300, 220, out);
+}
+
 // A cancelled touch makes no click.
 void test_cancel_makes_no_click()
 {
@@ -425,6 +447,7 @@ int main()
     test_pinch_is_not_pan();
     test_second_finger_takes_over_band();
     test_survivor_lift_is_not_a_tap();
+    test_pinch_min_span_and_rebase();
     test_cancel_makes_no_click();
     test_sidebar_swipe_wheels();
     if (failures) {

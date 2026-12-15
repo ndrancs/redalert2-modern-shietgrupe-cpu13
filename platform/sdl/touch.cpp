@@ -38,6 +38,9 @@ bool menu_mode = false;               // a menu (not the battlefield) is shown: 
 // Two fingers further apart than this are not one two-finger tap (a palm or a second hand
 // would otherwise fire a right click): pinch and pan still work.
 constexpr float kTwoFingerMaxPx = 350.0f;
+// The least distance between two fingers a pinch is read from (the IronHarbor reference's
+// 16): closer, a few pixels of movement would be a huge ratio.
+constexpr double kMinPinchSpan = 16.0;
 void (*haptic)(int milliseconds) = nullptr;   // set_haptic: the host's feedback, if any
 
 enum class State { Idle, Pending, Armed, Panning, Held, BandDrag, WaitUp, TwoFinger };
@@ -335,18 +338,36 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         // the pinch threshold neither pans nor zooms (no replay of the accumulated span);
         // every later pinch step is the ratio since the last one, anchored at the fingers'
         // current middle. Once panning, only a clear span change switches to pinch.
-        if (two_mode != TwoMode::Pinch && pinch_on && !three && span0 > 0 && span > 0
-            && fabs(span - span0) > (two_mode == TwoMode::Pan ? 2 * cfg.slop : cfg.slop)) {
-            two_mode = TwoMode::Pinch;
-            span0 = span;
-            two_tap_candidate = false;
-            mid_x = mx;
-            mid_y = my;
-            return;
+        // A span below the reference's minimum spread (IronHarbor: 16) is not a pinch yet:
+        // the baseline follows the fingers until they are apart enough.
+        if (two_mode != TwoMode::Pinch && pinch_on && !three && span > 0) {
+            if (span0 < kMinPinchSpan) {
+                span0 = span;
+                mid_x = mx;
+                mid_y = my;
+                return;
+            }
+            if (fabs(span - span0) > (two_mode == TwoMode::Pan ? 2 * cfg.slop : cfg.slop)) {
+                two_mode = TwoMode::Pinch;
+                span0 = span;
+                two_tap_candidate = false;
+                mid_x = mx;
+                mid_y = my;
+                return;
+            }
         }
         if (two_mode == TwoMode::Pinch) {
-            if (span > 0 && span0 > 0 && span != span0) {
-                out.zoom((float)(span / span0), (w1x + w2x) / 2, (w1y + w2y) / 2);
+            double ratio = span0 > 0 ? span / span0 : 1.0;
+            // A jump no two fingers make in one event (a replaced finger, a dropped touch
+            // stream) or a span back under the minimum: rebase, never a sudden zoom ratio.
+            if (span < kMinPinchSpan || span0 < kMinPinchSpan || ratio < 0.25 || ratio > 4.0) {
+                span0 = span;
+                mid_x = mx;
+                mid_y = my;
+                return;
+            }
+            if (span != span0) {
+                out.zoom((float)ratio, (w1x + w2x) / 2, (w1y + w2y) / 2);
                 span0 = span;
             }
             mid_x = mx;
