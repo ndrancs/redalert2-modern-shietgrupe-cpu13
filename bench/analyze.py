@@ -48,7 +48,18 @@ def summarize(log, warmup):
     checks = [{'zoom': float(m.group(1)), 'pixels': int(m.group(2)), 'largest_error': float(m.group(3)),
                'mismatched': int(m.group(4))} for m in MAPCHECK.finditer(log)]
     markers = {name: log.count(name) for name in MARKERS if name in log}
-    return {'windows': len(rows), 'summary': summary, 'zooms': zooms, 'mapchecks': checks, 'markers': markers}
+    # Spawn receipts: the successes ("harness-spawn <type> h<n> @x,y"), the failures
+    # ("harness-spawn: no room" / "no type"), and the last harness state's unit count.
+    spawns_ok = len(re.findall(r'^harness-spawn \S+ h\d+ @', log, re.M))
+    spawns_no_room = log.count('harness-spawn: no room')
+    spawns_no_type = log.count('harness-spawn: no type')
+    states = re.findall(r'^harness-state \d+ selected (\d+);(.*)$', log, re.M)
+    units_last = None
+    if states:
+        units_last = len(states[-1][1].split())   # the "TYPE:mH@x,y" tokens after the ';'
+    return {'windows': len(rows), 'summary': summary, 'zooms': zooms, 'mapchecks': checks, 'markers': markers,
+            'spawns': {'ok': spawns_ok, 'no_room': spawns_no_room, 'no_type': spawns_no_type},
+            'units_last': units_last}
 
 
 def main():
@@ -87,6 +98,10 @@ def main():
               % (c['zoom'], c['pixels'], c['largest_error'], c['mismatched']))
     for name, count in result['markers'].items():
         print('  marker %dx %s' % (count, name))
+    sp = result['spawns']
+    if sp['ok'] or sp['no_room'] or sp['no_type']:
+        print('  spawns: %d ok, %d no room, %d no type; units at the last state: %s'
+              % (sp['ok'], sp['no_room'], sp['no_type'], result['units_last']))
     return 0
 
 
