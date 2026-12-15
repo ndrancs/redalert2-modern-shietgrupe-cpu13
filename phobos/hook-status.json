@@ -1,0 +1,4 @@
+{
+  "comment": "Per-hook implementation state for tools/phobos_map.py, keyed by '0xADDRESS'. status is one of discovered, mapped, manual, implemented, integrated, validated, unsupported; blocker says why a hook cannot proceed. The tool fills mapped/manual itself; this file records what we did with each hook.",
+  "hooks": {}
+}
