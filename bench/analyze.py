@@ -72,6 +72,13 @@ def main():
     print('%-16s fps %6.1f logic %6.1f p95 %6.1f 1%%low %6.1f rss %6.0f MB | %d windows'
           % (a.scene, s['fps']['median'], s['logic']['median'], s['p95']['median'], s['low1']['median'],
              s['rss']['median'], result['windows']))
+    # The stage table, the longest stage first (wall time; the port has no parallel bands here).
+    stages = [('game', s['game_avg']['median'], s['game_p95']['median']),
+              ('present', s['present_avg']['median'], s['present_p95']['median']),
+              ('input', s['in_avg']['median'], s['in_p95']['median'])]
+    print('  stage      avg ms   p95 ms')
+    for name, avg, p95 in sorted(stages, key=lambda st: st[1], reverse=True):
+        print('  %-8s %7.2f  %6.2f' % (name, avg, p95))
     for z in result['zooms']:
         print('  zoom %.3f -> %.3f at %.0f,%.0f: anchor error %.2f,%.2f'
               % (z['from'], z['to'], z['ax'], z['ay'], z['error_x'], z['error_y']))
