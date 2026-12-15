@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // YR functions no unit in the tree defines, written from the tree's own twins.
 #include "always.h"
+#include "coord.h"
 #include "lightstorm.h"
 
 // lightstorm.h declares LightningStorm::PrintMessage and PsyDom::PrintMessage;
