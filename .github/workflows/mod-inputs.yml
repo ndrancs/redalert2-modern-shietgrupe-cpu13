@@ -1,0 +1,41 @@
+# Validates the authenticated retrieval of the restricted build inputs from the
+# private RA2ModernFiles repository with the read-only token
+# (RA2MODERN_FILES_TOKEN, Contents: read there only).
+#
+# Rules this job keeps (CI-RUNBOOK.md):
+# - the token goes into an Authorization header, never into a URL, and the log
+#   is filtered in case git prints it;
+# - nothing is uploaded as an artifact and nothing is cached: the restricted
+#   inputs stay in the runner's workspace, which is discarded;
+# - only file names are listed, never file contents;
+# - it runs on workflow_dispatch only: a fork's pull request gets no secret.
+name: mod-inputs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the private inputs (read-only token)
+        env:
+          TOKEN: ${{ secrets.RA2MODERN_FILES_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then
+            echo "RA2MODERN_FILES_TOKEN is not set for this repository"
+            exit 1
+          fi
+          header="Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$header" clone --depth 1 \
+            https://github.com/shietgrupe-cpu13/RA2ModernFiles.git inputs 2>&1 \
+            | sed -e "s/$TOKEN/[token]/g" -e 's/Basic [A-Za-z0-9+\/=]*/Basic [redacted]/g'
+          echo "private inputs reachable; the top of the tree:"
+          find inputs -maxdepth 2 -not -path '*/.git*' | sort
+          echo "(names only - never contents)"
+      - name: The inputs are not persisted
+        run: echo "no artifact, no cache: the workspace is discarded"
