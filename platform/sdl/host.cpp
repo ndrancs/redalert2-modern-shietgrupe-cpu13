@@ -862,8 +862,18 @@ void rail_save() { settings_put("enh_rail", command_rail::serialize(rail)); }
 
 constexpr double kRailWidth = 78;   // window points, fixed: the zoom changes only the tiles
 constexpr double kRailGrip = 20;
-constexpr int kRailRows = 10;       // about ten shortcuts at normal zoom
-double rail_tile_height() { return 40.0 * rail.zoom / 100.0; }
+constexpr int kRailRowsMax = 10;    // about ten shortcuts at normal zoom
+// 30 points: ten tiles and the grip fit the POCO's 375-point landscape height (PLAN1 U4);
+// a smaller viewport shows fewer rows, never a rail taller than the screen.
+double rail_tile_height() { return 30.0 * rail.zoom / 100.0; }
+int rail_rows()
+{
+    double tile = rail_tile_height(), gap = 4;
+    int rows = (int)((safe_area.h - kRailGrip - 4) / (tile + gap));
+    if (rows > kRailRowsMax) rows = kRailRowsMax;
+    if (rows < 1) rows = 1;
+    return rows;
+}
 std::vector<int> rail_visible()
 {
     std::vector<int> list;
@@ -876,7 +886,7 @@ hostos::Rect rail_rect()
     rail_load();
     double tile = rail_tile_height(), gap = 4;
     int rows = (int)rail_visible().size();
-    if (rows > kRailRows) rows = kRailRows;
+    if (rows > rail_rows()) rows = rail_rows();
     double height = rail.collapsed ? kRailGrip : kRailGrip + 4 + rows * (tile + gap);
     double x = rail.x >= 0 ? rail.x : safe_area.x + 6;
     double y = rail.y >= 0 ? rail.y : safe_area.y + 6;
@@ -927,9 +937,9 @@ void draw_rail(float density)
     hostos::Rect r = rail_rect();
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_FRect box = {(float)(r.x * density), (float)(r.y * density), (float)(r.w * density), (float)(r.h * density)};
-    SDL_SetRenderDrawColor(renderer, 16, 21, 18, 200);
+    SDL_SetRenderDrawColor(renderer, 16, 21, 18, (Uint8)rail.opacity);   // the player's opacity
     SDL_RenderFillRect(renderer, &box);
-    SDL_SetRenderDrawColor(renderer, 0x38, 0x48, 0x3F, 255);
+    SDL_SetRenderDrawColor(renderer, 0x38, 0x48, 0x3F, (Uint8)rail.opacity);
     SDL_RenderRect(renderer, &box);
     // The grip: the drag surface, and a tap collapses or opens the rail.
     {
@@ -943,7 +953,7 @@ void draw_rail(float density)
     std::vector<int> shown = rail_visible();
     double tile = rail_tile_height(), gap = 4;
     unsigned char cr = (rail.color >> 16) & 0xFF, cg = (rail.color >> 8) & 0xFF, cb = rail.color & 0xFF;
-    for (int row = 0; row < kRailRows; ++row) {
+    for (int row = 0; row < rail_rows(); ++row) {
         int index = rail_scroll + row;
         if (index >= (int)shown.size()) break;
         command_rail::Shortcut const *s = command_rail::find(rail.items[shown[index]].id);
@@ -958,7 +968,7 @@ void draw_rail(float density)
             SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
             SDL_RenderFillRect(renderer, &t);
         } else {
-            SDL_SetRenderDrawColor(renderer, cr, cg, cb, 200);
+            SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
             SDL_RenderRect(renderer, &t);
         }
         float text_scale = density * (0.75f + 0.25f * rail.zoom / 100.0f);
@@ -1282,6 +1292,16 @@ void background_tick()
 void update_pause()
 {
     bool want = (in_background && !background_runs) || focus_paused || folded || audio_interrupted;
+    // A pause must not leave a rail modifier held (PLAN1 U4): Ctrl, Alt and Shift are released
+    // when one is on, whatever hid the game (focus loss, folding, the background, audio).
+    if (want && !ra2port::pause_requested()) {
+        bool held = toggles[kAttackMove].on;
+        for (int i = kFireToggle; i <= kAddToggle; ++i) held = held || toggles[i].on;
+        if (held) {
+            set_attack_move(false);
+            for (int i = kFireToggle; i <= kAddToggle; ++i) set_modifier_toggle(i, false);
+        }
+    }
     if (want != ra2port::pause_requested())
         fprintf(stderr, "host: pause %s (background %d focus %d folded %d audio %d)\n", want ? "on" : "off",
                 in_background && !background_runs, focus_paused, folded, audio_interrupted);
@@ -1615,6 +1635,9 @@ void show_controls()
                     : ra2_enh_game_in_play() ? Controls::play
                                              : Controls::none;
     if (want == controls) return;
+    // Entering play: the launcher edits the rail's "enh_rail" while this process may live on,
+    // so the file is read again (PLAN1 U4: no app restart to change the catalog).
+    if (want == Controls::play) { rail_loaded = false; rail_scroll = 0; rail_scroll_rest = 0; }
     // Leaving play: the modes' Ctrl, Alt and Shift must not stay held in a menu or a movie
     // (a held Shift or Ctrl changes what a click does there), and the toolbar showing them is
     // hidden; they start off when play resumes.
@@ -1834,7 +1857,7 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                         double step = rail_tile_height() + 4;
                         while (rail_scroll_rest >= step) { ++rail_scroll; rail_scroll_rest -= step; }
                         while (rail_scroll_rest <= -step) { --rail_scroll; rail_scroll_rest += step; }
-                        int max_scroll = (int)rail_visible().size() - kRailRows;
+                        int max_scroll = (int)rail_visible().size() - rail_rows();
                         if (max_scroll < 0) max_scroll = 0;
                         if (rail_scroll > max_scroll) rail_scroll = max_scroll;
                         if (rail_scroll < 0) rail_scroll = 0;
@@ -1849,6 +1872,10 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                                 for (int i = kFireToggle; i <= kAddToggle; ++i) set_modifier_toggle(i, false);
                             }
                         }
+                        // Store the place the rail is really shown at (the drawn rect clamps it).
+                        hostos::Rect placed = rail_rect();
+                        rail.x = (int)placed.x;
+                        rail.y = (int)placed.y;
                         rail_save();
                     } else if (!rail_moved && rail_tile >= 0 && type == SDL_EVENT_FINGER_UP) {
                         rail_tapped(rail_tile);
