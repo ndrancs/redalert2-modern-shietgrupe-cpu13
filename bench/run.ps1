@@ -61,9 +61,13 @@ $settingsBefore = Get-Content $settingsBackup -Raw
 # The phone prep (the TA recipe): awake, keyguard dismissed, screen kept on, so the app
 # is never backgrounded (and its frames paused) in the middle of a measured run.
 $stayOn = ((Adb shell settings get global stay_on_while_plugged_in) -join '').Trim()
+# Not charging over wireless adb: stay-on-while-plugged-in alone lets the screen sleep,
+# so the timeout is pinned for the run too (and put back).
+$screenOff = ((Adb shell settings get system screen_off_timeout) -join '').Trim()
 Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
 Adb shell wm dismiss-keyguard | Out-Null
 Adb shell svc power stayon true | Out-Null
+Adb shell settings put system screen_off_timeout 2147483647 | Out-Null
 try {
     if ($Game -ne 'keep') {
         Adb shell "sed -i 's/^game=.*/game=$Game/' $settingsPath"
@@ -92,7 +96,9 @@ try {
     # ---- launch and measure ---------------------------------------------------------
     Adb logcat -c
     Adb shell am force-stop io.github.ra2native.RA2
-    $startArgs = "am start -n io.github.ra2native.RA2/.RA2Activity --es ra2_env `"$ra2Env`" -f 0x10000000"
+    # Single quotes around the value: adb's shell quoting keeps them, while it breaks a
+    # double-quoted value at '|' (verified on the device: only the first entry arrived).
+    $startArgs = "am start -n io.github.ra2native.RA2/.RA2Activity --es ra2_env '$ra2Env' -f 0x10000000"
     Adb shell $startArgs | Out-Null
     Start-Sleep -Seconds 4     # the process appears after the activity starts
     $deadline = (Get-Date).AddSeconds($Seconds + $warmup + 240)
@@ -153,5 +159,6 @@ try {
         cmd /c "adb push `"$settingsBackup`" $settingsPath >nul 2>&1"
     }
     if ($stayOn -match '^\d+$') { Adb shell settings put global stay_on_while_plugged_in $stayOn | Out-Null }
+    if ($screenOff -match '^\d+$') { Adb shell settings put system screen_off_timeout $screenOff | Out-Null }
 }
 
