@@ -124,6 +124,27 @@ is: the INI vocabulary and type registries, then self-contained systems
 Every item is engine-wired and device-validated before it is called done: a host
 test of an algorithm alone is not completion.
 
+### The batches (one CI run and one device validation per batch)
+
+Dependencies decide the order; related hooks stay together so a subsystem is
+reviewed, built and validated as a unit.
+
+| Batch | Subsystem | Includes | Depends on | First milestone |
+|---|---|---|---|---|
+| B1 | INI and registries | `yr_ext.hpp` adapter over `CCINIClass`, the rules-INI load pass after `Rule->Initialize`, armor type as the first real `Enumerable` | - | the adapter + armor type |
+| B2 | AttachEffect | `ExtMap` side table on the techno path, `[AttachEffectTypes]`, damage/update multipliers | B1 | one effect changing a unit's armor on device |
+| B3 | Shields | damage interception, `[ShieldTypes]`, pips, respawn | B2 (same interception seam) | a shielded unit on device |
+| B4 | Trajectories | bullet AI integration, per-bullet type data | B1 | one trajectory type on device |
+| B5 | Weapons and warheads | the INI data extensions with the smallest engine edits | B1 | one warhead extension |
+| B6 | Radiation, laser trails, animations | Ext\RadSite (21 hooks), Ext\EBolt (15), Ext\Anim (45) | B3-B5 | one each |
+| B7 | Superweapons, tech tree, AI, UI | Ext\SWType (16 + NewSWType), Ext\House, Ext\Sidebar | B2-B6 | the first SW type |
+
+Research for a later batch runs in parallel (subagents, read-only) while an
+earlier batch builds or waits for CI; code changes to the same subsystem never
+overlap, so no batch conflicts with another. `phobos/hook-status.json` gets a
+row per hook as a batch progresses (implemented → integrated → validated), and
+the generated `PHOBOS-HOOK-STATUS.md` is the progress record.
+
 ## 7. Evidence rules
 
 - One CI run and one watcher per push (`gh run watch`), the exact SHA checked.
