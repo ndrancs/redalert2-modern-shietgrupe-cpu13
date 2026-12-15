@@ -3,7 +3,9 @@
 // (PLAN1 ZOOM-01). CI compiles it with g++ and runs it.
 #include "../port/include/ra2port/zoom_steps.hpp"
 
+#include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace {
 
@@ -85,6 +87,54 @@ int main()
     // The first anchor's world point survives into the second step only in order.
     CHECK(world(inOrder, 100) == (100.0 + 300.0) / 3.0);
     CHECK(world(oneShot, 100) == (100.0 + 600.0) / 3.0);
+
+    // Zooming in under the frame limit: 1.5 x 1.5 is taken 1.08 a frame, in order,
+    // and still reaches the full 2.25 (a jump is spread, not lost).
+    {
+        ZoomSteps q;
+        q.add(1.5, 10, 0);
+        q.add(1.5, 30, 0);
+        double zoom = 1.0;
+        std::vector<double> anchors;
+        int frames = 0;
+        while (!q.empty() && frames < 40) {
+            ra2port::take_limited(q, 1.08, [&](double f, double ax, double) {
+                zoom *= f;
+                anchors.push_back(ax);
+                return true;
+            });
+            ++frames;
+        }
+        CHECK(frames > 1);                      // spread over frames, not one jump
+        CHECK(std::fabs(zoom - 2.25) < 1e-6);    // the whole queued zoom arrived
+        CHECK(anchors[0] == 10 && anchors[0] != anchors[anchors.size() - 1]);   // each own anchor
+    }
+    // Zooming out: the same, the other way (0.7 x 0.7 taken at most 1/1.08 a frame).
+    {
+        ZoomSteps q;
+        q.add(0.7, 10, 0);
+        q.add(0.7, 20, 0);
+        double zoom = 1.0;
+        int frames = 0;
+        while (!q.empty() && frames < 40) {
+            ra2port::take_limited(q, 1.08, [&](double f, double, double) {
+                zoom *= f;
+                return true;
+            });
+            ++frames;
+        }
+        CHECK(frames > 1);
+        CHECK(std::fabs(zoom - 0.49) < 1e-6);
+    }
+    // A sample that cannot move the camera (at a zoom limit) is dropped, not retried.
+    {
+        ZoomSteps q;
+        q.add(1.5, 10, 0);
+        int calls = 0;
+        ra2port::take_limited(q, 1.08, [&](double, double, double) { ++calls; return false; });
+        CHECK(calls == 1);
+        CHECK(q.empty());
+    }
 
     if (failures) {
         std::fprintf(stderr, "zoom steps: %d check(s) failed\n", failures);

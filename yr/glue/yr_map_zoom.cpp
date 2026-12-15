@@ -170,24 +170,12 @@ void apply_zoom()
 {
     // The frame takes the queued samples under a slew limit (8%): a jump from a finger
     // re-land or an event gap is spread over the next frames instead of snapping the
-    // camera. Each taken sample is still applied about its own anchor, in order; a sample
-    // cut by the limit keeps the rest at the front with its anchor.
-    double taken = 1.0;
-    constexpr double kMaxStep = 1.08;
-    while (!zoom_steps.empty()) {
-        ra2port::ZoomStep step = zoom_steps.front();
-        double next = taken * step.factor;
-        bool split = false;
-        if (next > kMaxStep) { step.factor = kMaxStep / taken; taken = kMaxStep; split = true; }
-        else if (next < 1.0 / kMaxStep) { step.factor = (1.0 / kMaxStep) / taken; taken = 1.0 / kMaxStep; split = true; }
-        else taken = next;
+    // camera (port/include/ra2port/zoom_steps.hpp take_limited, unit-tested).
+    ra2port::take_limited(zoom_steps, 1.08, [](double factor, double ax, double ay) {
         double before = game_zoom;
-        apply_zoom_step(step.factor, step.ax, step.ay);
-        if (game_zoom == before) { zoom_steps.pop(); continue; }   // at a limit: nothing more moves
-        if (split) { zoom_steps.set_front_factor(zoom_steps.front().factor / step.factor); break; }
-        zoom_steps.pop();
-        if (taken >= kMaxStep || taken <= 1.0 / kMaxStep) break;
-    }
+        apply_zoom_step(factor, ax, ay);
+        return game_zoom != before;
+    });
 }
 }  // namespace
 

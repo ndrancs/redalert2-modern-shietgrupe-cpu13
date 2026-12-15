@@ -48,4 +48,42 @@ private:
     int count_ = 0;
 };
 
+// Takes the queued samples under a slew limit: one frame applies at most max_step (e.g.
+// 1.08) of zoom, each sample still applied about its own anchor in order, so a jump from a
+// finger re-land or an event gap is spread over the next frames. apply(factor, ax, ay)
+// applies one sample and returns whether the zoom moved; a sample cut by the limit keeps
+// the rest at the front with its anchor, and one that cannot move the camera (already at a
+// zoom limit) is dropped.
+template <typename Apply>
+void take_limited(ZoomSteps &steps, double max_step, Apply apply)
+{
+    double taken = 1.0;
+    while (!steps.empty()) {
+        ZoomStep step = steps.front();
+        double next = taken * step.factor;
+        bool split = false;
+        if (next > max_step) {
+            step.factor = max_step / taken;
+            taken = max_step;
+            split = true;
+        } else if (next < 1.0 / max_step) {
+            step.factor = (1.0 / max_step) / taken;
+            taken = 1.0 / max_step;
+            split = true;
+        } else {
+            taken = next;
+        }
+        if (!apply(step.factor, step.ax, step.ay)) {
+            steps.pop();
+            continue;
+        }
+        if (split) {
+            steps.set_front_factor(steps.front().factor / step.factor);
+            break;
+        }
+        steps.pop();
+        if (taken >= max_step || taken <= 1.0 / max_step) break;
+    }
+}
+
 }  // namespace ra2port
