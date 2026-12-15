@@ -79,6 +79,8 @@ jobs:
           "$RUNNER_TEMP/yr_attacheffect_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_shield_test" tests/yr_shield_test.cpp
           "$RUNNER_TEMP/yr_shield_test"
+          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_trajectory_test" tests/yr_trajectory_test.cpp
+          "$RUNNER_TEMP/yr_trajectory_test"
 
       - name: ccache
         run: |

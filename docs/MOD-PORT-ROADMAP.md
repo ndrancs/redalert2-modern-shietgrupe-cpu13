@@ -68,6 +68,22 @@ RA2 (the base game) keeps the original behavior: these extensions target the YR
 engine, as Ares and Phobos do. A feature that must work in both games is a
 separate decision.
 
+## Status (2026-12-16)
+
+The pure, host-tested half of each gate is in place under `yr/glue/`, each with a
+test run by CI:
+
+| Gate | Done so far | Next |
+|---|---|---|
+| M0 | `yr_ext.hpp`: `IniSource`, `Valueable`/`Nullable`/`ValueableVector`, `Promotable`, colours, `Enumerable<T>` registries and `TypeRef` | the engine's `CCINIClass` adapter and a first real enumerable |
+| M1 | `yr_attacheffect.hpp`: type, list, capped stacking, groups, expiry, multiplier products | apply it on the techno update/damage path |
+| M2 | `yr_shield.hpp`: type, points, absorb with armor, respawn, self-heal | intercept damage in the engine, draw the pips |
+| M3 | `yr_trajectory.hpp`: straight, parabola and bombard positions | move a bullet along it |
+| M4-M6 | not started | |
+
+The engine wiring of M1-M3 is the point where a device run and an A/B are required,
+per the plan's rules.
+
 ## Test and evidence rules
 
 - Host tests for every pure part (INI parsing, registries, math).
