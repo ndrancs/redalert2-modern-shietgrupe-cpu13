@@ -1833,7 +1833,12 @@ void pump_events()
     forget_lost_fingers();
     touch_moves_due();
     static const bool keep_cursor = getenv("RA2_NATIVE_TOUCH_CURSOR") != nullptr;
-    if (touch_ui && !keep_cursor) ra2_native_hide_game_cursor();
+    if (touch_ui && !keep_cursor) {
+        ra2_native_hide_game_cursor();
+        // SDL's pointer once too: the game may never ask for it to be hidden.
+        static bool sdl_cursor_hidden = false;
+        if (!sdl_cursor_hidden) { SDL_HideCursor(); sdl_cursor_hidden = true; }
+    }
     if (render_scale > 1) {
         // A render scale above 1 (lane C16): the layout of a dialog in play follows the dialog on top.
         // (its handle, rectangle and visible controls: the menu's screens change them).
@@ -2258,6 +2263,10 @@ namespace {
 
 void set_relative_cursor(bool show)
 {
+    // Touch has no pointer: keep SDL's cursor hidden too (the game's own cursor is
+    // hidden by ra2_native_hide_game_cursor; RA2_NATIVE_TOUCH_CURSOR keeps both).
+    static const bool keep_cursor = getenv("RA2_NATIVE_TOUCH_CURSOR") != nullptr;
+    if (touch_ui && !keep_cursor) show = false;
     if (show) SDL_ShowCursor(); else SDL_HideCursor();
 }
 
