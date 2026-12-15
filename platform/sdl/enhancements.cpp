@@ -156,7 +156,10 @@ const Row *find_row(const std::string &key)
 // ra2/glue/zoom_native.inc). The Original preset still turns it off; the Mac and Windows keep off.
 const std::string &default_value(const Row &r)
 {
-#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+#if (defined(TARGET_OS_IOS) && TARGET_OS_IOS) || defined(__ANDROID__)
+    // Pinch zoom starts on in the mobile apps (the user, 2026-11-24 via the owner on iOS): the
+    // android launcher's defaults say the same ("on"). The Original preset still turns it off;
+    // the Mac and Windows keep off.
     static const std::string on = "on";
     if (std::string(r.key) == "zoomgestures") return on;
 #endif

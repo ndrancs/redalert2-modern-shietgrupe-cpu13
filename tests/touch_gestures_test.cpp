@@ -95,6 +95,17 @@ void test_drag_bands()
     CHECK(count("pan") == 0);
 }
 
+// The pointer follows the finger inside the drag threshold too (no dead zone).
+void test_pointer_follows_finger()
+{
+    reset();
+    touch::finger_down(1, 300, 300, 0, out);
+    touch::finger_move(1, 304, 302, 20, out);   // inside the slop
+    CHECK(count("move") >= 2);                   // the down and the move
+    CHECK(count("button") == 0);
+    touch::finger_up(1, 304, 302, 40, out);
+}
+
 // Two fingers drag: a pan of the view opposite the fingers.
 void test_two_finger_pan()
 {
@@ -296,6 +307,7 @@ int main()
     test_reset_releases_band();
     test_two_finger_tap();
     test_drag_bands();
+    test_pointer_follows_finger();
     test_two_finger_pan();
     test_hold_release_is_right_click();
     test_hold_then_drag();

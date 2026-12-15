@@ -341,6 +341,14 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
     cx = x;
     cy = y;
     const bool beyond = fabs(x - x0) > cfg.slop || fabs(y - y0) > cfg.slop;
+    if (st == State::Pending && !beyond) {
+        // The pointer follows the finger inside the threshold (the reference's rule): the
+        // dead zone otherwise freezes the visible pointer for up to slop pixels.
+        float ex = x, ey = y;
+        edge(ex, ey);
+        out.move(ex, ey);
+        return;
+    }
     if (st == State::Pending && beyond) {
         // One finger is the left button (the reference's rule): a select box on the
         // battlefield, a drag of a slider or list in the sidebar. The map pans with
@@ -461,8 +469,9 @@ void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
             return;
         }
         if ((int64_t)id != id0 && (int64_t)id != id1) return;
-        // Two-finger tap (short, no travel): right click at the first finger.
-        if (two_tap_candidate && travel <= cfg.slop && t - t2 <= (uint64_t)cfg.two_finger_tap_ms) {
+        // Two-finger tap (short, no travel): right click at the first finger. Not in a
+        // menu: there the second finger is never a click (the reference's rule).
+        if (!menu_mode && two_tap_candidate && travel <= cfg.slop && t - t2 <= (uint64_t)cfg.two_finger_tap_ms) {
             if (cfg.two_finger_tap_clicks) {
                 fprintf(stderr, "touch: two-finger tap: right click\n");
                 if (haptic) haptic(10);
