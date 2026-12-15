@@ -1694,11 +1694,39 @@ Uint64 stats_perf_freq = 0;
 int stats_logic_tps = 0;
 double stats_present_ms = 0, stats_input_ms = 0, stats_game_ms = 0, stats_worst_ms = 0;
 double stats_p50 = 0, stats_p95 = 0, stats_p99 = 0, stats_low1 = 0;
+double stats_input_p95 = 0, stats_present_p95 = 0, stats_game_p95 = 0;
 constexpr int kFrameSamples = 240;
-float frame_samples[kFrameSamples];
-int frame_samples_count = 0, frame_samples_at = 0;
+// A bounded rolling buffer of one phase's per-frame milliseconds: no heap, no sort stored.
+struct SampleRing {
+    float values[kFrameSamples];
+    int count = 0, at = 0;
+    void add(float v)
+    {
+        values[at] = v;
+        at = (at + 1) % kFrameSamples;
+        if (count < kFrameSamples) ++count;
+    }
+    double percentile(double fraction) const
+    {
+        if (count <= 0) return 0;
+        float sorted[kFrameSamples];
+        memcpy(sorted, values, sizeof(float) * count);
+        for (int i = 1; i < count; ++i) {   // insertion sort: 240 values, no heap
+            float v = sorted[i];
+            int j = i - 1;
+            while (j >= 0 && sorted[j] > v) { sorted[j + 1] = sorted[j]; --j; }
+            sorted[j + 1] = v;
+        }
+        int index = (int)(count * fraction);
+        if (index >= count) index = count - 1;
+        return sorted[index];
+    }
+};
+SampleRing frame_ring, input_ring, present_ring, game_ring;
 static Uint64 stats_frame_counter = 0, stats_logic_count = 0, stats_perf_second = 0;
 static double stats_present_accum = 0, stats_input_accum = 0;
+static double stats_input_sum = 0, stats_present_sum = 0, stats_game_sum = 0, stats_worst_window = 0;
+static int stats_phase_frames = 0;
 double perf_now_ms()
 {
     if (!stats_perf_freq) stats_perf_freq = SDL_GetPerformanceFrequency();
@@ -1713,24 +1741,13 @@ struct PerfGuard {
 };
 void stats_percentiles()
 {
-    if (frame_samples_count <= 0) return;
-    float sorted[kFrameSamples];
-    memcpy(sorted, frame_samples, sizeof(float) * frame_samples_count);
-    for (int i = 1; i < frame_samples_count; ++i) {   // insertion sort: 240 values, no heap
-        float v = sorted[i];
-        int j = i - 1;
-        while (j >= 0 && sorted[j] > v) { sorted[j + 1] = sorted[j]; --j; }
-        sorted[j + 1] = v;
-    }
-    auto at = [&](double fraction) {
-        int index = (int)(frame_samples_count * fraction);
-        if (index >= frame_samples_count) index = frame_samples_count - 1;
-        return (double)sorted[index];
-    };
-    stats_p50 = at(0.50);
-    stats_p95 = at(0.95);
-    stats_p99 = at(0.99);
+    stats_p50 = frame_ring.percentile(0.50);
+    stats_p95 = frame_ring.percentile(0.95);
+    stats_p99 = frame_ring.percentile(0.99);
     stats_low1 = stats_p99 > 0 ? 1000.0 / stats_p99 : 0;
+    stats_input_p95 = input_ring.percentile(0.95);
+    stats_present_p95 = present_ring.percentile(0.95);
+    stats_game_p95 = game_ring.percentile(0.95);
 }
 void stats_frame()
 {
@@ -1774,19 +1791,22 @@ void draw_stats(float density)
     SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : 0;
     const SDL_DisplayMode *mode = display ? SDL_GetCurrentDisplayMode(display) : nullptr;
     if (mode) refresh = mode->refresh_rate;
-    SDL_FRect box = {(float)((usable.x + 8) * density), (float)((usable.y + usable.h - 86) * density),
+    // Away from the command rail (PLAN1 U5): to its right when it is drawn.
+    double left = usable.x + 8;
+    if (controls == Controls::play && touch_ui) { hostos::Rect rail_box = rail_rect(); left = rail_box.x + rail_box.w + 8; }
+    SDL_FRect box = {(float)(left * density), (float)((usable.y + usable.h - 86) * density),
                      (float)(260 * density), (float)(76 * density)};
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 170);
     SDL_RenderFillRect(renderer, &box);
     SDL_SetRenderScale(renderer, density, density);
     snprintf(line, sizeof line, "FPS %d   logic %d/s   worst %.0f ms", stats_fps, stats_logic_tps, stats_worst_ms);
-    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 82), line);
+    SDL_RenderDebugText(renderer, (float)(left + 4), (float)(usable.y + usable.h - 82), line);
     snprintf(line, sizeof line, "p50 %.1f  p95 %.1f  p99 %.1f  1%% low %.0f", stats_p50, stats_p95, stats_p99, stats_low1);
-    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 68), line);
+    SDL_RenderDebugText(renderer, (float)(left + 4), (float)(usable.y + usable.h - 68), line);
     snprintf(line, sizeof line, "in %.1f  game %.1f  present %.1f ms", stats_input_ms, stats_game_ms, stats_present_ms);
-    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 54), line);
+    SDL_RenderDebugText(renderer, (float)(left + 4), (float)(usable.y + usable.h - 54), line);
     snprintf(line, sizeof line, "%dx%d @%.0fHz  %ld MB", ww, wh, refresh, rss_mb);
-    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 40), line);
+    SDL_RenderDebugText(renderer, (float)(left + 4), (float)(usable.y + usable.h - 40), line);
     SDL_SetRenderScale(renderer, 1, 1);
 }
 void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
@@ -3079,14 +3099,18 @@ void frame(int number)
         stats_input_accum = stats_present_accum = 0;
         if (stats_frame_counter) {
             double ms = (double)(now - stats_frame_counter) * 1000.0 / (double)stats_perf_freq;
-            frame_samples[frame_samples_at] = (float)ms;
-            frame_samples_at = (frame_samples_at + 1) % kFrameSamples;
-            if (frame_samples_count < kFrameSamples) ++frame_samples_count;
-            stats_game_ms = ms - input - present;
-            if (stats_game_ms < 0) stats_game_ms = 0;
+            double game = ms - input - present;
+            if (game < 0) game = 0;
+            frame_ring.add((float)ms);
+            input_ring.add((float)input);
+            present_ring.add((float)present);
+            game_ring.add((float)game);
+            stats_input_sum += input;
+            stats_present_sum += present;
+            stats_game_sum += game;
+            ++stats_phase_frames;
+            if (ms > stats_worst_window) stats_worst_window = ms;
         }
-        stats_input_ms = input;
-        stats_present_ms = present;
         stats_frame_counter = now;
         ++stats_logic_count;
         if (stats_perf_second == 0) stats_perf_second = now;
@@ -3095,12 +3119,23 @@ void frame(int number)
             stats_logic_count = 0;
             stats_perf_second = now;
             stats_percentiles();
+            // The second's average phases and worst frame (the ring's percentile is rolling).
+            stats_worst_ms = stats_worst_window;
+            stats_worst_window = 0;
+            if (stats_phase_frames) {
+                stats_input_ms = stats_input_sum / stats_phase_frames;
+                stats_present_ms = stats_present_sum / stats_phase_frames;
+                stats_game_ms = stats_game_sum / stats_phase_frames;
+            }
+            stats_input_sum = stats_present_sum = stats_game_sum = 0;
+            stats_phase_frames = 0;
             static Uint64 logged = 0;
             if (now - logged >= 5 * stats_perf_freq) {
                 logged = now;
-                fprintf(stderr, "stats: fps %d, logic %d/s, p50 %.1f p95 %.1f p99 %.1f ms, 1%% low %.0f, in %.1f game %.1f present %.1f ms, rss %ld MB\n",
-                        stats_fps, stats_logic_tps, stats_p50, stats_p95, stats_p99, stats_low1,
-                        stats_input_ms, stats_game_ms, stats_present_ms, rss_mb_now());
+                fprintf(stderr, "stats: fps %d, logic %d/s, frame p50 %.1f p95 %.1f p99 %.1f worst %.1f ms, 1%% low %.0f, in avg %.1f p95 %.1f, game avg %.1f p95 %.1f, present avg %.1f p95 %.1f ms, rss %ld MB\n",
+                        stats_fps, stats_logic_tps, stats_p50, stats_p95, stats_p99, stats_worst_ms, stats_low1,
+                        stats_input_ms, stats_input_p95, stats_game_ms, stats_game_p95, stats_present_ms,
+                        stats_present_p95, rss_mb_now());
             }
         }
     }
