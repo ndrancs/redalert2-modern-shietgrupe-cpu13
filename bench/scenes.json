@@ -55,7 +55,7 @@
       "env": {},
       "script": "yr-zoomcheck.txt",
       "seconds": 90,
-      "warmup": 20
+      "warmup": 0
     },
     "ra2-skirmish-idle": {
       "purpose": "RA2 skirmish running with no input (-Game ra2)",
@@ -76,7 +76,8 @@
       "env": {},
       "script": "ra2-zoomcheck.txt",
       "seconds": 90,
-      "warmup": 20
+      "warmup": 0
     }
   }
 }
+

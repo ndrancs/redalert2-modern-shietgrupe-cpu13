@@ -82,6 +82,11 @@ try {
         $envPairs += "RA2_NATIVE_INPUT_SCRIPT=$deviceScript"
     }
     $envPairs += 'RA2_NATIVE_INPUT_LOG=30'   # the harness state lines every 30 frames
+    # The measured window and the warm-up (host.cpp's bench markers): the runner waits for
+    # the marker lines in the log, never for the process (the TA recipe).
+    $warmup = if ($null -ne $sceneDef.warmup) { [int]$sceneDef.warmup } else { 0 }
+    $envPairs += "RA2_NATIVE_BENCH_SECONDS=$Seconds"
+    $envPairs += "RA2_NATIVE_BENCH_WARMUP=$warmup"
     $ra2Env = $envPairs -join '|'
 
     # ---- launch and measure ---------------------------------------------------------
@@ -90,8 +95,10 @@ try {
     $startArgs = "am start -n io.github.ra2native.RA2/.RA2Activity --es ra2_env `"$ra2Env`" -f 0x10000000"
     Adb shell $startArgs | Out-Null
     Start-Sleep -Seconds 4     # the process appears after the activity starts
-    $deadline = (Get-Date).AddSeconds($Seconds + 30)
+    $deadline = (Get-Date).AddSeconds($Seconds + $warmup + 240)
     $started = Get-Date
+    $benchStarted = $false
+    $benchDone = $false
     # The device monitors (thermal, CPU, memory) every five seconds while the run lasts:
     # a number without its thermal state is not a number.
     $monitor = Join-Path $OutDir 'monitors.csv'
@@ -101,10 +108,10 @@ try {
         $appPid = (Adb shell pidof io.github.ra2native.RA2) -join ''
         if (-not $appPid.Trim()) { break }
         $elapsed = ((Get-Date) - $started).TotalSeconds
-        if ($elapsed -ge $Seconds) {
-            Adb shell am force-stop io.github.ra2native.RA2
-            break
-        }
+        # The markers bound the measured window; the process is stopped after DONE.
+        $tail = (Adb shell "tail -n 300 /storage/emulated/0/Documents/Ra2Native/Logs/ra2-native.log") -join "`n"
+        if ($tail -match 'bench: STARTED') { $benchStarted = $true }
+        if ($tail -match 'bench: DONE') { $benchDone = $true; Adb shell am force-stop io.github.ra2native.RA2; break }
         if (((Get-Date) - $lastSample).TotalSeconds -ge 5) {
             $lastSample = Get-Date
             $battery = (Adb shell dumpsys battery) -join "`n"
@@ -126,6 +133,7 @@ try {
     cmd /c "adb exec-out cat /storage/emulated/0/Documents/Ra2Native/Logs/ra2-native.log > `"$log`""
     $manifest = [ordered]@{
         scene = $Scene; tag = $Tag; started = $started.ToString('o'); measured_seconds = [math]::Round($measured, 1)
+        bench_started = $benchStarted; bench_done = $benchDone; warmup_seconds = $warmup
         commit = (git -C $repo rev-parse HEAD); branch = (git -C $repo rev-parse --abbrev-ref HEAD)
         dirty = (git -C $repo status --porcelain).Count -gt 0
         apk_sha256 = $apkHash; ra2_env = $ra2Env
@@ -136,7 +144,7 @@ try {
         battery_before = ((Adb shell dumpsys battery | Select-String -Pattern 'level|temperature') -join ' ').Trim()
     }
     $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutDir 'manifest.json')
-    $warmup = if ($null -ne $sceneDef.warmup) { [int]$sceneDef.warmup } else { 0 }
+    if (-not $benchDone) { Write-Output 'benchmark: no bench: DONE marker: the run is not measured' }
     python (Join-Path $bench 'analyze.py') --log $log --scene $Scene --warmup $warmup --json (Join-Path $OutDir 'summary.json') | Tee-Object -FilePath (Join-Path $OutDir 'summary.txt')
     Write-Output "manifest: $(Join-Path $OutDir 'manifest.json')"
 } finally {

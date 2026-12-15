@@ -3128,6 +3128,34 @@ void frame(int number)
         }
         stats_frame_counter = now;
         ++stats_logic_count;
+        // Benchmark markers (PLAN1 U6, the TA recipe): the runner waits for these lines,
+        // never for the process. RA2_NATIVE_BENCH_WARMUP seconds of play are dropped, then
+        // RA2_NATIVE_BENCH_SECONDS are measured; the percentile rings restart at STARTED.
+        {
+            static int bench_seconds = -2, bench_warmup = -1;
+            static Uint64 bench_t0 = 0;
+            static bool bench_started = false, bench_done = false;
+            if (bench_seconds == -2) {
+                char const *s = getenv("RA2_NATIVE_BENCH_SECONDS"), *w = getenv("RA2_NATIVE_BENCH_WARMUP");
+                bench_seconds = s ? atoi(s) : 0;
+                bench_warmup = w ? atoi(w) : 0;
+            }
+            if (bench_seconds > 0 && !bench_done && ra2_enh_game_in_play()) {
+                Uint64 now_ms = SDL_GetTicks();
+                if (!bench_t0) { bench_t0 = now_ms; fprintf(stderr, "bench: PLAY\n"); }
+                double elapsed = (now_ms - bench_t0) / 1000.0;
+                if (!bench_started && elapsed >= bench_warmup) {
+                    bench_started = true;
+                    frame_ring.count = input_ring.count = present_ring.count = game_ring.count = 0;
+                    stats_worst_window = 0;
+                    fprintf(stderr, "bench: STARTED %.1f\n", elapsed);
+                }
+                if (bench_started && elapsed >= bench_warmup + bench_seconds) {
+                    bench_done = true;
+                    fprintf(stderr, "bench: DONE %.1f\n", elapsed);
+                }
+            }
+        }
         if (stats_perf_second == 0) stats_perf_second = now;
         if (now - stats_perf_second >= stats_perf_freq) {
             stats_logic_tps = (int)(stats_logic_count * stats_perf_freq / (now - stats_perf_second));

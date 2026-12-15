@@ -23,13 +23,17 @@ MARKERS = ('touch: two-finger tap: right click', 'host: performance stats on', '
 
 
 def summarize(log, warmup):
-    stats = list(STATS.finditer(log))
-    # The warm-up's first windows and the run's last (cut by the stop) are dropped.
-    keep = [m for m in stats if int(m.group(1)) >= 0]
-    if warmup > 0:
+    # The bench markers bound the measured window (host.cpp); without them the first
+    # warm-up seconds are dropped instead.
+    start = log.find('bench: STARTED')
+    done = log.find('bench: DONE')
+    body = log[start:done] if start >= 0 and done > start else log
+    stats = list(STATS.finditer(body))
+    keep = stats
+    if start < 0 and warmup > 0:
         per_window = 5.0     # the log line is every five seconds
         keep = keep[int(warmup / per_window):]
-    if len(keep) > 1:
+    if start < 0 and len(keep) > 1:
         keep = keep[:-1]
     fields = ['fps', 'logic', 'p50', 'p95', 'p99', 'worst', 'low1', 'in_avg', 'in_p95',
               'game_avg', 'game_p95', 'present_avg', 'present_p95', 'rss']
