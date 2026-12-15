@@ -7,8 +7,8 @@
 //   tap                         left click (at the lift point)
 //   one-finger drag             pan (the map follows the finger); over the sidebar a
 //                               wheel scroll instead
-//   hold 450 ms                 right click when the hold matures (never a deselect)
-//   hold 450 ms, then drag      band box (left button held from the hold point)
+//   hold 250 ms, then drag      band box (left button held from the down point)
+//   hold 450 ms, then lift      right click (never a deselect)
 //   two-finger drag             pan (taking over a band releases its button first)
 //   two-finger pinch            zoom (when the host turns pinch on)
 //   two-finger tap             right click (both fingers down together, short, no travel)
@@ -40,7 +40,7 @@ bool menu_mode = false;               // a menu (not the battlefield) is shown: 
 constexpr float kTwoFingerMaxPx = 350.0f;
 void (*haptic)(int milliseconds) = nullptr;   // set_haptic: the host's feedback, if any
 
-enum class State { Idle, Pending, Panning, Held, BandDrag, WaitUp, TwoFinger };
+enum class State { Idle, Pending, Armed, Panning, Held, BandDrag, WaitUp, TwoFinger };
 
 State st = State::Idle;
 int64_t id0 = -1, id1 = -1;
@@ -192,9 +192,17 @@ void start_two(int64_t id, float x, float y, uint64_t t)
 
 void tick_state(uint64_t now)
 {
-    if (st == State::Pending && !menu_mode && now - t0 >= (uint64_t)cfg.hold_ms) {
+    if (menu_mode) return;   // the menus: a slow tap is still a tap
+    // Two separate thresholds (PLAN1 U2): at selection_hold_ms a drag becomes the
+    // band box; at hold_ms a stationary release becomes the right click.
+    if ((st == State::Pending || st == State::Armed) && now - t0 >= (uint64_t)cfg.hold_ms) {
         st = State::Held;
         if (haptic) haptic(20);   // the hold fired
+        return;
+    }
+    if (st == State::Pending && now - t0 >= (uint64_t)cfg.selection_hold_ms) {
+        st = State::Armed;
+        if (haptic) haptic(10);
     }
 }
 
@@ -293,6 +301,7 @@ void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
         start_two((int64_t)id, x, y, t);
         return;
     case State::Pending:
+    case State::Armed:
     case State::Held:
     case State::Panning:
         // A second finger while the first is still down: a two-finger gesture (a
@@ -357,6 +366,16 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         out.move(ex, ey);
         return;
     }
+    if (st == State::Armed && beyond) {
+        // Held still past the selection threshold, then dragged: the band box starts at
+        // the original down point (PLAN1 U2).
+        st = State::BandDrag;
+        edge(x0, y0);
+        out.move(x0, y0);
+        out.button(0, true, x0, y0);
+        out.move(x, y);
+        return;
+    }
     if (st == State::Pending && beyond) {
         // One finger pans the map (the user's model: pan with one finger, pinch to zoom);
         // over the sidebar it scrolls the list. The select box starts from a hold (below).
@@ -392,6 +411,7 @@ void finger_cancel(uint64_t id, float x, float y, uint64_t t, Output const &out)
     remove_finger((int64_t)id);
     switch (st) {
     case State::Pending:
+    case State::Armed:
     case State::Panning:
     case State::Held:
         if ((int64_t)id == id0) st = State::Idle;
@@ -429,6 +449,7 @@ void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
     remove_finger((int64_t)id);
     switch (st) {
     case State::Pending:
+    case State::Armed:
         if ((int64_t)id != id0) return;
         if (suppress_click) {
             // The survivor of a two-finger gesture: its lift is not a tap.

@@ -232,6 +232,33 @@ void test_menu_click_through()
     CHECK(count("button", 0, true) == 2);   // elsewhere, later: clicks
 }
 
+// The selection arm is 250 ms (PLAN1 U2): a drag just before it pans; from it the band box
+// starts at the down point.
+void test_selection_arm_boundary()
+{
+    for (int ms : {249, 250, 251}) {
+        reset();
+        touch::finger_down(1, 400, 300, 0, out);
+        touch::tick((uint64_t)ms, out);
+        touch::finger_move(1, 460, 300, (uint64_t)ms, out);
+        touch::finger_up(1, 460, 300, (uint64_t)ms, out);
+        bool band = count("button", 0, true) > 0;
+        CHECK(band == (ms >= 250));
+    }
+}
+
+// The right click is 450 ms: a stationary release before it is a tap, from it a right click.
+void test_right_click_boundary()
+{
+    for (int ms : {449, 450, 451}) {
+        reset();
+        touch::finger_down(1, 400, 300, 0, out);
+        touch::finger_up(1, 400, 300, (uint64_t)ms, out);
+        CHECK(count("button", 1, true) == (ms >= 450 ? 1 : 0));
+        CHECK(count("button", 0, true) == (ms < 450 ? 1 : 0));
+    }
+}
+
 // The hold time is the setting's: 400 ms is a hold at 350, a tap at 600.
 void test_hold_time_setting()
 {
@@ -323,6 +350,8 @@ int main()
     test_dialog_scoped_tap();
     test_menu_click_through();
     test_hold_time_setting();
+    test_selection_arm_boundary();
+    test_right_click_boundary();
     test_pan_speed_setting();
     test_new_dialog_guard();
     test_menu_hold_is_tap();
