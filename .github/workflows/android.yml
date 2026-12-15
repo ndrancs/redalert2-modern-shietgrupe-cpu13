@@ -68,6 +68,9 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/command_rail_test" \
             tests/command_rail_test.cpp platform/sdl/command_rail.cpp
           "$RUNNER_TEMP/command_rail_test"
+          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/perf_stats_test" \
+            tests/perf_stats_test.cpp
+          "$RUNNER_TEMP/perf_stats_test"
 
       - name: ccache
         run: |

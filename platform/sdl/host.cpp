@@ -18,6 +18,7 @@
 #include "host_os.hpp"
 #include "touch.hpp"
 #include "command_rail.hpp"
+#include "perf_stats.hpp"
 
 namespace ra2port { void set_key_state(int vk, bool down); }
 void ra2_enhancements_start();   // platform/sdl/enhancements.cpp
@@ -1695,34 +1696,9 @@ int stats_logic_tps = 0;
 double stats_present_ms = 0, stats_input_ms = 0, stats_game_ms = 0, stats_worst_ms = 0;
 double stats_p50 = 0, stats_p95 = 0, stats_p99 = 0, stats_low1 = 0;
 double stats_input_p95 = 0, stats_present_p95 = 0, stats_game_p95 = 0;
-constexpr int kFrameSamples = 240;
-// A bounded rolling buffer of one phase's per-frame milliseconds: no heap, no sort stored.
-struct SampleRing {
-    float values[kFrameSamples];
-    int count = 0, at = 0;
-    void add(float v)
-    {
-        values[at] = v;
-        at = (at + 1) % kFrameSamples;
-        if (count < kFrameSamples) ++count;
-    }
-    double percentile(double fraction) const
-    {
-        if (count <= 0) return 0;
-        float sorted[kFrameSamples];
-        memcpy(sorted, values, sizeof(float) * count);
-        for (int i = 1; i < count; ++i) {   // insertion sort: 240 values, no heap
-            float v = sorted[i];
-            int j = i - 1;
-            while (j >= 0 && sorted[j] > v) { sorted[j + 1] = sorted[j]; --j; }
-            sorted[j + 1] = v;
-        }
-        int index = (int)(count * fraction);
-        if (index >= count) index = count - 1;
-        return sorted[index];
-    }
-};
-SampleRing frame_ring, input_ring, present_ring, game_ring;
+// A bounded rolling buffer of one phase's per-frame milliseconds (the math and its host
+// test are in perf_stats.hpp): no heap, no stored sort.
+perf_stats::SampleRing frame_ring, input_ring, present_ring, game_ring;
 static Uint64 stats_frame_counter = 0, stats_logic_count = 0, stats_perf_second = 0;
 static double stats_present_accum = 0, stats_input_accum = 0;
 static double stats_input_sum = 0, stats_present_sum = 0, stats_game_sum = 0, stats_worst_window = 0;
@@ -1769,12 +1745,12 @@ long rss_mb_now()
     if (FILE *statm = fopen("/proc/self/statm", "r")) {
         long total = 0, resident = 0;
         if (fscanf(statm, "%ld %ld", &total, &resident) == 2) {
-            long page_kb = 4;
+            long page_bytes = 4096;
 #ifdef _SC_PAGESIZE
             long pagesize = sysconf(_SC_PAGESIZE);
-            if (pagesize > 0) page_kb = pagesize / 1024;
+            if (pagesize > 0) page_bytes = pagesize;
 #endif
-            rss = resident * page_kb / 1024;
+            rss = perf_stats::rss_mb(resident, page_bytes);
         }
         fclose(statm);
     }
