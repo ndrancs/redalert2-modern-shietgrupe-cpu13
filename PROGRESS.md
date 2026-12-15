@@ -503,3 +503,46 @@ Device evidence so far (POCO 2412DPC0AG, Android 17, arm64-v8a):
   449/450/451 ms boundaries, pinch anchor stability in RA2 and YR, rail
   scroll/drag/collapse/tap in play, the three-finger overlay. The owner is using
   the phone; these need it in the foreground.
+
+## PLAN1 U6 device evidence (2026-12-15, APK 11DB7809)
+
+Status: the gesture/rail/overlay items below are verified on the device; the
+benchmark campaign has its baseline started (not finished), and the phone is
+now disconnected from adb (wireless debugging off), so nothing more can run
+until it is reconnected.
+
+Source and APK: run 49526408001 @ f296bd1 (arm64 + combined + apk green),
+installed APK SHA-256 11DB7809896DB410F828A393AFC372082E7503029E22B35FB96AE5825909C9C6
+on the POCO 2412DPC0AG, Android 17 (SDK 37), arm64-v8a.
+
+Device receipts, from the game's own log (Documents/Ra2Native/Logs/ra2-native.log):
+- Launcher: uiautomator hierarchy rotation=0, bounds [0,0][1220,2712] (portrait);
+  the game SurfaceView is 2712x1220 at rotation=1 (the game stays landscape).
+- Modality follows the profile, not SDL's capability: "host: control profile
+  Mobile (mode 2)" with enh_controls=mobile and "host: control profile PC
+  (mode 0)" with enh_controls=classic.
+- YR r-pinch (scripted two fingers, midpoint moving 424-429,308): 19 anchored
+  zoom steps 2.000 -> 3.071 -> 2.500, "anchor error 0.00,0.00" at every step;
+  mapcheck at 2.5x: 8710 pixels, largest error 0.0001, 0 come back as another;
+  no click during the pinch.
+- RA2 (game=ra2), the same script: 19 anchored steps, anchor error 0.00,0.00;
+  mapcheck at 2.5x: 8710 pixels, largest error 0.0001, 0 come back as another.
+- Two-finger tap (both engines): "touch: two-finger tap: right click"
+  (enh_twofinger was none on the device, which is why the owner saw nothing;
+  set to rightclick).
+- Three-finger tap (both engines): "host: performance stats on (three-finger
+  tap)" toggles the one existing overlay.
+- Rail (YR skirmish, real taps): the FIRE tile: "host: toggle FIRE on"; the grip:
+  collapsed, "host: toggle FIRE off" (the held modifier released) and
+  enh_rail persisted with collapsed=1; the C1 tile: "1 (control group)
+  pressed"; an 800 ms hold: "Ctrl+1 (assign group) pressed" and
+  "host: rail group 1 assigned".
+- Baseline benchmark (YR skirmish idle, 120 s): the first run measured 7 stats
+  windows, fps 126-135, logic ~130/s, p95 8-10 ms, 1% low 66-113, RSS 418 MB -
+  but the phone's screen slept mid-run and paused the app, so it is not a
+  finished baseline. bench/run.ps1 now keeps the screen on.
+
+Not yet verified: the PC cursor visually (the modality log is the receipt), the
+250/450 ms boundaries on the device (the host tests cover them), the rail scroll
+gesture, and the U6 campaign itself. Next: reconnect the phone, rerun the
+baseline scenes, then the heavy/3k scenes.
