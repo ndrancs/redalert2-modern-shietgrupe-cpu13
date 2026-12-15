@@ -52,6 +52,12 @@ int main()
     CHECK(steps.at(0).factor == 1.2 && steps.at(0).ax == 100 && steps.at(0).ay == 200);
     CHECK(steps.at(1).factor == 0.9 && steps.at(1).ax == 300 && steps.at(1).ay == 400);
     CHECK(steps.at(2).factor == 1.5 && steps.at(2).ax == 500 && steps.at(2).ay == 600);
+    // The frame takes from the front, in order; what it does not take stays with its anchor.
+    CHECK(steps.front().ax == 100 && steps.front().ay == 200);
+    steps.pop();
+    CHECK(steps.front().ax == 300);
+    steps.set_front_factor(0.5);
+    CHECK(steps.front().factor == 0.5 && steps.at(0).factor == 0.5);
     steps.clear();
     CHECK(steps.empty());
 
