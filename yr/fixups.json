@@ -2003,6 +2003,12 @@
    "old": "ch = ConvertIMECharToWide(wparam, lparam);",
    "new": "ch = ConvertIMECharToWide((unsigned int)wparam, (long)lparam);",
    "why": "The IME message fields are 32-bit; the explicit casts match the declaration above."
+  },
+  {
+   "file": "src/xsurface.cpp",
+   "old": "\tshort * buffer = (short *)Lock();\n\n\tshort * bottom_right = &buffer[pitch * bottom + point.X + pt.X];",
+   "new": "\tshort * buffer = (short *)Lock();\n\tif (buffer == NULL) {\n\t\treturn(false);\n\t}\n\n\tshort * bottom_right = &buffer[pitch * bottom + point.X + pt.X];",
+   "why": "The port: DSurface::Lock returns NULL when the window is not in focus (Restore_Surface's !WindowedMode && !GameInFocus check), and the port keeps rendering the menu while unfocused, so Draw_Ellipse wrote through NULL (device SIGSEGV, fault address 0x13689e). On Windows the game never draws while unfocused, so the original has no check; Put_Pixel checks its lock, and Draw_Ellipse returns Unlock()'s result, so false is the failure result the function already has."
   }
  ]
 }
