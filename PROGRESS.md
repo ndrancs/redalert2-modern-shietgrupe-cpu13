@@ -380,3 +380,30 @@ The YR closure (108 symbols) shrinks by these, all verified with yr_units.py:
   C:\Users\justi\AppData\Local\Temp\opencode\yr-batch-codec.md.
 Device check: the YR menu runs four taps with no trap and no crash; RA2 still
 runs the same taps.
+
+## YR: the VQA codecs, the reference touch model, scrollbars (2026-12-15)
+
+- yr/glue/yr_vqa_asm.cpp: the ten VQA/audio C symbols of the codec batch, with
+  the project's VC6 32-bit long types (RA2_ULONG/RA2_LONG) as their headers
+  declare them (the first push failed on LP64 `unsigned long`).
+- touch.cpp: the IronHarborMobile model - one finger is the left button (band
+  box, sidebar slider/list drag), two fingers pan, a hold's right click fires
+  when it matures, a second finger takes over a band after releasing it, the
+  survivor is re-anchored (its lift is not a tap), a tap clicks at the lift
+  point. tests/touch_gestures_test.cpp updated and passing locally
+  (g++ -std=c++17 -Wall -Wextra).
+- port/src/user32.cpp: a window keeps Windows' canonical class name
+  ("ScrollBar" for the game's "Scrollbar"), the menus' missing scrollbars'
+  root cause: OwnerDraw::InitializeCtrl compares the class name with strcmp
+  and installed SysListViewHandler instead of ScrollBarHandler.
+- host.cpp: a three-finger tap toggles a performance overlay (FPS, frame
+  time, window size, RSS); the SDL pointer and the game cursor stay hidden on
+  touch (RA2_NATIVE_TOUCH_CURSOR keeps both).
+- Cursor audit (yr-cursor.md): the shape table, frame layout and action
+  mappings already match the original; no cursor symbol is trapped. The
+  visible suspects left are asset/host policy, to be checked on the device.
+- Power bar audit (yr-scrollbars.md): the YR code path is complete and
+  nothing on it is trapped; its global DAT_00884B8D is the member
+  Map.IsSidebarActive, already aliased in yr/data/member_aliases.tsv.
+
+Device check: YR taps run with no trap and no crash on 49463285669.
