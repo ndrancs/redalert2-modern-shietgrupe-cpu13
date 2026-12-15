@@ -124,9 +124,14 @@ def member_alias_text(rows):
     if not rows:
         return ''
     def lines(column):
-        return ''.join('__asm__(".globl %s\\n%s = %s + %s");   // %s = %s.%s (0x%s)\n' % (
-            r['symbol'], r['symbol'], r['owner_symbol'], r[column], r['name'], r['owner'],
-            re.sub(r'base:[^.]*\.', '', r['member']), r['address'][2:]) for r in rows)
+        # member_aliases.tsv spells owner_symbol as Mach-O does (two leading underscores);
+        # ELF C++ names have one. The alias name stays as written (other asm labels use it).
+        def variant(owner):
+            return ''.join('__asm__(".globl %s\\n%s = %s + %s");   // %s = %s.%s (0x%s)\n' % (
+                r['symbol'], r['symbol'], owner(r['owner_symbol']), r[column], r['name'], r['owner'],
+                re.sub(r'base:[^.]*\.', '', r['member']), r['address'][2:]) for r in rows)
+        return ('#if defined(__ELF__)\n' + variant(lambda o: o[1:] if o.startswith('__') else o)
+                + '#else\n' + variant(lambda o: o) + '#endif\n')
     return ('\n// NATIVE (lane Y15): gamemd.exe globals that are members of this unit\'s objects\n'
             '// (yr/data/member_aliases.tsv, yr_member_aliases.py): one storage, as in gamemd.exe.\n'
             '#if defined(__x86_64__)\n' + lines('offset_win64') + '#else\n' + lines('offset_arm64') + '#endif\n')
