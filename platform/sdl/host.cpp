@@ -1664,6 +1664,51 @@ static Uint64 stats_second = 0, stats_last_ms = 0;
 static int stats_fingers = 0, stats_max_fingers = 0;
 static Uint64 stats_gesture_ms = 0;
 static float stats_moved = 0;
+// PLAN1 U5: the same overlay, extended - SDL's high-resolution counter, the logic tick
+// count at the host's frame seam, the phase times, and a bounded rolling frame buffer for
+// the worst frame and the p50/p95/p99 (and the p99-derived 1% low).
+Uint64 stats_perf_freq = 0;
+int stats_logic_tps = 0;
+double stats_present_ms = 0, stats_input_ms = 0, stats_game_ms = 0, stats_worst_ms = 0;
+double stats_p50 = 0, stats_p95 = 0, stats_p99 = 0, stats_low1 = 0;
+constexpr int kFrameSamples = 240;
+float frame_samples[kFrameSamples];
+int frame_samples_count = 0, frame_samples_at = 0;
+static Uint64 stats_frame_counter = 0, stats_logic_count = 0, stats_perf_second = 0;
+static double stats_present_accum = 0, stats_input_accum = 0;
+double perf_now_ms()
+{
+    if (!stats_perf_freq) stats_perf_freq = SDL_GetPerformanceFrequency();
+    return (double)SDL_GetPerformanceCounter() * 1000.0 / (double)(stats_perf_freq ? stats_perf_freq : 1);
+}
+// Times a scope into an accumulator (the event pump's input time), early returns included.
+struct PerfGuard {
+    double start = perf_now_ms();
+    double *accum;
+    explicit PerfGuard(double *a) : accum(a) {}
+    ~PerfGuard() { if (accum) *accum += perf_now_ms() - start; }
+};
+void stats_percentiles()
+{
+    if (frame_samples_count <= 0) return;
+    float sorted[kFrameSamples];
+    memcpy(sorted, frame_samples, sizeof(float) * frame_samples_count);
+    for (int i = 1; i < frame_samples_count; ++i) {   // insertion sort: 240 values, no heap
+        float v = sorted[i];
+        int j = i - 1;
+        while (j >= 0 && sorted[j] > v) { sorted[j + 1] = sorted[j]; --j; }
+        sorted[j + 1] = v;
+    }
+    auto at = [&](double fraction) {
+        int index = (int)(frame_samples_count * fraction);
+        if (index >= frame_samples_count) index = frame_samples_count - 1;
+        return (double)sorted[index];
+    };
+    stats_p50 = at(0.50);
+    stats_p95 = at(0.95);
+    stats_p99 = at(0.99);
+    stats_low1 = stats_p99 > 0 ? 1000.0 / stats_p99 : 0;
+}
 void stats_frame()
 {
     Uint64 now = SDL_GetTicks();
@@ -1677,28 +1722,48 @@ void stats_frame()
         stats_second = now;
     }
 }
+long rss_mb_now()
+{
+    long rss = 0;
+#ifndef _WIN32
+    if (FILE *statm = fopen("/proc/self/statm", "r")) {
+        long total = 0, resident = 0;
+        if (fscanf(statm, "%ld %ld", &total, &resident) == 2) {
+            long page_kb = 4;
+#ifdef _SC_PAGESIZE
+            long pagesize = sysconf(_SC_PAGESIZE);
+            if (pagesize > 0) page_kb = pagesize / 1024;
+#endif
+            rss = resident * page_kb / 1024;
+        }
+        fclose(statm);
+    }
+#endif
+    return rss;
+}
 void draw_stats(float density)
 {
     char line[96];
     int ww = 0, wh = 0;
     SDL_GetWindowSize(window, &ww, &wh);
-    long rss_mb = 0;
-#ifndef _WIN32
-    if (FILE *statm = fopen("/proc/self/statm", "r")) {
-        long total = 0, resident = 0;
-        if (fscanf(statm, "%ld %ld", &total, &resident) == 2) rss_mb = resident * 4 / 1024;
-        fclose(statm);
-    }
-#endif
-    SDL_FRect box = {(float)((usable.x + 8) * density), (float)((usable.y + usable.h - 56) * density),
-                     (float)(210 * density), (float)(46 * density)};
+    long rss_mb = rss_mb_now();
+    float refresh = 0;
+    SDL_DisplayMode mode;
+    SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : 0;
+    if (display && SDL_GetCurrentDisplayMode(display, &mode)) refresh = mode.refresh_rate;
+    SDL_FRect box = {(float)((usable.x + 8) * density), (float)((usable.y + usable.h - 86) * density),
+                     (float)(260 * density), (float)(76 * density)};
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 170);
     SDL_RenderFillRect(renderer, &box);
     SDL_SetRenderScale(renderer, density, density);
-    snprintf(line, sizeof line, "FPS %d   %d ms", stats_fps, stats_frame_ms);
-    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 52), line);
-    snprintf(line, sizeof line, "%dx%d   %ld MB", ww, wh, rss_mb);
-    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 38), line);
+    snprintf(line, sizeof line, "FPS %d   logic %d/s   worst %.0f ms", stats_fps, stats_logic_tps, stats_worst_ms);
+    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 82), line);
+    snprintf(line, sizeof line, "p50 %.1f  p95 %.1f  p99 %.1f  1%% low %.0f", stats_p50, stats_p95, stats_p99, stats_low1);
+    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 68), line);
+    snprintf(line, sizeof line, "in %.1f  game %.1f  present %.1f ms", stats_input_ms, stats_game_ms, stats_present_ms);
+    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 54), line);
+    snprintf(line, sizeof line, "%dx%d @%.0fHz  %ld MB", ww, wh, refresh, rss_mb);
+    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 40), line);
     SDL_SetRenderScale(renderer, 1, 1);
 }
 void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
@@ -1922,6 +1987,7 @@ void resume_unreported_foreground()
 
 void pump_events()
 {
+    PerfGuard perf(&stats_input_accum);
     post_nsevent_keys();
     release_held_buttons();
     play_timed();
@@ -2425,10 +2491,11 @@ void hd_update(const void *pixels, int width, int height, int pitch)
 bool presents_frozen = false;   // the combined app's swap (lane Y5): the last frame stays
 void present_now(const void *pixels, int width, int height, int pitch)
 {
+    PerfGuard perf(&stats_present_accum);
     if (in_background || !renderer) return;     // iOS: no drawing in the background
     if (presents_frozen) return;
     last_present_ms = SDL_GetTicks();
-    stats_frame();
+    if (pixels) stats_frame();   // a redraw of the last picture is not a gameplay frame
     if (!texture || tex_w != width || tex_h != height) {
         if (texture) SDL_DestroyTexture(texture);
         // The game's resolution (its DirectDraw display mode): the window
@@ -2976,6 +3043,40 @@ std::vector<size_t> timed;      // indices of timed events, in order
 size_t timed_next = 0;
 void frame(int number)
 {
+    // PLAN1 U5: the logic tick at this seam, the frame window's percentiles and the phases
+    // (input from the event pump, present from present_now, the rest is the game's work).
+    {
+        if (!stats_perf_freq) stats_perf_freq = SDL_GetPerformanceFrequency();
+        Uint64 now = SDL_GetPerformanceCounter();
+        double input = stats_input_accum, present = stats_present_accum;
+        stats_input_accum = stats_present_accum = 0;
+        if (stats_frame_counter) {
+            double ms = (double)(now - stats_frame_counter) * 1000.0 / (double)stats_perf_freq;
+            frame_samples[frame_samples_at] = (float)ms;
+            frame_samples_at = (frame_samples_at + 1) % kFrameSamples;
+            if (frame_samples_count < kFrameSamples) ++frame_samples_count;
+            stats_game_ms = ms - input - present;
+            if (stats_game_ms < 0) stats_game_ms = 0;
+        }
+        stats_input_ms = input;
+        stats_present_ms = present;
+        stats_frame_counter = now;
+        ++stats_logic_count;
+        if (stats_perf_second == 0) stats_perf_second = now;
+        if (now - stats_perf_second >= stats_perf_freq) {
+            stats_logic_tps = (int)(stats_logic_count * stats_perf_freq / (now - stats_perf_second));
+            stats_logic_count = 0;
+            stats_perf_second = now;
+            stats_percentiles();
+            static Uint64 logged = 0;
+            if (now - logged >= 5 * stats_perf_freq) {
+                logged = now;
+                fprintf(stderr, "stats: fps %d, logic %d/s, p50 %.1f p95 %.1f p99 %.1f ms, 1%% low %.0f, in %.1f game %.1f present %.1f ms, rss %ld MB\n",
+                        stats_fps, stats_logic_tps, stats_p50, stats_p95, stats_p99, stats_low1,
+                        stats_input_ms, stats_game_ms, stats_present_ms, rss_mb_now());
+            }
+        }
+    }
     release_held_buttons();
     // Every 30 s of play, the frame rate and (iOS) memory and thermal state in the log
     // (Scout1248).
