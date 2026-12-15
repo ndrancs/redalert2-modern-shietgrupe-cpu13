@@ -129,8 +129,11 @@ void apply_zoom_step(double factor, double ax_in, double ay_in)
 	if (show_oy + show_h > view.Height) show_oy = view.Height - show_h;
 	if (z1 == 1.0) show_ox = show_oy = 0;
 	report_show(view);
-	fprintf(stderr, "zoom: %.3f -> %.3f at %.0f,%.0f: view %dx%d, shown %.2fx%.2f from %.2f,%.2f, origin %d,%d\n", z0, z1, ax, ay,
-		view.Width, view.Height, show_w, show_h, show_ox, show_oy, placed.X, placed.Y);
+	// The world point under the midpoint, asked where it is now: 0 except at a real map edge
+	// (or the game's own integer pixel rounding). The anchor error, in game pixels.
+	double ax_now = (wx - placed.X - show_ox) * z1, ay_now = (wy - placed.Y - show_oy) * z1;
+	fprintf(stderr, "zoom: %.3f -> %.3f at %.0f,%.0f: view %dx%d, shown %.2fx%.2f from %.2f,%.2f, origin %d,%d, anchor error %.2f,%.2f\n", z0, z1, ax, ay,
+		view.Width, view.Height, show_w, show_h, show_ox, show_oy, placed.X, placed.Y, ax_now - ax, ay_now - ay);
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 }
 void apply_zoom()
