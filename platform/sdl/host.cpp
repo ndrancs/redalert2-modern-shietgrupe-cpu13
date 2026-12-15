@@ -1461,6 +1461,53 @@ bool unreported_finger = false;   // a finger reached the game during a lifecycl
 // forgotten after 250 ms).
 uint64_t scripted_down[10];
 int scripted_count = 0;
+
+// Performance stats (three-finger tap toggles them; drawn by draw_overlay): the present
+// rate, the frame time, the picture's size and the process's memory.
+bool stats_shown = false;
+int stats_fps = 0, stats_frame_ms = 0;
+static int stats_frames = 0;
+static Uint64 stats_second = 0, stats_last_ms = 0;
+static int stats_fingers = 0, stats_max_fingers = 0;
+static Uint64 stats_gesture_ms = 0;
+static float stats_moved = 0;
+void stats_frame()
+{
+    Uint64 now = SDL_GetTicks();
+    if (stats_last_ms) stats_frame_ms = (int)(now - stats_last_ms);
+    stats_last_ms = now;
+    ++stats_frames;
+    if (stats_second == 0) stats_second = now;
+    if (now - stats_second >= 1000) {
+        stats_fps = (int)(stats_frames * 1000 / (now - stats_second));
+        stats_frames = 0;
+        stats_second = now;
+    }
+}
+void draw_stats(float density)
+{
+    char line[96];
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(window, &ww, &wh);
+    long rss_mb = 0;
+#ifndef _WIN32
+    if (FILE *statm = fopen("/proc/self/statm", "r")) {
+        long total = 0, resident = 0;
+        if (fscanf(statm, "%ld %ld", &total, &resident) == 2) rss_mb = resident * 4 / 1024;
+        fclose(statm);
+    }
+#endif
+    SDL_FRect box = {(float)((usable.x + 8) * density), (float)((usable.y + usable.h - 56) * density),
+                     (float)(210 * density), (float)(46 * density)};
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 170);
+    SDL_RenderFillRect(renderer, &box);
+    SDL_SetRenderScale(renderer, density, density);
+    snprintf(line, sizeof line, "FPS %d   %d ms", stats_fps, stats_frame_ms);
+    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 52), line);
+    snprintf(line, sizeof line, "%dx%d   %ld MB", ww, wh, rss_mb);
+    SDL_RenderDebugText(renderer, (float)(usable.x + 12), (float)(usable.y + usable.h - 38), line);
+    SDL_SetRenderScale(renderer, 1, 1);
+}
 void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
 {
     update_touch_config();
@@ -1537,6 +1584,19 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
     if (type != SDL_EVENT_FINGER_MOTION)
         fprintf(stderr, "touch: %s %llx at %.0f,%.0f (%llu ms)\n", type == SDL_EVENT_FINGER_DOWN ? "down" : type == SDL_EVENT_FINGER_UP ? "lift" : "cancel",
                 (unsigned long long)f.fingerID, gx, gy, (unsigned long long)now);
+    // A quick three-finger tap that does not drag toggles the performance stats.
+    if (type == SDL_EVENT_FINGER_DOWN) {
+        if (stats_fingers == 0) { stats_gesture_ms = now; stats_moved = 0; stats_max_fingers = 0; }
+        if (++stats_fingers > stats_max_fingers) stats_max_fingers = stats_fingers;
+    } else if (type == SDL_EVENT_FINGER_MOTION) {
+        stats_moved += fabsf(f.dx) + fabsf(f.dy);
+    } else {
+        if (stats_fingers > 0) --stats_fingers;
+        if (stats_fingers == 0 && stats_max_fingers == 3 && stats_moved < 0.04f && now - stats_gesture_ms < 400) {
+            stats_shown = !stats_shown;
+            fprintf(stderr, "host: performance stats %s (three-finger tap)\n", stats_shown ? "on" : "off");
+        }
+    }
     if (type == SDL_EVENT_FINGER_DOWN) touch::finger_down(f.fingerID, gx, gy, now, touch_out);
     else if (type == SDL_EVENT_FINGER_MOTION) touch::finger_move(f.fingerID, gx, gy, now, touch_out);
     else if (type == SDL_EVENT_FINGER_CANCELED) touch::finger_cancel(f.fingerID, gx, gy, now, touch_out);
@@ -1956,6 +2016,7 @@ void draw_overlay(float density)
         SDL_RenderDebugText(renderer, (box.x + box.w / 2) / text_scale - tw / 2, (box.y + box.h / 2) / text_scale - 4, label);
         SDL_SetRenderScale(renderer, 1, 1);
     }
+    if (stats_shown) draw_stats(density);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
@@ -2100,6 +2161,7 @@ void present_now(const void *pixels, int width, int height, int pitch)
     if (in_background || !renderer) return;     // iOS: no drawing in the background
     if (presents_frozen) return;
     last_present_ms = SDL_GetTicks();
+    stats_frame();
     if (!texture || tex_w != width || tex_h != height) {
         if (texture) SDL_DestroyTexture(texture);
         // The game's resolution (its DirectDraw display mode): the window
