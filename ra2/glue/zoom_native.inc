@@ -16,6 +16,7 @@
 // answer is the original's.
 // ---------------------------------------------------------------------------------------------
 #include <stdio.h>
+#include "ra2port/zoom_steps.hpp"
 
 extern "C" double ra2_enh_map_zoom(void);
 extern "C" void ra2_enh_map_view(int, int, int, int, int, int, int, int);
@@ -46,10 +47,7 @@ double zoom_min() { return kZoomMin * render_scale < 1.0 ? 1.0 : kZoomMin * rend
 double show_ox = 0, show_oy = 0, show_w = 0, show_h = 0;
 // The zoom steps asked for since the last frame, in order: each is applied about its own
 // anchor, so several samples with a moving midpoint compose exactly (PLAN1 ZOOM-01).
-struct ZoomStep { double factor, ax, ay; };
-constexpr int kMaxZoomSteps = 32;
-ZoomStep zoom_steps[kMaxZoomSteps];
-int zoom_step_count = 0;
+ra2port::ZoomSteps zoom_steps;
 int round_up(double v, int step) { int n = (int)v; if (n < v) ++n; return (n + step - 1) / step * step; }
 void report_show(Rect const & view)
 {
@@ -137,9 +135,9 @@ void apply_zoom_step(double factor, double ax_in, double ay_in)
 }
 void apply_zoom()
 {
-	for (int i = 0; i < zoom_step_count; ++i)
-		apply_zoom_step(zoom_steps[i].factor, zoom_steps[i].ax, zoom_steps[i].ay);
-	zoom_step_count = 0;
+	for (int i = 0; i < zoom_steps.count(); ++i)
+		apply_zoom_step(zoom_steps.at(i).factor, zoom_steps.at(i).ax, zoom_steps.at(i).ay);
+	zoom_steps.clear();
 }
 }
 
@@ -154,14 +152,7 @@ extern "C" void ra2_native_zoom_by(double factor, double ax, double ay)
 		last = Frame;
 		return;
 	}
-	if (zoom_step_count < kMaxZoomSteps) {
-		zoom_steps[zoom_step_count++] = ZoomStep{factor, ax, ay};
-	} else {
-		// Full (a pathological event burst): the last step takes the rest; bounded loss.
-		zoom_steps[kMaxZoomSteps - 1].factor *= factor;
-		zoom_steps[kMaxZoomSteps - 1].ax = ax;
-		zoom_steps[kMaxZoomSteps - 1].ay = ay;
-	}
+	zoom_steps.add(factor, ax, ay);
 }
 extern "C" double ra2_native_zoom(void) { return game_zoom; }
 
@@ -282,7 +273,7 @@ void RB_Map_Zoom_Start(void)
 void RB_Map_Zoom_Frame(void)
 {
 	ra2_enh_in_play(1);
-	if (zoom_step_count) apply_zoom();
+	if (!zoom_steps.empty()) apply_zoom();
 }
 
 // The game is over: the score screen, the next movies and the menus are shown whole; a zoomed game's last frame is cleared.

@@ -71,6 +71,8 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/perf_stats_test" \
             tests/perf_stats_test.cpp
           "$RUNNER_TEMP/perf_stats_test"
+          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/zoom_steps_test" tests/zoom_steps_test.cpp
+          "$RUNNER_TEMP/zoom_steps_test"
 
       - name: ccache
         run: |

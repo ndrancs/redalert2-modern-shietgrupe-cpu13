@@ -32,6 +32,7 @@
 #include "_map.h"
 #include "gscreen.h"
 #include "goptions.h"
+#include "ra2port/zoom_steps.hpp"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -76,10 +77,7 @@ double zoom_min() { return kZoomMin * render_scale < 1.0 ? 1.0 : kZoomMin * rend
 double show_ox = 0, show_oy = 0, show_w = 0, show_h = 0;
 // The zoom steps asked for since the last frame, in order: each is applied about its own
 // anchor, so several samples with a moving midpoint compose exactly (PLAN1 ZOOM-01).
-struct ZoomStep { double factor, ax, ay; };
-constexpr int kMaxZoomSteps = 32;
-ZoomStep zoom_steps[kMaxZoomSteps];
-int zoom_step_count = 0;
+ra2port::ZoomSteps zoom_steps;
 int round_up(double v, int step) { int n = (int)v; if (n < v) ++n; return (n + step - 1) / step * step; }
 void report_show(Rect const &view) { ra2_enh_map_show(view.X + show_ox, view.Y + show_oy, show_w, show_h); }
 
@@ -167,9 +165,9 @@ void apply_zoom_step(double factor, double ax_in, double ay_in)
 }
 void apply_zoom()
 {
-    for (int i = 0; i < zoom_step_count; ++i)
-        apply_zoom_step(zoom_steps[i].factor, zoom_steps[i].ax, zoom_steps[i].ay);
-    zoom_step_count = 0;
+    for (int i = 0; i < zoom_steps.count(); ++i)
+        apply_zoom_step(zoom_steps.at(i).factor, zoom_steps.at(i).ax, zoom_steps.at(i).ay);
+    zoom_steps.clear();
 }
 }  // namespace
 
@@ -186,14 +184,7 @@ extern "C" void ra2_native_zoom_by(double factor, double ax, double ay)
         last = Frame;
         return;
     }
-    if (zoom_step_count < kMaxZoomSteps) {
-        zoom_steps[zoom_step_count++] = ZoomStep{factor, ax, ay};
-    } else {
-        // Full (a pathological event burst): the last step takes the rest; bounded loss.
-        zoom_steps[kMaxZoomSteps - 1].factor *= factor;
-        zoom_steps[kMaxZoomSteps - 1].ax = ax;
-        zoom_steps[kMaxZoomSteps - 1].ay = ay;
-    }
+    zoom_steps.add(factor, ax, ay);
 }
 extern "C" double ra2_native_zoom(void) { return game_zoom; }
 
@@ -306,7 +297,7 @@ void Yr_Map_Zoom_Start()
 // Each game loop frame (yr_app_hooks.cpp yr_native_main_loop): a zoom asked for is applied.
 void Yr_Map_Zoom_Frame()
 {
-    if (zoom_step_count) apply_zoom();
+    if (!zoom_steps.empty()) apply_zoom();
 }
 
 // The game is over (Main_Loop's Do_Win or Do_Lose, native fixups): a zoomed game draws its view into a
