@@ -2,33 +2,37 @@ package io.github.ra2native.RA2;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.Spinner;
-import android.widget.ArrayAdapter;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
  * The launcher shown before the game: the Play button and the Controls section
  * (the same settings the native engine reads from the one settings file in
  * Documents/Ra2Native, so the two never disagree).
+ *
+ * The look follows the AntiSlopUI contract adapted to native views: one brand hue
+ * (deep teal, white text at 5.5:1), flat colours, a small type scale, a radius scale
+ * (buttons 10dp, cards 14dp), no emoji or gradient, and every control labelled.
  */
 public class LauncherActivity extends Activity {
     // key, label, values, names, help
@@ -70,10 +74,80 @@ public class LauncherActivity extends Activity {
         DEFAULTS.put("camspeed", "100");
     }
 
+    // One brand hue and one neutral ramp; every pair is checked against the background
+    // (the deep teal is the domain table's default and white on it is 5.5:1).
+    private static final int BG = 0xFF0B1114;
+    private static final int CARD = 0xFF121A1E;
+    private static final int BORDER = 0xFF22313A;
+    private static final int TEXT = 0xFFE8EDEF;
+    private static final int MUTED = 0xFF93A6AD;
+    private static final int ACCENT = 0xFF0F766E;
+
     private final Map<String, String> values = new LinkedHashMap<>();
     private final Map<String, Spinner> spinners = new LinkedHashMap<>();
-    private final Map<String, CheckBox> checks = new LinkedHashMap<>();
+    private final Map<String, Switch> checks = new LinkedHashMap<>();
     private TextView status;
+
+    private int dp(float value) {
+        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics());
+    }
+
+    private GradientDrawable shape(int fill, float radiusDp, int stroke) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) shape.setStroke(dp(1), stroke);
+        return shape;
+    }
+
+    private TextView label(String text, float size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return view;
+    }
+
+    private TextView section(String text) {
+        TextView view = label(text.toUpperCase(), 12, MUTED, true);
+        view.setLetterSpacing(0.12f);
+        view.setPadding(0, dp(28), 0, dp(8));
+        return view;
+    }
+
+    private LinearLayout card() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(shape(CARD, 14, BORDER));
+        box.setPadding(dp(18), dp(6), dp(18), dp(6));
+        return box;
+    }
+
+    private void divider(LinearLayout parent) {
+        View line = new View(this);
+        line.setBackgroundColor(BORDER);
+        parent.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
+    }
+
+    private Button primary(String text) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setAllCaps(false);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        button.setTextColor(0xFFFFFFFF);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setBackground(shape(ACCENT, 10, 0));
+        button.setPadding(dp(20), dp(14), dp(20), dp(14));
+        return button;
+    }
+
+    private TextView quietButton(String text) {
+        TextView button = label(text, 14, MUTED, false);
+        button.setPadding(0, dp(18), 0, dp(8));
+        button.setBackground(shape(0, 8, 0));
+        return button;
+    }
 
     // The settings file: the native app's own choice of folder (shared storage with
     // All-files access, else the app's private one).
@@ -133,41 +207,49 @@ public class LauncherActivity extends Activity {
         SessionLog.i(this, "settings written to " + file + ": " + values);
     }
 
-    private TextView label(String text, int size, boolean bold) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
-        view.setTextColor(bold ? 0xFF7FD4C6 : 0xFFB8C6CC);
-        if (bold) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
-        return view;
-    }
-
-    private Spinner choice(String key, String label, String[] values, String[] names, String help) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, 16, 0, 16);
-        box.addView(label(label, 16, true));
+    private void choice(String key, String label, String[] values, String[] names, String help, LinearLayout parent) {
+        parent.addView(label(label, 15, TEXT, false));
         Spinner spinner = new Spinner(this);
-        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getView(position, convertView, parent);
+                view.setTextColor(TEXT);
+                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                return view;
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
+                view.setTextColor(TEXT);
+                view.setBackgroundColor(CARD);
+                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                return view;
+            }
+        };
+        spinner.setAdapter(adapter);
+        spinner.setPopupBackgroundDrawable(shape(CARD, 8, BORDER));
         String value = this.values.get(key);
         for (int i = 0; i < values.length; ++i) if (values[i].equals(value)) spinner.setSelection(i);
-        box.addView(spinner);
-        box.addView(label(help, 12, false));
+        parent.addView(spinner, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        parent.addView(label(help, 12, MUTED, false));
         spinners.put(key, spinner);
-        ((LinearLayout) content).addView(box);
-        return spinner;
     }
 
-    private void switchRow(String key, String label, String help) {
-        CheckBox check = new CheckBox(this);
-        check.setText(label);
-        check.setTextColor(0xFFE8EDEE);
-        check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        check.setChecked("on".equals(values.get(key)));
-        check.setPadding(0, 8, 0, 0);
-        ((LinearLayout) content).addView(check);
-        ((LinearLayout) content).addView(label(help, 12, false));
-        checks.put(key, check);
+    private void switchRow(String key, String label, String help, LinearLayout parent) {
+        Switch toggle = new Switch(this);
+        toggle.setText(label);
+        toggle.setTextColor(TEXT);
+        toggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        toggle.setChecked("on".equals(values.get(key)));
+        ColorStateList accent = ColorStateList.valueOf(ACCENT);
+        toggle.setThumbTintList(accent);
+        toggle.setTrackTintList(ColorStateList.valueOf(BORDER));
+        parent.addView(toggle);
+        parent.addView(label(help, 12, MUTED, false));
+        checks.put(key, toggle);
     }
 
     private LinearLayout content;
@@ -177,41 +259,56 @@ public class LauncherActivity extends Activity {
         super.onCreate(savedInstanceState);
         SessionLog.i(this, "launcher: onCreate");
         load();
+
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xFF0B1114);
+        scroll.setBackgroundColor(BG);
+        scroll.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(64, 40, 64, 64);
+        content.setPadding(dp(24), dp(28), dp(24), dp(32));
         scroll.addView(content);
 
-        content.addView(label("RA2 Native", 26, true));
-        status = label("Game folder: " + gameFolder(), 13, false);
+        content.addView(label("RA2 Native", 26, TEXT, true));
+        content.addView(label("Red Alert 2 and Yuri's Revenge", 14, MUTED, false));
+        status = label("Game folder: " + gameFolder(), 12, MUTED, false);
+        status.setPadding(0, dp(6), 0, dp(20));
         content.addView(status);
-        Button play = new Button(this);
-        play.setText("Play");
-        play.setOnClickListener(v -> startGame());
-        content.addView(play);
 
-        View divider = new View(this);
-        divider.setBackgroundColor(0xFF2A3A40);
-        divider.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2));
-        content.addView(divider);
-        content.addView(label("Controls", 20, true));
-        content.addView(label("The same settings as the game's Enhancements page; saved when you press Play.", 12, false));
-        for (String[] c : CHOICES) choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4]);
-        for (String[] s : SWITCHES) switchRow(s[0], s[1], s[2]);
-        Button reset = new Button(this);
-        reset.setText("Reset controls");
+        Button play = primary("Play");
+        play.setOnClickListener(v -> startGame());
+        content.addView(play, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        content.addView(section("Controls"));
+        LinearLayout controls = card();
+        String[][] all = CHOICES;
+        for (int i = 0; i < all.length; ++i) {
+            String[] c = all[i];
+            choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4], controls);
+            divider(controls);
+        }
+        for (int i = 0; i < SWITCHES.length; ++i) {
+            String[] s = SWITCHES[i];
+            switchRow(s[0], s[1], s[2], controls);
+            if (i + 1 < SWITCHES.length) divider(controls);
+        }
+        content.addView(controls);
+
+        TextView reset = quietButton("Reset controls");
         reset.setOnClickListener(v -> {
             values.putAll(DEFAULTS);
             save();
             recreate();
         });
         content.addView(reset);
-        Button playAgain = new Button(this);
-        playAgain.setText("Play");
+
+        Button playAgain = primary("Play");
         playAgain.setOnClickListener(v -> startGame());
-        content.addView(playAgain);
+        LinearLayout.LayoutParams again = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        again.topMargin = dp(8);
+        content.addView(playAgain, again);
+
         setContentView(scroll);
     }
 
@@ -245,7 +342,7 @@ public class LauncherActivity extends Activity {
                 if (c[0].equals(e.getKey())) values.put(e.getKey(), c[2].split("\\|")[e.getValue().getSelectedItemPosition()]);
             }
         }
-        for (Map.Entry<String, CheckBox> e : checks.entrySet()) values.put(e.getKey(), e.getValue().isChecked() ? "on" : "off");
+        for (Map.Entry<String, Switch> e : checks.entrySet()) values.put(e.getKey(), e.getValue().isChecked() ? "on" : "off");
     }
 
     @Override
