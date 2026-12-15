@@ -82,6 +82,20 @@ void test_two_finger_tap()
     CHECK(count("button", 0) == 0);
 }
 
+// A two-finger tap's wobble is still a tap: real fingers move more than the one-finger
+// slop (the device log had 1 of 12 two-finger taps recognized with the slop alone).
+void test_two_finger_tap_wobble()
+{
+    reset();
+    touch::finger_down(1, 200, 200, 0, out);
+    touch::finger_down(2, 300, 200, 20, out);
+    touch::finger_move(1, 210, 205, 60, out);    // a 10 px wobble each
+    touch::finger_move(2, 310, 205, 80, out);
+    touch::finger_up(1, 210, 205, 120, out);
+    touch::finger_up(2, 310, 205, 140, out);
+    CHECK(count("button", 1, true) == 1);
+}
+
 // A one-finger drag pans the view opposite the finger (the user's model).
 void test_drag_pans()
 {
@@ -209,11 +223,11 @@ void test_second_finger_takes_over_band()
     CHECK(count("button", 0, true) == 1);
     touch::finger_down(2, 500, 320, 300, out);   // the takeover
     CHECK(count("button", 0, false) == 1);       // released once
-    touch::finger_move(1, 440, 300, 340, out);
-    touch::finger_move(2, 540, 320, 350, out);
+    touch::finger_move(1, 520, 300, 340, out);   // both fingers move together: a pan
+    touch::finger_move(2, 560, 320, 350, out);
     CHECK(count("pan") >= 1);
-    touch::finger_up(1, 440, 300, 400, out);
-    touch::finger_up(2, 540, 320, 410, out);
+    touch::finger_up(1, 520, 300, 400, out);
+    touch::finger_up(2, 560, 320, 410, out);
     CHECK(count("button", 0, false) == 1);       // no second release
     CHECK(count("button", 0, true) == 1);        // and no click
     CHECK(count("button", 1) == 0);
@@ -225,12 +239,12 @@ void test_survivor_lift_is_not_a_tap()
     reset();
     touch::finger_down(1, 300, 300, 0, out);
     touch::finger_down(2, 400, 300, 10, out);
-    touch::finger_move(1, 340, 300, 30, out);    // a pan, not a two-finger tap
-    touch::finger_up(1, 340, 300, 60, out);
+    touch::finger_move(1, 400, 300, 30, out);    // a 50 px centroid pan, not a two-finger tap
+    touch::finger_up(1, 400, 300, 60, out);
     int pans = count("pan");
-    touch::finger_move(2, 420, 320, 80, out);    // the survivor: a fresh one-finger drag
+    touch::finger_move(2, 480, 320, 80, out);    // the survivor: a fresh one-finger drag
     CHECK(count("pan") > pans);
-    touch::finger_up(2, 420, 320, 90, out);
+    touch::finger_up(2, 480, 320, 90, out);
     CHECK(count("button", 0, true) == 0);
     CHECK(count("button", 1, true) == 0);
 }
@@ -437,6 +451,7 @@ int main()
     test_menu_hold_is_tap();
     test_reset_releases_band();
     test_two_finger_tap();
+    test_two_finger_tap_wobble();
     test_drag_pans();
     test_pointer_follows_finger();
     test_two_finger_pan();

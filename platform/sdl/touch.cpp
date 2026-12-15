@@ -38,6 +38,10 @@ bool menu_mode = false;               // a menu (not the battlefield) is shown: 
 // Two fingers further apart than this are not one two-finger tap (a palm or a second hand
 // would otherwise fire a right click): pinch and pan still work.
 constexpr float kTwoFingerMaxPx = 350.0f;
+// A two-finger tap's travel allowance: real fingers wobble more than the one-finger
+// slop (10), and a tap that panned the map by 20 pixels is still meant as a tap. The
+// device log showed 1 of 12 two-finger taps recognized with the slop alone.
+constexpr float kTwoFingerTapSlopPx = 15.0f;
 // The least distance between two fingers a pinch is read from (the IronHarbor reference's
 // 16): closer, a few pixels of movement would be a huge ratio.
 constexpr double kMinPinchSpan = 16.0;
@@ -52,6 +56,7 @@ float px = 0, py = 0;                   // one-finger pan: the last emitted poin
 float x1 = 0, y1 = 0;                   // second finger current
 uint64_t t0 = 0;
 float mid_x = 0, mid_y = 0;             // two-finger centroid (last emitted)
+float mid0_x = 0, mid0_y = 0;           // ...and where the two-finger gesture began
 float travel = 0;                      // two-finger centroid travel
 double span0 = 0;
 // The two-finger gesture's decided mode (PLAN1 ZOOM-02): a pan or a pinch, once chosen.
@@ -187,6 +192,8 @@ void start_two(int64_t id, float x, float y, uint64_t t)
     w2y = next_wy;
     mid_x = (cx + x1) / 2;
     mid_y = (cy + y1) / 2;
+    mid0_x = mid_x;
+    mid0_y = mid_y;
     travel = 0;
     span0 = hypot((double)(cx - x1), (double)(cy - y1));
     two_mode = TwoMode::Pending;
@@ -527,7 +534,10 @@ void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
         if ((int64_t)id != id0 && (int64_t)id != id1) return;
         // Two-finger tap (short, no travel): right click at the first finger. Not in a
         // menu: there the second finger is never a click (the reference's rule).
-        if (!menu_mode && two_tap_candidate && travel <= cfg.slop && t - t2 <= (uint64_t)cfg.two_finger_tap_ms) {
+        // The tap's movement is the midpoint's net displacement, not its path: a wobble
+        // cancels out, a pan does not (the device log: 1 of 12 taps with the path measure).
+        double net = hypot((double)(mid_x - mid0_x), (double)(mid_y - mid0_y));
+        if (!menu_mode && two_tap_candidate && net <= kTwoFingerTapSlopPx && t - t2 <= (uint64_t)cfg.two_finger_tap_ms) {
             if (cfg.two_finger_tap_clicks) {
                 fprintf(stderr, "touch: two-finger tap: right click\n");
                 if (haptic) haptic(10);
