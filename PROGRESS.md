@@ -407,3 +407,38 @@ runs the same taps.
   Map.IsSidebarActive, already aliased in yr/data/member_aliases.tsv.
 
 Device check: YR taps run with no trap and no crash on 49463285669.
+
+## U0: the PLAN1 reconciliation and the baseline (2026-12-15)
+
+Status: passed (the earlier gates are reconciled below; the baseline receipt exists).
+Source: `709fc10` (PLAN1/docs only; the code is `5b0490b`, the last code commit).
+Device baseline: POCO 2412DPC0AG, Android 17 (SDK 37), arm64-v8a, serial
+adb-PVIJX4R4TGN7AIRS-QxxMVT; installed APK `build/run49496029709/app-debug.apk`,
+SHA-256 87210A96E13BF124426D18CEBF26B4221CF1A5BC0D907C03529BB7F7B1E1D1AC (run 49496029709,
+green: arm64 + combined + apk).
+
+PLAN.md A01-A20 against this HEAD (re-verified in the tree, not taken from the old
+audit):
+
+| ID | Now | Evidence |
+|---|---|---|
+| A01 | addressed | .github/workflows/android.yml has no continue-on-error; the combined job's failure failed runs 49461517963 and 49473582256. |
+| A02 | carried open | yr/combined.cmake:48 and :218 still pass -Wl,--allow-multiple-definition; per-engine localization is in place (--keep-global-symbol, combined.cmake:227). |
+| A03 | addressed structurally | one_game.cpp:96-98 declares the section boundaries in extern "C". |
+| A04 | addressed | yr/yr.cmake:319 passes --objcopy/--only for the YR units; the YR initialisers run (268 after the original data, PROGRESS). |
+| A05 | carried open | alias_defsym/entry alias flags remain (combined.cmake:218); ELF name binding improved (yr_aliases.py). |
+| A06 | addressed for Android | __cxa_atexit is engine-scoped (one_game.cpp:99-105); finalize_engine is the Apple path only. PLAN.md's appendix keeps three proofs open. |
+| A07 | carried open | engine_marker.c:12-13 still names Mach-O sections (__DATA,__bss). |
+| A08 | addressed | defer_initializers.py is run with --objcopy and an explicit unit filter for YR (yr.cmake:315-326). |
+| A09 | addressed | one process-wide JNI bridge (host_android.cpp); the single nativeFolderChosen export is in the combined library. |
+| A10 | addressed | one_game.cpp settings_path has an explicit Android branch (Documents/Ra2Native); the HOME path is the macOS/iOS one. |
+| A11 | addressed on the main path | engine_teardown runs the engine's registrations; G5's device switch soak stays open. |
+| A12 | addressed | build.gradle builds the combined target; the apk job's "Verify the packaged libmain.so is the combined library" step passes. |
+| A13 | carried open | per-game saves/settings isolation is implemented (RA2.INI/RA2MD.INI); the device switch test is G5. |
+| A14 | carried open | one_game.cpp:226 still readlinks /proc/self/exe on the desktop path. |
+| A15 | addressed | combined builds through ccache too (the combined job's ccache steps). |
+| A16 | carried open | lifecycle audit is a runtime gate (G3/G5). |
+| A17 | in progress | the YR closure is the work queue (link_closure.json; batches in PROGRESS). |
+| A18 | carried open | the MCV voice report is a runtime check (G5). |
+| A19 | carried open | desktop-executable CTests in combined.cmake remain host-only. |
+| A20 | addressed by this entry | receipts distinguish RA2-only, YR-only and combined. |
