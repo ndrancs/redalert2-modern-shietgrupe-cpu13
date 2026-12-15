@@ -12,7 +12,6 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -26,18 +25,19 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The launcher shown before the game: the Play button and the Controls section
- * (the same settings the native engine reads from the one settings file in
- * Documents/Ra2Native, so the two never disagree).
+ * The launcher shown before the game: the game choice, the Play button and the
+ * Controls/Display/System settings (the same settings the native engine reads from
+ * the one settings file in Documents/Ra2Native, so the two never disagree).
  *
- * The look follows the AntiSlopUI contract adapted to native views: one brand hue
- * (deep teal, white text at 5.5:1), flat colours, a small type scale, a radius scale
- * (buttons 10dp, cards 14dp), no emoji or gradient, and every control labelled.
+ * The layout follows the RA2Modern launcher concept: a brand header, two game cards,
+ * tabbed configuration panels and a session summary. Its palette is kept (dark green
+ * surfaces, the light green accent, Yuri's Revenge's violet for its card), with the
+ * AntiSlopUI rules the concept follows: flat colours, a small type scale, a radius
+ * scale, no emoji or gradient, every control labelled.
  */
 public class LauncherActivity extends Activity {
-    // key, label, values, names, help
+    // key, label, values, names, help - the "game" choice is the two cards instead.
     private static final String[][] CHOICES = {
-        {"game", "Game", "ra2|yr", "Red Alert 2|Yuri's Revenge", "Which game starts (both are in this app; the in-game menu can switch too)."},
         {"controls", "Control scheme", "classic|modern|mobile|hybrid", "Classic|Modern|Mobile|Hybrid",
          "Classic is the original mouse. Modern: left selects, right orders. Mobile and Hybrid are for touch."},
         {"twofinger", "Two-finger tap", "rightclick|none", "Right click|Nothing",
@@ -74,19 +74,27 @@ public class LauncherActivity extends Activity {
         DEFAULTS.put("camspeed", "100");
     }
 
-    // One brand hue and one neutral ramp; every pair is checked against the background
-    // (the deep teal is the domain table's default and white on it is 5.5:1).
-    private static final int BG = 0xFF0B1114;
-    private static final int CARD = 0xFF121A1E;
-    private static final int BORDER = 0xFF22313A;
-    private static final int TEXT = 0xFFE8EDEF;
-    private static final int MUTED = 0xFF93A6AD;
-    private static final int ACCENT = 0xFF0F766E;
+    // The concept's palette. Pairs checked: text on background and the play button's
+    // dark text on the accent are all well above 4.5:1.
+    private static final int BG = 0xFF101512;
+    private static final int PANEL = 0xFF171F1B;
+    private static final int LINE = 0xFF38483F;
+    private static final int MUTED = 0xFF92A398;
+    private static final int TEXT = 0xFFE4EDE5;
+    private static final int ACCENT = 0xFFA8DF79;
+    private static final int ACCENT_TEXT = 0xFF182417;
+    private static final int YR_ACCENT = 0xFFC9A3E3;
 
     private final Map<String, String> values = new LinkedHashMap<>();
     private final Map<String, Spinner> spinners = new LinkedHashMap<>();
     private final Map<String, Switch> checks = new LinkedHashMap<>();
+    private final Map<String, LinearLayout> gameCards = new LinkedHashMap<>();
+    private final Map<String, TextView> gameNames = new LinkedHashMap<>();
+    private final Map<String, TextView> gameSelected = new LinkedHashMap<>();
+    private LinearLayout controlsTab, displayTab, systemTab;
+    private TextView summaryGame, summaryProfile;
     private TextView status;
+    private String tab = "controls";
 
     private int dp(float value) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics());
@@ -100,53 +108,83 @@ public class LauncherActivity extends Activity {
         return shape;
     }
 
-    private TextView label(String text, float size, int color, boolean bold) {
+    private TextView label(String text, float size, int color, boolean medium) {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        if (medium) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return view;
     }
 
-    private TextView section(String text) {
-        TextView view = label(text.toUpperCase(), 12, MUTED, true);
-        view.setLetterSpacing(0.12f);
-        view.setPadding(0, dp(28), 0, dp(8));
+    private TextView mono(String text, float size, int color) {
+        TextView view = label(text, size, color, false);
+        view.setTypeface(Typeface.MONOSPACE);
         return view;
     }
 
-    private LinearLayout card() {
+    private TextView sectionHead(String title, String eyebrow) {
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        TextView h = mono(title.toUpperCase(), 11, 0xFFC3D0C5);
+        h.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        h.setLetterSpacing(0.12f);
+        head.addView(h, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView e = mono(eyebrow.toUpperCase(), 10, MUTED);
+        e.setLetterSpacing(0.15f);
+        head.addView(e);
+        return h;
+    }
+
+    private LinearLayout panel() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(shape(CARD, 14, BORDER));
-        box.setPadding(dp(18), dp(6), dp(18), dp(6));
+        box.setBackground(shape(PANEL, 6, LINE));
+        box.setPadding(dp(13), dp(13), dp(13), dp(13));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(13);
+        content.addView(box, params);
         return box;
     }
 
-    private void divider(LinearLayout parent) {
-        View line = new View(this);
-        line.setBackgroundColor(BORDER);
-        parent.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
+    private void head(LinearLayout panel, String title, String eyebrow) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView h = mono(title.toUpperCase(), 11, 0xFFC3D0C5);
+        h.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        h.setLetterSpacing(0.12f);
+        row.addView(h, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView e = mono(eyebrow.toUpperCase(), 10, MUTED);
+        e.setLetterSpacing(0.15f);
+        row.addView(e);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(9);
+        panel.addView(row, params);
     }
 
-    private Button primary(String text) {
-        Button button = new Button(this);
-        button.setText(text);
-        button.setAllCaps(false);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        button.setTextColor(0xFFFFFFFF);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        button.setBackground(shape(ACCENT, 10, 0));
-        button.setPadding(dp(20), dp(14), dp(20), dp(14));
-        return button;
+    private LinearLayout row(LinearLayout parent, boolean first) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(10), 0, dp(10));
+        if (!first) {
+            View line = new View(this);
+            line.setBackgroundColor(0xFF344039);
+            parent.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
+        }
+        parent.addView(row);
+        return row;
     }
 
-    private TextView quietButton(String text) {
-        TextView button = label(text, 14, MUTED, false);
-        button.setPadding(0, dp(18), 0, dp(8));
-        button.setBackground(shape(0, 8, 0));
-        return button;
+    private LinearLayout textBlock(LinearLayout row, String title, String help) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.addView(label(title, 13, TEXT, true));
+        if (help != null) block.addView(label(help, 11, MUTED, false));
+        row.addView(block, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        return block;
     }
 
     // The settings file: the native app's own choice of folder (shared storage with
@@ -207,120 +245,6 @@ public class LauncherActivity extends Activity {
         SessionLog.i(this, "settings written to " + file + ": " + values);
     }
 
-    private void choice(String key, String label, String[] values, String[] names, String help, LinearLayout parent) {
-        parent.addView(label(label, 15, TEXT, false));
-        Spinner spinner = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names) {
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                TextView view = (TextView) super.getView(position, convertView, parent);
-                view.setTextColor(TEXT);
-                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                return view;
-            }
-
-            @Override
-            public View getDropDownView(int position, View convertView, ViewGroup parent) {
-                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
-                view.setTextColor(TEXT);
-                view.setBackgroundColor(CARD);
-                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                return view;
-            }
-        };
-        spinner.setAdapter(adapter);
-        spinner.setPopupBackgroundDrawable(shape(CARD, 8, BORDER));
-        String value = this.values.get(key);
-        for (int i = 0; i < values.length; ++i) if (values[i].equals(value)) spinner.setSelection(i);
-        parent.addView(spinner, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        parent.addView(label(help, 12, MUTED, false));
-        spinners.put(key, spinner);
-    }
-
-    private void switchRow(String key, String label, String help, LinearLayout parent) {
-        Switch toggle = new Switch(this);
-        toggle.setText(label);
-        toggle.setTextColor(TEXT);
-        toggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        toggle.setChecked("on".equals(values.get(key)));
-        ColorStateList accent = ColorStateList.valueOf(ACCENT);
-        toggle.setThumbTintList(accent);
-        toggle.setTrackTintList(ColorStateList.valueOf(BORDER));
-        parent.addView(toggle);
-        parent.addView(label(help, 12, MUTED, false));
-        checks.put(key, toggle);
-    }
-
-    private LinearLayout content;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        SessionLog.i(this, "launcher: onCreate");
-        load();
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        scroll.setFillViewport(true);
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(24), dp(28), dp(24), dp(32));
-        scroll.addView(content);
-
-        content.addView(label("RA2 Native", 26, TEXT, true));
-        content.addView(label("Red Alert 2 and Yuri's Revenge", 14, MUTED, false));
-        status = label("Game folder: " + gameFolder(), 12, MUTED, false);
-        status.setPadding(0, dp(6), 0, dp(20));
-        content.addView(status);
-
-        Button play = primary("Play");
-        play.setOnClickListener(v -> startGame());
-        content.addView(play, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        content.addView(section("Controls"));
-        LinearLayout controls = card();
-        String[][] all = CHOICES;
-        for (int i = 0; i < all.length; ++i) {
-            String[] c = all[i];
-            choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4], controls);
-            divider(controls);
-        }
-        for (int i = 0; i < SWITCHES.length; ++i) {
-            String[] s = SWITCHES[i];
-            switchRow(s[0], s[1], s[2], controls);
-            if (i + 1 < SWITCHES.length) divider(controls);
-        }
-        content.addView(controls);
-
-        TextView reset = quietButton("Reset controls");
-        reset.setOnClickListener(v -> {
-            values.putAll(DEFAULTS);
-            save();
-            recreate();
-        });
-        content.addView(reset);
-
-        Button playAgain = primary("Play");
-        playAgain.setOnClickListener(v -> startGame());
-        LinearLayout.LayoutParams again = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        again.topMargin = dp(8);
-        content.addView(playAgain, again);
-
-        setContentView(scroll);
-    }
-
-    private void startGame()
-    {
-        collect();
-        save();
-        SessionLog.i(this, "Play: starting " + values.get("game") + " with the "
-                + values.get("controls") + " controls");
-        startActivity(new Intent(this, RA2Activity.class));
-    }
-
     private String gameFolder() {
         for (File file : new File[]{new File(getFilesDir(), "RA2Native/in_place"),
                                     new File(Environment.getExternalStorageDirectory(), "Documents/Ra2Native/in_place")}) {
@@ -334,9 +258,284 @@ public class LauncherActivity extends Activity {
         return "not chosen yet (the game asks on its first start)";
     }
 
+    private void refresh() {
+        boolean yr = "yr".equals(values.get("game"));
+        for (Map.Entry<String, LinearLayout> card : gameCards.entrySet()) {
+            boolean active = card.getKey().equals(values.get("game"));
+            int accent = card.getKey().equals("yr") ? YR_ACCENT : ACCENT;
+            card.getValue().setBackground(shape(0xFF19241E, 6, active ? accent : 0xFF48524A));
+            gameSelected.get(card.getKey()).setVisibility(active ? View.VISIBLE : View.INVISIBLE);
+            gameNames.get(card.getKey()).setTextColor(active ? accent : TEXT);
+        }
+        summaryGame.setText(yr ? "Yuri's Revenge" : "Red Alert 2");
+        String scheme = values.get("controls");
+        String name = scheme == null ? "Hybrid" : Character.toUpperCase(scheme.charAt(0)) + scheme.substring(1);
+        summaryProfile.setText(name + " controls");
+    }
+
+    private LinearLayout content;
+    private LinearLayout tabsBar;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        SessionLog.i(this, "launcher: onCreate");
+        load();
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        scroll.setFillViewport(true);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(18);
+        content.setPadding(pad, dp(18), pad, dp(16));
+        scroll.addView(content);
+
+        // ---- header: emblem, wordmark, build
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView emblem = mono("R2", 16, ACCENT);
+        emblem.setGravity(android.view.Gravity.CENTER);
+        emblem.setBackground(shape(0xFF27392B, 3, 0xFF829B7C));
+        emblem.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        LinearLayout.LayoutParams emblemParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+        header.addView(emblem, emblemParams);
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(dp(12), 0, 0, 0);
+        TextView title = label("RA2 Modern", 22, TEXT, true);
+        title.setLetterSpacing(-0.03f);
+        brand.addView(title);
+        brand.addView(mono("NATIVE GAME LAUNCHER", 10, MUTED));
+        header.addView(brand, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout build = new LinearLayout(this);
+        build.setOrientation(LinearLayout.VERTICAL);
+        build.setGravity(android.view.Gravity.END);
+        TextView buildLine = mono("ARM64 / SDL3", 10, MUTED);
+        buildLine.setGravity(android.view.Gravity.END);
+        build.addView(buildLine);
+        header.addView(build);
+        content.addView(header);
+
+        View headerLine = new View(this);
+        headerLine.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        lineParams.topMargin = dp(14);
+        content.addView(headerLine, lineParams);
+
+        // ---- game cards
+        LinearLayout gamePanel = panel();
+        head(gamePanel, "01 / Select game", "Two engines");
+        LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.HORIZONTAL);
+        for (String[] g : new String[][]{{"ra2", "RED ALERT 2", "Original campaign & skirmish"},
+                                        {"yr", "YURI'S REVENGE", "Expansion campaign & skirmish"}}) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            card.setMinimumHeight(dp(110));
+            TextView selected = mono("\u25CF SELECTED", 9, g[0].equals("yr") ? YR_ACCENT : ACCENT);
+            card.addView(selected);
+            TextView name = label(g[1], 19, TEXT, true);
+            name.setPadding(0, dp(4), 0, 0);
+            card.addView(name);
+            card.addView(label(g[2], 11, 0xFFBCC7BB, false));
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            if (g[0].equals("yr")) cardParams.leftMargin = dp(9);
+            card.setOnClickListener(v -> {
+                values.put("game", ((String[]) v.getTag())[0]);
+                refresh();
+            });
+            card.setTag(g);
+            gameCards.put(g[0], card);
+            gameNames.put(g[0], name);
+            gameSelected.put(g[0], selected);
+            cards.addView(card, cardParams);
+        }
+        gamePanel.addView(cards);
+
+        // ---- profile
+        LinearLayout profile = panel();
+        head(profile, "02 / Game profile", "Separate saves");
+        LinearLayout folderRow = row(profile, true);
+        textBlock(folderRow, "Game data", gameFolder());
+        LinearLayout userRow = row(profile, false);
+        textBlock(userRow, "User data", "Documents/Ra2Native");
+
+        // ---- play
+        LinearLayout launch = new LinearLayout(this);
+        launch.setOrientation(LinearLayout.HORIZONTAL);
+        launch.setPadding(0, dp(14), 0, 0);
+        android.widget.Button play = new android.widget.Button(this);
+        play.setText("PLAY");
+        play.setAllCaps(false);
+        play.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        play.setTextColor(ACCENT_TEXT);
+        play.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        play.setLetterSpacing(0.08f);
+        play.setBackground(shape(ACCENT, 4, 0xFFC8F3A0));
+        play.setOnClickListener(v -> startGame());
+        launch.addView(play, new LinearLayout.LayoutParams(0, dp(58), 1));
+        android.widget.Button resetButton = new android.widget.Button(this);
+        resetButton.setText("Reset");
+        resetButton.setAllCaps(false);
+        resetButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        resetButton.setTextColor(TEXT);
+        resetButton.setBackground(shape(0xFF1B2520, 5, LINE));
+        resetButton.setOnClickListener(v -> {
+            values.putAll(DEFAULTS);
+            save();
+            recreate();
+        });
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(58));
+        resetParams.leftMargin = dp(10);
+        resetButton.setPadding(dp(16), 0, dp(16), 0);
+        launch.addView(resetButton, resetParams);
+        content.addView(launch);
+
+        // ---- configuration with tabs
+        LinearLayout config = panel();
+        head(config, "03 / Configuration", "Launcher");
+        tabsBar = new LinearLayout(this);
+        tabsBar.setBackground(shape(0xFF101713, 5, LINE));
+        tabsBar.setPadding(dp(4), dp(4), dp(4), dp(4));
+        LinearLayout tabsRow = tabsBar;
+        LinearLayout tabsPlaceholder = config;
+        for (String[] t : new String[][]{{"controls", "Controls"}, {"display", "Display"}, {"system", "System"}}) {
+            TextView button = label(t[1], 11, MUTED, true);
+            button.setGravity(android.view.Gravity.CENTER);
+            button.setPadding(0, dp(8), 0, dp(8));
+            button.setOnClickListener(v -> showTab(((String[]) v.getTag())[0]));
+            button.setTag(t);
+            tabsRow.addView(button, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        }
+        tabsPlaceholder.addView(tabsBar);
+
+        controlsTab = new LinearLayout(this);
+        controlsTab.setOrientation(LinearLayout.VERTICAL);
+        displayTab = new LinearLayout(this);
+        displayTab.setOrientation(LinearLayout.VERTICAL);
+        systemTab = new LinearLayout(this);
+        systemTab.setOrientation(LinearLayout.VERTICAL);
+        config.addView(controlsTab);
+        config.addView(displayTab);
+        config.addView(systemTab);
+
+        for (String[] c : CHOICES) {
+            LinearLayout into = "camspeed".equals(c[0]) ? displayTab : controlsTab;
+            choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4], into);
+        }
+        for (String[] s : SWITCHES) {
+            LinearLayout into = "zoomgestures".equals(s[0]) || "edgescroll".equals(s[0]) ? displayTab
+                    : "haptics".equals(s[0]) ? systemTab : controlsTab;
+            switchRow(s[0], s[1], s[2], into);
+        }
+        LinearLayout logsRow = row(systemTab, false);
+        textBlock(logsRow, "Diagnostics", "Session logs in Documents/Ra2Native/Logs");
+        LinearLayout engineRow = row(systemTab, false);
+        textBlock(engineRow, "Game engine", "Native Android ARM64 / SDL3");
+
+        // ---- summary
+        LinearLayout summary = panel();
+        head(summary, "Session summary", null == null ? "Preview" : "");
+        LinearLayout summaryRow = row(summary, true);
+        LinearLayout summaryBlock = new LinearLayout(this);
+        summaryBlock.setOrientation(LinearLayout.VERTICAL);
+        summaryGame = label("Red Alert 2", 13, TEXT, true);
+        summaryProfile = label("Hybrid controls", 11, MUTED, false);
+        summaryBlock.addView(summaryGame);
+        summaryBlock.addView(summaryProfile);
+        summaryRow.addView(summaryBlock, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout statusBlock = new LinearLayout(this);
+        statusBlock.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        View dot = new View(this);
+        dot.setBackground(shape(ACCENT, 4, 0));
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
+        dotParams.rightMargin = dp(6);
+        statusBlock.addView(dot, dotParams);
+        statusBlock.addView(label("Ready", 11, ACCENT, false));
+        summaryRow.addView(statusBlock);
+
+        status = label("Game folder: " + gameFolder(), 11, MUTED, false);
+        status.setPadding(0, dp(10), 0, dp(4));
+        content.addView(status);
+
+        TextView footer = mono("Unofficial launcher · No game assets included", 9, 0xFF819187);
+        footer.setPadding(0, dp(14), 0, 0);
+        content.addView(footer);
+
+        setContentView(scroll);
+        showTab(tab);
+        refresh();
+    }
+
+    private void showTab(String which) {
+        tab = which;
+        controlsTab.setVisibility("controls".equals(which) ? View.VISIBLE : View.GONE);
+        displayTab.setVisibility("display".equals(which) ? View.VISIBLE : View.GONE);
+        systemTab.setVisibility("system".equals(which) ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < tabsBar.getChildCount(); ++i) {
+            TextView button = (TextView) tabsBar.getChildAt(i);
+            String[] tag = (String[]) button.getTag();
+            boolean active = tag[0].equals(which);
+            button.setTextColor(active ? ACCENT : MUTED);
+            button.setBackground(active ? shape(0xFF2D4031, 4, 0) : null);
+        }
+    }
+
+    private void choice(String key, String label, String[] values, String[] names, String help, LinearLayout parent) {
+        LinearLayout row = row(parent, parent.getChildCount() == 0);
+        textBlock(row, label, help);
+        Spinner spinner = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getView(position, convertView, parent);
+                view.setTextColor(TEXT);
+                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                return view;
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                TextView view = (TextView) super.getDropDownView(position, convertView, parent);
+                view.setTextColor(TEXT);
+                view.setBackgroundColor(PANEL);
+                view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                return view;
+            }
+        };
+        spinner.setAdapter(adapter);
+        spinner.setPopupBackgroundDrawable(shape(PANEL, 6, LINE));
+        String value = this.values.get(key);
+        for (int i = 0; i < values.length; ++i) if (values[i].equals(value)) spinner.setSelection(i);
+        row.addView(spinner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        spinners.put(key, spinner);
+    }
+
+    private void switchRow(String key, String label, String help, LinearLayout parent) {
+        LinearLayout row = row(parent, parent.getChildCount() == 0);
+        textBlock(row, label, help);
+        Switch toggle = new Switch(this);
+        toggle.setChecked("on".equals(values.get(key)));
+        toggle.setThumbTintList(ColorStateList.valueOf(ACCENT));
+        toggle.setTrackTintList(ColorStateList.valueOf(0xFF465048));
+        row.addView(toggle);
+        checks.put(key, toggle);
+    }
+
+    private void startGame() {
+        collect();
+        save();
+        SessionLog.i(this, "Play: starting " + values.get("game") + " with the "
+                + values.get("controls") + " controls");
+        startActivity(new Intent(this, RA2Activity.class));
+    }
+
     // The widgets into the map (Play and Reset save it; onPause keeps it in step).
-    private void collect()
-    {
+    private void collect() {
         for (Map.Entry<String, Spinner> e : spinners.entrySet()) {
             for (String[] c : CHOICES) {
                 if (c[0].equals(e.getKey())) values.put(e.getKey(), c[2].split("\\|")[e.getValue().getSelectedItemPosition()]);
@@ -346,10 +545,10 @@ public class LauncherActivity extends Activity {
     }
 
     @Override
-    protected void onPause()
-    {
+    protected void onPause() {
         super.onPause();
         SessionLog.i(this, "launcher: onPause");
         collect();
+        refresh();
     }
 }

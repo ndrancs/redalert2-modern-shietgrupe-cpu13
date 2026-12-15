@@ -5,9 +5,10 @@
 // no SDL, so it is unit-tested on a host (tests/touch_gestures_test.cpp).
 //
 //   tap                         left click (at the lift point)
-//   one-finger drag             left button: a select box on the battlefield, a drag of
-//                               a slider or list in the sidebar
+//   one-finger drag             pan (the map follows the finger); over the sidebar a
+//                               wheel scroll instead
 //   hold 450 ms                 right click when the hold matures (never a deselect)
+//   hold 450 ms, then drag      band box (left button held from the hold point)
 //   two-finger drag             pan (taking over a band releases its button first)
 //   two-finger pinch            zoom (when the host turns pinch on)
 //   two-finger tap             right click (both fingers down together, short, no travel)
@@ -58,7 +59,6 @@ bool two_tap_candidate = false;
 bool pan_region_drag = false;
 int up_left = 0;
 bool team_done = false;                // the hold on a team button already acted
-bool held_click_done = false;          // the hold's right click was fired when it matured
 bool suppress_click = false;           // the re-anchored survivor of a two-finger gesture
 uint64_t last_menu_click_ms = 0;       // the last left click a menu took (click-through guard)
 float last_menu_click_x = 0, last_menu_click_y = 0;
@@ -190,19 +190,11 @@ void start_two(int64_t id, float x, float y, uint64_t t)
     three = false;
 }
 
-void tick_state(uint64_t now, Output const &out)
+void tick_state(uint64_t now)
 {
     if (st == State::Pending && !menu_mode && now - t0 >= (uint64_t)cfg.hold_ms) {
         st = State::Held;
         if (haptic) haptic(20);   // the hold fired
-        // The right click fires as the hold matures (the reference's rule), and the
-        // release is swallowed. A team button under the hold keeps its own right+left
-        // logic in tick().
-        if (!(out.team_button && out.team_button(x0, y0))) {
-            fprintf(stderr, "touch: hold matured: right click\n");
-            emit_click(out, x0, y0, 1);
-            held_click_done = true;
-        }
     }
 }
 
@@ -256,7 +248,7 @@ void forget_finger(uint64_t id, uint64_t ms, Output const &out)
 void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
     last_event_ms = t;
-    tick_state(t, out);   // event timestamps decide holds even while the event queue stays busy
+    tick_state(t);   // event timestamps decide holds even while the event queue stays busy
     // An id the gestures still hold (a lift was lost): the old touch is cancelled first.
     for (int i = 0; i < fingers; ++i)
         if (finger_ids[i] == id) {
@@ -273,7 +265,6 @@ void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
         up_left = 0;
         three = false;
         team_done = false;
-        held_click_done = false;
         suppress_click = false;
         id0 = (int64_t)id;
         x0 = cx = px = x;
@@ -319,7 +310,7 @@ void finger_down(uint64_t id, float x, float y, uint64_t t, Output const &out)
 void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
     last_event_ms = t;
-    tick_state(t, out);
+    tick_state(t);
     if (id == (uint64_t)id0) { w1x = next_wx; w1y = next_wy; }
     else if (id == (uint64_t)id1 && st == State::TwoFinger) { w2x = next_wx; w2y = next_wy; }
     if (st == State::TwoFinger) {
@@ -367,14 +358,12 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         return;
     }
     if (st == State::Pending && beyond) {
-        // One finger is the left button (the reference's rule): a select box on the
-        // battlefield, a drag of a slider or list in the sidebar. The map pans with
-        // two fingers.
-        st = State::BandDrag;
-        edge(x0, y0);
-        out.move(x0, y0);
-        out.button(0, true, x0, y0);
-        out.move(x, y);
+        // One finger pans the map (the user's model: pan with one finger, pinch to zoom);
+        // over the sidebar it scrolls the list. The select box starts from a hold (below).
+        st = State::Panning;
+        emit_pan(out, x - px, y - py, x, y);
+        px = x;
+        py = y;
         return;
     }
     if (st == State::Panning) {
@@ -383,7 +372,7 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         py = y;
         return;
     }
-    if (st == State::Held && beyond && !team_done && !held_click_done) {
+    if (st == State::Held && beyond && !team_done) {
         st = State::BandDrag;
         edge(x0, y0);
         out.move(x0, y0);
@@ -436,7 +425,7 @@ void finger_cancel(uint64_t id, float x, float y, uint64_t t, Output const &out)
 void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
 {
     last_event_ms = t;
-    tick_state(t, out);
+    tick_state(t);
     remove_finger((int64_t)id);
     switch (st) {
     case State::Pending:
@@ -462,9 +451,8 @@ void finger_up(uint64_t id, float x, float y, uint64_t t, Output const &out)
         return;
     case State::Held:
         if ((int64_t)id != id0) return;
-        if (!team_done && !held_click_done) {
-            // The hold's right click normally fired when it matured (tick_state); this is
-            // the fallback for a release delivered before the threshold was seen.
+        if (!team_done) {
+            // A hold that never dragged is a right click (a hold that dragged became the band).
             fprintf(stderr, "touch: hold released: right click\n");
             emit_click(out, x0, y0, 1);
         }
@@ -523,7 +511,7 @@ void tick(uint64_t ms, Output const &out)
         team_click_ms = 0;
         click(out, 0, team_x, team_y);
     }
-    tick_state(ms, out);
+    tick_state(ms);
     if (st != State::Held || team_done) return;
     if (int team = out.team_button ? out.team_button(x0, y0) : 0) {
         // Held on a command-bar team button: right click (disband) then click (assign) so
