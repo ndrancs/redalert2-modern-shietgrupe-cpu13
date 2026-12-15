@@ -138,7 +138,8 @@ Uint64 checkpoint_period_ms = 0, last_checkpoint_ms = 0;
 // the whole window everywhere since lane C13; the touch controls keep a small margin in) and the game picture
 // fitted into it, aspect kept, in points. Window coordinates convert to the game's
 // pixels through it (the renderer draws in device pixels, no logical presentation).
-hostos::Rect usable = {0, 0, 800, 600};
+hostos::Rect usable = {0, 0, 800, 600};       // the layout's area: the picture fits here
+hostos::Rect safe_area = {0, 0, 800, 600};    // the notch- and bar-free part: the touch controls
 hostos::Rect picture = {0, 0, 800, 600};
 int pic_w = 800, pic_h = 600;     // the game picture's size in game pixels
 // The split layout (Game interface size above 1x, platform/sdl/enhancements.cpp): in play the
@@ -569,11 +570,13 @@ void update_layout()
     int ww = 0, wh = 0;
     SDL_GetWindowSize(window, &ww, &wh);
     usable = hostos::Rect{0, 0, (double)ww, (double)wh};
+    safe_area = usable;
     // The window's safe area: a display cutout (a notch, a punch hole) and the system bars
-    // SDL knows about are not usable (the Android host used to answer none).
+    // SDL knows about. The game picture fills the window; only the touch controls keep off
+    // them (toggle_rect, keys_rect), so the notch never shrinks the game.
     SDL_Rect safe;
     if (SDL_GetWindowSafeArea(window, &safe) && safe.w > 0 && safe.h > 0) {
-        usable = hostos::Rect{(double)safe.x, (double)safe.y, (double)safe.w, (double)safe.h};
+        safe_area = hostos::Rect{(double)safe.x, (double)safe.y, (double)safe.w, (double)safe.h};
     }
     void *native = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
     hostos::Rect r;
@@ -775,12 +778,12 @@ void convert_event(SDL_Event &e)
 hostos::Rect keys_rect()
 {
     const double bar = 48, wide = 96, margin = 8;
-    double left = usable.w;
+    double left = safe_area.w;
     if (pic_w >= 800 && pic_h >= 600 && picture.h > 0) {
         double scale = picture.h / pic_h;
-        left = picture.x + (pic_w - 800) / 2 * scale - usable.x;
+        left = picture.x + (pic_w - 800) / 2 * scale - safe_area.x;
     }
-    return hostos::Rect{usable.x + margin, usable.y + margin, left >= wide + 2 * margin ? wide : bar, bar};
+    return hostos::Rect{safe_area.x + margin, safe_area.y + margin, left >= wide + 2 * margin ? wide : bar, bar};
 }
 // The toggles' places in window points (the Mac's drawn controls, tests): a column at the
 // usable part's left edge in play; the floating Skip button at its top right, Keys at its top
@@ -789,8 +792,8 @@ hostos::Rect toggle_rect(int i)
 {
     double size = 44, gap = 6;
     if (i == kKeysButton) return keys_rect();
-    if (i < 0) return hostos::Rect{usable.x + usable.w - 6 - 2 * size, usable.y + 6, 2 * size, size};
-    return hostos::Rect{usable.x + 6, usable.y + 6 + i * (size + gap), size, size};
+    if (i < 0) return hostos::Rect{safe_area.x + safe_area.w - 6 - 2 * size, safe_area.y + 6, 2 * size, size};
+    return hostos::Rect{safe_area.x + 6, safe_area.y + 6 + i * (size + gap), size, size};
 }
 // The drawn controls shown now: the toggles (play), or one floating button (-2, -3).
 int shown_buttons(int *first)
