@@ -9,7 +9,7 @@ param(
 )
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 foreach ($game in @('yr', 'ra2')) {
-    $menus = Get-Content (Join-Path $dir "scripts\menus-$game.txt")
+    $menus = @()   # autostart presses the menus' buttons by id (RA2_NATIVE_AUTOSTART)
     foreach ($kind in @('pan', 'pinch')) {
         $block = Get-Content (Join-Path $dir "scripts\$kind.txt") | Where-Object { $_ -match '^\d+ ' }
         $first = [int]($block[0] -split ' ')[0]
@@ -27,3 +27,4 @@ foreach ($game in @('yr', 'ra2')) {
         "$out ($($lines.Count - 1) lines)"
     }
 }
+
