@@ -2242,17 +2242,19 @@ void pump_events()
             touch_ui = mode >= 2;
             fprintf(stderr, "host: control profile %s (mode %d)\n", touch_ui ? "Mobile" : "PC", mode);
         }
-    }
-    static const bool keep_cursor = getenv("RA2_NATIVE_TOUCH_CURSOR") != nullptr;
-    if (touch_ui && !keep_cursor) {
-        ra2_native_hide_game_cursor();
-        // SDL's pointer once too: the game may never ask for it to be hidden.
-        static bool sdl_cursor_hidden = false;
-        if (!sdl_cursor_hidden) { SDL_HideCursor(); sdl_cursor_hidden = true; }
-    } else if (!touch_ui) {
-        // PC: the pointer is the game's again (Mobile hid it).
-        static bool sdl_cursor_shown = false;
-        if (!sdl_cursor_shown) { SDL_ShowCursor(); sdl_cursor_shown = true; }
+        static const bool keep_cursor = getenv("RA2_NATIVE_TOUCH_CURSOR") != nullptr;
+        if (touch_ui && !keep_cursor) {
+            ra2_native_hide_game_cursor();
+            // SDL's pointer too, once per profile: the game may never ask for it to be hidden.
+            // Per profile, not once for the process: a second game started from the launcher
+            // with the other profile must switch it again.
+            static int hidden_for = -1;
+            if (hidden_for != mode) { hidden_for = mode; SDL_HideCursor(); }
+        } else if (!touch_ui) {
+            // PC: the pointer is the game's again (Mobile hid it).
+            static int shown_for = -1;
+            if (shown_for != mode) { shown_for = mode; SDL_ShowCursor(); }
+        }
     }
     if (render_scale > 1) {
         // A render scale above 1 (lane C16): the layout of a dialog in play follows the dialog on top.
