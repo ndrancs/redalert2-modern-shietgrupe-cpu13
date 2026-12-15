@@ -72,21 +72,21 @@ void yr_unvq_c0(unsigned char *codebook, unsigned char *pointers, unsigned char 
 
 // gamemd 0x007C6D40; RA2 0x0077FF50.
 extern "C" void ASM_UnVQ_4x2(unsigned char *codebook, unsigned char *pointers, unsigned char *buffer,
-                             unsigned long blocksperrow, unsigned long numrows, unsigned long bufwidth)
+                             RA2_ULONG blocksperrow, RA2_ULONG numrows, RA2_ULONG bufwidth)
 {
     yr_unvq_c0<2, false>(codebook, pointers, buffer, (uint32_t)blocksperrow, (uint32_t)numrows, (uint32_t)bufwidth);
 }
 
 // gamemd 0x007C6DD6; RA2 0x0077FFE6.
 extern "C" void ASM_UnVQ_4x4(unsigned char *codebook, unsigned char *pointers, unsigned char *buffer,
-                             unsigned long blocksperrow, unsigned long numrows, unsigned long bufwidth)
+                             RA2_ULONG blocksperrow, RA2_ULONG numrows, RA2_ULONG bufwidth)
 {
     yr_unvq_c0<4, false>(codebook, pointers, buffer, (uint32_t)blocksperrow, (uint32_t)numrows, (uint32_t)bufwidth);
 }
 
 // gamemd 0x007C6E94; RA2 0x007800A4.
 extern "C" void ASM_UnVQ_4x4_HALF(unsigned char *codebook, unsigned char *pointers, unsigned char *buffer,
-                                  unsigned long blocksperrow, unsigned long numrows, unsigned long bufwidth)
+                                  RA2_ULONG blocksperrow, RA2_ULONG numrows, RA2_ULONG bufwidth)
 {
     yr_unvq_c0<4, true>(codebook, pointers, buffer, (uint32_t)blocksperrow, (uint32_t)numrows, (uint32_t)bufwidth);
 }
@@ -133,14 +133,14 @@ void yr_unvq_c1_table(unsigned char *codebook, unsigned char *pointers, unsigned
 
 // gamemd 0x007C6B70; RA2 0x0077FD80.
 extern "C" void ASM_UnVQ1_C1_TABLE(unsigned char *codebook, unsigned char *pointers, unsigned char *buffer,
-                                   unsigned long blocksperrow, unsigned long numrows, unsigned long bufwidth)
+                                   RA2_ULONG blocksperrow, RA2_ULONG numrows, RA2_ULONG bufwidth)
 {
     yr_unvq_c1_table<false>(codebook, pointers, buffer, (uint32_t)blocksperrow, (uint32_t)numrows, (uint32_t)bufwidth);
 }
 
 // gamemd 0x007C6C79; RA2 0x0077FE89.
 extern "C" void ASM_UnVQ1_C1_TABLE_ALT(unsigned char *codebook, unsigned char *pointers, unsigned char *buffer,
-                                       unsigned long blocksperrow, unsigned long numrows, unsigned long bufwidth)
+                                       RA2_ULONG blocksperrow, RA2_ULONG numrows, RA2_ULONG bufwidth)
 {
     yr_unvq_c1_table<true>(codebook, pointers, buffer, (uint32_t)blocksperrow, (uint32_t)numrows, (uint32_t)bufwidth);
 }
@@ -152,7 +152,7 @@ extern "C" void ASM_UnVQ1_C1_TABLE_ALT(unsigned char *codebook, unsigned char *p
 // bufwidth is in pixels and the asm shifts it to bytes; block rows are four pixel rows apart.
 // ---------------------------------------------------------------------------------------------
 extern "C" void ASM_UnVQ1_C1_4x4(unsigned char *codebook, unsigned char *pointers, unsigned char *buffer,
-                                 unsigned long blocksperrow, unsigned long numrows, unsigned long bufwidth)
+                                 RA2_ULONG blocksperrow, RA2_ULONG numrows, RA2_ULONG bufwidth)
 {
     uint32_t bpr = (uint32_t)blocksperrow, rows = (uint32_t)numrows;
     uint32_t pitch = (uint32_t)bufwidth * 2;              // bytes: the asm's shl [bufwidth],1
@@ -189,7 +189,7 @@ extern "C" void ASM_UnVQ1_C1_4x4(unsigned char *codebook, unsigned char *pointer
 // Every count is clamped to the remaining output; copies run forward byte by byte
 // (overlapping copies repeat the pattern). Returns bytes written.
 // ---------------------------------------------------------------------------------------------
-extern "C" unsigned long VQA_LCW_Uncompress(char const *source, char *dest, unsigned long length)
+extern "C" RA2_ULONG VQA_LCW_Uncompress(char const *source, char *dest, RA2_ULONG length)
 {
     uint8_t const *src = (uint8_t const *)source;
     uint8_t *dst = (uint8_t *)dest;
@@ -236,7 +236,7 @@ extern "C" unsigned long VQA_LCW_Uncompress(char const *source, char *dest, unsi
         if (count > maxlen) count = maxlen;
         while (count--) *dst++ = *from++;
     }
-    return (unsigned long)(dst - first);
+    return (RA2_ULONG)(dst - first);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -330,7 +330,7 @@ extern "C" void VQA_sosCODECInitStream(_VQA_SOS_COMPRESS_INFO *info)
 
 // gamemd 0x007C7371; RA2 0x00780581.
 extern "C" void VQA_sosCODECDecompressData(void *source, void *dest, unsigned short bits,
-                                           unsigned short channels, unsigned long size,
+                                           unsigned short channels, RA2_ULONG size,
                                            _VQA_SOS_COMPRESS_INFO *info)
 {
     if (bits != 16) return;
@@ -382,7 +382,7 @@ inline uint8_t yr_zap_clamp(uint8_t prev, signed char delta)
 } // namespace
 
 // gamemd 0x007C7F20; RA2 0x00781130.
-extern "C" long AudioUnzap(void *source, void *dest, long size)
+extern "C" RA2_LONG AudioUnzap(void *source, void *dest, RA2_LONG size)
 {
     if (source == 0 || dest == 0 || size == 0) return 0;
     uint8_t const *src = (uint8_t const *)source;
