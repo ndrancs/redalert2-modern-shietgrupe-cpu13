@@ -1893,7 +1893,7 @@
   {
    "file": "src/techno.cpp",
    "old": "\tunknown_bool_4F8 = false;\n}",
-   "new": "\tunknown_bool_4F8 = false;\n\treturn(0);",
+   "new": "\tunknown_bool_4F8 = false;\n\treturn(0);\n}",
    "why": "clang: VoiceDeploy (0x00708E00) is int with no return statement. Its last call (QueueVoice) was emitted without an epilogue, so it fell through into the next function in the layout (Response_Select) with a garbage this (the device SIGSEGV at fault address 0x3b9, reading SlaveOwner of this=1). The original returns at 0x708EA0 with whatever eax the last call left, and no caller reads it; return(0) terminates the function and changes nothing a caller can observe."
   },
   {
