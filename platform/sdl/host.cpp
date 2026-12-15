@@ -31,6 +31,7 @@ extern "C" int ra2_enh_two_finger_clicks(void);
 extern "C" int ra2_enh_edge_scroll(void);
 extern "C" int ra2_enh_camera_speed(void);
 extern "C" int ra2_enh_haptics(void);
+extern "C" int ra2_enh_controls_mode(void);   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
 bool ra2_enh_game_in_play();   // platform/sdl/enhancements.cpp: a game frame ran since the scenario started
 bool ra2_enh_loading_shown();  // platform/sdl/enhancements.cpp: a scenario's loading screen, before its first frame (P100)
 bool ra2_enh_dialog_box(int *w, int *h);   // platform/sdl/enhancements.cpp: the in-play dialogs' box (P100)
@@ -1901,12 +1902,30 @@ void pump_events()
     touch::tick(SDL_GetTicks(), touch_out);
     forget_lost_fingers();
     touch_moves_due();
+    // The Mobile/PC profile decides the modality (PLAN1 UX-04): SDL's screen-keyboard
+    // support is only a capability, not the player's choice. Mobile (and Hybrid, the
+    // touch scheme) is touch; Classic and Modern are the PC ones. RA2_NATIVE_TOUCH_UI
+    // still forces it for the tests.
+    {
+        static int profile = -1;
+        static const bool forced = getenv("RA2_NATIVE_TOUCH_UI") != nullptr;
+        int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
+        if (!forced && mode != profile) {
+            profile = mode;
+            touch_ui = mode >= 2;
+            fprintf(stderr, "host: control profile %s (mode %d)\n", touch_ui ? "Mobile" : "PC", mode);
+        }
+    }
     static const bool keep_cursor = getenv("RA2_NATIVE_TOUCH_CURSOR") != nullptr;
     if (touch_ui && !keep_cursor) {
         ra2_native_hide_game_cursor();
         // SDL's pointer once too: the game may never ask for it to be hidden.
         static bool sdl_cursor_hidden = false;
         if (!sdl_cursor_hidden) { SDL_HideCursor(); sdl_cursor_hidden = true; }
+    } else if (!touch_ui) {
+        // PC: the pointer is the game's again (Mobile hid it).
+        static bool sdl_cursor_shown = false;
+        if (!sdl_cursor_shown) { SDL_ShowCursor(); sdl_cursor_shown = true; }
     }
     if (render_scale > 1) {
         // A render scale above 1 (lane C16): the layout of a dialog in play follows the dialog on top.
@@ -3109,7 +3128,14 @@ void ra2_host_set_menu_fill(int mode)
 void ra2_host_set_fullscreen(bool on) { set_fullscreen(on); }
 bool ra2_host_is_fullscreen() { return is_fullscreen(); }
 // A touch host (iOS): fullscreen is decided by the display (the Fullscreen row shows Automatic).
-bool ra2_host_touch() { return touch_ui || SDL_HasScreenKeyboardSupport(); }
+bool ra2_host_touch()
+{
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+    return touch_ui || SDL_HasScreenKeyboardSupport();   // iOS: touch is the only input
+#else
+    return touch_ui;   // the Mobile/PC profile decides (PLAN1 UX-04), not the SDL capability
+#endif
+}
 
 void ra2_install_sdl_host()
 {

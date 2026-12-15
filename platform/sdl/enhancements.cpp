@@ -164,10 +164,10 @@ const std::string &default_value(const Row &r)
     if (std::string(r.key) == "zoomgestures") return on;
 #endif
 #if defined(__ANDROID__)
-    // A new Android install starts with the Hybrid touch scheme; a stored choice
-    // still wins (only rows with no saved value use the default).
-    static const std::string hybrid = "hybrid";
-    if (std::string(r.key) == "controls") return hybrid;
+    // A new Android install starts with the Mobile touch profile (PLAN1 U1); a stored
+    // choice still wins (only rows with no saved value use the default).
+    static const std::string mobile = "mobile";
+    if (std::string(r.key) == "controls") return mobile;
 #endif
     return r.values[0];
 }

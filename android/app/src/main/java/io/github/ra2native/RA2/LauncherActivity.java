@@ -9,9 +9,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -25,21 +27,21 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The launcher shown before the game: the game choice, the Play button and the
- * Controls/Display/System settings (the same settings the native engine reads from
- * the one settings file in Documents/Ra2Native, so the two never disagree).
+ * The launcher shown before the game (portrait, PLAN1 U1): the game choice, the Mobile/PC
+ * control profile, the game-data status and Play. Everything else is under "More settings".
  *
- * The layout follows the RA2Modern launcher concept: a brand header, two game cards,
- * tabbed configuration panels and a session summary. Its palette is kept (dark green
- * surfaces, the light green accent, Yuri's Revenge's violet for its card), with the
- * AntiSlopUI rules the concept follows: flat colours, a small type scale, a radius
- * scale, no emoji or gradient, every control labelled.
+ * Mobile (the fresh-install default) is touch: no pointer, the touch controls and the
+ * mobile command rail. PC is the desktop rules: the game's pointer and mouse/keyboard.
+ * The two profiles are a view of the existing "controls" setting - the same value the
+ * native host reads - not a second settings system: Mobile is mobile/hybrid, PC is
+ * classic/modern, and a saved value is never overwritten unless the player taps.
+ *
+ * The look keeps the RA2Modern concept's palette and follows the AntiSlopUI rules:
+ * flat colours, a small type scale, a radius scale, no emoji or gradient, labelled controls.
  */
 public class LauncherActivity extends Activity {
-    // key, label, values, names, help - the "game" choice is the two cards instead.
+    // key, label, values, names, help - the game and the control profile are their own controls.
     private static final String[][] CHOICES = {
-        {"controls", "Control scheme", "classic|modern|mobile|hybrid", "Classic|Modern|Mobile|Hybrid",
-         "Classic is the original mouse. Modern: left selects, right orders. Mobile and Hybrid are for touch."},
         {"twofinger", "Two-finger tap", "rightclick|none", "Right click|Nothing",
          "Two fingers tapped together: a right click (cancel, deselect) or nothing."},
         {"holdms", "Long-press time", "450|350|600", "450 ms|350 ms|600 ms",
@@ -61,7 +63,7 @@ public class LauncherActivity extends Activity {
     private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
     static {
         DEFAULTS.put("game", "ra2");
-        DEFAULTS.put("controls", "hybrid");
+        DEFAULTS.put("controls", "mobile");
         DEFAULTS.put("tapagain", "on");
         DEFAULTS.put("doubletap", "on");
         DEFAULTS.put("zoomgestures", "on");
@@ -91,8 +93,11 @@ public class LauncherActivity extends Activity {
     private final Map<String, LinearLayout> gameCards = new LinkedHashMap<>();
     private final Map<String, TextView> gameNames = new LinkedHashMap<>();
     private final Map<String, TextView> gameSelected = new LinkedHashMap<>();
+    private LinearLayout content;
+    private LinearLayout tabsBar;
     private LinearLayout controlsTab, displayTab, systemTab;
-    private TextView summaryGame, summaryProfile;
+    private LinearLayout advanced;
+    private TextView advancedButton, mobileButton, pcButton, profileNote;
     private TextView status;
     private String tab = "controls";
 
@@ -123,19 +128,6 @@ public class LauncherActivity extends Activity {
         return view;
     }
 
-    private TextView sectionHead(String title, String eyebrow) {
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        TextView h = mono(title.toUpperCase(), 11, 0xFFC3D0C5);
-        h.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        h.setLetterSpacing(0.12f);
-        head.addView(h, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView e = mono(eyebrow.toUpperCase(), 10, MUTED);
-        e.setLetterSpacing(0.15f);
-        head.addView(e);
-        return h;
-    }
-
     private LinearLayout panel() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -155,9 +147,11 @@ public class LauncherActivity extends Activity {
         h.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         h.setLetterSpacing(0.12f);
         row.addView(h, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView e = mono(eyebrow.toUpperCase(), 10, MUTED);
-        e.setLetterSpacing(0.15f);
-        row.addView(e);
+        if (eyebrow != null) {
+            TextView e = mono(eyebrow.toUpperCase(), 10, MUTED);
+            e.setLetterSpacing(0.15f);
+            row.addView(e);
+        }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         params.bottomMargin = dp(9);
@@ -167,7 +161,7 @@ public class LauncherActivity extends Activity {
     private LinearLayout row(LinearLayout parent, boolean first) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(10), 0, dp(10));
         if (!first) {
             View line = new View(this);
@@ -258,6 +252,22 @@ public class LauncherActivity extends Activity {
         return "not chosen yet (the game asks on its first start)";
     }
 
+    // The Mobile/PC profile is a view of the existing "controls" setting: Mobile is
+    // mobile/hybrid, PC classic/modern (the original desktop rules).
+    private String profile() {
+        String v = values.get("controls");
+        return ("mobile".equals(v) || "hybrid".equals(v)) ? "mobile" : "pc";
+    }
+    private void setProfile(String p) {
+        if (p.equals(profile())) return;
+        // PC uses the original desktop rules; Mobile the touch scheme. A saved value is only
+        // overwritten by this explicit tap (PLAN1 U1: no silent migration).
+        values.put("controls", p.equals("mobile") ? "mobile" : "classic");
+        SessionLog.i(this, "control profile: " + p + " (controls=" + values.get("controls") + ")");
+        save();
+        refresh();
+    }
+
     private void refresh() {
         boolean yr = "yr".equals(values.get("game"));
         for (Map.Entry<String, LinearLayout> card : gameCards.entrySet()) {
@@ -267,14 +277,17 @@ public class LauncherActivity extends Activity {
             gameSelected.get(card.getKey()).setVisibility(active ? View.VISIBLE : View.INVISIBLE);
             gameNames.get(card.getKey()).setTextColor(active ? accent : TEXT);
         }
-        summaryGame.setText(yr ? "Yuri's Revenge" : "Red Alert 2");
-        String scheme = values.get("controls");
-        String name = scheme == null ? "Hybrid" : Character.toUpperCase(scheme.charAt(0)) + scheme.substring(1);
-        summaryProfile.setText(name + " controls");
+        boolean mobile = "mobile".equals(profile());
+        if (mobileButton != null) {
+            mobileButton.setBackground(shape(mobile ? ACCENT : PANEL, 4, mobile ? 0 : LINE));
+            mobileButton.setTextColor(mobile ? ACCENT_TEXT : MUTED);
+            pcButton.setBackground(shape(!mobile ? ACCENT : PANEL, 4, !mobile ? 0 : LINE));
+            pcButton.setTextColor(!mobile ? ACCENT_TEXT : MUTED);
+            profileNote.setText(mobile
+                    ? "Touch: no pointer, the touch controls and the command rail."
+                    : "Mouse and keyboard: the game's pointer is shown. No mouse? Connect one, or pick Mobile.");
+        }
     }
-
-    private LinearLayout content;
-    private LinearLayout tabsBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -294,14 +307,12 @@ public class LauncherActivity extends Activity {
         // ---- header: emblem, wordmark, build
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
         TextView emblem = mono("R2", 16, ACCENT);
-        emblem.setGravity(android.view.Gravity.CENTER);
+        emblem.setGravity(Gravity.CENTER);
         emblem.setBackground(shape(0xFF27392B, 3, 0xFF829B7C));
         emblem.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        LinearLayout.LayoutParams emblemParams = new LinearLayout.LayoutParams(dp(40), dp(40));
-        header.addView(emblem, emblemParams);
-
+        header.addView(emblem, new LinearLayout.LayoutParams(dp(40), dp(40)));
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
         brand.setPadding(dp(12), 0, 0, 0);
@@ -310,13 +321,8 @@ public class LauncherActivity extends Activity {
         brand.addView(title);
         brand.addView(mono("NATIVE GAME LAUNCHER", 10, MUTED));
         header.addView(brand, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        LinearLayout build = new LinearLayout(this);
-        build.setOrientation(LinearLayout.VERTICAL);
-        build.setGravity(android.view.Gravity.END);
         TextView buildLine = mono("ARM64 / SDL3", 10, MUTED);
-        buildLine.setGravity(android.view.Gravity.END);
-        build.addView(buildLine);
-        header.addView(build);
+        header.addView(buildLine);
         content.addView(header);
 
         View headerLine = new View(this);
@@ -325,20 +331,20 @@ public class LauncherActivity extends Activity {
         lineParams.topMargin = dp(14);
         content.addView(headerLine, lineParams);
 
-        // ---- game cards
+        // ---- 01 game cards
         LinearLayout gamePanel = panel();
         head(gamePanel, "01 / Select game", "Two engines");
         LinearLayout cards = new LinearLayout(this);
         cards.setOrientation(LinearLayout.HORIZONTAL);
-        for (String[] g : new String[][]{{"ra2", "RED ALERT 2", "Original campaign & skirmish"},
-                                        {"yr", "YURI'S REVENGE", "Expansion campaign & skirmish"}}) {
+        for (String[] g : new String[][]{{"ra2", "RED ALERT 2", "Campaign & skirmish"},
+                                        {"yr", "YURI'S REVENGE", "Campaign & skirmish"}}) {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(14), dp(12), dp(14), dp(12));
-            card.setMinimumHeight(dp(110));
+            card.setMinimumHeight(dp(96));
             TextView selected = mono("\u25CF SELECTED", 9, g[0].equals("yr") ? YR_ACCENT : ACCENT);
             card.addView(selected);
-            TextView name = label(g[1], 19, TEXT, true);
+            TextView name = label(g[1], 18, TEXT, true);
             name.setPadding(0, dp(4), 0, 0);
             card.addView(name);
             card.addView(label(g[2], 11, 0xFFBCC7BB, false));
@@ -356,19 +362,39 @@ public class LauncherActivity extends Activity {
         }
         gamePanel.addView(cards);
 
-        // ---- profile
-        LinearLayout profile = panel();
-        head(profile, "02 / Game profile", "Separate saves");
-        LinearLayout folderRow = row(profile, true);
-        textBlock(folderRow, "Game data", gameFolder());
-        LinearLayout userRow = row(profile, false);
-        textBlock(userRow, "User data", "Documents/Ra2Native");
+        // ---- 02 control profile
+        LinearLayout controlsPanel = panel();
+        head(controlsPanel, "02 / Controls", "Mobile or PC");
+        LinearLayout segment = new LinearLayout(this);
+        segment.setBackground(shape(0xFF101713, 5, LINE));
+        segment.setPadding(dp(4), dp(4), dp(4), dp(4));
+        mobileButton = label("Mobile", 13, MUTED, true);
+        pcButton = label("PC", 13, MUTED, true);
+        for (TextView b : new TextView[]{mobileButton, pcButton}) {
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, dp(10), 0, dp(10));
+            segment.addView(b, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        }
+        mobileButton.setOnClickListener(v -> setProfile("mobile"));
+        pcButton.setOnClickListener(v -> setProfile("pc"));
+        controlsPanel.addView(segment);
+        profileNote = label("", 11, MUTED, false);
+        profileNote.setPadding(0, dp(8), 0, 0);
+        controlsPanel.addView(profileNote);
 
-        // ---- play
+        // ---- 03 game data
+        LinearLayout dataPanel = panel();
+        head(dataPanel, "03 / Game data", "Read in place");
+        LinearLayout dataRow = row(dataPanel, true);
+        textBlock(dataRow, "Game folder", gameFolder());
+        LinearLayout userRow = row(dataPanel, false);
+        textBlock(userRow, "User data", "Documents/Ra2Native (saves, settings, mods)");
+
+        // ---- Play
         LinearLayout launch = new LinearLayout(this);
         launch.setOrientation(LinearLayout.HORIZONTAL);
         launch.setPadding(0, dp(14), 0, 0);
-        android.widget.Button play = new android.widget.Button(this);
+        Button play = new Button(this);
         play.setText("PLAY");
         play.setAllCaps(false);
         play.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
@@ -377,41 +403,47 @@ public class LauncherActivity extends Activity {
         play.setLetterSpacing(0.08f);
         play.setBackground(shape(ACCENT, 4, 0xFFC8F3A0));
         play.setOnClickListener(v -> startGame());
-        launch.addView(play, new LinearLayout.LayoutParams(0, dp(58), 1));
-        android.widget.Button resetButton = new android.widget.Button(this);
-        resetButton.setText("Reset");
-        resetButton.setAllCaps(false);
-        resetButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        resetButton.setTextColor(TEXT);
-        resetButton.setBackground(shape(0xFF1B2520, 5, LINE));
-        resetButton.setOnClickListener(v -> {
-            values.putAll(DEFAULTS);
-            save();
-            recreate();
-        });
-        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(58));
-        resetParams.leftMargin = dp(10);
-        resetButton.setPadding(dp(16), 0, dp(16), 0);
-        launch.addView(resetButton, resetParams);
+        launch.addView(play, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58)));
         content.addView(launch);
 
-        // ---- configuration with tabs
-        LinearLayout config = panel();
-        head(config, "03 / Configuration", "Launcher");
+        // ---- More settings (the tuning rows, the tabs, the reset: not the primary flow)
+        advancedButton = label("More settings", 13, MUTED, true);
+        advancedButton.setGravity(Gravity.CENTER);
+        advancedButton.setPadding(0, dp(16), 0, dp(4));
+        advancedButton.setOnClickListener(v -> {
+            boolean show = advanced.getVisibility() != View.VISIBLE;
+            advanced.setVisibility(show ? View.VISIBLE : View.GONE);
+            advancedButton.setText(show ? "Fewer settings" : "More settings");
+        });
+        content.addView(advancedButton);
+
+        advanced = new LinearLayout(this);
+        advanced.setOrientation(LinearLayout.VERTICAL);
+        advanced.setVisibility(View.GONE);
+        content.addView(advanced);
+
+        LinearLayout config = new LinearLayout(this);
+        config.setOrientation(LinearLayout.VERTICAL);
+        config.setBackground(shape(PANEL, 6, LINE));
+        config.setPadding(dp(13), dp(13), dp(13), dp(13));
+        LinearLayout.LayoutParams configParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        configParams.topMargin = dp(13);
+        advanced.addView(config, configParams);
+        head(config, "Configuration", "Launcher");
+
         tabsBar = new LinearLayout(this);
         tabsBar.setBackground(shape(0xFF101713, 5, LINE));
         tabsBar.setPadding(dp(4), dp(4), dp(4), dp(4));
-        LinearLayout tabsRow = tabsBar;
-        LinearLayout tabsPlaceholder = config;
         for (String[] t : new String[][]{{"controls", "Controls"}, {"display", "Display"}, {"system", "System"}}) {
             TextView button = label(t[1], 11, MUTED, true);
-            button.setGravity(android.view.Gravity.CENTER);
+            button.setGravity(Gravity.CENTER);
             button.setPadding(0, dp(8), 0, dp(8));
             button.setOnClickListener(v -> showTab(((String[]) v.getTag())[0]));
             button.setTag(t);
-            tabsRow.addView(button, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            tabsBar.addView(button, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         }
-        tabsPlaceholder.addView(tabsBar);
+        config.addView(tabsBar);
 
         controlsTab = new LinearLayout(this);
         controlsTab.setOrientation(LinearLayout.VERTICAL);
@@ -434,35 +466,27 @@ public class LauncherActivity extends Activity {
         }
         LinearLayout logsRow = row(systemTab, false);
         textBlock(logsRow, "Diagnostics", "Session logs in Documents/Ra2Native/Logs");
-        LinearLayout engineRow = row(systemTab, false);
-        textBlock(engineRow, "Game engine", "Native Android ARM64 / SDL3");
 
-        // ---- summary
-        LinearLayout summary = panel();
-        head(summary, "Session summary", null == null ? "Preview" : "");
-        LinearLayout summaryRow = row(summary, true);
-        LinearLayout summaryBlock = new LinearLayout(this);
-        summaryBlock.setOrientation(LinearLayout.VERTICAL);
-        summaryGame = label("Red Alert 2", 13, TEXT, true);
-        summaryProfile = label("Hybrid controls", 11, MUTED, false);
-        summaryBlock.addView(summaryGame);
-        summaryBlock.addView(summaryProfile);
-        summaryRow.addView(summaryBlock, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        LinearLayout statusBlock = new LinearLayout(this);
-        statusBlock.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        View dot = new View(this);
-        dot.setBackground(shape(ACCENT, 4, 0));
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
-        dotParams.rightMargin = dp(6);
-        statusBlock.addView(dot, dotParams);
-        statusBlock.addView(label("Ready", 11, ACCENT, false));
-        summaryRow.addView(statusBlock);
+        Button resetButton = new Button(this);
+        resetButton.setText("Reset all settings");
+        resetButton.setAllCaps(false);
+        resetButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        resetButton.setTextColor(TEXT);
+        resetButton.setBackground(shape(0xFF1B2520, 5, LINE));
+        resetButton.setOnClickListener(v -> {
+            values.putAll(DEFAULTS);
+            save();
+            recreate();
+        });
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40));
+        resetParams.topMargin = dp(12);
+        advanced.addView(resetButton, resetParams);
 
-        status = label("Game folder: " + gameFolder(), 11, MUTED, false);
-        status.setPadding(0, dp(10), 0, dp(4));
+        status = label("", 11, MUTED, false);
+        status.setPadding(0, dp(12), 0, dp(4));
         content.addView(status);
 
-        TextView footer = mono("Unofficial launcher · No game assets included", 9, 0xFF819187);
+        TextView footer = mono("Unofficial launcher \u00B7 No game assets included", 9, 0xFF819187);
         footer.setPadding(0, dp(14), 0, 0);
         content.addView(footer);
 
@@ -549,6 +573,5 @@ public class LauncherActivity extends Activity {
         super.onPause();
         SessionLog.i(this, "launcher: onPause");
         collect();
-        refresh();
     }
 }
