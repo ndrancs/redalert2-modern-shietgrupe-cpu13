@@ -1748,9 +1748,9 @@ void draw_stats(float density)
     SDL_GetWindowSize(window, &ww, &wh);
     long rss_mb = rss_mb_now();
     float refresh = 0;
-    SDL_DisplayMode mode;
     SDL_DisplayID display = window ? SDL_GetDisplayForWindow(window) : 0;
-    if (display && SDL_GetCurrentDisplayMode(display, &mode)) refresh = mode.refresh_rate;
+    const SDL_DisplayMode *mode = display ? SDL_GetCurrentDisplayMode(display) : nullptr;
+    if (mode) refresh = mode->refresh_rate;
     SDL_FRect box = {(float)((usable.x + 8) * density), (float)((usable.y + usable.h - 86) * density),
                      (float)(260 * density), (float)(76 * density)};
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 170);
