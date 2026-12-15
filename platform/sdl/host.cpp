@@ -569,6 +569,12 @@ void update_layout()
     int ww = 0, wh = 0;
     SDL_GetWindowSize(window, &ww, &wh);
     usable = hostos::Rect{0, 0, (double)ww, (double)wh};
+    // The window's safe area: a display cutout (a notch, a punch hole) and the system bars
+    // SDL knows about are not usable (the Android host used to answer none).
+    SDL_Rect safe;
+    if (SDL_GetWindowSafeArea(window, &safe) && safe.w > 0 && safe.h > 0) {
+        usable = hostos::Rect{(double)safe.x, (double)safe.y, (double)safe.w, (double)safe.h};
+    }
     void *native = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
     hostos::Rect r;
     bool device = native && hostos::usable_rect(native, &r);

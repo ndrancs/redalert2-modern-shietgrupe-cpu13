@@ -60,6 +60,8 @@ int up_left = 0;
 bool team_done = false;                // the hold on a team button already acted
 bool held_click_done = false;          // the hold's right click was fired when it matured
 bool suppress_click = false;           // the re-anchored survivor of a two-finger gesture
+uint64_t last_menu_click_ms = 0;       // the last left click a menu took (click-through guard)
+float last_menu_click_x = 0, last_menu_click_y = 0;
 
 int screen_w = 800, screen_h = 600, sidebar_x = 0;
 bool pinch_on = false;
@@ -125,10 +127,25 @@ void emit_click(Output const &out, float x, float y, int button)
                 (unsigned long long)(last_event_ms - generation_ms));
         return;
     }
+    // Spam tapping in a menu: a tap at the same spot a moment after a click may land on a
+    // button of the screen that click opened, at the same place (the generation guard
+    // above only covers the first 350 ms). A tap elsewhere is untouched.
+    if (menu_mode && button == 0 && last_menu_click_ms
+        && last_event_ms - last_menu_click_ms < 300
+        && fabsf(x - last_menu_click_x) <= 8 && fabsf(y - last_menu_click_y) <= 8) {
+        fprintf(stderr, "touch: click dropped (the same spot %llu ms after the last menu click)\n",
+                (unsigned long long)(last_event_ms - last_menu_click_ms));
+        return;
+    }
     edge(x, y);
     out.move(x, y);
     out.button(button, true, x, y);
     out.button(button, false, x, y);
+    if (menu_mode && button == 0) {
+        last_menu_click_ms = last_event_ms;
+        last_menu_click_x = x;
+        last_menu_click_y = y;
+    }
 }
 
 // The map follows the finger(s): the view moves the other way (out.pan). A pan that

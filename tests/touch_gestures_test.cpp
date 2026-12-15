@@ -212,6 +212,23 @@ void test_dialog_scoped_tap()
     CHECK(count("button", 0, true) == 1);
 }
 
+// In a menu, a tap at the same spot right after a click is dropped (it may be a button of
+// the screen the click opened); a tap elsewhere still clicks.
+void test_menu_click_through()
+{
+    reset();
+    touch::set_menu(true);
+    touch::finger_down(1, 300, 300, 0, out);
+    touch::finger_up(1, 300, 300, 60, out);
+    CHECK(count("button", 0, true) == 1);
+    touch::finger_down(2, 302, 301, 120, out);
+    touch::finger_up(2, 302, 301, 180, out);
+    CHECK(count("button", 0, true) == 1);   // dropped: the same spot 120 ms later
+    touch::finger_down(3, 500, 400, 400, out);
+    touch::finger_up(3, 500, 400, 460, out);
+    CHECK(count("button", 0, true) == 2);   // elsewhere, later: clicks
+}
+
 // The hold time is the setting's: 400 ms is a hold at 350, a tap at 600.
 void test_hold_time_setting()
 {
@@ -300,6 +317,7 @@ int main()
 {
     test_two_quick_taps_are_two_left_clicks();
     test_dialog_scoped_tap();
+    test_menu_click_through();
     test_hold_time_setting();
     test_pan_speed_setting();
     test_new_dialog_guard();
