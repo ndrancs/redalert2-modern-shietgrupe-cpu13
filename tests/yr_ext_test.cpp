@@ -137,6 +137,75 @@ void test_enumerable()
     CHECK(types.size() == 0);
 }
 
+// A list tag: commas and/or spaces, empty when absent.
+void test_vector()
+{
+    MapIni ini;
+    ini.put("General", "List", "1,2,3");
+    ini.put("General", "Spaced", "4 5");
+    ini.put("General", "Reset", "<none>");
+    ValueableVector<int> list;
+    list.read(ini, "General", "List");
+    CHECK(list.specified && list.values.size() == 3 && list.values[2] == 3);
+    ValueableVector<int> spaced;
+    spaced.read(ini, "General", "Spaced");
+    CHECK(spaced.values.size() == 2 && spaced.values[1] == 5);
+    ValueableVector<int> absent;
+    absent.read(ini, "General", "Missing");
+    CHECK(!absent.specified && absent.values.empty());
+    ValueableVector<int> reset;
+    reset.read(ini, "General", "Reset");
+    CHECK(!reset.specified && reset.values.empty());
+}
+
+// A promotable number: "50%" is the fraction 0.5 (percent set), "2.5" is itself.
+void test_promotable()
+{
+    MapIni ini;
+    ini.put("General", "Rate", "50%");
+    ini.put("General", "Plain", "2.5");
+    Promotable rate;
+    rate.read(ini, "General", "Rate");
+    CHECK(rate.specified && rate.percent && rate.value == 0.5);
+    Promotable plain;
+    plain.read(ini, "General", "Plain");
+    CHECK(plain.specified && !plain.percent && plain.value == 2.5);
+    Promotable absent;
+    absent.read(ini, "General", "Missing");
+    CHECK(!absent.specified);
+}
+
+// Colours: six hex digits (opaque) or eight with alpha.
+void test_color()
+{
+    CHECK(parse_color("A8DF79", 0) == 0xFFA8DF79u);
+    CHECK(parse_color("FFA8DF79", 0) == 0xFFA8DF79u);
+    CHECK(parse_color("0x112233", 0) == 0xFF112233u);
+    CHECK(parse_color("not a colour", 0x12345678u) == 0x12345678u);
+    CHECK(parse_color("", 7) == 7);
+}
+
+// A type reference resolves against the registry's list by name.
+void test_type_ref()
+{
+    MapIni ini;
+    ini.put("ShieldTypes", "Alpha", "100");
+    ini.put("ShieldTypes", "Beta", "250");
+    Enumerable<ShieldType> types;
+    types.on_load = [](ShieldType &type, std::string const &value) { type.strength = parse_int(value, type.strength); };
+    types.load(ini, "ShieldTypes");
+    ini.put("Unit", "Shield", "Beta");
+    ini.put("Unit", "NoShield", "none");
+    ini.put("Unit", "Unknown", "Gamma");
+    TypeRef<ShieldType> ref;
+    CHECK(ref.read(types, ini, "Unit", "Shield"));
+    CHECK(ref.index == 1 && ref.type == types.find("Beta"));
+    CHECK(!ref.read(types, ini, "Unit", "NoShield"));
+    CHECK(ref.index == -1 && ref.type == nullptr);
+    CHECK(!ref.read(types, ini, "Unit", "Unknown"));
+    CHECK(ref.index == -1 && ref.type == nullptr);
+}
+
 }  // namespace
 
 int main()
@@ -146,6 +215,10 @@ int main()
     test_none_resets();
     test_bad_number();
     test_enumerable();
+    test_vector();
+    test_promotable();
+    test_color();
+    test_type_ref();
     if (failures) {
         std::fprintf(stderr, "yr ext: %d check(s) failed\n", failures);
         return 1;

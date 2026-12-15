@@ -46,6 +46,22 @@ struct Nullable {
     T const &get_or(T const &fallback) const { return present ? value : fallback; }
 };
 
+// A list of values ("1,2,3" or "1 2 3"; empty when absent): Ares/Phobos list tags.
+template <typename T>
+struct ValueableVector {
+    std::vector<T> values;
+    bool specified = false;
+    ValueableVector &read(IniSource const &ini, std::string const &section, std::string const &key);
+};
+
+// A number that may be written as a percentage ("50%"): value is then the fraction
+// (0.5) with percent set, as Ares/Phobos rate tags use it.
+struct Promotable {
+    double value = 0;
+    bool specified = false, percent = false;
+    Promotable &read(IniSource const &ini, std::string const &section, std::string const &key);
+};
+
 // A named type list from a main section ([ArmorTypes], [ShieldTypes], ...): each
 // entry name=value makes (or finds) the type `name`. `none` is reserved and never
 // created. Order is the file's, so indices are stable per run (not across edits).
@@ -85,6 +101,25 @@ private:
     std::vector<std::unique_ptr<T>> items_;
 };
 
+// A type named in an INI key, looked up in its Enumerable list ([ArmorTypes]...):
+// the index and the type, or -1 and null when the key is absent or unknown.
+template <typename T>
+struct TypeRef {
+    int index = -1;
+    T *type = nullptr;
+    bool read(Enumerable<T> &registry, IniSource const &ini, std::string const &section, std::string const &key)
+    {
+        std::string name = ini.read(section, key);
+        index = -1;
+        type = nullptr;
+        if (name.empty() || name == "none" || name == "<none>") return false;
+        type = registry.find(name);
+        for (size_t i = 0; type && i < registry.size(); ++i)
+            if (&registry.at(i) == type) { index = (int)i; break; }
+        return type != nullptr;
+    }
+};
+
 // ---- the readers ------------------------------------------------------------------
 // Ares/Phobos spell booleans yes/no (also true/false, on/off, 1/0); anything else is
 // the caller's fallback.
@@ -101,6 +136,25 @@ inline int parse_int(std::string const &text, int fallback)
     char *end = nullptr;
     long value = strtol(text.c_str(), &end, 0);
     return end && *end == 0 ? (int)value : fallback;
+}
+inline double parse_double(std::string const &text, double fallback)
+{
+    if (text.empty()) return fallback;
+    char *end = nullptr;
+    double value = strtod(text.c_str(), &end);
+    return end && *end == 0 ? value : fallback;
+}
+// A colour as the game writes it: six hex digits (RRGGBB) or eight with alpha
+// (AARRGGBB), with or without 0x; -1 / <none> is the fallback.
+inline unsigned parse_color(std::string const &text, unsigned fallback)
+{
+    std::string hex = text;
+    if (hex.size() > 2 && hex[0] == '0' && (hex[1] == 'x' || hex[1] == 'X')) hex = hex.substr(2);
+    if (hex.size() != 6 && hex.size() != 8) return fallback;
+    char *end = nullptr;
+    unsigned long value = strtoul(hex.c_str(), &end, 16);
+    if (!end || *end != 0) return fallback;
+    return hex.size() == 6 ? (unsigned)(0xFF000000u | value) : (unsigned)value;
 }
 
 template <>
@@ -136,6 +190,38 @@ inline Nullable<int> &Nullable<int>::read(IniSource const &ini, std::string cons
     std::string text = ini.read(section, key);
     if (text == "<none>" || text.empty()) { present = false; }
     else { value = parse_int(text, 0); present = true; }
+    return *this;
+}
+
+// "1,2,3" or "1 2 3": separated by commas and/or spaces.
+template <>
+inline ValueableVector<int> &ValueableVector<int>::read(IniSource const &ini, std::string const &section, std::string const &key)
+{
+    values.clear();
+    specified = false;
+    std::string text = ini.read(section, key);
+    if (text.empty() || text == "<none>") return *this;
+    specified = true;
+    for (size_t at = 0; at < text.size();) {
+        while (at < text.size() && (text[at] == ',' || text[at] == ' ')) ++at;
+        size_t end = at;
+        while (end < text.size() && text[end] != ',' && text[end] != ' ') ++end;
+        if (end > at) values.push_back(parse_int(text.substr(at, end - at), 0));
+        at = end;
+    }
+    return *this;
+}
+
+inline Promotable &Promotable::read(IniSource const &ini, std::string const &section, std::string const &key)
+{
+    std::string text = ini.read(section, key);
+    specified = percent = false;
+    value = 0;
+    if (text.empty() || text == "<none>") return *this;
+    if (text.back() == '%') { percent = true; text.pop_back(); }
+    value = parse_double(text, 0);
+    if (percent) value /= 100.0;
+    specified = true;
     return *this;
 }
 
