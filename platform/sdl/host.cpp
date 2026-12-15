@@ -1834,9 +1834,9 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                         double step = rail_tile_height() + 4;
                         while (rail_scroll_rest >= step) { ++rail_scroll; rail_scroll_rest -= step; }
                         while (rail_scroll_rest <= -step) { --rail_scroll; rail_scroll_rest += step; }
-                        int max = (int)rail_visible().size() - kRailRows;
-                        if (max < 0) max = 0;
-                        if (rail_scroll > max) rail_scroll = max;
+                        int max_scroll = (int)rail_visible().size() - kRailRows;
+                        if (max_scroll < 0) max_scroll = 0;
+                        if (rail_scroll > max_scroll) rail_scroll = max_scroll;
                         if (rail_scroll < 0) rail_scroll = 0;
                     }
                 } else if (type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED) {
