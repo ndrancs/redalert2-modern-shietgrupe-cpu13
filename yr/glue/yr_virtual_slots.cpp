@@ -17,9 +17,10 @@ bool TechnoClass::ForceCreate(Coord & coord, unsigned unk)
 }
 
 // VeinholeMonsterClass::Class_Of, YR 0x0074EF00 (vtable 0x7F66A8 slot 34): gamemd does
-// `mov Rule, eax; mov 0xff4(eax), eax; ret` - Rule->VeinholeTypeClass, as the RA2 twin
-// (vendor/ra2-rebuild/src/vein.cpp:1015) writes it.
+// `mov Rule, eax; mov 0xff4(eax), eax; ret` - it returns Rule->VeinholeTypeClass unchanged,
+// as the RA2 twin (vendor/ra2-rebuild/src/vein.cpp:1015) writes it. The cast is the one
+// adjustment-free conversion the original made (the two class hierarchies mix header sets here).
 ObjectTypeClass const * VeinholeMonsterClass::Class_Of(void) const
 {
-	return(Rule->VeinholeTypeClass);
+	return((ObjectTypeClass const *)Rule->VeinholeTypeClass);
 }
