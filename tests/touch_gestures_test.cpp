@@ -177,6 +177,27 @@ void test_pinch()
     CHECK(count("button") == 0);
 }
 
+// The pinch threshold crossing does not pan, and a centroid move while pinching is not a
+// pan (PLAN1 ZOOM-02).
+void test_pinch_is_not_pan()
+{
+    reset();
+    touch::set_pinch(true);
+    touch::finger_down(1, 600, 300, 0, out);
+    touch::finger_down(2, 700, 300, 10, out);
+    touch::finger_move(1, 560, 300, 20, out);   // span 100 -> 140: the crossing
+    CHECK(count("pan") == 0);
+    CHECK(count("zoom") == 0);                  // no jump on the crossing event
+    touch::finger_move(1, 540, 300, 30, out);   // 140 -> 160: the ratio
+    CHECK(count("zoom") >= 1);
+    int pans = count("pan");
+    touch::finger_move(1, 540, 320, 40, out);   // the centroid moves, the span hardly
+    touch::finger_move(2, 700, 340, 50, out);
+    CHECK(count("pan") == pans);
+    touch::finger_up(1, 540, 320, 60, out);
+    touch::finger_up(2, 700, 340, 70, out);
+}
+
 // A cancelled touch makes no click.
 void test_cancel_makes_no_click()
 {
@@ -364,6 +385,7 @@ int main()
     test_hold_drag_band_box();
     test_early_drag_pans();
     test_pinch();
+    test_pinch_is_not_pan();
     test_cancel_makes_no_click();
     test_sidebar_swipe_wheels();
     if (failures) {

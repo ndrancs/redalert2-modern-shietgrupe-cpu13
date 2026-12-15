@@ -51,7 +51,9 @@ uint64_t t0 = 0;
 float mid_x = 0, mid_y = 0;             // two-finger centroid (last emitted)
 float travel = 0;                      // two-finger centroid travel
 double span0 = 0;
-bool pinching = false;
+// The two-finger gesture's decided mode (PLAN1 ZOOM-02): a pan or a pinch, once chosen.
+enum class TwoMode { Pending, Pan, Pinch };
+TwoMode two_mode = TwoMode::Pending;
 bool moved0 = false, moved1 = false;
 uint64_t t2 = 0;
 bool three = false;
@@ -184,7 +186,7 @@ void start_two(int64_t id, float x, float y, uint64_t t)
     mid_y = (cy + y1) / 2;
     travel = 0;
     span0 = hypot((double)(cx - x1), (double)(cy - y1));
-    pinching = false;
+    two_mode = TwoMode::Pending;
     moved0 = moved1 = false;
     t2 = t;
     three = false;
@@ -329,22 +331,29 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         const float mx = (cx + x1) / 2, my = (cy + y1) / 2;
         const float dx = mx - mid_x, dy = my - mid_y;
         const double span = hypot((double)(cx - x1), (double)(cy - y1));
-        // Pinch zoom, smooth: the first step starts the pinch without replaying the
-        // accumulated span (no jump), every later step is the ratio since the last one,
-        // anchored at the fingers' current middle.
-        if (!pinching) {
-            if (pinch_on && !three && span0 > 0 && span > 0 && fabs(span - span0) > cfg.slop) {
-                pinching = true;
-                span0 = span;
-                two_tap_candidate = false;
-            }
-        } else if (span > 0 && span0 > 0 && span != span0) {
-            out.zoom((float)(span / span0), (w1x + w2x) / 2, (w1y + w2y) / 2);
+        // An explicit mode with hysteresis (PLAN1 ZOOM-02): the event that first crosses
+        // the pinch threshold neither pans nor zooms (no replay of the accumulated span);
+        // every later pinch step is the ratio since the last one, anchored at the fingers'
+        // current middle. Once panning, only a clear span change switches to pinch.
+        if (two_mode != TwoMode::Pinch && pinch_on && !three && span0 > 0 && span > 0
+            && fabs(span - span0) > (two_mode == TwoMode::Pan ? 2 * cfg.slop : cfg.slop)) {
+            two_mode = TwoMode::Pinch;
             span0 = span;
+            two_tap_candidate = false;
             mid_x = mx;
             mid_y = my;
             return;
         }
+        if (two_mode == TwoMode::Pinch) {
+            if (span > 0 && span0 > 0 && span != span0) {
+                out.zoom((float)(span / span0), (w1x + w2x) / 2, (w1y + w2y) / 2);
+                span0 = span;
+            }
+            mid_x = mx;
+            mid_y = my;
+            return;
+        }
+        if (two_mode == TwoMode::Pending && (fabs(dx) > cfg.slop || fabs(dy) > cfg.slop)) two_mode = TwoMode::Pan;
         moved0 = moved1 = false;
         if (dx != 0 || dy != 0) {
             emit_pan(out, dx, dy, mx, my);

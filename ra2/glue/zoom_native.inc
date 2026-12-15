@@ -44,8 +44,12 @@ const double kZoomMin = 0.5, kZoomMax = 3.0;
 int render_scale = 1;
 double zoom_min() { return kZoomMin * render_scale < 1.0 ? 1.0 : kZoomMin * render_scale; }
 double show_ox = 0, show_oy = 0, show_w = 0, show_h = 0;
-double pending_factor = 1.0, pending_ax = 0, pending_ay = 0;
-bool pending = false;
+// The zoom steps asked for since the last frame, in order: each is applied about its own
+// anchor, so several samples with a moving midpoint compose exactly (PLAN1 ZOOM-01).
+struct ZoomStep { double factor, ax, ay; };
+constexpr int kMaxZoomSteps = 32;
+ZoomStep zoom_steps[kMaxZoomSteps];
+int zoom_step_count = 0;
 int round_up(double v, int step) { int n = (int)v; if (n < v) ++n; return (n + step - 1) / step * step; }
 void report_show(Rect const & view)
 {
@@ -93,17 +97,16 @@ Point2D set_view_origin(Tactical * t, int x, int y)
 	t->Set_Tactical_Position(Point2D(x + centre.X - now.X, y + centre.Y - now.Y));
 	return Point2D(t->TacPixelX, t->TacPixelY);
 }
-void apply_zoom()
+void apply_zoom_step(double factor, double ax_in, double ay_in)
 {
-	pending = false;
 	Tactical * tactical = TacticalMap;
-	double z0 = game_zoom, z1 = z0 * pending_factor;
+	double z0 = game_zoom, z1 = z0 * factor;
 	if (z1 < zoom_min()) z1 = zoom_min();
 	if (z1 > kZoomMax * render_scale) z1 = kZoomMax * render_scale;
 	if (!tactical || z1 == z0) return;
 	Rect full = Get_Title_Screen_Area();
-	double ax = pending_ax < 0 ? 0 : pending_ax > full.Width ? full.Width : pending_ax;
-	double ay = pending_ay < 0 ? 0 : pending_ay > full.Height ? full.Height : pending_ay;
+	double ax = ax_in < 0 ? 0 : ax_in > full.Width ? full.Width : ax_in;
+	double ay = ay_in < 0 ? 0 : ay_in > full.Height ? full.Height : ay_in;
 	Point2D origin0 = view_origin(tactical);
 	Rect const view0 = TacticalRect;
 	double wx = origin0.X + show_ox + ax / z0;
@@ -132,6 +135,12 @@ void apply_zoom()
 		view.Width, view.Height, show_w, show_h, show_ox, show_oy, placed.X, placed.Y);
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 }
+void apply_zoom()
+{
+	for (int i = 0; i < zoom_step_count; ++i)
+		apply_zoom_step(zoom_steps[i].factor, zoom_steps[i].ax, zoom_steps[i].ay);
+	zoom_step_count = 0;
+}
 }
 
 // The host's zoom (the wheel, a trackpad pinch, a two-finger pinch): multiplied by factor about (ax, ay), game pixels across
@@ -145,10 +154,14 @@ extern "C" void ra2_native_zoom_by(double factor, double ax, double ay)
 		last = Frame;
 		return;
 	}
-	pending_factor = pending ? pending_factor * factor : factor;
-	pending_ax = ax;
-	pending_ay = ay;
-	pending = true;
+	if (zoom_step_count < kMaxZoomSteps) {
+		zoom_steps[zoom_step_count++] = ZoomStep{factor, ax, ay};
+	} else {
+		// Full (a pathological event burst): the last step takes the rest; bounded loss.
+		zoom_steps[kMaxZoomSteps - 1].factor *= factor;
+		zoom_steps[kMaxZoomSteps - 1].ax = ax;
+		zoom_steps[kMaxZoomSteps - 1].ay = ay;
+	}
 }
 extern "C" double ra2_native_zoom(void) { return game_zoom; }
 
@@ -269,7 +282,7 @@ void RB_Map_Zoom_Start(void)
 void RB_Map_Zoom_Frame(void)
 {
 	ra2_enh_in_play(1);
-	if (pending) apply_zoom();
+	if (zoom_step_count) apply_zoom();
 }
 
 // The game is over: the score screen, the next movies and the menus are shown whole; a zoomed game's last frame is cleared.
