@@ -205,8 +205,11 @@ uint64_t rail_finger = 0;
 int rail_tile = -1;
 float rail_down_x = 0, rail_down_y = 0, rail_last_y = 0, rail_origin_x = 0, rail_origin_y = 0;
 bool rail_moved = false;
+Uint64 rail_down_ms = 0;          // a tile's press: a hold (500 ms) assigns its group
+constexpr Uint64 kRailAssignMs = 500;
 void press_toggle(int i);
 void press_key(SDL_Keycode key, SDL_Scancode code, const char *name);
+void hold_modifier(int vk, bool on);
 void set_attack_move(bool on);
 void set_modifier_toggle(int i, bool on);
 void rail_tapped(int index);
@@ -909,6 +912,36 @@ int rail_at(float wx, float wy)
     int index = rail_scroll + row;
     if (row < 0 || index >= (int)rail_visible().size()) return kRailBodyHit;
     return index;
+}
+// A control-group tile (c1-c10) as the game binds it: tap recalls, a hold assigns (Ctrl+digit),
+// and a quick double tap centres (the game's own double-press). The digit of C10 is 0.
+bool rail_group_key(int index, SDL_Keycode *key, SDL_Scancode *code, int *digit)
+{
+    std::vector<int> shown = rail_visible();
+    if (index < 0 || index >= (int)shown.size()) return false;
+    char const *id = rail.items[shown[index]].id;
+    if (id[0] != 'c' || id[1] < '0' || id[1] > '9') return false;
+    int n = atoi(id + 1);
+    *digit = n == 10 ? 0 : n;
+    *key = *digit == 0 ? SDLK_0 : (SDL_Keycode)('0' + *digit);
+    *code = *digit == 0 ? SDL_SCANCODE_0 : (SDL_Scancode)(SDL_SCANCODE_1 + *digit - 1);
+    return true;
+}
+void rail_group_assign(int index)
+{
+    SDL_Keycode key;
+    SDL_Scancode code;
+    int digit = 0;
+    if (!rail_group_key(index, &key, &code, &digit)) return;
+    // Ctrl+digit assigns the group. A held Ctrl (Fire, A-Move) is not released afterwards: it
+    // belongs to its toggle.
+    bool ctrl_held = toggles[kFireToggle].on || toggles[kAttackMove].on;
+    if (!ctrl_held) hold_modifier(0x11, true);
+    char name[40];
+    snprintf(name, sizeof name, "Ctrl+%d (assign group)", digit);
+    press_key(key, code, name);
+    if (!ctrl_held) hold_modifier(0x11, false);
+    fprintf(stderr, "host: rail group %d assigned\n", digit);
 }
 void rail_tapped(int index)
 {
@@ -1833,6 +1866,7 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                     rail_tile = hit >= 0 ? hit : -1;
                     rail_down_x = wx;
                     rail_down_y = rail_last_y = wy;
+                    rail_down_ms = SDL_GetTicks();
                     hostos::Rect r = rail_rect();
                     rail_origin_x = r.x;
                     rail_origin_y = r.y;
@@ -1874,7 +1908,10 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                         rail.y = (int)placed.y;
                         rail_save();
                     } else if (!rail_moved && rail_tile >= 0 && type == SDL_EVENT_FINGER_UP) {
-                        rail_tapped(rail_tile);
+                        // A control group held 500 ms is assigned; a tap recalls it (a quick
+                        // second tap is the game's double press: centre on the group).
+                        if (SDL_GetTicks() - rail_down_ms >= kRailAssignMs) rail_group_assign(rail_tile);
+                        else rail_tapped(rail_tile);
                     }
                     rail_grab = RailGrab::none;
                 }

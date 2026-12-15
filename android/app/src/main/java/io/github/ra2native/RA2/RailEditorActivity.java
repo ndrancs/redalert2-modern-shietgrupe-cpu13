@@ -213,7 +213,8 @@ public class RailEditorActivity extends Activity {
         done.setOnClickListener(v -> finish());
         header.addView(done, new LinearLayout.LayoutParams(dp(88), dp(42)));
         content.addView(header);
-        content.addView(label("The mobile rail over the battlefield: its fixed width never changes, the tile zoom changes only the tiles.", 11, MUTED, false));
+        content.addView(label("The mobile rail over the battlefield: its fixed width never changes, the tile zoom changes only the tiles. "
+                + "A control group is recalled by a tap, assigned by holding it, centred by a quick double tap.", 11, MUTED, false));
 
         // The live preview: the rail's column at its fixed width.
         LinearLayout previewBox = panel();
