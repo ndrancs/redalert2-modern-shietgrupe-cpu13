@@ -4,6 +4,43 @@
 **Audit base:** android-port @ 5b0490b531b86ddaa67154cddaa953054516d815 (2026-12-15).
 **Reference:** IronHarborMobile @ 3a592bee5b2fc4c0a132324f2c238150a56d059a (feature/b105-upstream-cloak-diagnostics). Use the owner's authorized local RA2AndroidPort-private and TotalAnnihilationAndroid workspaces as additional behavior/benchmark references; do not publish their private source, logs or game assets.
 
+## Explicit traceability to the user's complete request
+
+This section is deliberately explicit: implement and validate every row. The detailed engineering requirements and acceptance criteria are in Phases A–F below.
+
+### Original eight requirements
+
+| # | User requirement | Where it is addressed |
+|---|---|---|
+| 1 | Launcher portrait; Mobile is the default control | Phase C: portrait LauncherActivity, fresh-install default Mobile; gameplay remains landscape. |
+| 2 | Tap and drag immediately to select a box; current selection feels delayed | Product contract and Phase A: first threshold-crossing move starts band selection from the original touch-down point; zero hold delay; measure event-to-engine and event-to-visible latency. |
+| 3 | Use IronHarborMobile as the reference for milliseconds and touch behavior | Phase 2 research: documented IronHarbor timings, slop, pinch thresholds and classic gesture state machine; adapt rather than blindly copy. |
+| 4 | Live performance statistics toggled by three fingers, like RA2AndroidPort-private | Phase E: preserve three-finger toggle and add real FPS, frame ms, achieved simulation TPS, stage timings, input latency, memory and optional hardware data. |
+| 5 | Mobile controls defaulted | Product contract and Phase C: Mobile default for new installs and safe migration for existing settings. |
+| 6 | Launcher exposes only Mobile and PC controls; Mobile hides cursor, PC shows cursor and uses PC controls | Product contract and Phase C: two Android choices, explicit cursor/input ownership; retain physical mouse and keyboard functionality and desktop compatibility. |
+| 7 | Floating HUD buttons can be repositioned, or use a scrollable shortcut rail; rail must be configurable in launcher | Phase D: IronHarbor-style draggable, collapsible, scrollable SKEYS rail with launcher preview/editor, ordering, visibility, colors, opacity, tile zoom and persisted placement. |
+| 8 | Heavy benchmark testing after fixes | Phase F: data-driven scenes, unattended entry, stage timers, manifests, device/thermal monitoring, paired A/B, p50/p95/p99, 1% low, TPS and per-run progress receipts. |
+
+### Full pinch-to-zoom requirements
+
+| User requirement | Where it is addressed |
+|---|---|
+| Continuous, gesture-centered pinch zoom | Phase B: stable-coordinate two-contact state and continuous span updates. |
+| Keep world point under the two-finger midpoint fixed | Phase B: capture world anchor before zoom, solve camera origin after zoom; 1–2 display-pixel interior target or document quantization. |
+| Separate intentional two-finger pan from pinch | Product contract and Phase B: classify by centroid versus separation, lock gesture mode and prevent pan fall-through on pinch entry. |
+| No jumps when fingers are added, removed or repositioned | Phase A/B: contact-ID tracking, explicit rebase, survivor suppression and lifecycle cancellation. |
+| Recalculate bounds for current zoom and actual battlefield viewport | Phase B: recompute bounds from tactical viewport and map extent after each zoom; handle small maps and centering. |
+| Sidebar, bottom hotbar and shortcut rail excluded from battlefield scaling | Product contract and Phase B/D: explicit region ownership; zoom applies only to battlefield camera, never HUD geometry. |
+| Sensible minimum and maximum zoom | Phase B: clamp to engine/map/texture-supported range and document actual limits. |
+| Audit screen-to-world and world-to-screen transforms at every zoom | Phase B: round-trip, render-scale, safe-area, aspect-ratio and both-engine tests. |
+| Unit selection, movement and building placement remain accurate after zoom | Phase A/B: verify actual unit/cell hit-testing, orders and placement at multiple zooms. |
+| Compare against IronHarborMobile | Phase 2 research and Phase B: use its touch/classic gesture state and pinch discipline as reference, adapted to RA2/YR projection. |
+| Fix and validate RA2 and Yuri's Revenge | All validation gates: both engines, not one shared host-only test. |
+| Actual Android device testing and gesture regression tests | Phases A/B and Section 9: physical-device evidence, traces, videos/positions and integration tests; compilation alone is not acceptance. |
+| Investigate coordinate transforms and state before changes; no interpolation/sensitivity hacks | Phase A/B: instrument first, prove root cause, solve coordinate math; explicitly prohibit speculative sensitivity or interpolation masking. |
+
+**Do not treat this traceability table as evidence that the work is already implemented.** It maps the complete request to the required implementation and acceptance plan. The audit is static source inspection; device validation and fixes remain work to execute.
+
 ## 0. Non-negotiable product contract
 
 - Portrait Android launcher; landscape gameplay. Mobile is the default for fresh installs.
