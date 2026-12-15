@@ -86,6 +86,7 @@ try {
         $envPairs += "RA2_NATIVE_INPUT_SCRIPT=$deviceScript"
     }
     $envPairs += 'RA2_NATIVE_INPUT_LOG=30'   # the harness state lines every 30 frames
+    $envPairs += 'RA2_NATIVE_ENHANCEMENTS=perflog=on'   # the stats lines the benchmark reads (the player default is off)
     # The measured window and the warm-up (host.cpp's bench markers): the runner waits for
     # the marker lines in the log, never for the process (the TA recipe).
     $warmup = if ($null -ne $sceneDef.warmup) { [int]$sceneDef.warmup } else { 0 }

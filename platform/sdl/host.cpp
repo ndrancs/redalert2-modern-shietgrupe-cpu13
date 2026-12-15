@@ -34,6 +34,7 @@ extern "C" int ra2_enh_edge_scroll(void);
 extern "C" int ra2_enh_camera_speed(void);
 extern "C" int ra2_enh_haptics(void);
 extern "C" int ra2_enh_controls_mode(void);   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
+extern "C" int ra2_enh_perf_log(void);        // the "Performance stats" setting (PLAN1 U5)
 bool ra2_enh_game_in_play();   // platform/sdl/enhancements.cpp: a game frame ran since the scenario started
 bool ra2_enh_loading_shown();  // platform/sdl/enhancements.cpp: a scenario's loading screen, before its first frame (P100)
 bool ra2_enh_dialog_box(int *w, int *h);   // platform/sdl/enhancements.cpp: the in-play dialogs' box (P100)
@@ -3113,7 +3114,9 @@ void frame(int number)
 {
     // PLAN1 U5: the logic tick at this seam, the frame window's percentiles and the phases
     // (input from the event pump, present from present_now, the rest is the game's work).
-    {
+    // Off unless the player turns "Performance stats" on (or a benchmark asks for the
+    // markers): no measurement in an ordinary game.
+    if (ra2_enh_perf_log() || getenv("RA2_NATIVE_BENCH_SECONDS")) {
         if (!stats_perf_freq) stats_perf_freq = SDL_GetPerformanceFrequency();
         Uint64 now = SDL_GetPerformanceCounter();
         double input = stats_input_accum, present = stats_present_accum;
