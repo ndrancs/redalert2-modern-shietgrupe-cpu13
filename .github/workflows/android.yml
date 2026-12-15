@@ -75,6 +75,8 @@ jobs:
           "$RUNNER_TEMP/zoom_steps_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_test" tests/yr_ext_test.cpp
           "$RUNNER_TEMP/yr_ext_test"
+          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_attacheffect_test" tests/yr_attacheffect_test.cpp
+          "$RUNNER_TEMP/yr_attacheffect_test"
 
       - name: ccache
         run: |
