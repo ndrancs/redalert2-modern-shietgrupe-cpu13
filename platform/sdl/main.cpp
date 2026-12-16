@@ -564,13 +564,13 @@ int main(int argc, char **argv)
                 // silently runs broken: it is not applied (PLAN2.md section 6).
                 mods::Info mod_info;
                 mods::mod_info(mod_found, mod_info);
-                // The launcher's layer switches (ext_phobos, default on; ext_ares,
-                // default off) are what this start offers. A layer switched off counts
-                // as absent here too, so the game refuses the mod rather than running
-                // it without the layer the launcher's list said was missing.
+                // The launcher's layer switches (ext_phobos, ext_ares; both default on)
+                // are what this start offers. A layer switched off counts as absent here
+                // too, so the game refuses the mod rather than running it without the
+                // layer the launcher's list said was missing.
                 mods::Extensions offered;
                 offered.phobos = app_settings.get("ext_phobos") != "off";
-                offered.ares = app_settings.get("ext_ares") == "on" && kBuildOffersAres;
+                offered.ares = app_settings.get("ext_ares") != "off" && kBuildOffersAres;
                 std::vector<std::string> missing = mods::missing_requirements(mod_info.requires_ext, offered);
                 if (!missing.empty()) {
                     std::string names;

@@ -84,10 +84,11 @@ public class LauncherActivity extends Activity {
         // the engine reads). Empty is the game itself.
         DEFAULTS.put("mod_ra2", "");
         DEFAULTS.put("mod_yr", "");
-        // The extension layers, as the launcher's switches leave them: on unless turned
-        // off. They are handed to the start as RA2_NATIVE_EXTENSIONS when a mod is chosen.
+        // The extension layers, as the launcher's switches leave them: both on unless
+        // turned off. They are handed to the start as RA2_NATIVE_EXTENSIONS when a mod is
+        // chosen.
         DEFAULTS.put("ext_phobos", "on");
-        DEFAULTS.put("ext_ares", "off");
+        DEFAULTS.put("ext_ares", "on");
     }
 
     // The concept's palette. Pairs checked: text on background and the play button's
@@ -674,8 +675,8 @@ public class LauncherActivity extends Activity {
         LinearLayout aresRow = row(modsPanel, false);
         textBlock(aresRow, "Ares layer",
                 ModsCatalog.BUILD_ARES
-                        ? "The Ares extension. Off by default; used when a mod is selected."
-                        : "Not in this build yet: mods that need Ares stay marked NEEDS ARES.");
+                        ? "The Ares extension. On by default; used when a mod is selected."
+                        : "Not in this build yet: defaulted on, but mods that need Ares stay marked NEEDS ARES.");
         aresLayer = new Switch(this);
         aresLayer.setChecked(ModsCatalog.BUILD_ARES && layerOn("ext_ares"));
         aresLayer.setEnabled(ModsCatalog.BUILD_ARES);
