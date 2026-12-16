@@ -16,7 +16,6 @@
 // answer is the original's.
 // ---------------------------------------------------------------------------------------------
 #include <stdio.h>
-#include <chrono>
 #include "ra2port/zoom_steps.hpp"
 
 extern "C" double ra2_enh_map_zoom(void);
@@ -304,10 +303,14 @@ void RB_Map_Zoom_Start(void)
 void RB_Map_Zoom_Frame(void)
 {
 	ra2_enh_in_play(1);
-	static auto last = std::chrono::steady_clock::now();
-	auto now = std::chrono::steady_clock::now();
-	double dt = std::chrono::duration<double>(now - last).count();
-	last = now;
+	// Elapsed time from the monotonic clock: the units build with the VC6
+	// headers, where libc++ (std::chrono) does not compile.
+	static unsigned long long last_ns = 0;
+	struct timespec now;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	unsigned long long now_ns = (unsigned long long)now.tv_sec * 1000000000ull + (unsigned long long)now.tv_nsec;
+	double dt = last_ns == 0 ? 0.0 : (double)(now_ns - last_ns) / 1e9;
+	last_ns = now_ns;
 	if (dt < 0.0) dt = 0.0;
 	if (dt > 0.25) dt = 0.25;   // a paused or long frame: one step, not a jump
 	if (zoom_target.pending()) apply_zoom(dt);

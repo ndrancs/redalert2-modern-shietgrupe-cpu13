@@ -516,6 +516,7 @@ set(rb_main_cases
   "zoom-score|zoom_input.py|--case,score,--log,@W@.log"
   "zoom-abort|zoom_input.py|--case,abort,--log,@W@.log"
   "zoom-pinch|zoom_input.py|--case,pinch,--log,@W@.log"
+  "menu-touch-clickthrough|menu_touch_clickthrough.py|--work,@W@"
   "command-bar-thumb|command_bar_input.py|--case,thumb,--work,@W@"
   "locked-input|command_bar_input.py|--case,lock,--work,@W@"
   "controls-queue-five|controls_input.py|--case,queue-five,--log,@W@.log"
