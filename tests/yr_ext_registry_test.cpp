@@ -162,6 +162,28 @@ void test_ini_file()
     std::vector<std::string> names = split_names("A, B C,,D");
     CHECK(names.size() == 4 && names[0] == "A" && names[3] == "D");
 
+    // [ShieldTypes]: the same per-type section shape.
+    IniFile shields;
+    std::string shield_path = std::string(dir ? dir : ".") + "/yr_ext_shield_test.ini";
+    FILE *shield_file = std::fopen(shield_path.c_str(), "wb");
+    CHECK(shield_file != nullptr);
+    if (shield_file) {
+        std::fputs("[ShieldTypes]\nHeavy=\nGhost=\n[Heavy]\nStrength=400\nArmor=0.8\nRespawn=600\nSelfHeal=yes\n"
+                   "[Ghost]\nStrength=50\n", shield_file);
+        std::fclose(shield_file);
+        CHECK(shields.load(shield_path));
+        load_shield_types(shields);
+        Enumerable<ShieldType> &types = registries().shield_types;
+        CHECK(types.size() == 2);
+        CHECK(types.find("Heavy")->strength == 400);
+        CHECK(types.find("Heavy")->armor == 0.8);
+        CHECK(types.find("Heavy")->respawn == 600);
+        CHECK(types.find("Heavy")->self_heal);
+        CHECK(types.find("Ghost")->strength == 50);
+        CHECK(types.find("Ghost")->armor == 1.0);
+        ::remove(shield_path.c_str());
+    }
+
     std::remove(path.c_str());
     IniFile missing;
     CHECK(!missing.load(path));

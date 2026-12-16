@@ -10,6 +10,7 @@
 
 #include "yr_attacheffect.hpp"
 #include "yr_ext.hpp"
+#include "yr_shield.hpp"
 
 namespace yr_ext {
 
@@ -26,6 +27,7 @@ struct ArmorType {
 struct Registries {
     Enumerable<ArmorType> armor_types;
     Enumerable<AttachEffectType> attach_effects;
+    Enumerable<ShieldType> shield_types;
 };
 
 inline Registries &registries()
@@ -81,6 +83,26 @@ inline void load_attach_effects(IniSource const &ini)
         type.firepower = parse_double(field(name, "FirepowerMultiplier"), type.firepower);
         type.armor = parse_double(field(name, "ArmorMultiplier"), type.armor);
         type.speed = parse_double(field(name, "SpeedMultiplier"), type.speed);
+    }
+}
+
+// Reads [ShieldTypes]: each entry names a type, whose fields are in its own
+// section ([MyShield] Strength=...). A missing field keeps the model's default.
+inline void load_shield_types(IniSource const &ini)
+{
+    Enumerable<ShieldType> &registry = registries().shield_types;
+    registry.clear();
+    auto field = [&](std::string const &name, char const *key) {
+        std::string value = ini.read(name, std::string("Shield.") + key);
+        return value.empty() ? ini.read(name, key) : value;
+    };
+    for (std::string const &name : ini.entries("ShieldTypes")) {
+        if (name == "none") continue;
+        ShieldType &type = registry.find_or_create(name);
+        type.strength = parse_int(field(name, "Strength"), type.strength);
+        type.armor = parse_double(field(name, "Armor"), type.armor);
+        type.respawn = parse_int(field(name, "Respawn"), type.respawn);
+        type.self_heal = parse_bool(field(name, "SelfHeal"), type.self_heal);
     }
 }
 
