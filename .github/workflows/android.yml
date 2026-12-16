@@ -6,6 +6,8 @@ name: android
 on:
   push:
     branches: [android-port]
+    # A docs-only change builds nothing (PLAN2.md P0: no wasted APK runs).
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
     paths: ['platform/android/**', 'ra2/**', 'port/**', 'tools/**', 'CMakeLists.txt', '.github/workflows/android.yml']
   workflow_dispatch:
@@ -216,9 +218,21 @@ jobs:
           export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
           cd android
           chmod +x gradlew
-          set +e
-          ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --no-daemon 2>&1 | tee gradle-log.txt
-          exit ${PIPESTATUS[0]}
+          # A verified transient download error (Maven Central rate limits or
+          # resets) is retried, bounded; a deterministic failure is not.
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --no-daemon 2>&1 | tee gradle-log.txt
+            code=${PIPESTATUS[0]}
+            set -e
+            if [ "$code" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -lt 3 ] && grep -Eq 'status code (429|5[0-9][0-9])|Connection reset|Read timed out|Timeout' gradle-log.txt; then
+              echo "a transient dependency download failed (attempt $attempt); retrying in $((attempt * 30))s"
+              sleep $((attempt * 30))
+              continue
+            fi
+            exit "$code"
+          done
       # An APK success is not combined-engine success: the packaged entry library must
       # be the combined one (both games), not the standalone RA2 library.
       - name: Verify the packaged libmain.so is the combined library
@@ -236,13 +250,41 @@ jobs:
           name: android-gradle-log
           path: android/gradle-log.txt
           if-no-files-found: warn
-      - name: Upload the APK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: RA2Native-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
+      # Every APK is private (PLAN2.md section 0): it goes to RA2ModernFiles,
+      # never to a public artifact. The token is in this step's environment only,
+      # and the delivery is claimed only after the asset is read back and hashed.
+      - name: Upload the APK to the private repository
+        env:
+          GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=shietgrupe-cpu13/RA2ModernFiles
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          name="RA2Native-vanilla-${GITHUB_SHA:0:12}.apk"
+          manifest="$RUNNER_TEMP/$name.manifest.txt"
+          {
+            echo "commit $GITHUB_SHA"
+            echo "configuration vanilla"
+            echo "run $GITHUB_RUN_ID"
+            echo "apk $name"
+            echo "sha256 $(sha256sum "$apk" | cut -d' ' -f1)"
+          } > "$manifest"
+          if ! gh release view nightly --repo "$repo" > /dev/null 2>&1; then
+            gh release create nightly --repo "$repo" --prerelease --title nightly \
+              --notes "Rolling private candidate builds. Never public."
+          fi
+          gh release upload nightly "$apk#$name" "$manifest" --repo "$repo" --clobber
+          # Read back: only a downloaded asset with the recorded hash counts.
+          dir="$RUNNER_TEMP/readback"
+          rm -rf "$dir"; mkdir -p "$dir"
+          gh release download nightly --repo "$repo" --pattern "$name" --dir "$dir"
+          expected=$(sed -n 's/^sha256 //p' "$manifest")
+          actual=$(sha256sum "$dir/$name" | cut -d' ' -f1)
+          if [ "$expected" != "$actual" ]; then
+            echo "the private upload read back a different APK"
+            exit 1
+          fi
+          echo "APK delivered privately: $name ($actual)"
       # The exact unstripped library of the APK's build: the addresses in a device log are
       # symbolicated with it (llvm-addr2line / llvm-symbolizer, same code layout as the APK's).
       - name: List the native libraries

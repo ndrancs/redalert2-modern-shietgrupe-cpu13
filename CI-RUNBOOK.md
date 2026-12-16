@@ -21,12 +21,15 @@ One engine repository, three configurations - never a duplicated engine:
 
 | Configuration | Inputs | Where the output goes |
 |---|---|---|
-| **Vanilla** | this repository only | public artifacts/releases are allowed |
-| **Phobos** | this repository + the Phobos sources (public, GPL-3.0) | public artifacts allowed (keep Phobos's notices) |
+| **Vanilla** | this repository only | **private** (`RA2ModernFiles`), as every APK (PLAN2.md) |
+| **Phobos** | this repository + the Phobos sources (public, GPL-3.0) | **private** (`RA2ModernFiles`); keep Phobos's notices |
 | **Ares+Phobos** | the above + Ares inputs from `RA2ModernFiles` | **private storage only**, for personal testing until the Ares licensing is resolved |
 
-The Ares tree is BSD-4-Clause and cannot be combined into a distributed GPL
-build (its advertising clause; Lastowl's README says the same). Its outputs are
+Every APK release and APK build artifact is private, including Vanilla and
+Phobos (PLAN2.md section 0); the public repository keeps only the engine source,
+public-safe tests and the workflow definitions. The Ares tree is
+BSD-4-Clause and cannot be combined into a distributed GPL build (its
+advertising clause; Lastowl's README says the same). Its outputs are
 uploaded to the private repository, never published.
 
 ## 3. Secrets and pinned inputs
