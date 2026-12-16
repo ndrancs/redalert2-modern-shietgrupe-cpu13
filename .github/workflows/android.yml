@@ -319,6 +319,98 @@ jobs:
             android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/*.so
           if-no-files-found: warn
 
+  # The Ares+Phobos configuration (PLAN2.md): the same combined engine built with the
+  # pinned ra2yr-ares tree as an engine extension (RA2_YR_EXTENSION). The Ares tree is a
+  # separate source tree with its own licence (BSD-4-Clause), fetched at an exact
+  # revision, never merged into this repository. No APK is produced here yet: this lane
+  # proves that the extension configures, compiles and links; the private APK delivery
+  # comes once it does.
+  ares-phobos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+      ARES_REVISION: 47510c339c3d24c777838f235f917b23cb718d34
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the Ares extension at its pinned revision
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/ra2yr-ares"
+          cd "$RUNNER_TEMP/ra2yr-ares"
+          git remote add origin https://github.com/lastowl/ra2yr-ares
+          git fetch -q --depth 1 origin "$ARES_REVISION"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ARES_REVISION"
+          echo "Ares extension: $ARES_REVISION"
+      - name: Install NDK
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" > /dev/null
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+      - name: ccache
+        run: |
+          command -v ccache > /dev/null || sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          ccache --max-size=2G
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-ares-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-android-ares-${{ env.NDK_VERSION }}-
+      - name: Configure (Ares+Phobos, combined, arm64-v8a)
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cmake -S . -B build/android-ares -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+            -DRA2_LLVM_MINGW="$RA2_LLVM_MINGW" \
+            -DRA2_NATIVE_YR=ON -DRA2_NATIVE_COMBINED=ON -DRA2_NATIVE_ONE_EXECUTABLE=ON \
+            -DRA2_YR_EXTENSION="$RUNNER_TEMP/ra2yr-ares" 2>&1 | tee ares-log.txt
+      - name: Build the Ares+Phobos combined library
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
+          cmake --build build/android-ares --target ra2yr-one -j 4 2>&1 | tee -a ares-log.txt
+      - name: Upload the Ares+Phobos log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ares-log
+          path: ares-log.txt
+          if-no-files-found: warn
+
   # The combined RA2 + YR app (PLAN.md A01): its own lane, so a combined failure is a
   # failed check of this job rather than a suppressed step of the RA2 build.
   combined:
