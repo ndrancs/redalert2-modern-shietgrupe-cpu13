@@ -1,6 +1,7 @@
 package io.github.ra2native.RA2;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -23,6 +24,12 @@ import android.widget.TextView;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -440,7 +447,7 @@ public class LauncherActivity extends Activity {
             }
             boolean usable = entry.runsHere && entry.missing.isEmpty();
             modsList.addView(modCard(entry.title(), join(sub, " \u00B7 "), state, color, selected,
-                    !usable, () -> chooseMod(entry)), cardParams());
+                    !usable, () -> chooseMod(entry), () -> confirmRemove(entry)), cardParams());
         }
 
         int zips = ModsCatalog.pendingZips(settingsDir, gameDir);
@@ -463,6 +470,12 @@ public class LauncherActivity extends Activity {
     // A row of the Mods list: the name and what it needs, and on the right its state.
     private View modCard(String title, String sub, String state, int stateColor, boolean selected,
                          boolean dim, Runnable onTap) {
+        return modCard(title, sub, state, stateColor, selected, dim, onTap, null);
+    }
+
+    // The same row with a long-press action (Remove on a mod).
+    private View modCard(String title, String sub, String state, int stateColor, boolean selected,
+                         boolean dim, Runnable onTap, Runnable onLongPress) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(11), dp(9), dp(11), dp(9));
@@ -480,6 +493,10 @@ public class LauncherActivity extends Activity {
             box.addView(help);
         }
         box.setOnClickListener(v -> onTap.run());
+        if (onLongPress != null) box.setOnLongClickListener(v -> {
+            onLongPress.run();
+            return true;
+        });
         return box;
     }
 
@@ -488,6 +505,57 @@ public class LauncherActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(6);
         return params;
+    }
+
+    // Long-press on a mod: remove it after an explicit confirmation. Only the
+    // managed mod folder can be deleted (a direct child of a Mods folder: never
+    // the base game or the saves), and a selected mod is cleared first
+    // (PLANTOMODS M2).
+    private void confirmRemove(ModsCatalog.Entry entry) {
+        if (!ModsCatalog.removable(entry.path)) {
+            modStatus.setTextColor(WARN);
+            modStatus.setText("'" + entry.folder + "' cannot be removed from here: it is not a folder directly in Mods.");
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Remove " + entry.title() + "?")
+                .setMessage("Deletes the mod folder " + entry.path + ". The game itself and your saves are not touched.")
+                .setNegativeButton("Keep", null)
+                .setPositiveButton("Remove", (dialog, which) -> removeMod(entry))
+                .show();
+    }
+
+    // Deletes one mod folder without following links.
+    private void removeMod(ModsCatalog.Entry entry) {
+        boolean selected = entry.folder.equalsIgnoreCase(modChoice());
+        if (selected) {
+            values.put(modKey(), "");
+            save();
+        }
+        try {
+            Files.walkFileTree(entry.path.toPath(), new SimpleFileVisitor<Path>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    Files.delete(file);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException failure) throws IOException {
+                    if (failure != null) throw failure;
+                    Files.delete(dir);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+            SessionLog.i(this, "mods: removed " + entry.folder + (selected ? " (was selected)" : ""));
+            modStatus.setTextColor(MUTED);
+            modStatus.setText("Removed " + entry.folder + ".");
+        } catch (IOException | SecurityException e) {
+            SessionLog.w(this, "mods: could not remove " + entry.folder, e);
+            modStatus.setTextColor(WARN);
+            modStatus.setText("Could not remove " + entry.folder + ": " + e.getMessage());
+        }
+        loadMods();
     }
 
     // A tap on a mod row: the vanilla row, a mod, or the reason the mod cannot be chosen.

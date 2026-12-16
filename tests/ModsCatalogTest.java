@@ -122,6 +122,16 @@ public final class ModsCatalogTest {
 
         check(ModsCatalog.pendingZips(root, gameRoot) == 1, "one .zip waits in the settings Mods folder");
 
+        // What Remove may delete: a mod folder directly in Mods, never a nested
+        // folder, a file, a root or a path outside (PLANTOMODS M2).
+        check(ModsCatalog.removable(new File(mods, "Bravo")), "a mod folder directly in Mods is removable");
+        check(ModsCatalog.removable(new File(gameMods, "Foxtrot")), "the game folder's Mods is removable too");
+        check(!ModsCatalog.removable(new File(mods, "Charlie/Charlie-1.0")), "a nested folder is not removable");
+        check(!ModsCatalog.removable(new File(mods, "loose.zip")), "a file is not removable");
+        check(!ModsCatalog.removable(mods), "the Mods folder itself is not removable");
+        check(!ModsCatalog.removable(root), "a folder outside Mods is not removable");
+        check(!ModsCatalog.removable(null), "nothing is not removable");
+
         // The requirement names the engine knows; any other name is missing. The
         // launcher's switches decide which of the two layers is provided.
         check(ModsCatalog.offered("base", false, false), "base is the game itself");

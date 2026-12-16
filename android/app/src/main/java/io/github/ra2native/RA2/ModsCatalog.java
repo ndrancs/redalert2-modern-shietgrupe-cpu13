@@ -11,7 +11,9 @@ package io.github.ra2native.RA2;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -45,6 +47,8 @@ final class ModsCatalog {
         boolean gameKnown = true;
         /** Whether Requires= names an extension layer, which is then switched on at start. */
         boolean needsLayer;
+        /** The folder this entry was read from (null for a hand-made entry). */
+        File path;
 
         Entry(String folder) { this.folder = folder; }
 
@@ -110,6 +114,7 @@ final class ModsCatalog {
 
     private static Entry read(File folder, boolean phobos, boolean ares) {
         Entry entry = new Entry(folder.getName());
+        entry.path = folder;
         File root = realRoot(folder);
         File ini = childNamed(root, "mod.ini");
         if (ini != null && ini.isFile()) parse(readText(ini), entry);
@@ -264,6 +269,25 @@ final class ModsCatalog {
         for (String name : requirementNames(requires))
             if (!offered(name, state.phobos, state.ares)) state.missing.add(name);
         return state;
+    }
+
+    /**
+     * Whether the launcher may remove a folder: a real directory directly in a Mods
+     * folder, whose canonical parent is exactly that folder (a link or a path
+     * outside never qualifies). The base game and the saves never do either
+     * (PLANTOMODS M2: removal only touches managed mod data).
+     */
+    static boolean removable(File target) {
+        if (target == null || !target.isDirectory()) return false;
+        File parent = target.getParentFile();
+        if (parent == null || !parent.getName().equalsIgnoreCase("Mods")) return false;
+        try {
+            Path child = target.getCanonicalFile().toPath();
+            Path root = parent.getCanonicalFile().toPath();
+            return child.getParent() != null && child.getParent().equals(root);
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private static String readText(File file) {
