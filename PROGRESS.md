@@ -737,6 +737,38 @@ dropped); the stages are the overlay's wall-time bands.
   exclusive `.part` files and atomic publication; the Ares lane keeps no
   ccache and uploads no raw log.
 
+## Extension hook tracker: the audit and the per-subsystem report (2026-12-16)
+
+Why the tracker said "2 implemented": per-hook states in
+`phobos/hook-status.json` need evidence for that hook's own behaviour, and
+our extension work was recorded at the feature level instead. The audit
+confirms the 2 are real (the TechnoClass::AI seam at 0x006F9E50 and the
+shield damage intercept at 0x006F7D31) and that no other hook has that
+evidence; it does not invent more.
+
+What changed:
+
+- `phobos/hooks.json` is the committed hook inventory (2,099 sites from the
+  pinned checkout), so the report generates without the checkout.
+- `phobos/feature-status.json` is the evidence matrix: 12 Phobos features
+  (7 tested, 1 implemented, 4 remaining) and 4 Ares features (3 integrated,
+  1 remaining), each with the Phobos/Ares modules it touches, our source and
+  the tests that actually run it. No feature is `validated`: that needs a
+  real gameplay run, and compilation never counts past `integrated`.
+- `ares/fixups-summary.json` is the pinned Ares tree's 1,190 fixup rows by
+  file, of which our shared seams own 12; 1,178 remain.
+- The report now has a per-module table (mutually exclusive states summing
+  to the total, and a `remaining` column), the feature matrix and the Ares
+  section, plus the old per-hook table.
+- `tools/phobos_map.py --check` compares the generated text with the
+  committed report; the Android workflow runs it, so a batch that changes the
+  evidence without regenerating the tracker fails.
+
+The honest summary: the Phobos location inventory is 2,099 hooks (2,050
+addresses, 2,041 resolved automatically, 58 manual), 2 have implementation
+evidence beyond a mapped location, and most of the extension surface is
+still `remaining`.
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,

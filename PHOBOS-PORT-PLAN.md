@@ -48,9 +48,22 @@ All under `.reference/` (gitignored, never in the product):
    (`vendor/ra2-decomp/data/manifest.csv`: the containing function, its source
    file and the offset inside it) or the YR globals (`yr/data/globals.tsv`).
 3. Merge our per-hook state from `phobos/hook-status.json`
-   (discovered → mapped → manual → implemented → integrated → validated, or
-   unsupported with a blocker).
-4. Write `PHOBOS-HOOK-STATUS.md`: the metrics table plus one row per hook.
+   (discovered → mapped → manual → implemented → integrated → tested →
+   validated, or unsupported with a blocker).
+4. Merge the feature evidence matrix (`phobos/feature-status.json`): what each
+   subsystem of ours can do (remaining → implemented → integrated → tested →
+   validated), the Phobos modules it touches, our source and the tests that
+   exercise it; and the pinned Ares tree's row counts by file
+   (`ares/fixups-summary.json`, with the rows our shared seams own).
+5. Write `PHOBOS-HOOK-STATUS.md`: the summary, the per-module table, the
+   feature matrix, the Ares section and one row per hook.
+
+The hook inventory is committed (`phobos/hooks.json`), so the generator runs
+without either extension checkout; `--scan` refreshes it from
+`.reference/Phobos` after a pin change, and `--ares-tree` rechecks the Ares
+summary. `--check` compares the generated text with the committed report:
+CI runs it, so a batch that changes the evidence without regenerating the
+tracker fails.
 
 The first run: 2,087 hook/patch sites at 2,066 unique addresses, 2,029 resolved
 automatically, 58 left for manual analysis, 0 implemented yet.
@@ -154,7 +167,9 @@ the generated `PHOBOS-HOOK-STATUS.md` is the progress record.
 - One device run per gate with the benchmark harness; the stage table before and
   after; an A/B for anything kept.
 - `PHOBOS-HOOK-STATUS.md` is generated, never edited; `PROGRESS.md` records the
-  human receipts.
+  human receipts. Every batch that changes `phobos/hook-status.json`,
+  `phobos/feature-status.json` or `ares/fixups-summary.json` reruns
+  `python tools/phobos_map.py`; CI's `--check` fails a stale tracker.
 
 ## 8. Outstanding blockers
 

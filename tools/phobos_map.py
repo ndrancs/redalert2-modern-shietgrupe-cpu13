@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Map every Phobos hook site onto this port's reconstructed engine, and report the
-progress across the whole Phobos surface.
+progress across the whole extension surface - Phobos and the Ares tree.
 
 Inputs (all local, read-only):
-  .reference/Phobos            the Phobos checkout (hook macros in its sources)
+  phobos/hooks.json            the hook sites scanned from the Phobos checkout
+                               (--scan regenerates it; the generator reads it so CI
+                               can check the tracker without the checkout)
+  phobos/feature-status.json   the evidence matrix: our features, their status, the
+                               Phobos modules they touch, our source and tests
+  ares/fixups-summary.json     the pinned Ares tree's fixup rows by file and the rows
+                               our seams own (--ares-tree regenerates it)
   vendor/ra2-decomp/data/manifest.csv   gamemd address, size, symbol, source file
   yr/data/globals.tsv          the YR globals by name and address
   phobos/hook-status.json      the per-hook implementation state (kept by us)
 
 Output:
-  PHOBOS-HOOK-STATUS.md        the metrics summary and the full hook table
+  PHOBOS-HOOK-STATUS.md        the metrics, the subsystem tables, the feature
+                               matrix and the full hook table
 
-The pipeline is reusable: rerun it after any Phobos update or any new status entry.
+--check compares the generated text with the committed file instead of writing it
+(CI fails a batch that did not regenerate the tracker).
 """
 import argparse
 import bisect
@@ -34,8 +42,13 @@ DYNAMIC = re.compile(r'DEFINE_DYNAMIC_(?:PATCH|JUMP)\s*\(\s*(0x[0-9A-Fa-f]+)', r
 APPLY = re.compile(r'Patch::Apply_(?:RAW|LJMP|CALL6?|VTABLE|OFFSET)\s*\(\s*(0x[0-9A-Fa-f]+)', re.S)
 SOURCE = ('.cpp', '.h', '.hpp', '.cxx', '.c')
 
-# The status sidecar's states, in the order a hook passes through them.
-STATUSES = ('discovered', 'mapped', 'manual', 'implemented', 'integrated', 'validated', 'unsupported')
+# The status sidecar's states, in the order a hook passes through them. "tested"
+# is a host/CI regression test; "validated" is a real gameplay run.
+STATUSES = ('discovered', 'mapped', 'manual', 'implemented', 'integrated', 'tested', 'validated', 'unsupported')
+# A feature's states, the same ladder (remaining: nothing of ours).
+FEATURE_STATES = ('remaining', 'implemented', 'integrated', 'tested', 'validated')
+# A hook is done for reporting purposes when it is at or past one of these.
+CUMULATIVE = ('implemented', 'integrated', 'tested', 'validated')
 
 
 def load_manifest(path):
@@ -109,28 +122,95 @@ def scan(phobos_root):
     return sites
 
 
+def inventory_path_sites(phobos_root, rows):
+    return [(int(address), kind, name, os.path.join(phobos_root, rel), line)
+            for address, kind, name, rel, line in rows]
+
+
+def module_of(rel):
+    """The Phobos subsystem a hook's file belongs to: src/Ext/<Type> and
+    src/New/<Kind> by their three components (a whole extension family), any
+    other source by its file (src/Misc/Hooks.BugFixes.cpp), so a big grab-bag
+    file is not hidden in one bucket."""
+    parts = rel.split('/')
+    if len(parts) >= 3 and parts[0] == 'src' and parts[1] in ('Ext', 'New'):
+        return '/'.join(parts[:3])
+    if len(parts) >= 3:
+        return '/'.join(parts[:3])
+    return rel
+
+
+def read_ares_tree(tree):
+    """The pinned Ares tree's fixup rows by file (one row is one source-level hook)."""
+    with open(os.path.join(tree, 'fixups.json'), encoding='utf-8') as f:
+        rows = json.load(f)['fixups']
+    files = {}
+    for row in rows:
+        name = row.get('file', '?')
+        files[name] = files.get(name, 0) + 1
+    return len(rows), dict(sorted(files.items()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--phobos', default=os.path.join('.reference', 'Phobos'))
+    ap.add_argument('--inventory', default=os.path.join('phobos', 'hooks.json'))
+    ap.add_argument('--scan', action='store_true',
+                    help='scan --phobos and rewrite --inventory instead of reading it')
+    ap.add_argument('--features', default=os.path.join('phobos', 'feature-status.json'))
+    ap.add_argument('--ares-summary', default=os.path.join('ares', 'fixups-summary.json'))
+    ap.add_argument('--ares-tree', default='',
+                    help='the pinned Ares checkout: recompute the summary and fail on a mismatch')
     ap.add_argument('--manifest', default=os.path.join('vendor', 'ra2-decomp', 'data', 'manifest.csv'))
     ap.add_argument('--globals', default=os.path.join('yr', 'data', 'globals.tsv'))
     ap.add_argument('--status', default=os.path.join('phobos', 'hook-status.json'))
     ap.add_argument('--out', default='PHOBOS-HOOK-STATUS.md')
+    ap.add_argument('--check', action='store_true',
+                    help='exit 1 if --out differs from the generated text (CI)')
     a = ap.parse_args()
-    if not os.path.isdir(a.phobos):
-        print('no Phobos checkout at %s' % a.phobos, file=sys.stderr)
-        return 1
+
+    # ---- the hook inventory
+    rows = []
+    if a.scan:
+        if not os.path.isdir(a.phobos):
+            print('no Phobos checkout at %s' % a.phobos, file=sys.stderr)
+            return 1
+        sites = scan(a.phobos)
+        if a.inventory:
+            with open(a.inventory, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump({'about': 'The hook sites scanned from the pinned Phobos checkout '
+                                    '(tools/phobos_map.py --scan). Regenerate it with --scan after a '
+                                    'Phobos pin change; the generator reads it so CI can check the '
+                                    'tracker without the checkout.',
+                           'phobos_revision': phobos_revision(a.phobos),
+                           'sites': [[s[0], s[1], s[2], os.path.relpath(s[3], a.phobos).replace('\\', '/'), s[4]]
+                                     for s in sites]}, f, indent=0)
+    elif os.path.exists(a.inventory):
+        with open(a.inventory, encoding='utf-8') as f:
+            inventory = json.load(f)
+        sites = inventory_path_sites(a.phobos, inventory['sites'])
+    else:
+        if not os.path.isdir(a.phobos):
+            print('no hook inventory at %s and no Phobos checkout at %s' % (a.inventory, a.phobos),
+                  file=sys.stderr)
+            return 1
+        sites = scan(a.phobos)
+
     functions = load_manifest(a.manifest)
     starts = [f[0] for f in functions]
     globals_by_address = load_globals(a.globals)
-    sites = scan(a.phobos)
     status = {}
     if os.path.exists(a.status):
         with open(a.status, encoding='utf-8') as f:
             status = json.load(f)
     entries = status.get('hooks', {})
+    features = {'features': []}
+    if os.path.exists(a.features):
+        with open(a.features, encoding='utf-8') as f:
+            features = json.load(f)
 
-    rows = []
+    # ---- one row per hook
+    hook_rows = []
     for address, kind, name, path, line in sites:
         function = containing(functions, starts, address)
         data_name = globals_by_address.get(address)
@@ -164,8 +244,9 @@ def main():
         state = entries.get(key, {})
         if state.get('note'):
             detail = state['note']   # what we established about it (e.g. an IDA finding)
-        rows.append({
-            'address': key, 'kind': kind, 'name': name, 'file': os.path.relpath(path, a.phobos).replace('\\', '/'),
+        hook_rows.append({
+            'address': key, 'kind': kind, 'name': name,
+            'file': os.path.relpath(path, a.phobos).replace('\\', '/'),
             'line': line, 'mapped': mapped, 'detail': detail, 'offset': offset, 'check': check,
             'status': state.get('status', 'mapped' if mapped != 'manual' else 'manual'),
             'blocker': state.get('blocker', ''),
@@ -173,57 +254,166 @@ def main():
 
     metrics = {}
     for state in STATUSES:
-        metrics[state] = sum(1 for r in rows if r['status'] == state)
-    metrics['total'] = len(rows)
-    metrics['addresses'] = len({r['address'] for r in rows})
-    metrics['mapped_by_tool'] = sum(1 for r in rows if r['mapped'] != 'manual')
-    metrics['unresolved_by_tool'] = sum(1 for r in rows if r['mapped'] == 'manual')
+        metrics[state] = sum(1 for r in hook_rows if r['status'] == state)
+    metrics['total'] = len(hook_rows)
+    metrics['addresses'] = len({r['address'] for r in hook_rows})
+    metrics['mapped_by_tool'] = sum(1 for r in hook_rows if r['mapped'] != 'manual')
+    metrics['unresolved_by_tool'] = sum(1 for r in hook_rows if r['mapped'] == 'manual')
+    metrics['remaining'] = metrics['total'] - sum(metrics[s] for s in CUMULATIVE)
 
-    # The independent check of the automated mappings: the hook's own name against
-    # the function (or global) it resolved to.
-    agrees = sum(1 for r in rows if r['check'] == 'agree')
-    differs = sum(1 for r in rows if r['check'] == 'differ')
-    # Feature groups: the hook name's leading token (TechnoClass, BuildingClass...).
-    groups = {}
-    for r in rows:
-        token = r['name'].split('_')[0] if r['name'] else r['kind']
-        g = groups.setdefault(token, {'total': 0, 'mapped': 0, 'manual': 0})
-        g['total'] += 1
-        g['mapped' if r['mapped'] != 'manual' else 'manual'] += 1
-    revision = status.get('phobos_revision', '')
-    try:
-        # The checkout's HEAD is the authoritative pin; the sidecar records it too.
-        revision = subprocess.run(['git', '-C', a.phobos, 'rev-parse', 'HEAD'], capture_output=True,
-                                  text=True, check=True).stdout.strip()
-    except Exception:
-        pass
-    if not revision:
-        print('error: the Phobos revision is unknown (no checkout HEAD, no phobos_revision in the sidecar)',
-              file=sys.stderr)
+    agrees = sum(1 for r in hook_rows if r['check'] == 'agree')
+    differs = sum(1 for r in hook_rows if r['check'] == 'differ')
+
+    # ---- per module: the hook states and the features that touch it
+    modules = {}
+    for r in hook_rows:
+        m = modules.setdefault(module_of(r['file']), {'total': 0, 'mapped': 0, 'manual': 0,
+                                                      'states': {s: 0 for s in STATUSES}})
+        m['total'] += 1
+        m['mapped' if r['mapped'] != 'manual' else 'manual'] += 1
+        m['states'][r['status']] += 1
+    module_features = {}
+    for feature in features.get('features', []):
+        if feature.get('layer') != 'phobos':
+            continue
+        for wanted in feature.get('modules', []):
+            for module in modules:
+                if module == wanted or module.startswith(wanted + '/'):
+                    module_features.setdefault(module, []).append(feature['status'])
+
+    # ---- the Ares tree
+    ares = None
+    if os.path.exists(a.ares_summary):
+        with open(a.ares_summary, encoding='utf-8') as f:
+            ares = json.load(f)
+    if a.ares_tree:
+        if not os.path.isdir(a.ares_tree):
+            print('no Ares checkout at %s' % a.ares_tree, file=sys.stderr)
+            return 1
+        total, files = read_ares_tree(a.ares_tree)
+        if ares is None or total != ares.get('total') or files != ares.get('files'):
+            print('error: %s is stale: rerun with --scan-ares or update %s' % (a.ares_summary, a.ares_summary),
+                  file=sys.stderr)
+            return 1
+    if ares and features.get('ares_revision') and ares.get('revision') \
+            and features['ares_revision'] != ares['revision']:
+        print('error: the Ares pin differs between %s and %s' % (a.features, a.ares_summary), file=sys.stderr)
         return 1
 
+    # ---- the report
+    out = []
+    def line(text=''):
+        out.append(text)
+    line('# Extension hook status')
+    line()
+    line('Generated by `tools/phobos_map.py` from `phobos/hooks.json` (the pinned Phobos checkout\'s')
+    line('hook sites), `phobos/hook-status.json` (per-hook evidence), `phobos/feature-status.json`')
+    line('(the feature evidence matrix) and `ares/fixups-summary.json` (the pinned Ares tree).')
+    line('Rerun it after every batch; never edit this file by hand.')
+    line()
+    line('Phobos revision: `%s`' % phobos_revision(a.phobos, features.get('phobos_revision', '')))
+    line()
+    line('## Summary')
+    line()
+    line('| metric | hooks |')
+    line('|---|---:|')
+    for label in ('total', 'addresses', 'mapped_by_tool', 'unresolved_by_tool') + STATUSES + ('remaining',):
+        line('| %s | %d |' % (label, metrics[label]))
+    line('| name agrees with the mapped symbol | %d |' % agrees)
+    line('| name differs (needs a look) | %d |' % differs)
+    line()
+    line('The states are mutually exclusive and sum to the total; `remaining` counts the hooks')
+    line('with no implementation evidence (mapped or manual only). A mapped address is a known')
+    line('location, not progress: `implemented` needs our code for that hook\'s behaviour,')
+    line('`integrated` that it is wired into the generated engine, `tested` a host regression')
+    line('test, and `validated` a real gameplay run. Compilation never counts past integrated.')
+    line()
+    line('Blocked: %d (see the blocker column)' % sum(1 for r in hook_rows if r['blocker']))
+    line()
+    line('## Subsystems (Phobos source modules)')
+    line()
+    line('| module | hooks | mapped | manual | implemented | integrated | tested | validated | unsupported | remaining | features of ours |')
+    line('|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|')
+    for module, m in sorted(modules.items(), key=lambda kv: (-kv[1]['total'], kv[0])):
+        states = m['states']
+        cumulative = sum(states[s] for s in CUMULATIVE)
+        names = module_features.get(module, [])
+        counts = []
+        for state in FEATURE_STATES:
+            n = names.count(state)
+            if n:
+                counts.append('%d %s' % (n, state) if state != 'remaining' else '%d remaining' % n)
+        line('| %s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %s |' % (
+            module, m['total'], m['mapped'], m['manual'], states['implemented'], states['integrated'],
+            states['tested'], states['validated'], states['unsupported'], m['total'] - cumulative,
+            ', '.join(counts) if counts else '-'))
+    line()
+    line('## Features (evidence matrix)')
+    line()
+    line('| layer | feature | status | Phobos modules | our source | tests | limitations |')
+    line('|---|---|---|---|---|---|---|')
+    for feature in sorted(features.get('features', []), key=lambda f: (f.get('layer', ''), f.get('name', ''))):
+        line('| %s | %s | %s | %s | %s | %s | %s |' % (
+            feature.get('layer', '?'), feature.get('name', '?'), feature.get('status', '?'),
+            ' '.join('`%s`' % x for x in feature.get('modules', [])) or '-',
+            ' '.join('`%s`' % x for x in feature.get('evidence', [])) or '-',
+            ' '.join('`%s`' % x for x in feature.get('tests', [])) or '-',
+            feature.get('limitations', '') or '-'))
+    line()
+    line('A feature state is not a hook count: it says what a subsystem can do, while the hook')
+    line('table above says what is known about each individual site. No feature is `validated`')
+    line('until a real gameplay run proves it.')
+    line()
+    line('## Ares (the pinned extension tree)')
+    line()
+    if ares:
+        seam = sum(ares.get('seam_owned', {}).values())
+        line('Ares revision: `%s` (fixups.json SHA-256 `%s`)' % (ares.get('revision', '?'),
+                                                                ares.get('fixups_sha256', '?')))
+        line()
+        line('| metric | rows |')
+        line('|---|---:|')
+        line('| source-level fixup rows | %d |' % ares.get('total', 0))
+        line('| source files | %d |' % len(ares.get('files', {})))
+        line('| rows owned by our shared seams | %d |' % seam)
+        line('| remaining (not ported) | %d |' % (ares.get('total', 0) - seam))
+        line()
+        line('| Ares source file | rows | owned by our seams |')
+        line('|---|---:|---:|')
+        for name, count in sorted(ares.get('files', {}).items(), key=lambda kv: (-kv[1], kv[0])):
+            line('| %s | %d | %d |' % (name, count, ares.get('seam_owned', {}).get(name, 0)))
+        line()
+        line('Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree\'s')
+        line('row is dropped and ours applies instead. Owning a row is integration, not test:')
+        line('the Ares feature rows above carry what has actually been exercised.')
+    else:
+        line('No Ares summary at `%s`.' % a.ares_summary)
+    line()
+    line('## Hooks')
+    line()
+    line('| address | kind | name | phobos file:line | mapped to | offset | check | status | blocker |')
+    line('|---|---|---|---|---|---:|---|---|---|')
+    for r in hook_rows:
+        line('| %s | %s | %s | %s:%d | %s | %d | %s | %s | %s |' % (
+            r['address'], r['kind'], r['name'], r['file'], r['line'],
+            r['detail'] or '-', r['offset'], r['check'], r['status'], r['blocker']))
+    text = '\n'.join(out) + '\n'
+
+    if a.check:
+        try:
+            with open(a.out, encoding='utf-8') as f:
+                committed = f.read()
+        except OSError:
+            committed = None
+        if committed != text:
+            print('error: %s is stale: rerun tools/phobos_map.py and commit it' % a.out, file=sys.stderr)
+            return 1
+        print('%s is up to date' % a.out)
+        return 0
     with open(a.out, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('# Phobos hook status\n\n')
-        f.write('Generated by `tools/phobos_map.py` - rerun it, never edit by hand.\n\n')
-        f.write('Phobos revision: `%s`\n\n' % revision)
-        f.write('| metric | hooks |\n|---|---:|\n')
-        for label in ('total', 'addresses', 'mapped_by_tool', 'unresolved_by_tool') + STATUSES:
-            f.write('| %s | %d |\n' % (label, metrics[label]))
-        f.write('| name agrees with the mapped symbol | %d |\n' % agrees)
-        f.write('| name differs (needs a look) | %d |\n' % differs)
-        f.write('\nBlocked: %d (see the blocker column)\n\n' % sum(1 for r in rows if r['blocker']))
-        f.write('## Feature groups\n\n')
-        f.write('| group | hooks | mapped | manual |\n|---|---:|---:|---:|\n')
-        for token, g in sorted(groups.items(), key=lambda kv: -kv[1]['total']):
-            f.write('| %s | %d | %d | %d |\n' % (token, g['total'], g['mapped'], g['manual']))
-        f.write('\n## Hooks\n\n')
-        f.write('| address | kind | name | phobos file:line | mapped to | offset | check | status | blocker |\n')
-        f.write('|---|---|---|---|---|---:|---|---|---|\n')
-        for r in rows:
-            f.write('| %s | %s | %s | %s:%d | %s | %d | %s | %s | %s |\n' % (
-                r['address'], r['kind'], r['name'], r['file'], r['line'],
-                r['detail'] or '-', r['offset'], r['check'], r['status'], r['blocker']))
-    for label in ('total', 'mapped_by_tool', 'unresolved_by_tool', 'implemented', 'integrated', 'validated', 'unsupported'):
+        f.write(text)
+    for label in ('total', 'mapped_by_tool', 'unresolved_by_tool', 'implemented', 'integrated',
+                  'tested', 'validated', 'unsupported', 'remaining'):
         print('%-16s %d' % (label, metrics[label]))
     print('%-16s %d' % ('name_agrees', agrees))
     print('%-16s %d' % ('name_differs', differs))
@@ -231,7 +421,14 @@ def main():
     return 0
 
 
+def phobos_revision(phobos_root, recorded=''):
+    """The checkout's HEAD (authoritative), else the recorded pin."""
+    try:
+        return subprocess.run(['git', '-C', phobos_root, 'rev-parse', 'HEAD'], capture_output=True,
+                              text=True, check=True).stdout.strip()
+    except Exception:
+        return recorded
+
+
 if __name__ == '__main__':
     sys.exit(main())
-
-
