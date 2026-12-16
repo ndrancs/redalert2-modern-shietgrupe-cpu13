@@ -699,10 +699,20 @@ dropped); the stages are the overlay's wall-time bands.
   rules load, and a techno's type conversion replaces the old type's effects
   and shield. The first two runs failed on the pin's CRLF hash and on a quote in
   the assertion script; both were fixed.
-- M2 `ed5c841`+`19fff38`: a present `mod_ra2`/`mod_yr` key - even empty - is the
-  choice, and the legacy `mod` migrates once; a shipped `ares.dll`/`phobos.dll`
-  names its layer whatever the manifest says (exact tokens, the DLL is never
-  loaded).
+- M2 `ed5c841`+`19fff38`+`5ae93c3`+`b6f4b0a` (runs 49750269093, 49764163746,
+  49770552113, four jobs green): a present `mod_ra2`/`mod_yr` key - even empty -
+  is the choice, and the legacy `mod` migrates once; a shipped
+  `ares.dll`/`phobos.dll` names its layer whatever the manifest says (exact
+  tokens, the DLL is never loaded); an unknown `Game=` runs nowhere and a mod
+  that cannot run is an error at start, not a silent vanilla launch; a long
+  press removes a mod folder after confirmation (only a direct child of Mods,
+  links not followed, the selection cleared).
+- M3 `759d690` (run 49767580989, four jobs green): the .zip import's safety
+  budget (`mod_archive.hpp`, host-tested): entry count, path length, per-entry
+  and total size, expansion ratio, the .zip size, duplicate/case-colliding and
+  NUL paths, and a free-space reserve before writing.
+- The private APK is named by its real build mode now
+  (`RA2Native-phobos-<sha>.apk`, verified in the nightly release).
 
 ## Session state (for a context compaction, 2026-12-16)
 
