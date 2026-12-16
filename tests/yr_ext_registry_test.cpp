@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Host regression test for yr/glue/yr_ext_registry.hpp (the named-type
+// registries of batch B1: armor types from [ArmorTypes]). CI compiles it with g++.
+#include "../yr/glue/yr_ext_registry.hpp"
+
+#include <cstdio>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace {
+
+int failures = 0;
+#define CHECK(condition)                                                                 \
+    do {                                                                                 \
+        if (!(condition)) {                                                              \
+            std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition);     \
+            ++failures;                                                                  \
+        }                                                                                \
+    } while (0)
+
+using namespace yr_ext;
+
+// The engine's INIClass in a test: sections of ordered key/value pairs.
+struct MapIni : IniSource {
+    std::map<std::string, std::map<std::string, std::string>> sections;
+    std::map<std::string, std::vector<std::string>> order;
+    std::string read(std::string const &section, std::string const &key) const override
+    {
+        auto s = sections.find(section);
+        if (s == sections.end()) return "";
+        auto k = s->second.find(key);
+        return k == s->second.end() ? "" : k->second;
+    }
+    std::vector<std::string> entries(std::string const &section) const override
+    {
+        auto it = order.find(section);
+        return it == order.end() ? std::vector<std::string>{} : it->second;
+    }
+    void put(std::string const &section, std::string const &key, std::string const &value)
+    {
+        sections[section][key] = value;
+        order[section].push_back(key);
+    }
+};
+
+// The engine's own names, as armor.hh orders them (the real ones at run time).
+std::vector<std::string> engine_names()
+{
+    return {"none", "flak", "plate", "light", "medium", "heavy", "wood", "steel", "concrete", "special_1", "special_2"};
+}
+
+// With no [ArmorTypes] the registry is exactly the engine's, in its order.
+void test_engine_seed()
+{
+    MapIni ini;
+    int added = load_armor_types(ini, engine_names());
+    Enumerable<ArmorType> &armor = registries().armor_types;
+    CHECK(added == 0);
+    CHECK(armor.size() == engine_names().size());
+    for (size_t i = 0; i < engine_names().size(); ++i) {
+        CHECK(armor.at(i).name == engine_names()[i]);
+        CHECK(armor.at(i).default_index == -1);
+    }
+}
+
+// [ArmorTypes] entries come after the engine's, in file order, each with the
+// index of the armor it inherits.
+void test_custom_types()
+{
+    MapIni ini;
+    ini.put("ArmorTypes", "alpha", "wood");
+    ini.put("ArmorTypes", "beta", "heavy");
+    ini.put("ArmorTypes", "gamma", "");
+    ini.put("ArmorTypes", "none", "wood");   // reserved: never a type
+    int added = load_armor_types(ini, engine_names());
+    Enumerable<ArmorType> &armor = registries().armor_types;
+    CHECK(added == 3);
+    CHECK(armor.size() == engine_names().size() + 3);
+    CHECK(armor.find("alpha") != nullptr);
+    CHECK(armor.find("alpha")->default_index == 6);   // wood
+    CHECK(armor.find("beta")->default_index == 5);    // heavy
+    CHECK(armor.find("gamma")->default_index == -1);  // names none
+    CHECK(armor.at(engine_names().size()).name == "alpha");
+}
+
+// A named armor that does not exist is no inheritance, not index 0 by accident.
+void test_unknown_inherit()
+{
+    MapIni ini;
+    ini.put("ArmorTypes", "alpha", "unobtainium");
+    load_armor_types(ini, engine_names());
+    CHECK(registries().armor_types.find("alpha")->default_index == -1);
+}
+
+// A second load replaces the first: no stale types, no duplicates.
+void test_reload()
+{
+    MapIni first;
+    first.put("ArmorTypes", "alpha", "light");
+    load_armor_types(first, engine_names());
+    MapIni second;
+    second.put("ArmorTypes", "delta", "steel");
+    int added = load_armor_types(second, engine_names());
+    Enumerable<ArmorType> &armor = registries().armor_types;
+    CHECK(added == 1);
+    CHECK(armor.find("alpha") == nullptr);
+    CHECK(armor.find("delta") != nullptr);
+    CHECK(armor.find("delta")->default_index == 7);   // steel
+    CHECK(armor.size() == engine_names().size() + 1);
+}
+
+// An entry naming an engine armor updates it rather than adding a second one.
+void test_engine_update()
+{
+    MapIni ini;
+    ini.put("ArmorTypes", "wood", "heavy");
+    int added = load_armor_types(ini, engine_names());
+    Enumerable<ArmorType> &armor = registries().armor_types;
+    CHECK(added == 0);
+    CHECK(armor.size() == engine_names().size());
+    CHECK(armor.find("wood")->default_index == 5);
+}
+
+}  // namespace
+
+int main()
+{
+    test_engine_seed();
+    test_custom_types();
+    test_unknown_inherit();
+    test_reload();
+    test_engine_update();
+    if (failures) {
+        std::fprintf(stderr, "yr ext registry: %d check(s) failed\n", failures);
+        return 1;
+    }
+    std::printf("yr ext registry: all checks passed\n");
+    return 0;
+}

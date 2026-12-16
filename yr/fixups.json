@@ -186,6 +186,12 @@
    "why": "A timer object passed to a debug print's %ld (save and load): VC6 pushed the object's bytes and the format read the first four as its value (the timer's first field); the cast reads the same four bytes."
   },
   {
+   "file": "src/scenario.cpp",
+   "old": "Rule->Initialize(*RuleINI);",
+   "new": "Rule->Initialize(*RuleINI);\n\t{ extern void YR_Ext_Load_Rules(CCINIClass &); YR_Ext_Load_Rules(*RuleINI); }",
+   "why": "The extension layer's rules load pass (batch B1, PHOBOS-PORT-PLAN.md): the registries read the rules INI once Rule->Initialize has filled it (yr/glue/yr_ext_engine.cpp)."
+  },
+  {
    "file": "src/netshare.cpp",
    "append": "netshare_native.inc",
    "why": "LBSaveSelections (0x005E5F10, the network lists' kept selections) is unmatched in the YR tree; a native draft from gamemd.exe's code (lane YW, LAN). Lane N6: also the Choose Map dialog procedure (0x005E6920, the tree's FUN_005E6920, declared and never defined: Choose Map in a skirmish was a link-closure trap), text adopted from a later ra2-decomp."
