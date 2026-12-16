@@ -577,3 +577,21 @@ dropped); the stages are the overlay's wall-time bands.
   the 1.0x crossing logged a 57 px anchor error (a stale pixel origin), and the
   pinch jumped up to 6x per event; the current tree reads the origin after its
   update, rebases impossible span jumps and slew-limits a frame's zoom to 8%.
+
+## Session state (for a context compaction, 2026-12-16)
+
+1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
+   batched B1-B7 (docs/MOD-PORT-ROADMAP.md, PHOBOS-PORT-PLAN.md), with real
+   device validation.
+2. Branch: android-port; last pushed 2530f78 (run 49677359715, success).
+3. Phone: POCO 2412DPC0AG, Android 17, arm64. Latest installed APK
+   5EE8BE1773867D96691BB85025F127451DA722A92A97D197FE23E467E6675985.
+   Settings: controls=mobile, twofinger=rightclick, zoomgestures=on, game=yr.
+   Pinch device-verified at <=8% per step with 0.00 midpoint anchor error.
+4. Next step: batch B1 - EngineIniSource over CCINIClass (ini.h:45-56), the
+   rules-INI load pass after Rule->Initialize, then armor as the first real
+   enumerable.
+5. Rules: one CI run and one quiet watcher; extension state only in side
+   tables or parallel registries (never new members on saved engine classes);
+   Phobos is GPL and reusable, Ares/ra2yr-ares are BSD-4-Clause (never
+   combined into a distributed build), YRpp is reference-only.
