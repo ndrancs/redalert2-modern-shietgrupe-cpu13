@@ -30,7 +30,8 @@ struct Output {
 
 // Pinch zoom (lane C16): two fingers whose span changes become a pinch while this is on (the
 // host's Zoom gestures, in play): it zooms only, never pans or clicks. Each finger's window point
-// (points) is given beside its game pixel so the span does not follow the zoom it makes.
+// (points) is given beside its game pixel: the pinch's span and middle are read from the window
+// points (stable across the zoom the pinch makes), and only the anchor is mapped to the game.
 void set_pinch(bool on);
 void set_window_point(float wx, float wy);
 
@@ -59,6 +60,23 @@ void set_menu(bool on);
 // menus). now_ms is the host's clock when the top dialog changed.
 void set_generation(uint64_t generation, uint64_t now_ms = 0);
 void reset(Output const &out);      // drop the gesture in progress (a band box is released)
+
+// A queued pointer event's menu binding (B: no click-through): the menu generation and the
+// control under the finger when it was made. A press may be delivered only while both still
+// hold - a press made on the old screen would click whatever button is now in its place.
+// Releases always may (a press made before may have been delivered; one with no press is
+// harmless). The host tags its queue with this and checks it at delivery.
+struct MenuBinding {
+    bool menu = false;
+    uint64_t generation = 0;
+    int control = 0;
+};
+inline bool press_may_deliver(MenuBinding const &made, bool button, bool down,
+                              uint64_t generation, int control)
+{
+    if (!made.menu || !button || !down) return true;
+    return made.generation == generation && made.control == control;
+}
 
 // The game picture's size in game pixels and the sidebar's left edge (no sidebar: <= 0).
 void set_screen(int width, int height, int sidebar_x);

@@ -43,7 +43,8 @@ constexpr float kTwoFingerMaxPx = 350.0f;
 // device log showed 1 of 12 two-finger taps recognized with the slop alone.
 constexpr float kTwoFingerTapSlopPx = 15.0f;
 // The least distance between two fingers a pinch is read from (the IronHarbor reference's
-// 16): closer, a few pixels of movement would be a huge ratio.
+// 16): closer, a few pixels of movement would be a huge ratio. Window points, like every
+// pinch measure (the span must not follow the zoom it makes).
 constexpr double kMinPinchSpan = 16.0;
 void (*haptic)(int milliseconds) = nullptr;   // set_haptic: the host's feedback, if any
 
@@ -71,6 +72,7 @@ int up_left = 0;
 bool team_done = false;                // the hold on a team button already acted
 bool suppress_click = false;           // the re-anchored survivor of a two-finger gesture
 uint64_t last_menu_click_ms = 0;       // the last left click a menu took (click-through guard)
+uint64_t last_menu_click_generation = 0;   // ...and the menu screen it was made on
 float last_menu_click_x = 0, last_menu_click_y = 0;
 
 int screen_w = 800, screen_h = 600, sidebar_x = 0;
@@ -139,13 +141,19 @@ void emit_click(Output const &out, float x, float y, int button)
     }
     // Spam tapping in a menu: a tap at the same spot a moment after a click may land on a
     // button of the screen that click opened, at the same place (the generation guard
-    // above only covers the first 350 ms). A tap elsewhere is untouched.
-    if (menu_mode && button == 0 && last_menu_click_ms
-        && last_event_ms - last_menu_click_ms < 300
-        && fabsf(x - last_menu_click_x) <= 8 && fabsf(y - last_menu_click_y) <= 8) {
-        fprintf(stderr, "touch: click dropped (the same spot %llu ms after the last menu click)\n",
-                (unsigned long long)(last_event_ms - last_menu_click_ms));
-        return;
+    // above only covers the first 350 ms). A tap elsewhere is untouched. When the screen
+    // changed since the click (a double tap: the second tap meant the old button), the
+    // same-spot window is longer - a double tap can be up to half a second - and it does
+    // not apply to taps on the same screen, where pressing a button twice is deliberate.
+    if (menu_mode && button == 0 && last_menu_click_ms) {
+        uint64_t since = last_event_ms - last_menu_click_ms;
+        float dx = fabsf(x - last_menu_click_x), dy = fabsf(y - last_menu_click_y);
+        bool across = gesture_generation != last_menu_click_generation;
+        if ((since < 300 && dx <= 8 && dy <= 8) || (across && since < 500 && dx <= 20 && dy <= 20)) {
+            fprintf(stderr, "touch: click dropped (the same spot %llu ms after the last menu click%s)\n",
+                    (unsigned long long)since, across ? ", on the screen it opened" : "");
+            return;
+        }
     }
     edge(x, y);
     out.move(x, y);
@@ -153,6 +161,7 @@ void emit_click(Output const &out, float x, float y, int button)
     out.button(button, false, x, y);
     if (menu_mode && button == 0) {
         last_menu_click_ms = last_event_ms;
+        last_menu_click_generation = gesture_generation;
         last_menu_click_x = x;
         last_menu_click_y = y;
     }
@@ -340,7 +349,13 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
         else return;
         const float mx = (cx + x1) / 2, my = (cy + y1) / 2;
         const float dx = mx - mid_x, dy = my - mid_y;
-        const double span = hypot((double)(cx - x1), (double)(cy - y1));
+        // The pinch is measured in window points, never in game pixels: the game point of a
+        // finger moves with the zoom the pinch makes (zooming in shrinks the tactical pixel
+        // distance between the same two fingers), so a span read there feeds the zoom back
+        // into itself - the anchor drifts and the ratio is not what the fingers did. The
+        // window points are stable across a zoom; only the anchor is mapped to the game.
+        const float wmx = (w1x + w2x) / 2, wmy = (w1y + w2y) / 2;
+        const double span = hypot((double)(w1x - w2x), (double)(w1y - w2y));
         // An explicit mode with hysteresis (PLAN1 ZOOM-02): the event that first crosses
         // the pinch threshold neither pans nor zooms (no replay of the accumulated span);
         // every later pinch step is the ratio since the last one, anchored at the fingers'
@@ -374,7 +389,7 @@ void finger_move(uint64_t id, float x, float y, uint64_t t, Output const &out)
                 return;
             }
             if (span != span0) {
-                out.zoom((float)ratio, (w1x + w2x) / 2, (w1y + w2y) / 2);
+                out.zoom((float)ratio, wmx, wmy);
                 span0 = span;
             }
             mid_x = mx;

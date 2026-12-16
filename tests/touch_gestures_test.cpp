@@ -181,14 +181,58 @@ void test_pinch()
 {
     reset();
     touch::set_pinch(true);
+    touch::set_window_point(600, 300);
     touch::finger_down(1, 600, 300, 0, out);
+    touch::set_window_point(700, 300);
     touch::finger_down(2, 700, 300, 20, out);
+    touch::set_window_point(580, 300);
     touch::finger_move(1, 580, 300, 40, out);
+    touch::set_window_point(720, 300);
     touch::finger_move(2, 720, 300, 60, out);
     touch::finger_up(1, 580, 300, 90, out);
     touch::finger_up(2, 720, 300, 100, out);
     CHECK(count("zoom") >= 1);
     CHECK(count("button") == 0);
+}
+
+// The pinch's span and middle are window points, not game pixels: the zoom changes the
+// game pixel distance between the same fingers, and reading the span there fed the zoom
+// back into itself (drift, wrong ratio). With the window span still, game pixels moving
+// make no zoom; a window span change zooms by its own ratio about the window middle.
+void test_pinch_uses_window_points()
+{
+    reset();
+    touch::set_pinch(true);
+    touch::set_window_point(600, 300);
+    touch::finger_down(1, 600, 300, 0, out);
+    touch::set_window_point(700, 300);
+    touch::finger_down(2, 700, 300, 10, out);
+    touch::set_window_point(580, 300);
+    touch::finger_move(1, 580, 300, 20, out);    // window 100 -> 140: the crossing
+    touch::set_window_point(720, 300);
+    touch::finger_move(2, 720, 300, 30, out);
+    int before = count("zoom");
+    // The game points collapse toward the middle (as a zoom in makes them) while the
+    // window points stay: nothing may zoom.
+    touch::set_window_point(580, 300);
+    touch::finger_move(1, 620, 300, 40, out);
+    touch::set_window_point(720, 300);
+    touch::finger_move(2, 680, 300, 50, out);
+    CHECK(count("zoom") == before);
+    // A real window span change (140 -> 180) zooms by 180/140 about the window middle 670.
+    touch::set_window_point(760, 300);
+    touch::finger_move(2, 680, 300, 60, out);
+    CHECK(count("zoom") == before + 1);
+    Event const *last = nullptr;
+    for (Event const &e : events)
+        if (e.kind == "zoom") last = &e;
+    CHECK(last != nullptr);
+    if (last) {
+        CHECK(std::fabs(last->scale - 180.0f / 140.0f) < 1e-4f);
+        CHECK(std::fabs(last->x - 670.0f) < 1e-4f && std::fabs(last->y - 300.0f) < 1e-4f);
+    }
+    touch::finger_up(1, 620, 300, 70, out);
+    touch::finger_up(2, 680, 300, 80, out);
 }
 
 // The pinch threshold crossing does not pan, and a centroid move while pinching is not a
@@ -197,15 +241,21 @@ void test_pinch_is_not_pan()
 {
     reset();
     touch::set_pinch(true);
+    touch::set_window_point(600, 300);
     touch::finger_down(1, 600, 300, 0, out);
+    touch::set_window_point(700, 300);
     touch::finger_down(2, 700, 300, 10, out);
+    touch::set_window_point(560, 300);
     touch::finger_move(1, 560, 300, 20, out);   // span 100 -> 140: the crossing
     CHECK(count("pan") == 0);
     CHECK(count("zoom") == 0);                  // no jump on the crossing event
+    touch::set_window_point(540, 300);
     touch::finger_move(1, 540, 300, 30, out);   // 140 -> 160: the ratio
     CHECK(count("zoom") >= 1);
     int pans = count("pan");
+    touch::set_window_point(540, 320);
     touch::finger_move(1, 540, 320, 40, out);   // the centroid moves, the span hardly
+    touch::set_window_point(700, 340);
     touch::finger_move(2, 700, 340, 50, out);
     CHECK(count("pan") == pans);
     touch::finger_up(1, 540, 320, 60, out);
@@ -256,15 +306,22 @@ void test_pinch_min_span_and_rebase()
 {
     reset();
     touch::set_pinch(true);
+    touch::set_window_point(400, 300);
     touch::finger_down(1, 400, 300, 0, out);
+    touch::set_window_point(403, 300);
     touch::finger_down(2, 403, 300, 10, out);    // 3 px apart
+    touch::set_window_point(410, 300);
     touch::finger_move(2, 410, 300, 20, out);    // 10 px: still under 16
     CHECK(count("zoom") == 0);
-    for (int i = 0; i < 12; ++i) touch::finger_move(2, 410 + 4 * i, 300, 30 + 10 * i, out);
+    for (int i = 0; i < 12; ++i) {
+        touch::set_window_point(410 + 4 * i, 300);
+        touch::finger_move(2, 410 + 4 * i, 300, 30 + 10 * i, out);
+    }
     CHECK(count("zoom") > 0);
     for (Event const &e : events)
         if (e.kind == "zoom") CHECK(e.scale >= 0.25f && e.scale <= 4.0f);
     int before = count("zoom");
+    touch::set_window_point(100, 300);
     touch::finger_move(1, 100, 300, 200, out);   // one end 300 px away at once: rebase
     CHECK(count("zoom") == before);
     touch::finger_up(1, 100, 300, 210, out);
@@ -424,6 +481,43 @@ void test_menu_hold_is_tap()
     CHECK(count("button", 1, true) == 1);
 }
 
+// A queued press is bound to the menu screen it was made on (B): a new generation or a
+// different control under it drops it; releases and non-menu presses always go.
+void test_menu_press_binding()
+{
+    touch::MenuBinding made{true, 3, 42};
+    CHECK(touch::press_may_deliver(made, true, true, 3, 42));
+    CHECK(!touch::press_may_deliver(made, true, true, 4, 42));   // the menu changed
+    CHECK(!touch::press_may_deliver(made, true, true, 3, 43));   // another control now
+    CHECK(touch::press_may_deliver(made, true, false, 4, 43));   // a release always goes
+    touch::MenuBinding none;
+    CHECK(touch::press_may_deliver(none, true, true, 9, 9));     // not a menu press
+}
+
+// A double tap across a menu change: the second tap, meant for the button the first
+// opened, is dropped even past the 350 ms guard; a deliberate second tap on the same
+// screen still clicks.
+void test_double_tap_across_menu()
+{
+    reset();
+    touch::set_menu(true);
+    touch::set_generation(1, 0);
+    touch::finger_down(1, 300, 300, 0, out);
+    touch::finger_up(1, 300, 300, 60, out);
+    CHECK(count("button", 0, true) == 1);
+    touch::set_generation(2);                   // the tap opened a new menu
+    touch::finger_down(2, 305, 303, 400, out);   // 340 ms later, 5 px off: past the 300 ms rule
+    touch::finger_up(2, 305, 303, 460, out);
+    CHECK(count("button", 0, true) == 1);        // dropped: the screen changed since the click
+    // The same tap on the same screen, that long after, is a click.
+    touch::finger_down(3, 500, 400, 1200, out);
+    touch::finger_up(3, 500, 400, 1260, out);
+    CHECK(count("button", 0, true) == 2);
+    touch::finger_down(4, 505, 403, 1600, out);
+    touch::finger_up(4, 505, 403, 1660, out);
+    CHECK(count("button", 0, true) == 3);
+}
+
 // A reset during a band box releases the left button.
 void test_reset_releases_band()
 {
@@ -449,6 +543,8 @@ int main()
     test_pan_speed_setting();
     test_new_dialog_guard();
     test_menu_hold_is_tap();
+    test_menu_press_binding();
+    test_double_tap_across_menu();
     test_reset_releases_band();
     test_two_finger_tap();
     test_two_finger_tap_wobble();
@@ -459,6 +555,7 @@ int main()
     test_hold_drag_band_box();
     test_early_drag_pans();
     test_pinch();
+    test_pinch_uses_window_points();
     test_pinch_is_not_pan();
     test_second_finger_takes_over_band();
     test_survivor_lift_is_not_a_tap();

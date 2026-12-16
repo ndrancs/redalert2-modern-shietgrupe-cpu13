@@ -1410,8 +1410,44 @@ void touch_moves_due();
 // ordered (user report: A-Move did nothing). A press after a move therefore waits
 // kPointerSeenMs, and the gesture's later moves and buttons wait behind it in order.
 constexpr Uint64 kPointerSeenMs = 40;   // two and a half mouse-thread periods
-struct TouchOut { bool button; int b; bool down; float x, y; };
+struct TouchOut {
+    bool button;
+    int b;
+    bool down;
+    float x, y;
+    // The menu screen the event was made on (B: no click-through).
+    touch::MenuBinding menu;
+};
 std::vector<TouchOut> touch_queue;
+// The menu control under a game pixel (0: none), through the same hit test the Win32
+// dispatch uses, so a queued press can be bound to what it was aimed at.
+extern "C" HWND ra2port_window_at(POINT p, bool enabled_only);
+extern "C" int GetDlgCtrlID(HWND hwnd);
+int menu_control_at(float x, float y)
+{
+    if (!ra2port_menu_shown()) return 0;
+    POINT p = {(LONG)x, (LONG)y};
+    HWND h = ra2port_window_at(p, true);
+    return h ? GetDlgCtrlID(h) : 0;
+}
+TouchOut touch_tag(bool button, int b, bool down, float x, float y)
+{
+    TouchOut o = {button, b, down, x, y, {}};
+    if (ra2port_menu_shown()) {
+        o.menu.menu = true;
+        o.menu.generation = dialog_generation;
+        o.menu.control = menu_control_at(x, y);
+    }
+    return o;
+}
+bool press_is_stale(TouchOut const &o)
+{
+    // Releases always go: a press made before may have been delivered, and a release with
+    // no press is harmless (the capture is none). A press is stale when the menu screen
+    // changed, or the control under it is no longer the one it was aimed at.
+    if (!o.menu.menu || !o.button || !o.down) return false;
+    return !touch::press_may_deliver(o.menu, o.button, o.down, dialog_generation, menu_control_at(o.x, o.y));
+}
 Uint64 pointer_moved_ms = 0;            // when a touch last moved the pointer (0: not since)
 float pointer_posted_x = -1, pointer_posted_y = -1;
 bool press_waits(TouchOut const &o)
@@ -1425,6 +1461,10 @@ void touch_queue_due()
     size_t n = 0;
     for (; n < touch_queue.size() && !press_waits(touch_queue[n]); ++n) {
         TouchOut o = touch_queue[n];
+        if (press_is_stale(o)) {
+            fprintf(stderr, "touch: press dropped (the menu changed since it was made)\n");
+            continue;
+        }
         if (o.button) touch_button_now(o.b, o.down, o.x, o.y);
         else touch_move_now(o.x, o.y);
     }
@@ -1432,7 +1472,7 @@ void touch_queue_due()
 }
 void touch_button(int b, bool down, float x, float y)
 {
-    TouchOut o = {true, b, down, x, y};
+    TouchOut o = touch_tag(true, b, down, x, y);
     if (touch_queue.empty() && !press_waits(o)) { touch_button_now(b, down, x, y); return; }
     if (touch_queue.empty()) fprintf(stderr, "touch: %s press waits for the pointer\n", b ? "right" : "left");
     touch_queue.push_back(o);
@@ -1440,7 +1480,7 @@ void touch_button(int b, bool down, float x, float y)
 void touch_move(float x, float y)
 {
     if (touch_queue.empty()) { touch_move_now(x, y); return; }
-    touch_queue.push_back({false, 0, false, x, y});
+    touch_queue.push_back(touch_tag(false, 0, false, x, y));
 }
 // The left button's last press came from a touch (a tap or the selection box), not a mouse (lane
 // C18): link/native_modern_controls.cpp asks it (ra2_host_touch_click) for the touch-only rule
@@ -2326,9 +2366,12 @@ void pump_events()
             keys_screen_changed();
             // Another dialog is another screen: a gesture begun in the old one cannot
             // click a button of the new one (menu click-through), and a band box in
-            // progress is released.
-            touch::reset(touch_out);
+            // progress is released. A press still waiting in the queue was made on the
+            // old screen and is dropped, not delivered onto whatever is now in its
+            // place; the generation is the new one before the band's release is queued.
+            touch_queue.clear();
             touch::set_generation(++dialog_generation, SDL_GetTicks());
+            touch::reset(touch_out);
         }
     }
     if (SDL_HasScreenKeyboardSupport() && window) {
