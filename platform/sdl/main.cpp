@@ -33,6 +33,7 @@
 #endif
 #include "ra2port/win32_port.hpp"
 #include "mod_import.hpp"
+#include "mod_catalog.hpp"
 #include <dirent.h>
 #include <string.h>
 #include <strings.h>
@@ -132,9 +133,10 @@ void save_and_restart()
     restart_if_wanted();
 }
 // The Mod row's choice: saved, then the app starts again with it (where it can; iOS: at the next start).
+// Each game keeps its own choice (mods::selection_key): a YR mod is not an RA2 mod.
 void switch_mod(const char *name)
 {
-    app_settings.values["mod"] = name ? name : "";
+    app_settings.values[mods::selection_key(app::kHostGame == ra2build::Game::yr)] = name ? name : "";
     app_settings.save();
     if (hostos::relaunch_supported()) {
         restart_wanted = true;
@@ -230,13 +232,14 @@ static std::vector<std::string> mod_roots(const char *data)
 static std::string find_mod(const char *mod, const char *data)
 {
     std::string m = mod;
-    if (m.find('/') != std::string::npos || m.find('\\') != std::string::npos) return is_dir(m) ? m : std::string();
+    if (m.find('/') != std::string::npos || m.find('\\') != std::string::npos) return is_dir(m) ? mods::mod_root_of(m) : std::string();
     std::vector<std::string> roots = mod_roots(data);
     for (const std::string &root : roots) {
         std::string mods = child_any_case(root, "Mods");
         if (mods.empty()) continue;
         std::string found = child_any_case(mods, m);
-        if (!found.empty()) return found;
+        // An archive unpacked with its own folder inside: the real root is below it.
+        if (!found.empty()) return mods::mod_root_of(found);
     }
     return std::string();
 }
@@ -533,9 +536,13 @@ int main(int argc, char **argv)
             std::string dir = child_any_case(root, "Mods");
             if (!dir.empty()) mods::import_zips(dir);
         }
-        static std::string saved_mod, mod_found, mod_name;
+        static std::string saved_mod, mod_key, mod_found, mod_name;
         if (!mod || !*mod) {
-            saved_mod = app_settings.get("mod");
+            // Each game keeps its own choice; the older single "mod" is read once for a game
+            // that has none yet.
+            mod_key = mods::selection_key(app::kHostGame == ra2build::Game::yr);
+            saved_mod = app_settings.get(mod_key.c_str());
+            if (saved_mod.empty()) saved_mod = app_settings.get("mod");
             mod = saved_mod.c_str();
         }
         if (mod && *mod) {

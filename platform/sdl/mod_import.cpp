@@ -9,6 +9,7 @@
 //   Name=Shown on the Mod row (else the folder's name)
 //   Description=Shown under the page when the row is chosen
 #include "mod_import.hpp"
+#include "mod_catalog.hpp"
 
 #include <dirent.h>
 #include <stdint.h>
@@ -208,6 +209,15 @@ int import_zips(const std::string &mods_dir)
 
 bool manifest(const std::string &mod_dir, std::string *name, std::string *description)
 {
+    Info info;
+    if (!mod_info(mod_dir, info)) return false;
+    if (!info.name.empty() && name) *name = info.name;
+    if (!info.description.empty() && description) *description = info.description;
+    return !info.name.empty() || !info.description.empty();
+}
+
+bool mod_info(const std::string &mod_dir, Info &info)
+{
     std::string path;
     if (DIR *d = opendir(mod_dir.c_str())) {
         while (struct dirent *e = readdir(d))
@@ -216,21 +226,39 @@ bool manifest(const std::string &mod_dir, std::string *name, std::string *descri
     }
     FILE *f = path.empty() ? nullptr : fopen(path.c_str(), "r");
     if (!f) return false;
-    char line[1024];
-    bool in_mod = false, found = false;
-    while (fgets(line, sizeof line, f)) {
-        std::string l = trim(line);
-        if (l.size() >= 3 && (unsigned char)l[0] == 0xEF && (unsigned char)l[1] == 0xBB && (unsigned char)l[2] == 0xBF) l = trim(l.substr(3));
-        if (l.empty() || l[0] == ';' || l[0] == '#') continue;
-        if (l[0] == '[') { in_mod = !strcasecmp(l.c_str(), "[Mod]"); continue; }
-        size_t eq = l.find('=');
-        if (!in_mod || eq == std::string::npos) continue;
-        std::string key = trim(l.substr(0, eq)), value = trim(l.substr(eq + 1));
-        if (!strcasecmp(key.c_str(), "Name") && !value.empty()) { if (name) *name = value; found = true; }
-        else if (!strcasecmp(key.c_str(), "Description") && !value.empty()) { if (description) *description = value; found = true; }
-    }
+    std::string text;
+    char chunk[4096];
+    size_t n;
+    while ((n = fread(chunk, 1, sizeof chunk, f)) > 0) text.append(chunk, n);
     fclose(f);
-    return found;
+    Info parsed;
+    if (!parse_manifest(text, parsed)) return false;
+    // The caller's values stay when the manifest does not give them.
+    if (!parsed.name.empty()) info.name = parsed.name;
+    if (!parsed.description.empty()) info.description = parsed.description;
+    if (!parsed.version.empty()) info.version = parsed.version;
+    if (!parsed.game.empty()) info.game = parsed.game;
+    if (!parsed.requires_ext.empty()) info.requires_ext = parsed.requires_ext;
+    return true;
+}
+
+std::string mod_root_of(const std::string &folder)
+{
+    std::string root = folder;
+    for (int level = 0; level < 3; ++level) {
+        std::vector<std::string> children;
+        if (DIR *d = opendir(root.c_str())) {
+            while (struct dirent *e = readdir(d)) {
+                if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+                children.push_back(is_dir(root + "/" + e->d_name) ? e->d_name + std::string("/") : e->d_name);
+            }
+            closedir(d);
+        }
+        std::string next = mod_root(root, children);
+        if (next == root) break;
+        root = next;
+    }
+    return root;
 }
 
 }  // namespace mods
