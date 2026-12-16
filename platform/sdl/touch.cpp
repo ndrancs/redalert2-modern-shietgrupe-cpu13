@@ -254,6 +254,8 @@ void reset(Output const &out)
         out.button(0, false, ex, ey);
     }
     st = State::Idle;
+    // A team button's delayed left click belongs to the old screen too.
+    team_click_ms = 0;
 }
 
 bool active() { return fingers > 0; }
