@@ -20,7 +20,9 @@
 #include <unistd.h>
 #include <string>
 #include <vector>
-#ifdef __APPLE__
+// The archive import needs zlib: the Apple and Android builds link it.
+#if defined(__APPLE__) || defined(__ANDROID__)
+#define RA2_MODS_ZLIB 1
 #include <zlib.h>
 #endif
 
@@ -65,7 +67,7 @@ bool safe_name(const std::string &name)
     return true;
 }
 
-#ifdef __APPLE__
+#ifdef RA2_MODS_ZLIB
 // Unpacks a .zip (stored and deflated entries; no ZIP64, no encryption) into folder. When every entry
 // sits in one top folder, that folder's contents go to folder (a zipped mod folder). False on an
 // archive it cannot read; nothing half written is left as the mod (the caller unpacks into a temporary
@@ -178,7 +180,7 @@ namespace mods {
 int import_zips(const std::string &mods_dir)
 {
     int imported = 0;
-#ifdef __APPLE__
+#ifdef RA2_MODS_ZLIB
     DIR *d = opendir(mods_dir.c_str());
     if (!d) return 0;
     std::vector<std::string> zips;
