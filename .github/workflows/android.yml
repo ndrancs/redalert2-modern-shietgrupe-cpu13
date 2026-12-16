@@ -98,6 +98,17 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_map_test" tests/yr_ext_map_test.cpp
           "$RUNNER_TEMP/yr_ext_map_test"
 
+      # The launcher's mod list has its own reader (ModsCatalog.java, a mirror of
+      # platform/sdl/mod_catalog.hpp): the same rules, checked here with javac/java.
+      - name: Host regression test (launcher mod list)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mods_java"
+          javac -d "$RUNNER_TEMP/mods_java" \
+            android/app/src/main/java/io/github/ra2native/RA2/ModsCatalog.java \
+            tests/ModsCatalogTest.java
+          java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.ModsCatalogTest
+
       # The same extension tests under ASan and UBSan (PLAN2.md P1's gate).
       - name: Extension tests under ASan and UBSan
         run: |

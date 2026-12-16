@@ -23,12 +23,15 @@ import android.widget.TextView;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * The launcher shown before the game (portrait, PLAN1 U1): the game choice, the Mobile/PC
- * control profile, the game-data status and Play. Everything else is under "More settings".
+ * control profile, the mod for each game, the game-data status and Play. Everything else
+ * is under "More settings".
  *
  * Mobile (the fresh-install default) is touch: no pointer, the touch controls and the
  * mobile command rail. PC is the desktop rules: the game's pointer and mouse/keyboard.
@@ -77,6 +80,10 @@ public class LauncherActivity extends Activity {
         DEFAULTS.put("doubletapms", "500");
         DEFAULTS.put("touchslop", "10");
         DEFAULTS.put("camspeed", "100");
+        // The mod each game runs (mod_catalog.hpp's selection_key: plain keys, the ones
+        // the engine reads). Empty is the game itself.
+        DEFAULTS.put("mod_ra2", "");
+        DEFAULTS.put("mod_yr", "");
     }
 
     // The concept's palette. Pairs checked: text on background and the play button's
@@ -89,6 +96,7 @@ public class LauncherActivity extends Activity {
     private static final int ACCENT = 0xFFA8DF79;
     private static final int ACCENT_TEXT = 0xFF182417;
     private static final int YR_ACCENT = 0xFFC9A3E3;
+    private static final int WARN = 0xFFE8B47C;
 
     private final Map<String, String> values = new LinkedHashMap<>();
     private final Map<String, Spinner> spinners = new LinkedHashMap<>();
@@ -102,6 +110,9 @@ public class LauncherActivity extends Activity {
     private LinearLayout advanced;
     private TextView advancedButton, mobileButton, pcButton, profileNote, railAction;
     private TextView status;
+    private LinearLayout modsList;
+    private TextView modsNote, modStatus, runSummary;
+    private List<ModsCatalog.Entry> modEntries = new ArrayList<>();
     private String tab = "controls";
 
     private int dp(float value) {
@@ -207,13 +218,19 @@ public class LauncherActivity extends Activity {
                 if (eq <= 0) continue;
                 String key = line.substring(0, eq).trim();
                 if (key.startsWith("enh_")) values.put(key.substring(4), line.substring(eq + 1).trim());
-                else if (key.equals("game")) values.put(key, line.substring(eq + 1).trim());
+                else if (key.equals("game") || key.startsWith("mod_")) values.put(key, line.substring(eq + 1).trim());
             }
         } catch (Exception e) {
             // no file yet: the defaults
             SessionLog.i(this, "settings: nothing read from " + settingsFile() + " (" + e + "), the defaults");
         }
         SessionLog.i(this, "settings read from " + settingsFile() + ": " + values);
+    }
+
+    // The settings keys stored without the "enh_" prefix: the game's own choice and the
+    // per-game mod (mod_catalog.hpp's selection_key) - the keys the engine reads.
+    private static boolean plain(String key) {
+        return key.equals("game") || key.startsWith("mod_");
     }
 
     private void save() {
@@ -229,7 +246,7 @@ public class LauncherActivity extends Activity {
         } catch (Exception ignored) {
         }
         for (Map.Entry<String, String> e : values.entrySet())
-            lines.put(e.getKey().equals("game") ? "game" : "enh_" + e.getKey(), e.getValue());
+            lines.put(plain(e.getKey()) ? e.getKey() : "enh_" + e.getKey(), e.getValue());
         StringBuilder text = new StringBuilder();
         for (Map.Entry<String, String> e : lines.entrySet()) text.append(e.getKey()).append('=').append(e.getValue()).append('\n');
         try (FileOutputStream out = new FileOutputStream(file)) {
@@ -291,6 +308,193 @@ public class LauncherActivity extends Activity {
                     : "Mouse and keyboard: the game's pointer is shown. No mouse? Connect one, or pick Mobile.");
             if (railAction != null) railAction.setVisibility(mobile ? View.VISIBLE : View.GONE);
         }
+        refreshRunSummary();
+    }
+
+    // ---- mods (PLAN2.md section 6) --------------------------------------------------------
+    // The game the list is for keeps its own choice: mod_yr or mod_ra2, read by the engine
+    // (main.cpp reads app_settings; mod_catalog.hpp names the keys).
+    private String modKey() { return "yr".equals(values.get("game")) ? "mod_yr" : "mod_ra2"; }
+
+    private String modChoice() {
+        String chosen = values.get(modKey());
+        return chosen == null ? "" : chosen;
+    }
+
+    private ModsCatalog.Entry selectedMod() {
+        String chosen = modChoice();
+        if (chosen.isEmpty()) return null;
+        for (ModsCatalog.Entry entry : modEntries) if (entry.folder.equalsIgnoreCase(chosen)) return entry;
+        return null;
+    }
+
+    private static String gameName(String game) {
+        String g = game == null ? "" : game.trim();
+        if (g.equalsIgnoreCase("yr") || g.equalsIgnoreCase("yuri")) return "Yuri's Revenge";
+        if (g.equalsIgnoreCase("ra2")) return "Red Alert 2";
+        return "both games";
+    }
+
+    private static String join(List<String> parts, String separator) {
+        StringBuilder text = new StringBuilder();
+        for (String part : parts) text.append(text.length() == 0 ? "" : separator).append(part);
+        return text.toString();
+    }
+
+    private static String upper(String text) { return text.toUpperCase(java.util.Locale.ROOT); }
+
+    // The folder the mods are read from: beside the settings file (what the engine calls
+    // its support folder), and the game folder too - the engine looks in both.
+    private File gameFolderFile() {
+        String folder = gameFolder();
+        File dir = folder.startsWith("/") ? new File(folder) : null;
+        return dir != null && dir.isDirectory() ? dir : null;
+    }
+
+    private void loadMods() {
+        if (modsList == null) return;
+        modsList.removeAllViews();
+        boolean yuri = "yr".equals(values.get("game"));
+        File settingsDir = settingsFile().getParentFile();
+        File gameDir = gameFolderFile();
+        try {
+            modEntries = ModsCatalog.scan(settingsDir, gameDir, yuri);
+        } catch (Exception e) {
+            modEntries = new ArrayList<>();
+            SessionLog.w(this, "mods: the Mods folder could not be read", e);
+        }
+        String chosen = modChoice();
+        boolean found = chosen.isEmpty();
+
+        // The vanilla row first: the game itself is always a choice.
+        modsList.addView(modCard("No mod (vanilla)", "The game's own rules, art and units.",
+                chosen.isEmpty() ? "IN USE" : "", ACCENT, chosen.isEmpty(), false,
+                () -> selectMod("")), cardParams());
+
+        for (ModsCatalog.Entry entry : modEntries) {
+            boolean selected = entry.folder.equalsIgnoreCase(chosen);
+            found = found || selected;
+            List<String> sub = new ArrayList<>();
+            if (!entry.version.isEmpty()) sub.add("v" + entry.version);
+            if (!entry.description.isEmpty()) sub.add(entry.description);
+            List<String> needs = new ArrayList<>();
+            for (String name : ModsCatalog.requirementNames(entry.requires))
+                if (!name.equalsIgnoreCase("base")) needs.add(name);
+            if (!needs.isEmpty()) sub.add("needs " + join(needs, ", "));
+            if (!entry.runsHere) sub.add("for " + gameName(entry.game) + " only");
+
+            String state = "";
+            int color = MUTED;
+            if (!entry.runsHere) {
+                state = "FOR " + upper(gameName(entry.game));
+                color = YR_ACCENT;
+            } else if (!entry.missing.isEmpty()) {
+                state = "NEEDS " + upper(join(entry.missing, ", "));
+                color = WARN;
+            } else if (selected) {
+                state = "IN USE";
+                color = ACCENT;
+            }
+            boolean usable = entry.runsHere && entry.missing.isEmpty();
+            modsList.addView(modCard(entry.title(), join(sub, " \u00B7 "), state, color, selected,
+                    !usable, () -> chooseMod(entry)), cardParams());
+        }
+
+        int zips = ModsCatalog.pendingZips(settingsDir, gameDir);
+        modsNote.setText((yuri ? "Yuri's Revenge" : "Red Alert 2") + " \u00B7 " + modEntries.size()
+                + " installed \u00B7 each game keeps its own choice");
+        if (!found) {
+            modStatus.setTextColor(WARN);
+            modStatus.setText("The chosen mod '" + chosen + "' is not in the Mods folder: the game starts vanilla.");
+        } else if (zips > 0) {
+            modStatus.setTextColor(MUTED);
+            modStatus.setText(zips + " .zip archive" + (zips == 1 ? "" : "s")
+                    + " will be unpacked into the Mods folder at the next start.");
+        } else {
+            modStatus.setTextColor(MUTED);
+            modStatus.setText(ModsCatalog.OFFERS_ARES
+                    ? "Ares and Phobos mods run in this build."
+                    : "Phobos mods run in this build; Ares mods do not.");
+        }
+        refreshRunSummary();
+    }
+
+    // A row of the Mods list: the name and what it needs, and on the right its state.
+    private View modCard(String title, String sub, String state, int stateColor, boolean selected,
+                         boolean dim, Runnable onTap) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(11), dp(9), dp(11), dp(9));
+        box.setBackground(shape(selected ? 0xFF1E2C23 : 0xFF131B16, 4, selected ? ACCENT : 0xFF2E3A33));
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(label(title, 13, selected ? ACCENT : (dim ? MUTED : TEXT), true),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        if (!state.isEmpty()) top.addView(mono(state, 9, stateColor));
+        box.addView(top);
+        if (!sub.isEmpty()) {
+            TextView help = label(sub, 11, dim ? 0xFF7E8C82 : MUTED, false);
+            help.setPadding(0, dp(2), 0, 0);
+            box.addView(help);
+        }
+        box.setOnClickListener(v -> onTap.run());
+        return box;
+    }
+
+    private LinearLayout.LayoutParams cardParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(6);
+        return params;
+    }
+
+    // A tap on a mod row: the vanilla row, a mod, or the reason the mod cannot be chosen.
+    private void chooseMod(ModsCatalog.Entry entry) {
+        if (!entry.runsHere) {
+            modStatus.setTextColor(MUTED);
+            modStatus.setText(entry.title() + " is for " + gameName(entry.game) + " only: switch game above.");
+            return;
+        }
+        if (!entry.missing.isEmpty()) {
+            modStatus.setTextColor(WARN);
+            modStatus.setText(entry.title() + " needs " + join(entry.missing, ", ")
+                    + ", which this build does not provide: it is not started.");
+            SessionLog.i(this, "mods: " + entry.folder + " needs " + join(entry.missing, ", ") + " (not offered)");
+            return;
+        }
+        selectMod(entry.folder);
+    }
+
+    // Saves the choice where the engine reads it. The game is a fresh process when Play
+    // starts it, so the choice applies to the next Play with no restart.
+    private void selectMod(String folder) {
+        values.put(modKey(), folder);
+        save();
+        SessionLog.i(this, "mods: " + (folder.isEmpty() ? "none (vanilla)" : folder)
+                + " for " + ("yr".equals(values.get("game")) ? "yr" : "ra2"));
+        loadMods();
+        modStatus.setTextColor(MUTED);
+        modStatus.setText(folder.isEmpty() ? "Vanilla: the game's own rules, art and units."
+                : "Selected " + folder + ": used at the next Play.");
+    }
+
+    // What Play will start, under the Play button: the visible answer to "which mod is on?".
+    private void refreshRunSummary() {
+        if (runSummary == null) return;
+        String game = "yr".equals(values.get("game")) ? "Yuri's Revenge" : "Red Alert 2";
+        ModsCatalog.Entry mod = selectedMod();
+        String text;
+        if (mod != null) {
+            text = game + " \u00B7 " + mod.title();
+            if (mod.needsExtension()) text += " \u00B7 extension layer on";
+        } else if (!modChoice().isEmpty()) {
+            text = game + " \u00B7 mod '" + modChoice() + "' missing \u00B7 vanilla";
+        } else {
+            text = game + " \u00B7 no mod";
+        }
+        runSummary.setText("Starting: " + text);
+        runSummary.setTextColor(mod != null && !mod.missing.isEmpty() ? WARN : MUTED);
     }
 
     @Override
@@ -355,8 +559,11 @@ public class LauncherActivity extends Activity {
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
             if (g[0].equals("yr")) cardParams.leftMargin = dp(9);
             card.setOnClickListener(v -> {
-                values.put("game", ((String[]) v.getTag())[0]);
+                String game = ((String[]) v.getTag())[0];
+                if (game.equals(values.get("game"))) return;
+                values.put("game", game);
                 refresh();
+                loadMods();
             });
             card.setTag(g);
             gameCards.put(g[0], card);
@@ -399,6 +606,28 @@ public class LauncherActivity extends Activity {
         LinearLayout userRow = row(dataPanel, false);
         textBlock(userRow, "User data", "Documents/Ra2Native (saves, settings, mods)");
 
+        // ---- 04 mods: the selector the game's own page only reaches mid-start, one choice
+        // per game, with the requirement check visible before Play (PLAN2.md section 6).
+        LinearLayout modsPanel = panel();
+        head(modsPanel, "04 / Mods", "Chosen per game");
+        modsNote = label("", 11, MUTED, false);
+        modsPanel.addView(modsNote);
+        modsList = new LinearLayout(this);
+        modsList.setOrientation(LinearLayout.VERTICAL);
+        modsPanel.addView(modsList);
+        LinearLayout modsFoot = row(modsPanel, false);
+        textBlock(modsFoot, "Mods folder", "Documents/Ra2Native/Mods \u2014 one folder per mod");
+        TextView rescan = label("Rescan", 13, ACCENT, true);
+        rescan.setPadding(dp(10), dp(6), 0, dp(6));
+        rescan.setOnClickListener(v -> {
+            loadMods();
+            SessionLog.i(this, "mods: rescanned (" + modEntries.size() + " folders)");
+        });
+        modsFoot.addView(rescan);
+        modStatus = label("", 11, MUTED, false);
+        modStatus.setPadding(0, dp(6), 0, 0);
+        modsPanel.addView(modStatus);
+
         // ---- Play
         LinearLayout launch = new LinearLayout(this);
         launch.setOrientation(LinearLayout.HORIZONTAL);
@@ -414,6 +643,11 @@ public class LauncherActivity extends Activity {
         play.setOnClickListener(v -> startGame());
         launch.addView(play, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58)));
         content.addView(launch);
+
+        // What Play starts (game and mod), so a stale selection is never a surprise.
+        runSummary = label("", 12, MUTED, false);
+        runSummary.setPadding(dp(2), dp(8), 0, 0);
+        content.addView(runSummary);
 
         // ---- More settings (the tuning rows, the tabs, the reset: not the primary flow)
         advancedButton = label("More settings", 13, MUTED, true);
@@ -501,6 +735,7 @@ public class LauncherActivity extends Activity {
 
         setContentView(scroll);
         showTab(tab);
+        loadMods();
         refresh();
     }
 
@@ -562,9 +797,19 @@ public class LauncherActivity extends Activity {
     private void startGame() {
         collect();
         save();
+        Intent intent = new Intent(this, RA2Activity.class);
+        // The mod's dependency on the extension layer is switched on for this start (the
+        // engine's opt-in: RA2_NATIVE_EXTENSIONS, read at start). A mod that does not name
+        // an offered layer starts with the layer off, as any ordinary run.
+        ModsCatalog.Entry mod = selectedMod();
+        if (mod != null && mod.needsExtension()) {
+            intent.putExtra("ra2_env", "RA2_NATIVE_EXTENSIONS=on");
+            SessionLog.i(this, "mods: " + mod.folder + " needs the extension layer: on for this start");
+        }
         SessionLog.i(this, "Play: starting " + values.get("game") + " with the "
-                + values.get("controls") + " controls");
-        startActivity(new Intent(this, RA2Activity.class));
+                + values.get("controls") + " controls, mod "
+                + (modChoice().isEmpty() ? "none" : modChoice()));
+        startActivity(intent);
     }
 
     // The widgets into the map (Play and Reset save it; onPause keeps it in step).
