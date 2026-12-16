@@ -63,6 +63,12 @@ def load_fixups(extra=()):
             rows.append(r)
     for r in rows:
         r['hits'] = 0
+        # A row the engine extension supersedes (it edits the same text) is left out when an
+        # extension is configured: the extension's own row applies there instead.
+        if r.get('skip_with_extension') and extra:
+            r['rx'] = None
+            r['superseded'] = True
+            continue
         if r.get('skip_unit') or 'append' in r:
             r['rx'] = None
             continue
@@ -202,7 +208,7 @@ def main():
         emit(target, '#line 1 "vendor/ra2-decomp/src/%s"\n' % rel + native_units.port(apply_fixups('src/' + rel, read(src), fixups)) +
              member_alias_text(members.get(target.name, [])))
         units.append(target)
-    unused = [r.get('old', r.get('cut', r['file'])) for r in fixups if not r['hits'] and (not only or r['file'] == '*' or r['file'].startswith('hdr/'))]
+    unused = [r.get('old', r.get('cut', r['file'])) for r in fixups if not r['hits'] and not r.get('superseded') and (not only or r['file'] == '*' or r['file'].startswith('hdr/'))]
     if unused:
         raise SystemExit('yr_units: fixups that match nothing: %s' % unused)
     emit(out / 'units.cmake', host_tools.cmake_list('YR_NATIVE_UNITS', units))
