@@ -656,19 +656,47 @@ dropped); the stages are the overlay's wall-time bands.
   kept, launched without a crash, force-stopped: smoke test only, not the
   physical zoom campaign.
 
+## Mods in the launcher (2026-12-16)
+
+- `fbd31b8`+`bcd35dd` (runs 49726454559 cancelled by the follow-up push,
+  49728083155 success, four jobs green): the portrait launcher has a
+  `04 / Mods` section - one row per `Mods/<name>` for the chosen game plus
+  vanilla, the chosen one marked IN USE, a summary under Play naming what
+  Play will start, and a per-game choice (`mod_ra2`/`mod_yr`, the keys
+  main.cpp reads) saved on the tap. `ModsCatalog.java` mirrors
+  `mod_catalog.hpp`/`mod_import.cpp` (the same `[Mod]` keys, nested root,
+  `Game=` filter, and the rule that a folder shipping `ares.dll` needs
+  Ares); a mod the build cannot run is marked and unselectable.
+  `tests/ModsCatalogTest.java` runs in CI with javac/java.
+- The layers are launcher switches (`ext_phobos`, `ext_ares`; `64b083b`,
+  run 49729957765, four jobs green): both default on. main.cpp checks a
+  mod's requirements against the switches (`off` counts as absent) and
+  turns the layer on for a mod's start (`RA2_NATIVE_EXTENSIONS`), so a
+  launcher start and an adb start agree; vanilla still starts with the
+  layer off. A layer switched off clears a selection that needs it. The
+  shipped APK has no Ares (`BUILD_ARES`/`kBuildOffersAres` false), so its
+  switch is disabled and Ares mods stay NEEDS ARES; an APK from the
+  ares-phobos lane defines `RA2_NATIVE_ARES` and gets both layers on.
+- APK `64b083b` (sha 24C661A5...F740) is verified in the private nightly
+  but not yet installed: the phone was off the wireless adb link when the
+  install ran (the earlier `d4c18bf` APK remains installed).
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
    batched B1-B7 (docs/MOD-PORT-ROADMAP.md, PHOBOS-PORT-PLAN.md), with real
    device validation.
-2. Branch: android-port; last pushed d4c18bf (run 49719398275, all four jobs
+2. Branch: android-port; last pushed 64b083b (run 49729957765, all four jobs
    success, including the Ares+Phobos lane).
 3. Phone: POCO 2412DPC0AG, Android 17, arm64. Latest installed APK
-   4E2214B51660066D9398A72DCA202BD6FC78D255F1FEBFD519FAA6D765B0F232.
+   4E2214B51660066D9398A72DCA202BD6FC78D255F1FEBFD519FAA6D765B0F232 (d4c18bf);
+   64b083b (24C661A5...F740, the Mods section + layer switches) is in the
+   private nightly and installs at the next adb connection - the phone was
+   off the wireless link at install time.
    Settings: controls=mobile, twofinger=rightclick, zoomgestures=on, game=yr.
-4. Next step: re-add the AttachEffect tick (and the other seams marked
-   `skip_with_extension`) at anchors Ares does not edit, then give the
-   `ares-phobos` lane its own private APK job.
+4. Next step: install 64b083b and check the Mods section on the phone, then
+   re-add the AttachEffect tick (and the other seams marked
+   `skip_with_extension`) at anchors Ares does not edit.
 5. Rules: one CI run and one quiet watcher; extension state only in side
    tables or parallel registries (never new members on saved engine classes);
    Phobos is GPL and reusable, Ares/ra2yr-ares are BSD-4-Clause (never
