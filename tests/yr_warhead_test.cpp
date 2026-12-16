@@ -76,11 +76,31 @@ void test_versus()
     CHECK(table.at(6) == 1.0 && table.at(11) == 1.0);
 }
 
+// The targeting flags derived from a versus value when no explicit Ares flags
+// exist (PLANTOMODS M1): the game's thresholds, including the values just either
+// side of each boundary.
+void test_flags()
+{
+    VersusFlags full = versus_flags(1.0);
+    CHECK(full.force_fire && full.retaliate && full.passive_acquire);
+    VersusFlags tiny = versus_flags(0.005);
+    CHECK(tiny.force_fire && !tiny.retaliate && !tiny.passive_acquire);
+    VersusFlags edge = versus_flags(0.02);
+    CHECK(edge.force_fire && edge.retaliate && !edge.passive_acquire);
+    VersusFlags zero = versus_flags(0.0);
+    CHECK(!zero.force_fire && !zero.retaliate && !zero.passive_acquire);
+    // The engine's own CanFire test is only "== 0", so a negative multiplier may
+    // still fire (healing/negative damage); no explicit flag exists to say otherwise.
+    VersusFlags negative = versus_flags(-1.0);
+    CHECK(negative.force_fire && !negative.retaliate && !negative.passive_acquire);
+}
+
 }  // namespace
 
 int main()
 {
     test_versus();
+    test_flags();
     if (failures) {
         std::fprintf(stderr, "warhead: %d check(s) failed\n", failures);
         return 1;

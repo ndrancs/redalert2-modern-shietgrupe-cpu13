@@ -157,6 +157,48 @@ yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
     return all;
 }
 
+// The type each techno currently is, keyed by its pointer: an in-place type
+// conversion is noticed at the next update, so the old type's own effects and
+// shield do not stay on the new type (PLANTOMODS M1).
+std::map<void *, void const *> &techno_types()
+{
+    static std::map<void *, void const *> all;
+    return all;
+}
+
+// Applies a type's AttachEffect list and shield to the techno: used at creation
+// and again after a conversion. An already-matching shield keeps its points; a
+// different one starts full; a type with no shield has none.
+void attach_type_state(void *techno, void const *type_key, char const *type_name)
+{
+    if (!type_key) return;
+    if (auto type = type_effects().find(type_key); type != type_effects().end() && !type->second.empty()) {
+        yr_ext::AttachEffectList &list = techno_effects().find_or_make(techno);
+        for (yr_ext::AttachEffectType *effect : type->second) list.attach(effect);
+        if (ext_log_enabled())
+            std::fprintf(stderr, "ext: %s has %d attach effect(s) after type update\n",
+                         type_name ? type_name : "?", list.count());
+    }
+    auto wanted = type_shields().find(type_key);
+    yr_ext::Shield *at = techno_shields().find(techno);
+    if (wanted == type_shields().end()) {
+        if (at) techno_shields().erase(techno);
+        return;
+    }
+    if (!at) {
+        at = &techno_shields().find_or_make(techno);
+        at->set(wanted->second);
+        if (ext_log_enabled())
+            std::fprintf(stderr, "ext: %s has shield %s (%d) after type update\n",
+                         type_name ? type_name : "?", wanted->second->name.c_str(), at->current);
+    } else if (at->type != wanted->second) {
+        at->set(wanted->second);
+        if (ext_log_enabled())
+            std::fprintf(stderr, "ext: %s shield becomes %s (%d)\n",
+                         type_name ? type_name : "?", wanted->second->name.c_str(), at->current);
+    }
+}
+
 }  // namespace
 
 namespace ra2port {
@@ -280,29 +322,32 @@ void yr_ext_source_release(void)
 void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name)
 {
     if (!ext_enabled() || !techno) return;
-    if (auto type = type_effects().find(type_key); type != type_effects().end()) {
-        yr_ext::AttachEffectList &list = techno_effects().find_or_make(techno);
-        for (yr_ext::AttachEffectType *effect : type->second) list.attach(effect);
-        if (ext_log_enabled())
-            std::fprintf(stderr, "ext: %s created with %d attach effect(s)\n",
-                         type_name ? type_name : "?", list.count());
-    }
-    if (auto shield = type_shields().find(type_key); shield != type_shields().end()) {
-        // Init can run again on an object (a limbo cycle): an existing shield keeps its state.
-        yr_ext::Shield *at = techno_shields().find(techno);
-        if (!at) {
-            at = &techno_shields().find_or_make(techno);
-            at->set(shield->second);
-            if (ext_log_enabled())
-                std::fprintf(stderr, "ext: %s created with shield %s (%d)\n",
-                             type_name ? type_name : "?", shield->second->name.c_str(), at->current);
-        }
-    }
+    techno_types()[techno] = type_key;
+    attach_type_state(techno, type_key, type_name);
 }
 
-void yr_ext_techno_ai(void *techno, char const *type_name)
+void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
 {
-    if (!ext_enabled()) return;
+    if (!ext_enabled() || !techno) return;
+    // An in-place conversion (Ares's Convert.Water/Land, a Phobos
+    // transformation) keeps the pointer but changes the type: the old type's
+    // own effects and shield go, the new type's come on once (PLANTOMODS M1).
+    auto known = techno_types().find(techno);
+    if (known == techno_types().end() || known->second != type_key) {
+        if (known != techno_types().end()) {
+            if (auto old = type_effects().find(known->second); old != type_effects().end()) {
+                if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
+                    for (yr_ext::AttachEffectType *effect : old->second) list->remove_type(effect);
+                    if (list->count() == 0) techno_effects().erase(techno);
+                    if (ext_log_enabled())
+                        std::fprintf(stderr, "ext: %s converted from another type\n",
+                                     type_name ? type_name : "?");
+                }
+            }
+        }
+        techno_types()[techno] = type_key;
+        attach_type_state(techno, type_key, type_name);
+    }
     if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
         int before = list->count();
         list->update();
@@ -364,4 +409,24 @@ void yr_ext_techno_destroy(void *techno)
     if (!techno) return;
     techno_effects().erase(techno);
     techno_shields().erase(techno);
+    techno_types().erase(techno);
+}
+
+int yr_ext_armor_count(void)
+{
+    return (int)yr_ext::registries().armor_types.size();
+}
+
+char const *yr_ext_armor_name(int index)
+{
+    yr_ext::Enumerable<yr_ext::ArmorType> const &armor = yr_ext::registries().armor_types;
+    return index >= 0 && index < (int)armor.size() ? armor.at(index).name.c_str() : "";
+}
+
+void yr_ext_versus_flags(double value, int *force_fire, int *retaliate, int *passive_acquire)
+{
+    yr_ext::VersusFlags flags = yr_ext::versus_flags(value);
+    if (force_fire) *force_fire = flags.force_fire ? 1 : 0;
+    if (retaliate) *retaliate = flags.retaliate ? 1 : 0;
+    if (passive_acquire) *passive_acquire = flags.passive_acquire ? 1 : 0;
 }

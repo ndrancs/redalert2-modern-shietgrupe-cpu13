@@ -55,6 +55,15 @@ int yr_ext_armor_index(char const *name);
  * armor count; the unit side reads the engine's own entries itself). */
 double yr_ext_warhead_versus(void const *warhead, int armor);
 
+/* The host registry's armor count and a type's name, for the combined build's
+ * agreement check against the other layer's registry (PLANTOMODS M1). */
+int yr_ext_armor_count(void);
+char const *yr_ext_armor_name(int index);
+
+/* The targeting flags that follow from a versus value when the layer has no
+ * explicit flags of its own (the game's thresholds; yr/glue/yr_warhead.hpp). */
+void yr_ext_versus_flags(double value, int *force_fire, int *retaliate, int *passive_acquire);
+
 /* Drops the rules source: after this the caching functions are no-ops (the
  * engine's INI is not kept beyond the load pass). */
 void yr_ext_source_release(void);
@@ -63,7 +72,10 @@ void yr_ext_source_release(void);
  * source's firepower, then the target's shield and armor), forget on
  * destruction (all keyed by the techno's pointer). */
 void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name);
-void yr_ext_techno_ai(void *techno, char const *type_name);
+/* One update. type_key lets the host notice an in-place type conversion (Ares's
+ * Convert.Water/Land, a Phobos transformation): the old type's own effects and
+ * shield are replaced by the new type's once, before the tick (PLANTOMODS M1). */
+void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name);
 int yr_ext_techno_damage(void *techno, void *source, int damage);
 void yr_ext_techno_destroy(void *techno);
 

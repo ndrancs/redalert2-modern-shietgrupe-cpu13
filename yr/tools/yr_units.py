@@ -18,6 +18,7 @@ RA2_LONG, literal L suffixes, operator new sizes, pointer-width Win32 typedefs, 
     python3 yr/tools/yr_units.py --out build/yr-native/gen
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -49,25 +50,63 @@ def read(path):
 
 
 FIXUPS_PATH = ROOT / 'yr/fixups.json'
+OVERLAP_PATH = ROOT / 'yr/ext_overlap.json'
+
+
+def overlap_rows(extra):
+    """The external rows our shared seams own (yr/ext_overlap.json, PLANTOMODS M1).
+
+    Returns {(path, index)} of the external fixups to leave out, or an empty set
+    when no extension is configured. The table is pinned by the extension
+    revision and by the SHA-256 of its fixups.json: a different external file
+    stops generation instead of filtering rows by a guessed position."""
+    if not extra:
+        return set()
+    pinned = json.loads(OVERLAP_PATH.read_text())
+    wanted = pinned['fixups_sha256']
+    matched = []
+    for path in map(Path, extra):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest == wanted:
+            matched.append(path)
+    if not matched:
+        raise SystemExit('yr_units: no extra fixups file matches %s %s (yr/ext_overlap.json); '
+                         'review the shared seams before using another extension revision'
+                         % (pinned['extension'], pinned['revision']))
+    drop = set()
+    for path in matched:
+        total = len(json.loads(path.read_text())['fixups'])
+        for row in pinned['rows']:
+            for index in row['indices']:
+                if index < 0 or index >= total:
+                    raise SystemExit('yr_units: %s row %d is out of range (%d rows)' % (path, index, total))
+                drop.add((path.resolve(), index))
+    return drop
 
 
 def load_fixups(extra=()):
     """yr/fixups.json's rows, then each extra file's (an engine extension's fixups.json:
     RA2_YR_EXTENSION); an "append" names a file in the glue folder beside its fixups file
-    (yr/glue, <extension>/glue)."""
+    (yr/glue, <extension>/glue).
+
+    An external row listed in yr/ext_overlap.json is left out: our shared seam row
+    (the same file's fixups.json) is the one owner of that source location, and it
+    dispatches to the extension's functions rather than duplicating the edit."""
+    drop = overlap_rows(extra)
     rows = []
     for path in (FIXUPS_PATH,) + tuple(Path(p) for p in extra):
-        for r in json.loads(path.read_text())['fixups']:
+        for index, r in enumerate(json.loads(path.read_text())['fixups']):
             r['glue_dir'] = path.parent / 'glue'
             r['glue_name'] = (path.parent.name + '/glue') if path != FIXUPS_PATH else 'yr/glue'
+            r['superseded'] = (path.resolve(), index) in drop
             rows.append(r)
     for r in rows:
         r['hits'] = 0
-        # A row the engine extension supersedes (it edits the same text) is left out when an
-        # extension is configured: the extension's own row applies there instead.
-        if r.get('skip_with_extension') and extra:
+        if r.get('skip_with_extension'):
+            raise SystemExit('yr_units: skip_with_extension is retired (PLANTOMODS M1); '
+                             'give the seam an owner in yr/ext_overlap.json instead')
+        if r['superseded']:
             r['rx'] = None
-            r['superseded'] = True
             continue
         if r.get('skip_unit') or 'append' in r:
             r['rx'] = None

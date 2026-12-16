@@ -57,6 +57,8 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	for (int i = 0; i < BuildingTypes.Count(); ++i) if (BuildingTypes[i]) yr_ext_cache_type(BuildingTypes[i], BuildingTypes[i]->Name());
 	for (int i = 0; i < Warheads.Count(); ++i) if (Warheads[i]) yr_ext_cache_warhead(Warheads[i], Warheads[i]->Name());
 	yr_ext_source_release();
+	// The combined build's one armor-identity receipt (yr/glue/yr_ext_seam.cpp).
+	{ extern void YR_Ext_Check_Armor_Registry(void); YR_Ext_Check_Armor_Registry(); }
 }
 
 // The engine's warhead multiplier read through the extension: its own armor
@@ -81,7 +83,7 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 
 void YR_Ext_Techno_AI(TechnoClass *techno)
 {
-	if (techno) yr_ext_techno_ai(techno, techno->Techno_Type_Class()->Name());
+	if (techno) yr_ext_techno_ai(techno, techno->Techno_Type_Class(), techno->Techno_Type_Class()->Name());
 }
 
 int YR_Ext_Techno_Damage(TechnoClass *techno, TechnoClass *source, int damage)

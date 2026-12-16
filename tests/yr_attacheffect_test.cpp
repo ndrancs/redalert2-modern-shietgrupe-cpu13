@@ -83,6 +83,21 @@ void test_update_expires()
     CHECK(list.count() == 0);
 }
 
+// A type's own effects can be dropped without touching other attached ones (a
+// type conversion, PLANTOMODS M1).
+void test_remove_type()
+{
+    AttachEffectType own = make_type("Own", 100, 2, -1, 2.0);
+    AttachEffectType other = make_type("Other", 100, 1, -1, 3.0);
+    AttachEffectList list;
+    list.attach(&own);
+    list.attach(&own);
+    list.attach(&other);
+    CHECK(list.remove_type(&own) == 2);
+    CHECK(list.count() == 1 && list.at(0).type == &other);
+    CHECK(list.remove_type(&own) == 0);
+}
+
 // Each multiplier is its own product.
 void test_multipliers()
 {
@@ -103,6 +118,7 @@ int main()
     test_stacking();
     test_group_replaces();
     test_update_expires();
+    test_remove_type();
     test_multipliers();
     if (failures) {
         std::fprintf(stderr, "attach effect: %d check(s) failed\n", failures);

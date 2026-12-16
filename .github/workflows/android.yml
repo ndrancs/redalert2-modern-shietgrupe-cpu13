@@ -375,6 +375,11 @@ jobs:
           git checkout -q FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$ARES_REVISION"
           echo "Ares extension: $ARES_REVISION"
+      # The shared seams (yr/glue/yr_ext_seam.cpp) own ten source locations that
+      # the extension also edits. yr/ext_overlap.json pins those rows by index and
+      # by this fixups.json's SHA-256; the check fails fast if the pin is stale.
+      - name: Verify the shared seam ownership
+        run: python3 yr/tools/check_fixup_overlap.py "$RUNNER_TEMP/ra2yr-ares/fixups.json"
       - name: Install NDK
         run: |
           SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
@@ -443,6 +448,19 @@ jobs:
           grep -q 'RA2_CAP_PHOBOS=1' build/android-ares/build.ninja
           grep -q 'RA2_HAVE_ARES=1' build/android-ares/build.ninja
           echo "the Ares+Phobos build carries both capability definitions"
+      # Each shared seam reached the generated units exactly once, with the
+      # extension's duplicate row left out (PLANTOMODS M1).
+      - name: Verify the shared seams in the generated units
+        run: |
+          set -euo pipefail
+          gen=build/android-ares/gen-yr
+          test "$(grep -c 'YR_Ext_Techno_AI_Tick(this);' "$gen/units/techno.cpp")" = 1
+          test "$(grep -c 'YR_Ext_Warhead_Multiplier(' "$gen/units/techno.cpp")" -ge 5
+          test "$(grep -c 'YR_Ext_Warhead_Multiplier(warhead, armor)' "$gen/units/combat.cpp")" = 1
+          test "$(grep -c 'ares::attach_update(this);' "$gen/units/techno.cpp")" = 0
+          test "$(grep -c 'ares::convert_amphibious(this);' "$gen/units/techno.cpp")" = 0
+          test "$(grep -c 'if (buffer == NULL) {' "$gen/units/xsurface.cpp") -ge 1
+          echo "the shared seams are the single owner of their source locations"
       - name: Upload the Ares+Phobos log
         if: always()
         uses: actions/upload-artifact@v4

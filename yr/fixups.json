@@ -199,10 +199,9 @@
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
    "old": "void TechnoClass::AI(void)\n{\n",
-   "new": "void TechnoClass::AI(void)\n{\n\t{ extern void YR_Ext_Techno_AI(TechnoClass *); YR_Ext_Techno_AI(this); }\n",
-   "why": "The extension layer's per-frame techno update (batch B2): AttachEffect durations fall and the expired effects go."
+   "new": "void TechnoClass::AI(void)\n{\n\t{ extern void YR_Ext_Techno_AI_Tick(TechnoClass *); YR_Ext_Techno_AI_Tick(this); }\n",
+   "why": "The shared per-frame techno update (PLANTOMODS M1): the seam in yr/glue/yr_ext_seam.cpp ticks the Phobos AttachEffect/shield state and, in an Ares build with Ares enabled, Antares's convert/attach update - one call, independently gated by each layer's own enabled state."
   },
   {
    "file": "src/techno.cpp",
@@ -231,70 +230,62 @@
   {
    "file": "src/combat.cpp",
    "old": "#include \"combat.h\"",
-   "new": "#include \"combat.h\"\nextern double YR_Ext_Warhead_Versus(WarheadTypeClass const *, int);",
-   "why": "The extension-aware warhead multiplier is declared for the unit (batches B2/B5)."
+   "new": "#include \"combat.h\"\nextern double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *, int);",
+   "why": "The shared warhead-versus accessor is declared for the unit (PLANTOMODS M1; yr/glue/yr_ext_seam.cpp)."
   },
   {
    "file": "src/combat.cpp",
-   "skip_with_extension": true,
    "old": "\tdamage = (int)(damage * warhead->Modifier[armor]);",
-   "new": "\tdamage = (int)(damage * YR_Ext_Warhead_Versus(warhead, armor));",
-   "why": "A custom armor index is beyond the engine's Modifier[] array: the accessor reads the engine's entries itself and the extension's from the host's Versus table (batch B5)."
+   "new": "\tdamage = (int)(damage * YR_Ext_Warhead_Multiplier(warhead, armor));",
+   "why": "The shared seam picks the one armor authority for this run: Ares's Versus when Ares is enabled (its indices may pass the engine's eleven), else the engine's Modifier[] for its own armor and the Phobos host table for custom armor (PLANTOMODS M1)."
   },
   {
    "file": "src/techno.cpp",
    "old": "#include \"techno.h\"",
-   "new": "#include \"techno.h\"\nextern double YR_Ext_Warhead_Versus(WarheadTypeClass const *, int);",
-   "why": "The extension-aware warhead multiplier is declared for the unit's armor reads (batches B1/B5)."
+   "new": "#include \"techno.h\"\nextern double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *, int);\nextern bool YR_Ext_Warhead_ForceFire(WarheadTypeClass const *, int);\nextern bool YR_Ext_Warhead_Retaliate(WarheadTypeClass const *, int);\nextern bool YR_Ext_Warhead_PassiveAcquire(WarheadTypeClass const *, int);",
+   "why": "The shared warhead accessor and its three targeting flags are declared for the unit's armor reads (PLANTOMODS M1; yr/glue/yr_ext_seam.cpp)."
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
    "old": "secondary->WarheadPtr->Modifier[techno->TClass->Armor]",
-   "new": "YR_Ext_Warhead_Versus(secondary->WarheadPtr, techno->TClass->Armor)",
-   "why": "Every warhead-versus-armor read goes through the accessor, so a custom armor index never indexes the engine's Modifier[] array out of bounds (batch B1/B5)."
+   "new": "YR_Ext_Warhead_Multiplier(secondary->WarheadPtr, techno->TClass->Armor)",
+   "why": "Every warhead-versus-armor read goes through the shared seam, so a custom armor index never indexes the engine's Modifier[] array out of bounds and the Ares or Phobos authority is chosen once per run (PLANTOMODS M1)."
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
    "old": "primary->WarheadPtr->Modifier[techno->TClass->Armor]",
-   "new": "YR_Ext_Warhead_Versus(primary->WarheadPtr, techno->TClass->Armor)",
-   "why": "The same accessor for the primary weapon's warhead (batch B1/B5)."
+   "new": "YR_Ext_Warhead_Multiplier(primary->WarheadPtr, techno->TClass->Armor)",
+   "why": "The same shared accessor for the primary weapon's warhead (PLANTOMODS M1)."
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
-   "old": "weapon->WarheadPtr->Modifier[object->TClass->Armor]",
-   "new": "YR_Ext_Warhead_Versus(weapon->WarheadPtr, object->TClass->Armor)",
-   "why": "The same accessor (batch B1/B5)."
+   "old": "\t\t&& (float)weapon->WarheadPtr->Modifier[object->TClass->Armor]\n\t\t\t<= 0.02f) return(false);",
+   "new": "\t\t&& !YR_Ext_Warhead_PassiveAcquire(weapon->WarheadPtr, object->TClass->Armor)) return(false);",
+   "why": "Target acquisition's passive-acquire flag from the one armor authority: Ares's Versus.<armour>.PassiveAcquire when Ares is enabled, else the engine's 0.02 threshold (PLANTOMODS M1)."
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
-   "old": "weapon->WarheadPtr->Modifier[techno->Techno_Type_Class()->Armor]",
-   "new": "YR_Ext_Warhead_Versus(weapon->WarheadPtr, techno->Techno_Type_Class()->Armor)",
-   "why": "The same accessor (batch B1/B5)."
+   "old": "\t\tif (weapon->WarheadPtr->Modifier[techno->Techno_Type_Class()->Armor] == 0.0) {\n\t\t\treturn FIRE_ILLEGAL;",
+   "new": "\t\tif (!YR_Ext_Warhead_ForceFire(weapon->WarheadPtr, techno->Techno_Type_Class()->Armor)\n\t\t\t&& YR_Ext_Warhead_Multiplier(weapon->WarheadPtr, techno->Techno_Type_Class()->Armor) == 0.0) {\n\t\t\treturn FIRE_ILLEGAL;",
+   "why": "Forced fire from the one armor authority: Ares's Versus.<armour>.ForceFire when Ares is enabled, else a nonzero engine multiplier (PLANTOMODS M1)."
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
-   "old": "weapon->WarheadPtr->Modifier[attacker->Techno_Type_Class()->Armor]",
-   "new": "YR_Ext_Warhead_Versus(weapon->WarheadPtr, attacker->Techno_Type_Class()->Armor)",
-   "why": "The same accessor (batch B1/B5)."
+   "old": "\t\tif ((float)weapon->WarheadPtr->Modifier[attacker->Techno_Type_Class()->Armor] > 0.01f) {",
+   "new": "\t\tif (YR_Ext_Warhead_Retaliate(weapon->WarheadPtr, attacker->Techno_Type_Class()->Armor)) {",
+   "why": "Retaliation from the one armor authority: Ares's Versus.<armour>.Retaliate when Ares is enabled, else the engine's 0.01 threshold (PLANTOMODS M1)."
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
    "old": "target_warhead->Modifier[ttype->Armor]",
-   "new": "YR_Ext_Warhead_Versus(target_warhead, ttype->Armor)",
-   "why": "Target acquisition's threat estimate reads the warhead multiplier of the target's armor through the accessor (batch B1/B5)."
+   "new": "YR_Ext_Warhead_Multiplier(target_warhead, ttype->Armor)",
+   "why": "Target acquisition's threat estimate reads the warhead multiplier of the target's armor through the shared accessor (PLANTOMODS M1)."
   },
   {
    "file": "src/techno.cpp",
-   "skip_with_extension": true,
    "old": "my_weapon->WarheadPtr->Modifier[target->Class_Of()->Armor]",
-   "new": "YR_Ext_Warhead_Versus(my_weapon->WarheadPtr, target->Class_Of()->Armor)",
-   "why": "The same accessor in the threat estimate (batch B1/B5)."
+   "new": "YR_Ext_Warhead_Multiplier(my_weapon->WarheadPtr, target->Class_Of()->Armor)",
+   "why": "The same shared accessor in the threat estimate (PLANTOMODS M1)."
   },
   {
    "file": "src/netshare.cpp",
@@ -2117,7 +2108,6 @@
   },
   {
    "file": "src/xsurface.cpp",
-   "skip_with_extension": true,
    "old": "\tshort * buffer = (short *)Lock();\n\n\tshort * bottom_right = &buffer[pitch * bottom + point.X + pt.X];",
    "new": "\tshort * buffer = (short *)Lock();\n\tif (buffer == NULL) {\n\t\treturn(false);\n\t}\n\n\tshort * bottom_right = &buffer[pitch * bottom + point.X + pt.X];",
    "why": "The port: DSurface::Lock returns NULL when the window is not in focus (Restore_Surface's !WindowedMode && !GameInFocus check), and the port keeps rendering the menu while unfocused, so Draw_Ellipse wrote through NULL (device SIGSEGV, fault address 0x13689e). On Windows the game never draws while unfocused, so the original has no check; Put_Pixel checks its lock, and Draw_Ellipse returns Unlock()'s result, so false is the failure result the function already has."

@@ -56,7 +56,7 @@ char const *test_armor_name(int index)
 }
 
 // Stands in for a TechnoTypeClass pointer.
-int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3;
+int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4;
 
 void one_attach_effect()
 {
@@ -65,7 +65,7 @@ void one_attach_effect()
     CHECK(yr_ext_techno_damage(techno, nullptr, 100) == 50);
     CHECK(yr_ext_techno_damage(techno, nullptr, 101) == 50);   // (int)(101 * 0.5) = 50
     // Three frames: it expires, and damage is whole again.
-    for (int frame = 0; frame < 3; ++frame) yr_ext_techno_ai(techno, "MTNK");
+    for (int frame = 0; frame < 3; ++frame) yr_ext_techno_ai(techno, &mtnk_key, "MTNK");
     CHECK(yr_ext_techno_damage(techno, nullptr, 100) == 100);
     // A reused address does not inherit the old effects once destroyed.
     yr_ext_techno_init(techno, &mtnk_key, "MTNK");
@@ -81,7 +81,7 @@ void one_shield()
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);     // absorbed, 70 left
     CHECK(yr_ext_techno_damage(techno, nullptr, 100) == 30);   // breaks: 30 through
     CHECK(yr_ext_techno_damage(techno, nullptr, 10) == 10);    // broken: nothing to absorb
-    for (int frame = 0; frame < 2; ++frame) yr_ext_techno_ai(techno, "HTNK");
+    for (int frame = 0; frame < 2; ++frame) yr_ext_techno_ai(techno, &htnk_key, "HTNK");
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);     // respawned
     yr_ext_techno_destroy(techno);
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
@@ -96,6 +96,31 @@ void shield_then_armor()
     CHECK(yr_ext_techno_damage(techno, nullptr, 10) == 5);     // shield broken, armor only
 }
 
+// An in-place type conversion (Ares's Convert.Water/Land, a transformation)
+// replaces the old type's own AttachEffect at the next update; effects from
+// other sources and the type's shield are handled once, not duplicated
+// (PLANTOMODS M1).
+void type_conversion()
+{
+    void *techno = (void *)8;
+    yr_ext_techno_init(techno, &mtnk_key, "MTNK");     // Haste: armor x0.5
+    CHECK(yr_ext_techno_damage(techno, nullptr, 100) == 50);
+    // The same pointer, now the other type: Haste goes and ConvBuff stays out
+    // of damage (firepower only); a second equivalent update adds nothing.
+    yr_ext_techno_ai(techno, &conv_key, "CONV");
+    CHECK(yr_ext_techno_damage(techno, nullptr, 100) == 100);
+    yr_ext_techno_ai(techno, &conv_key, "CONV");
+    CHECK(yr_ext_techno_damage(techno, nullptr, 100) == 100);
+    // The shield follows the type: HTNK's type has one, the next does not.
+    void *second = (void *)9;
+    yr_ext_techno_init(second, &htnk_key, "HTNK");
+    CHECK(yr_ext_techno_damage(second, nullptr, 30) == 0);
+    yr_ext_techno_ai(second, &plain_key, "GAPOWR");
+    CHECK(yr_ext_techno_damage(second, nullptr, 30) == 30);
+    yr_ext_techno_destroy(second);
+    yr_ext_techno_destroy(techno);
+}
+
 // A warhead's Versus for the extension armor types, and the armor index lookup
 // that keeps the engine's own indices meaning what they mean.
 void warhead_versus()
@@ -107,7 +132,16 @@ void warhead_versus()
     CHECK(yr_ext_armor_index("wood") == -1);         // an engine armor: its own path
     CHECK(yr_ext_armor_index("none") == -1);
     CHECK(yr_ext_armor_index("unobtainium") == -1);
+    CHECK(yr_ext_armor_count() == 12);
+    CHECK(std::string(yr_ext_armor_name(11)) == "alpha");
+    CHECK(std::string(yr_ext_armor_name(6)) == "wood");
+    CHECK(std::string(yr_ext_armor_name(12)) == "");
     CHECK(yr_ext_warhead_versus(&warhead_key, 11) == 0.25);
+    int force_fire = -1, retaliate = -1, passive_acquire = -1;
+    yr_ext_versus_flags(0.02, &force_fire, &retaliate, &passive_acquire);
+    CHECK(force_fire == 1 && retaliate == 1 && passive_acquire == 0);
+    yr_ext_versus_flags(0.0, &force_fire, &retaliate, &passive_acquire);
+    CHECK(force_fire == 0 && retaliate == 0 && passive_acquire == 0);
     CHECK(yr_ext_warhead_versus(&warhead_key, 6) == 1.0);    // no Versus.wood: neutral
     CHECK(yr_ext_warhead_versus(&warhead_key, 12) == 1.0);   // beyond the table
     CHECK(yr_ext_warhead_versus((void *)123, 11) == 1.0);    // an unknown warhead
@@ -186,6 +220,10 @@ int main(int argc, char **argv)
     put("Weak", "Strength", "40");
     put("APOC", "ShieldType", "Weak");
     put("APOC", "AttachEffect.AttachTypes", "Haste");
+    put("AttachEffectTypes", "2", "ConvBuff");
+    put("ConvBuff", "Duration", "100");
+    put("ConvBuff", "FirepowerMultiplier", "3");
+    put("CONV", "AttachEffect.AttachTypes", "ConvBuff");
     put("VersusWH", "Versus.alpha", "25%");
 
     // The rules load pass, then each techno type the units enumerate.
@@ -194,11 +232,13 @@ int main(int argc, char **argv)
     yr_ext_cache_type(&htnk_key, "HTNK");
     yr_ext_cache_type(&apoc_key, "APOC");
     yr_ext_cache_type(&plain_key, "GAPOWR");
+    yr_ext_cache_type(&conv_key, "CONV");
 
     one_attach_effect();
     one_shield();
     shield_then_armor();
     firepower_then_target();
+    type_conversion();
     warhead_versus();
 
     // A type that attaches nothing, and an unknown type, are no-ops.

@@ -66,6 +66,16 @@ public:
                        effects_.end());
     }
     void clear() { effects_.clear(); }
+    // Drops every entry of one type and returns how many went (a type
+    // conversion replaces its own effect; others stay, PLANTOMODS M1).
+    int remove_type(AttachEffectType const *type)
+    {
+        size_t before = effects_.size();
+        effects_.erase(std::remove_if(effects_.begin(), effects_.end(),
+                                      [&](AttachedEffect const &e) { return e.type == type; }),
+                       effects_.end());
+        return (int)(before - effects_.size());
+    }
     int count() const { return (int)effects_.size(); }
     AttachedEffect const &at(int i) const { return effects_[i]; }
     // The product of the active types' multipliers (each attached entry counts).

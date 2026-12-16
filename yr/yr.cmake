@@ -134,7 +134,8 @@ if(RA2_YR_EXTENSION)
   list(APPEND ra2_yr_appends ${RA2_EXT_APPENDS} ${RA2_EXT_FIXUPS} "${RA2_YR_EXTENSION}/extension.cmake")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ra2_yr_appends}
-  "${CMAKE_CURRENT_SOURCE_DIR}/yr/fixups.json" "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_units.py"
+  "${CMAKE_CURRENT_SOURCE_DIR}/yr/fixups.json" "${CMAKE_CURRENT_SOURCE_DIR}/yr/ext_overlap.json"
+  "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_units.py"
   "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_sdk.py" "${CMAKE_CURRENT_SOURCE_DIR}/yr/data/member_aliases.tsv"
   # lane P101: the COFF copies (yr_coff.py, below) are made again when it or its helper changes
   "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_coff.py" "${CMAKE_CURRENT_SOURCE_DIR}/tools/coff_asm_labels.py")

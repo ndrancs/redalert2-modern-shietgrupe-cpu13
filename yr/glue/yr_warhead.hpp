@@ -30,6 +30,26 @@ struct VersusTable {
     bool empty() const { return values.empty(); }
 };
 
+// The three targeting flags a versus value carries when the engine (or a layer
+// that only stores the value) has to derive them: the game's own thresholds,
+// as Antares's Verses parser derives them (PLANTOMODS M1). Ares exposes explicit
+// Versus.<armour>.ForceFire/.Retaliate/.PassiveAcquire flags; with Ares enabled
+// the shared seam uses those instead.
+struct VersusFlags {
+    bool force_fire = true;
+    bool retaliate = true;
+    bool passive_acquire = true;
+};
+
+inline VersusFlags versus_flags(double value)
+{
+    VersusFlags flags;
+    flags.force_fire = value != 0.0;
+    flags.retaliate = value > 0.01;
+    flags.passive_acquire = value > 0.02;
+    return flags;
+}
+
 // Reads [<warhead>] Versus.<armor>=<value> for every armor type of the registry
 // ("50%" is the fraction 0.5, as Promotable reads it) into the table, which is
 // resized to the registry first (so each armor has its neutral entry).
