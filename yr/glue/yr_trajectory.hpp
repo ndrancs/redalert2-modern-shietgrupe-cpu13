@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Projectile trajectories (from Phobos's Trajectory system): the path a shell flies
-// between its launch and its target, as a function of the fraction of the flight.
-// The model only; the engine moves the bullet along it later. Pure math (no game
-// headers), host-tested by tests/yr_trajectory_test.cpp.
+// Projectile trajectories: the presentation shape of a shell's path, as a
+// function of the fraction of the flight (a cheap arc for previews and UI).
+// This is NOT the flight model: Phobos's Trajectory system moves a bullet as a
+// per-frame position/velocity state (gravity, leading, fuses, bounces). That
+// model is yr_trajectory_core.hpp; docs/COMBAT-TRAJECTORY-AUDIT.md compares the
+// two. Pure math (no game headers), host-tested by tests/yr_trajectory_test.cpp.
 #pragma once
 
 #include <cmath>
