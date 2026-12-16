@@ -38,4 +38,4 @@ jobs:
           find inputs -maxdepth 2 -not -path '*/.git*' | sort
           echo "(names only - never contents)"
       - name: The inputs are not persisted
-        run: echo "no artifact, no cache: the workspace is discarded"
+        run: echo "no artifact, no cache; the workspace is discarded"
