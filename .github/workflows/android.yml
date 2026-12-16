@@ -355,7 +355,10 @@ jobs:
             vanilla|phobos|ares_phobos) ;;
             *) echo "unexpected build mode '$mode'"; exit 1 ;;
           esac
-          name="RA2Native-$mode-${GITHUB_SHA:0:12}.apk"
+          # The file name spells the mode the way the release assets do
+          # (ares_phobos -> ares-phobos); phobos and vanilla are unchanged.
+          label=${mode//_/-}
+          name="RA2Native-$label-${GITHUB_SHA:0:12}.apk"
           cp "$apk" "$RUNNER_TEMP/$name"    # the asset name is the file name ('#' only sets a label)
           apk="$RUNNER_TEMP/$name"
           manifest="$RUNNER_TEMP/$name.manifest.txt"

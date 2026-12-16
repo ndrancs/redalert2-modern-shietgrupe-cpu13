@@ -7,6 +7,25 @@ plugins {
 
 def sdlSource = project.findProperty('sdlSource') ?: System.getenv('RA2_SDL_SOURCE')
 
+// The extension tree the native build is given (the ares-phobos lane), as a
+// Gradle property or RA2_EXT_DIR. The same value configures CMake
+// (RA2_YR_EXTENSION) and the launcher's capability descriptor (BuildConfig):
+// one input, so the advertised layers and the linked layers cannot diverge
+// (PLANTOMODS M0.1). Empty is the standard Phobos-only build.
+def extDir = project.findProperty('extDir') ?: System.getenv('RA2_EXT_DIR') ?: ''
+extDir = extDir.toString().trim()
+def withAres = !extDir.isEmpty()
+
+// An explicit Ares+Phobos task without the extension tree would package a
+// Phobos-only library under an Ares name: refuse at configuration time
+// (PLANTOMODS M0.1: the advertised layers and the linked layers agree).
+def aresRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('ares') }
+if (aresRequested && !withAres) {
+    throw new GradleException(
+        'The Ares+Phobos variant needs the Ares extension tree: pass ' +
+        '-PextDir=<ra2yr-ares> (or set RA2_EXT_DIR). The standard variants stay Phobos-only.')
+}
+
 android {
     namespace 'io.github.ra2native.RA2'
     compileSdk 35
@@ -14,15 +33,6 @@ android {
     buildFeatures {
         buildConfig true
     }
-
-    // The extension tree the native build is given (the ares-phobos lane), as a
-    // Gradle property or RA2_EXT_DIR. The same value configures CMake
-    // (RA2_YR_EXTENSION) and the launcher's capability descriptor (BuildConfig):
-    // one input, so the advertised layers and the linked layers cannot diverge
-    // (PLANTOMODS M0.1). Empty is the standard Phobos-only build.
-    def extDir = project.findProperty('extDir') ?: System.getenv('RA2_EXT_DIR') ?: ''
-    extDir = extDir.toString().trim()
-    def withAres = !extDir.isEmpty()
 
     // A fixed debug key (the standard Android debug credentials): a keystore made by
     // each CI runner would make every APK uninstallable over the previous one, losing
@@ -93,6 +103,19 @@ android {
                 }
             }
         }
+        // The Ares+Phobos APK lane (PLANTOMODS M5), task assembleAresDebug: the
+        // debug variant of the same app (same applicationId, versionCode and
+        // debug signer, so it upgrades the installed app in place) with the
+        // extension tree required. -PextDir points at the pinned ra2yr-ares
+        // tree, and defaultConfig already forwards it to CMake
+        // (RA2_YR_EXTENSION) and to the launcher descriptor (BuildConfig); the
+        // packaged native target is therefore the combined Ares+Phobos
+        // ra2yr-one library. The variant is enabled only when the tree is given
+        // (androidComponents below), so `assemble` never names a Phobos-only
+        // APK Ares.
+        aresDebug {
+            initWith debug
+        }
     }
 
     compileOptions {
@@ -114,6 +137,32 @@ android {
 
     lint {
         abortOnError false
+    }
+}
+
+// The Ares+Phobos lane exists only when there is an extension tree: a plain
+// `./gradlew assemble` must not package a Phobos-only library under an Ares
+// name. An explicit assembleAresDebug without the tree fails earlier with a
+// clear message.
+androidComponents {
+    beforeVariants(selector().withBuildType('aresDebug')) { variantBuilder ->
+        variantBuilder.enable = withAres
+    }
+}
+
+// The Ares APK's file name states the mode it really is (PLANTOMODS M5): the
+// standard variants keep AGP's names. -PbuildSha is the reviewed source
+// revision (the private workflow passes the engine commit); without it the name
+// says "local", so a local file is never mistaken for a CI build.
+def buildSha = (project.findProperty('buildSha') ?: System.getenv('GITHUB_SHA') ?: 'local').toString()
+if (buildSha.length() > 12) {
+    buildSha = buildSha.substring(0, 12)
+}
+android.applicationVariants.all { variant ->
+    if (variant.buildType.name == 'aresDebug') {
+        variant.outputs.each { output ->
+            output.outputFileName = "RA2Native-ares-phobos-${buildSha}.apk"
+        }
     }
 }
 
