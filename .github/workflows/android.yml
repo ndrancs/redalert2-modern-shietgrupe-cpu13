@@ -459,7 +459,7 @@ jobs:
           test "$(grep -c 'YR_Ext_Warhead_Multiplier(warhead, armor)' "$gen/units/combat.cpp")" = 1
           test "$(grep -c 'ares::attach_update(this);' "$gen/units/techno.cpp")" = 0
           test "$(grep -c 'ares::convert_amphibious(this);' "$gen/units/techno.cpp")" = 0
-          test "$(grep -c 'if (buffer == NULL) {' "$gen/units/xsurface.cpp") -ge 1
+          test "$(grep -c 'if (buffer == NULL) {' "$gen/units/xsurface.cpp")" -ge 1
           echo "the shared seams are the single owner of their source locations"
       - name: Upload the Ares+Phobos log
         if: always()
