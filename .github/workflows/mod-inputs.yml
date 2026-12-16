@@ -1,6 +1,6 @@
 # Validates the authenticated retrieval of the restricted build inputs from the
-# private RA2ModernFiles repository with the read-only token
-# (RA2MODERN_FILES_TOKEN, Contents: read there only).
+# private RA2ModernFiles repository with the token RA2_PRIVATE_TOKEN
+# (Contents: read and write there only).
 #
 # Rules this job keeps (CI-RUNBOOK.md):
 # - the token goes into an Authorization header, never into a URL, and the log
@@ -23,11 +23,11 @@ jobs:
     steps:
       - name: Fetch the private inputs (read-only token)
         env:
-          TOKEN: ${{ secrets.RA2MODERN_FILES_TOKEN }}
+          TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${TOKEN:-}" ]; then
-            echo "RA2MODERN_FILES_TOKEN is not set for this repository"
+            echo "RA2_PRIVATE_TOKEN is not set for this repository"
             exit 1
           fi
           header="Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"

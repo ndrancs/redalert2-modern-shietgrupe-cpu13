@@ -31,11 +31,11 @@ uploaded to the private repository, never published.
 
 ## 3. Secrets and pinned inputs
 
-- `RA2MODERN_FILES_TOKEN` - one fine-grained personal access token with
+- `RA2_PRIVATE_TOKEN` - one fine-grained personal access token with
   **Contents: read and write** on `RA2ModernFiles` only (everything else
   none). The same secret fetches the private inputs and uploads the restricted
   outputs; no second write token exists. It is a repository secret of the
-  public repo.
+  public repo (verified by `gh secret list`, 2026-12-16).
 - Every private input is referenced by an exact revision (a tag or a commit
   SHA) in `inputs.lock`, never a moving branch.
 - The workflow checks out private inputs only on trusted events (`push`,
@@ -99,5 +99,6 @@ checkouts under `E:\RA2DEC\.reference`, which are gitignored).
 - The Vanilla and combined Android build is green on the public runners.
 - The Phobos and Ares+Phobos workflows are designed here; the first is wired
   once the Phobos port gate M0-M3 engine wiring lands (docs/MOD-PORT-ROADMAP.md).
-- The secret `RA2MODERN_FILES_TOKEN` must be created by the owner before any
-  private-input job can fetch.
+- The secret `RA2_PRIVATE_TOKEN` is configured; the private-input job was
+  dispatched and its first run failed only because the workflow asked for a
+  differently named secret (`RA2MODERN_FILES_TOKEN`), now corrected.
