@@ -3,6 +3,9 @@ package io.github.ra2native.RA2;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -25,6 +28,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +37,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -558,6 +563,73 @@ public class LauncherActivity extends Activity {
         loadMods();
     }
 
+    private static final int PICK_ZIP = 4001;
+
+    // Import: the player picks a .zip with the system picker (SAF, no storage
+    // permission); it is copied into the Mods folder and the engine unpacks it at
+    // the next start - the same path a manually copied zip takes, with the same
+    // safety budget (PLANTOMODS M3).
+    private void pickZip() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        try {
+            startActivityForResult(intent, PICK_ZIP);
+        } catch (Exception e) {
+            modStatus.setTextColor(WARN);
+            modStatus.setText("No file picker is available: " + e.getMessage());
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_ZIP || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        String shown = "archive.zip";
+        try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int at = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (at >= 0) shown = cursor.getString(at);
+            }
+        } catch (Exception ignored) {
+        }
+        if (!shown.toLowerCase(Locale.ROOT).endsWith(".zip")) shown += ".zip";
+        String base = shown.substring(0, shown.length() - 4);
+        File modsDir = new File(settingsFile().getParentFile(), "Mods");
+        if (!modsDir.isDirectory() && !modsDir.mkdirs()) {
+            modStatus.setTextColor(WARN);
+            modStatus.setText("Could not make the Mods folder: " + modsDir);
+            return;
+        }
+        // The engine unpacks a zip into the folder of its name: keep that name
+        // free of an existing folder or archive.
+        File target = new File(modsDir, shown);
+        for (int n = 2; target.exists() || new File(modsDir, base).exists(); ++n)
+            target = new File(modsDir, base + "-" + n + ".zip");
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             FileOutputStream out = new FileOutputStream(target)) {
+            if (in == null) throw new IOException("the archive could not be read");
+            byte[] buffer = new byte[65536];
+            int n;
+            long total = 0;
+            while ((n = in.read(buffer)) > 0) {
+                total += n;
+                if (total > (2L << 30)) throw new IOException("the archive is too large");
+                out.write(buffer, 0, n);
+            }
+            SessionLog.i(this, "mods: imported " + target + " (" + total + " bytes)");
+            modStatus.setTextColor(MUTED);
+            modStatus.setText(target.getName() + " copied: unpacked into Mods at the next start.");
+        } catch (Exception e) {
+            if (target.exists() && !target.delete()) SessionLog.w(this, "mods: a partial " + target + " remains", e);
+            SessionLog.w(this, "mods: could not import the archive", e);
+            modStatus.setTextColor(WARN);
+            modStatus.setText("Could not import the archive: " + e.getMessage());
+        }
+        loadMods();
+    }
+
     // A tap on a mod row: the vanilla row, a mod, or the reason the mod cannot be chosen.
     private void chooseMod(ModsCatalog.Entry entry) {
         if (!entry.runsHere) {
@@ -800,6 +872,10 @@ public class LauncherActivity extends Activity {
             SessionLog.i(this, "mods: rescanned (" + modEntries.size() + " folders)");
         });
         modsFoot.addView(rescan);
+        TextView importZip = label("Import .zip", 13, ACCENT, true);
+        importZip.setPadding(dp(10), dp(6), 0, dp(6));
+        importZip.setOnClickListener(v -> pickZip());
+        modsFoot.addView(importZip);
         modStatus = label("", 11, MUTED, false);
         modStatus.setPadding(0, dp(6), 0, 0);
         modsPanel.addView(modStatus);
