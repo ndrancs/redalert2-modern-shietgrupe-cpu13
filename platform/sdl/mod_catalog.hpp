@@ -84,6 +84,19 @@ inline bool runs_yuri(std::string const &game)
     return detail::same_key(detail::trimmed(game), "yr") || detail::same_key(detail::trimmed(game), "yuri");
 }
 
+// Whether a mod's Game= allows the game that will run (the launcher's runsIn):
+// empty, "both" or an unknown value runs in either; "yr"/"yuri" and "ra2" are
+// exact. The native start is the authority, so it checks this before launching
+// (PLANTOMODS M2), not only the launcher's list filter.
+inline bool runs_in_game(std::string const &game, bool yuri)
+{
+    std::string g = detail::trimmed(game);
+    if (g.empty() || detail::same_key(g, "both")) return true;
+    if (detail::same_key(g, "yr") || detail::same_key(g, "yuri")) return yuri;
+    if (detail::same_key(g, "ra2")) return !yuri;
+    return true;
+}
+
 // The extension layers a build offers, by the names a mod's Requires= lists.
 struct Extensions {
     bool phobos = false;   // the native extension layer of this port

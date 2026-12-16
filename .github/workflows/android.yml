@@ -306,13 +306,22 @@ jobs:
           set -euo pipefail
           repo=shietgrupe-cpu13/RA2ModernFiles
           apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
-          name="RA2Native-vanilla-${GITHUB_SHA:0:12}.apk"
+          # The asset is named by the mode the APK really is (BuildConfig, from
+          # the same Gradle input as the native build), never "vanilla" for a
+          # Phobos-capable build (PLANTOMODS M5).
+          bc=$(find android/app/build/generated/source/buildConfig -name BuildConfig.java | head -1)
+          mode=$(sed -n 's/.*RA2_BUILD_MODE = "\([^"]*\)".*/\1/p' "$bc")
+          case "$mode" in
+            vanilla|phobos|ares_phobos) ;;
+            *) echo "unexpected build mode '$mode'"; exit 1 ;;
+          esac
+          name="RA2Native-$mode-${GITHUB_SHA:0:12}.apk"
           cp "$apk" "$RUNNER_TEMP/$name"    # the asset name is the file name ('#' only sets a label)
           apk="$RUNNER_TEMP/$name"
           manifest="$RUNNER_TEMP/$name.manifest.txt"
           {
             echo "commit $GITHUB_SHA"
-            echo "configuration vanilla"
+            echo "configuration $mode"
             echo "run $GITHUB_RUN_ID"
             echo "apk $name"
             echo "sha256 $(sha256sum "$apk" | cut -d' ' -f1)"

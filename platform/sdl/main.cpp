@@ -580,10 +580,14 @@ int main(int argc, char **argv)
         mods::Resolution state;   // no mod: both layers off
         refused_name.clear();
         refused_names.clear();
+        static std::string mod_error;   // why an explicitly chosen mod does not start
+        mod_error.clear();
         if (mod && *mod) {
             mod_found = find_mod(mod, data);
             if (mod_found.empty()) {
-                fprintf(stderr, "mod: %s not found (a folder, or Mods/%s in the app's folder or the game folder); none used\n", mod, mod);
+                // A chosen mod that is gone is an error, not a silent vanilla start
+                // (PLANTOMODS M2: the folder is revalidated right before launch).
+                mod_error = "The chosen mod '" + std::string(mod) + "' was not found in Mods. Choose another mod or No mod.";
             } else {
                 size_t slash = mod_found.find_last_of('/');
                 mod_name = slash == std::string::npos ? mod_found : mod_found.substr(slash + 1);
@@ -592,18 +596,24 @@ int main(int argc, char **argv)
                 // (PLAN2.md section 6, PLANTOMODS M0.2).
                 mods::Info mod_info;
                 mods::mod_info(mod_found, mod_info);
-                state = mods::resolve_selection(true, mod_info, available, prefs);
-                if (state.refused()) {
-                    for (const std::string &m : state.missing)
-                        refused_names += (refused_names.empty() ? "" : ", ") + m;
-                    refused_name = mod_name;
-                    fprintf(stderr, "mod: %s requires %s, which this build does not provide with the current switches; none used\n",
-                            refused_name.c_str(), refused_names.c_str());
-                    mod_name.clear();
+                // Game= must allow the game that is about to run: the launcher's list
+                // filter is not the authority (--mod and a stale key reach here too).
+                if (!mods::runs_in_game(mod_info.game, app::kHostGame == ra2build::Game::yr)) {
+                    mod_error = "The mod '" + mod_name + "' is for another game (Game=" + mod_info.game + ").";
                 } else {
-                    ra2port::set_mod_dir(mod_found.c_str());
-                    fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
+                    state = mods::resolve_selection(true, mod_info, available, prefs);
+                    if (state.refused()) {
+                        for (const std::string &m : state.missing)
+                            refused_names += (refused_names.empty() ? "" : ", ") + m;
+                        refused_name = mod_name;
+                        mod_error = "The mod '" + mod_name + "' needs " + refused_names
+                                    + ", which this build does not provide with the current switches.";
+                    } else {
+                        ra2port::set_mod_dir(mod_found.c_str());
+                        fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
+                    }
                 }
+                if (!mod_error.empty()) mod_name.clear();
             }
             mod = nullptr;      // resolved here
         }
@@ -629,6 +639,13 @@ int main(int argc, char **argv)
                 fprintf(stderr, "layers: %s phobos=%s ares=%s\n",
                         mod_name.empty() ? "none" : mod_name.c_str(),
                         state.phobos ? "on" : "off", state.ares ? "on" : "off");
+        }
+        // The chosen mod cannot run: say why and end, never start vanilla in its
+        // place (PLANTOMODS M2). The dialog is shown only when there is a window.
+        if (!mod_error.empty()) {
+            fprintf(stderr, "mod: %s\n", mod_error.c_str());
+            if (app_window) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Mod cannot run", mod_error.c_str(), app_window);
+            return 1;
         }
         ra2_enhancements_mods(app_mods, mod_name.c_str(), switch_mod, hostos::relaunch_supported());
         ra2_enhancements_mod_info(app_mod_info);

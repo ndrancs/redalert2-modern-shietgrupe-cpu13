@@ -33,6 +33,14 @@ void test_manifest()
     CHECK(info.game == "yr");
     CHECK(info.requires_ext == "phobos, ares");
     CHECK(runs_yuri(info.game));
+    // Game= against the game that will run (the native start's check, not only
+    // the launcher's list filter): known values are exact, unknown runs in both.
+    CHECK(runs_in_game("yr", true) && !runs_in_game("yr", false));
+    CHECK(!runs_in_game("ra2", true) && runs_in_game("ra2", false));
+    CHECK(runs_in_game("", true) && runs_in_game("", false));
+    CHECK(runs_in_game("both", true) && runs_in_game("both", false));
+    CHECK(runs_in_game("something", true) && runs_in_game("something", false));
+    CHECK(runs_in_game(" Yuri ", true) && !runs_in_game(" Yuri ", false));
     // Case, a BOM, comments and an empty value.
     Info other;
     CHECK(parse_manifest("\xEF\xBB\xBF; a comment\n  [mod]  \n  name = Lower Case  \nversion=\n", other));
