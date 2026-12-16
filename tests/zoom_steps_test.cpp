@@ -168,6 +168,79 @@ int main()
         CHECK(q.empty());
     }
 
+    // ---- ZoomTarget: the continuous target the pinch drives (frame-rate independent,
+    // reversal at once, never overshoots) ------------------------------------------------
+    using ra2port::ZoomTarget;
+    auto run_at = [](double hz) {
+        ZoomTarget z;
+        z.reset(1.0);
+        z.add(2.0, 100, 50);
+        const double total = 0.2;
+        int n = (int)(total * hz + 0.5);
+        for (int i = 0; i < n; ++i) z.step(total / n);   // the camera applies each factor
+        return z.current();
+    };
+    // The same 200 ms at 30, 60 and 120 Hz: the same zoom (an exponential in elapsed time).
+    double at30 = run_at(30), at60 = run_at(60), at120 = run_at(120);
+    CHECK(std::fabs(at30 - at60) < 1e-9);
+    CHECK(std::fabs(at60 - at120) < 1e-9);
+    // ...and it is that exponential, not a per-frame fraction.
+    double want = 1.0 + (2.0 - 1.0) * (1.0 - std::exp(-0.2 / ZoomTarget::kTimeConstant));
+    CHECK(std::fabs(at30 - want) < 1e-9);
+
+    // Never overshoots: a big sample settles exactly on its target, never past it.
+    {
+        ZoomTarget over;
+        over.reset(1.0);
+        over.add(3.0, 0, 0);
+        double last = 1.0;
+        bool monotonic = true;
+        for (int i = 0; i < 100; ++i) {
+            over.step(0.1);
+            if (over.current() < last) monotonic = false;
+            last = over.current();
+        }
+        CHECK(monotonic);
+        CHECK(std::fabs(over.current() - 3.0) < 1e-12);
+        CHECK(!over.pending());
+    }
+
+    // A reversal drops the opposite pending motion at once: half-way to 2x, a 0.5x
+    // sample targets half of where it is now, not 2 * 0.5 = 1.
+    {
+        ZoomTarget rev;
+        rev.reset(1.0);
+        rev.add(2.0, 10, 0);
+        rev.step(0.04);
+        double mid = rev.current();
+        CHECK(mid > 1.0 && mid < 2.0);
+        rev.add(0.5, 20, 0);
+        CHECK(std::fabs(rev.target() - mid * 0.5) < 1e-12);
+        CHECK(rev.ax() == 20 && rev.ay() == 0);   // the newest sample's anchor
+        double f = rev.step(0.016);
+        CHECK(f < 1.0);                          // it goes the new way at once
+    }
+
+    // Kept in range: the target never leaves the bounds, and one at a bound settles.
+    {
+        ZoomTarget cl;
+        cl.reset(1.0);
+        cl.add(10.0, 0, 0);
+        cl.clamp(0.5, 3.0);
+        CHECK(cl.target() == 3.0);
+        for (int i = 0; i < 100; ++i) cl.step(0.1);
+        CHECK(std::fabs(cl.current() - 3.0) < 1e-12);
+    }
+    // Zero / negative / non-finite samples are ignored (a replaced finger's glitch).
+    {
+        ZoomTarget bad;
+        bad.reset(1.5);
+        bad.add(0.0, 1, 1);
+        bad.add(-2.0, 1, 1);
+        bad.add(std::nan(""), 1, 1);
+        CHECK(bad.target() == 1.5 && !bad.pending());
+    }
+
     if (failures) {
         std::fprintf(stderr, "zoom steps: %d check(s) failed\n", failures);
         return 1;

@@ -16,6 +16,7 @@
 // answer is the original's.
 // ---------------------------------------------------------------------------------------------
 #include <stdio.h>
+#include <chrono>
 #include "ra2port/zoom_steps.hpp"
 
 extern "C" double ra2_enh_map_zoom(void);
@@ -45,9 +46,11 @@ const double kZoomMin = 0.5, kZoomMax = 3.0;
 int render_scale = 1;
 double zoom_min() { return kZoomMin * render_scale < 1.0 ? 1.0 : kZoomMin * render_scale; }
 double show_ox = 0, show_oy = 0, show_w = 0, show_h = 0;
-// The zoom steps asked for since the last frame, in order: each is applied about its own
-// anchor, so several samples with a moving midpoint compose exactly (PLAN1 ZOOM-01).
-ra2port::ZoomSteps zoom_steps;
+// The zoom the pinch asks for, continuously (PLAN1 ZOOM-01): each sample moves the target,
+// and the frame approaches it by elapsed time, so the same gesture is the same at any
+// frame rate (port/include/ra2port/zoom_steps.hpp ZoomTarget, unit-tested). A reversal
+// drops the pending motion at once instead of finishing the old direction.
+ra2port::ZoomTarget zoom_target;
 int round_up(double v, int step) { int n = (int)v; if (n < v) ++n; return (n + step - 1) / step * step; }
 void report_show(Rect const & view)
 {
@@ -115,9 +118,19 @@ void apply_zoom_step(double factor, double ax_in, double ay_in)
 	double wy = origin0.Y + show_oy + ay / z0;
 	game_zoom = z1;
 	view_zoom = z1;
-	Rect view1 = RB_Map_View(full);
-	if (view1.Width != view0.Width || view1.Height != view0.Height) {
+	// The view this zoom would make, by Yr_Map_View's rule (RB_Map_View here): if its size is the
+	// current one, no layout is needed - the view query alone updates the shown part - so the
+	// view is not queried twice; if it changes, Set_View_Dimensions makes it.
+	int want_w = full.Width, want_h = full.Height;
+	if (z1 > 1.0 && full.Width > 0 && full.Height > 0) {
+		int w = round_up(full.Width / z1 + 1, 60), h = round_up(full.Height / z1 + 1, 30);
+		want_w = w < full.Width ? w : full.Width;
+		want_h = h < full.Height ? h : full.Height;
+	}
+	if (want_w != view0.Width || want_h != view0.Height) {
 		Map.Set_View_Dimensions(full);
+	} else {
+		RB_Map_View(full);
 	}
 	Rect const & view = TacticalRect;
 	double ox = wx - ax / z1, oy = wy - ay / z1;
@@ -140,16 +153,19 @@ void apply_zoom_step(double factor, double ax_in, double ay_in)
 		view.Width, view.Height, show_w, show_h, show_ox, show_oy, placed.X, placed.Y, ax_now - ax, ay_now - ay);
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 }
-void apply_zoom()
+void apply_zoom(double dt)
 {
-	// The frame takes the queued samples under a slew limit (8%): a jump from a finger
-	// re-land or an event gap is spread over the next frames instead of snapping the
-	// camera (port/include/ra2port/zoom_steps.hpp take_limited, unit-tested).
-	ra2port::take_limited(zoom_steps, 1.08, [](double factor, double ax, double ay) {
-		double before = game_zoom;
-		apply_zoom_step(factor, ax, ay);
-		return game_zoom != before;
-	});
+	// The zoom shown approaches the pinch's target by elapsed time (ZoomTarget): no queue
+	// backlog and no per-frame step, so the same gesture is the same at 30, 60 or 120 Hz.
+	zoom_target.clamp(zoom_min(), kZoomMax * render_scale);
+	if (!zoom_target.pending()) return;
+	double factor = zoom_target.step(dt);
+	if (factor == 1.0) return;
+	double before = game_zoom;
+	apply_zoom_step(factor, zoom_target.ax(), zoom_target.ay());
+	zoom_target.set_current(game_zoom);
+	// At a zoom bound the step cannot move the view: settle instead of asking every frame.
+	if (game_zoom == before) zoom_target.clamp(game_zoom, game_zoom);
 }
 }
 
@@ -164,7 +180,8 @@ extern "C" void ra2_native_zoom_by(double factor, double ax, double ay)
 		last = Frame;
 		return;
 	}
-	zoom_steps.add(factor, ax, ay);
+	zoom_target.add(factor, ax, ay);
+	zoom_target.clamp(zoom_min(), kZoomMax * render_scale);
 }
 extern "C" double ra2_native_zoom(void) { return game_zoom; }
 
@@ -219,6 +236,7 @@ void RB_Map_Zoom_Load(void)
 	ra2_enh_in_play(0);
 	ra2_enh_loading();
 	game_zoom = ra2_enh_map_zoom() * render_scale;
+	zoom_target.reset(game_zoom);
 	RB_Hd_Vehicles_Start();
 }
 
@@ -259,6 +277,7 @@ void RB_Map_Zoom_Leave(void)
 void RB_Map_Zoom_Start(void)
 {
 	game_zoom = ra2_enh_map_zoom() * render_scale;
+	zoom_target.reset(game_zoom);
 	RB_Hd_Vehicles_Start();
 	if (game_zoom != view_zoom) {
 		Rect tactical = Get_Title_Screen_Area();
@@ -285,7 +304,13 @@ void RB_Map_Zoom_Start(void)
 void RB_Map_Zoom_Frame(void)
 {
 	ra2_enh_in_play(1);
-	if (!zoom_steps.empty()) apply_zoom();
+	static auto last = std::chrono::steady_clock::now();
+	auto now = std::chrono::steady_clock::now();
+	double dt = std::chrono::duration<double>(now - last).count();
+	last = now;
+	if (dt < 0.0) dt = 0.0;
+	if (dt > 0.25) dt = 0.25;   // a paused or long frame: one step, not a jump
+	if (zoom_target.pending()) apply_zoom(dt);
 }
 
 // The game is over: the score screen, the next movies and the menus are shown whole; a zoomed game's last frame is cleared.
@@ -307,6 +332,7 @@ void RB_Render_Size(int * w, int * h)
 	int scale = ra2_enh_zoom_gestures() && *w >= 800 && *h >= 600 ? 2 : 1;
 	render_scale = scale;
 	ra2_enh_set_render_scale(scale);
+	zoom_target.reset(game_zoom);
 	nominal_width = *w;
 	if (scale == 1) return;
 	int nw = *w, nh = *h;

@@ -36,6 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <chrono>
 
 extern bool IgnoreInput;                         // the player's input ignored (globals.h; gamemd.exe 0x00A8ED9C)
 extern int Frame;                                 // the game frame (globals.h)
@@ -75,9 +76,11 @@ constexpr double kZoomMin = 0.5, kZoomMax = 3.0;
 int render_scale = 1;          // the game's screen to the window's (2 in the game's mode with Zoom gestures on)
 double zoom_min() { return kZoomMin * render_scale < 1.0 ? 1.0 : kZoomMin * render_scale; }
 double show_ox = 0, show_oy = 0, show_w = 0, show_h = 0;
-// The zoom steps asked for since the last frame, in order: each is applied about its own
-// anchor, so several samples with a moving midpoint compose exactly (PLAN1 ZOOM-01).
-ra2port::ZoomSteps zoom_steps;
+// The zoom the pinch asks for, continuously (PLAN1 ZOOM-01): each sample moves the target,
+// and the frame approaches it by elapsed time, so the same gesture is the same at any frame
+// rate (port/include/ra2port/zoom_steps.hpp ZoomTarget, unit-tested). A reversal drops the
+// pending motion at once instead of finishing the old direction (the old queue's rule).
+ra2port::ZoomTarget zoom_target;
 int round_up(double v, int step) { int n = (int)v; if (n < v) ++n; return (n + step - 1) / step * step; }
 void report_show(Rect const &view) { ra2_enh_map_show(view.X + show_ox, view.Y + show_oy, show_w, show_h); }
 
@@ -147,8 +150,19 @@ void apply_zoom_step(double factor, double ax_in, double ay_in)
     double wy = origin0.Y + show_oy + ay / z0;
     game_zoom = z1;
     view_zoom = z1;
-    Rect view1 = Yr_Map_View(full);
-    if (view1.Width != view0.Width || view1.Height != view0.Height) Map.Set_View_Dimensions(full);
+    // The view this zoom would make: the tactical rectangle divided by it, rounded up to
+    // whole cells with a pixel to spare (Yr_Map_View's own rule). If its size is the current
+    // one, no layout is needed - Yr_Map_View alone updates the shown part - so the view is
+    // not queried twice; if it changes, Set_View_Dimensions makes it (and calls
+    // Yr_Map_View once itself).
+    int want_w = full.Width, want_h = full.Height;
+    if (z1 > 1.0 && full.Width > 0 && full.Height > 0) {
+        int w = round_up(full.Width / z1 + 1, 60), h = round_up(full.Height / z1 + 1, 30);
+        want_w = w < full.Width ? w : full.Width;
+        want_h = h < full.Height ? h : full.Height;
+    }
+    if (want_w != view0.Width || want_h != view0.Height) Map.Set_View_Dimensions(full);
+    else Yr_Map_View(full);
     Rect const &view = TacticalRect;
     double ox = wx - ax / z1, oy = wy - ay / z1;
     int tx = (int)ox, ty = (int)oy;
@@ -170,16 +184,19 @@ void apply_zoom_step(double factor, double ax_in, double ay_in)
             view.Width, view.Height, show_w, show_h, show_ox, show_oy, placed.X, placed.Y, ax_now - ax, ay_now - ay);
     Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 }
-void apply_zoom()
+void apply_zoom(double dt)
 {
-    // The frame takes the queued samples under a slew limit (8%): a jump from a finger
-    // re-land or an event gap is spread over the next frames instead of snapping the
-    // camera (port/include/ra2port/zoom_steps.hpp take_limited, unit-tested).
-    ra2port::take_limited(zoom_steps, 1.08, [](double factor, double ax, double ay) {
-        double before = game_zoom;
-        apply_zoom_step(factor, ax, ay);
-        return game_zoom != before;
-    });
+    // The zoom shown approaches the pinch's target by elapsed time (ZoomTarget): no queue
+    // backlog and no per-frame step, so the same gesture is the same at 30, 60 or 120 Hz.
+    zoom_target.clamp(zoom_min(), kZoomMax * render_scale);
+    if (!zoom_target.pending()) return;
+    double factor = zoom_target.step(dt);
+    if (factor == 1.0) return;
+    double before = game_zoom;
+    apply_zoom_step(factor, zoom_target.ax(), zoom_target.ay());
+    zoom_target.set_current(game_zoom);
+    // At a zoom bound the step cannot move the view: settle instead of asking every frame.
+    if (game_zoom == before) zoom_target.clamp(game_zoom, game_zoom);
 }
 }  // namespace
 
@@ -196,7 +213,8 @@ extern "C" void ra2_native_zoom_by(double factor, double ax, double ay)
         last = Frame;
         return;
     }
-    zoom_steps.add(factor, ax, ay);
+    zoom_target.add(factor, ax, ay);
+    zoom_target.clamp(zoom_min(), kZoomMax * render_scale);
 }
 extern "C" double ra2_native_zoom(void) { return game_zoom; }
 
@@ -256,6 +274,7 @@ void Yr_Map_Zoom_Load()
     ra2_enh_loading();   // its loading screen shown as the menus are (lane P100, host.cpp menu_like)
     Yr_Hd_Vehicles_Start();
     game_zoom = ra2_enh_map_zoom() * render_scale;
+    zoom_target.reset(game_zoom);
 }
 
 // The point the game last asked the view to centre on, before the map's edge moved it (native fixup:
@@ -286,6 +305,7 @@ void Yr_Map_Zoom_Start()
 {
     Yr_Hd_Vehicles_Start();
     game_zoom = ra2_enh_map_zoom() * render_scale;
+    zoom_target.reset(game_zoom);
     if (game_zoom == view_zoom) return;
     Rect tactical = Get_Title_Screen_Area();
     Tactical *t = TacticalMap;
@@ -309,7 +329,13 @@ void Yr_Map_Zoom_Start()
 // Each game loop frame (yr_app_hooks.cpp yr_native_main_loop): a zoom asked for is applied.
 void Yr_Map_Zoom_Frame()
 {
-    if (!zoom_steps.empty()) apply_zoom();
+    static auto last = std::chrono::steady_clock::now();
+    auto now = std::chrono::steady_clock::now();
+    double dt = std::chrono::duration<double>(now - last).count();
+    last = now;
+    if (dt < 0.0) dt = 0.0;
+    if (dt > 0.25) dt = 0.25;   // a paused or long frame: one step, not a jump
+    if (zoom_target.pending()) apply_zoom(dt);
 }
 
 // The game is over (Main_Loop's Do_Win or Do_Lose, native fixups): a zoomed game draws its view into a
@@ -385,6 +411,7 @@ void Yr_Render_Size(int width, int height)
                 scale > 1 ? Options.ScreenWidth : width, scale > 1 ? Options.ScreenHeight : height);
     game_zoom = game_zoom * scale / render_scale;
     render_scale = scale;
+    zoom_target.reset(game_zoom);
     ra2_enh_set_render_scale(scale);
 }
 

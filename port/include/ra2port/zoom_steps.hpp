@@ -11,6 +11,8 @@
 // tests/zoom_steps_test.cpp.
 #pragma once
 
+#include <cmath>
+
 namespace ra2port {
 
 struct ZoomStep { double factor, ax, ay; };
@@ -87,5 +89,83 @@ void take_limited(ZoomSteps &steps, double max_step, Apply apply)
         if (taken >= max_step || taken <= 1.0 / max_step) break;
     }
 }
+
+// A continuous zoom target (the pinch's motion): every sample moves a target zoom, which is
+// the product of the factors since the last reversal, and the zoom shown follows it with an
+// exponential approach in *elapsed time* - the same curve at 30, 60 or 120 Hz, never a step
+// per frame. A reversal drops the pending motion at once: the target is set back to the
+// zoom shown before the new factor, so the zoom answers the fingers instead of finishing
+// the old direction first. Never overshoots (an exponential approach cannot pass its
+// target), and its lag is bounded by the time constant, not by a queue length.
+//
+// The anchor (ax, ay) is the latest sample's finger middle, in game pixels across the
+// tactical rectangle. Where the zoom is applied about that anchor, the world point under
+// it stays put whatever the frame rate.
+class ZoomTarget {
+public:
+    // 50 ms: 63% of a step in one time constant, ~95% in three (150 ms) - responsive,
+    // but smooth, and identical at any frame rate.
+    static constexpr double kTimeConstant = 0.050;
+    // A remainder under this fraction of the zoom is taken as arrived (never a forever
+    // pending fraction the game's integer view cannot show).
+    static constexpr double kDone = 1e-3;
+
+    void reset(double zoom = 1.0)
+    {
+        current_ = target_ = zoom;
+        pending_ = false;
+    }
+    // The zoom shown changed by other means (a game start, a render-scale change): the
+    // target follows when nothing is pending.
+    void set_current(double zoom)
+    {
+        current_ = zoom;
+        if (!pending_) target_ = zoom;
+    }
+    // One pinch sample: factor (the span ratio, > 0), about anchor (ax, ay).
+    void add(double factor, double ax, double ay)
+    {
+        if (!(factor > 0.0) || !std::isfinite(factor)) return;
+        if (pending_ && ((target_ > current_ && factor < 1.0) || (target_ < current_ && factor > 1.0)))
+            target_ = current_;   // a reversal: the other direction's pending motion is dropped
+        target_ *= factor;
+        ax_ = ax;
+        ay_ = ay;
+        pending_ = true;
+    }
+    // Keeps the target in the zoom range (the game's bounds, which depend on the render scale).
+    void clamp(double lo, double hi)
+    {
+        if (current_ < lo) current_ = lo;
+        if (current_ > hi) current_ = hi;
+        if (target_ < lo) target_ = lo;
+        if (target_ > hi) target_ = hi;
+        if (target_ == current_) pending_ = false;
+    }
+    // Advances by dt seconds; returns the factor to apply now (1: nothing to do).
+    double step(double dt)
+    {
+        if (!pending_ || dt <= 0.0) return 1.0;
+        double alpha = 1.0 - std::exp(-dt / kTimeConstant);
+        double next = current_ + (target_ - current_) * alpha;
+        if (std::fabs(next - target_) <= kDone * std::fabs(target_)) {
+            next = target_;
+            pending_ = false;
+        }
+        double factor = next / current_;
+        current_ = next;
+        return factor;
+    }
+    bool pending() const { return pending_; }
+    double current() const { return current_; }
+    double target() const { return target_; }
+    double ax() const { return ax_; }
+    double ay() const { return ay_; }
+
+private:
+    double current_ = 1.0, target_ = 1.0;
+    double ax_ = 0.0, ay_ = 0.0;
+    bool pending_ = false;
+};
 
 }  // namespace ra2port
