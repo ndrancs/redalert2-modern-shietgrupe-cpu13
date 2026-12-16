@@ -588,15 +588,24 @@ dropped); the stages are the overlay's wall-time bands.
   runs right after `Rule->Initialize(*RuleINI)` (a fixup of the scenario unit).
   Host test: `tests/yr_ext_registry_test.cpp`. Device check: the
   `ext: armor types ...` line read from the real rules INI.
-- **B2, AttachEffect**: the techno path hooks are written: attachment on
-  `TechnoClass::Init` from the type's `AttachEffect.AttachTypes`, the tick and
+- **B2, AttachEffect**: the techno path hooks are wired through a C bridge.
+  The extension logic (registries, the per-type data, the per-techno side table
+  keyed by the techno's pointer) lives in `ra2_port` (`port/src/yr_ext_host.cpp`,
+  reached through `ra2port/yr_ext_host.h`), because the YR units define `_WIN32`
+  for the VC6 headers and libc++ then takes its MSVC/Windows configuration
+  against bionic and does not compile (reproduced locally with NDK 27:
+  `<vector>`/`<map>` fail in `locale_win32.h`, `<string>` alone is fine). The
+  unit side (`yr/glue/yr_ext_engine.cpp`) is C only: it passes `INIClass`
+  pointers, armor names and type names across. Hooks: attach on
+  `TechnoClass::Init` from the type's `AttachEffect.AttachTypes`, tick and
   expiry on `TechnoClass::AI`, the armor multiplier on the damage seam in
-  `TechnoClass::Take_Damage`, and the side table entry erased in the destructor
-  (all fixups of the techno unit; the table is keyed by the techno's pointer).
-  The overlay INI (`RA2_NATIVE_EXT_INI`, on Android through the `ra2_env`
-  intent extra) adds test or mod sections without touching the user's rules.
-  Device check: spawn MTNK with an attached effect from the overlay and read
-  the `ext: ... armor x0.50` line.
+  `TechnoClass::Take_Damage`, and the entry erased in the destructor (fixups of
+  the techno unit). The overlay INI (`RA2_NATIVE_EXT_INI`, on Android through
+  the `ra2_env` intent extra) adds test or mod sections without touching the
+  user's rules. Host test: `tests/yr_ext_host_test.cpp` drives the bridge
+  (attach, halved damage, expiry, destroy, unknown type). Device check: spawn
+  MTNK with an attached effect from the overlay and read the
+  `ext: ... armor x0.50` line.
 
 ## Session state (for a context compaction, 2026-12-16)
 

@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The extension layer's host side (batches B1-B7, PHOBOS-PORT-PLAN.md): the
+// registries, the per-type data and the per-techno side tables, keyed by opaque
+// engine pointers. The units reach it through ra2port/yr_ext_host.h (C); it is
+// compiled in the host environment because the YR units define _WIN32 for the
+// VC6 headers and libc++ does not compile in that configuration against bionic.
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "ra2port/yr_ext_host.h"
+#include "yr_ext.hpp"
+#include "yr_ext_ini_file.hpp"
+#include "yr_ext_map.hpp"
+#include "yr_ext_registry.hpp"
+
+namespace {
+
+// The engine's INI through the units' callbacks, with the overlay file (the
+// extension-only sections of RA2_NATIVE_EXT_INI) asked first.
+class EngineIniSource : public yr_ext::IniSource {
+public:
+    EngineIniSource(yr_ext_read_fn read, yr_ext_entries_fn entries, void *context, yr_ext::IniSource const *overlay)
+        : read_(read), entries_(entries), context_(context), overlay_(overlay) {}
+    std::string read(std::string const &section, std::string const &key) const override
+    {
+        if (overlay_) {
+            std::string value = overlay_->read(section, key);
+            if (!value.empty()) return value;
+        }
+        char const *value = read_(context_, section.c_str(), key.c_str());
+        return value ? value : std::string();
+    }
+    std::vector<std::string> entries(std::string const &section) const override
+    {
+        std::vector<std::string> names;
+        entries_(context_, section.c_str(),
+                 [](void *list, char const *name) -> char const * {
+                     ((std::vector<std::string> *)list)->push_back(name ? name : "");
+                     return name;
+                 },
+                 &names);
+        if (overlay_)
+            for (std::string const &name : overlay_->entries(section)) {
+                bool seen = false;
+                for (std::string const &had : names) if (had == name) seen = true;
+                if (!seen) names.push_back(name);
+            }
+        return names;
+    }
+
+private:
+    yr_ext_read_fn read_;
+    yr_ext_entries_fn entries_;
+    void *context_;
+    yr_ext::IniSource const *overlay_;
+};
+
+// The overlay file, and the source of the current rules load (kept for the
+// per-type caching that follows it).
+yr_ext::IniFile &overlay()
+{
+    static yr_ext::IniFile file;
+    return file;
+}
+std::unique_ptr<EngineIniSource> &rules_source()
+{
+    static std::unique_ptr<EngineIniSource> source;
+    return source;
+}
+
+// The effects each techno type attaches on creation ([MTNK] AttachEffect.AttachTypes).
+std::map<void const *, std::vector<yr_ext::AttachEffectType *>> &type_effects()
+{
+    static std::map<void const *, std::vector<yr_ext::AttachEffectType *>> all;
+    return all;
+}
+
+// The effects on each techno, keyed by the object's pointer and freed with it.
+yr_ext::ExtMap<void *, yr_ext::AttachEffectList> &techno_effects()
+{
+    static yr_ext::ExtMap<void *, yr_ext::AttachEffectList> all;
+    return all;
+}
+
+}  // namespace
+
+void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
+                       yr_ext_armor_name_fn armor_name, int armor_count, void *context)
+{
+    overlay().clear();
+    if (char const *path = std::getenv("RA2_NATIVE_EXT_INI")) {
+        if (!overlay().load(path)) std::fprintf(stderr, "ext: cannot read %s\n", path);
+    }
+    rules_source() = std::make_unique<EngineIniSource>(read, entries, context,
+                                                      overlay().empty() ? nullptr : &overlay());
+    yr_ext::IniSource const &ini = *rules_source();
+
+    std::vector<std::string> engine_names;
+    for (int i = 0; i < armor_count; ++i) {
+        char const *name = armor_name(i);
+        engine_names.push_back(name ? name : "");
+    }
+    int added = yr_ext::load_armor_types(ini, engine_names);
+    yr_ext::load_attach_effects(ini);
+    yr_ext::load_shield_types(ini);
+
+    // The registries as loaded: the counts and what the INI added (the device
+    // test reads these lines).
+    yr_ext::Enumerable<yr_ext::ArmorType> const &armor = yr_ext::registries().armor_types;
+    std::fprintf(stderr, "ext: armor types %d (%d from [ArmorTypes]", (int)armor.size(), added);
+    for (size_t i = engine_names.size(); i < armor.size(); ++i) {
+        std::fprintf(stderr, ", %s->%d", armor.at(i).name.c_str(), armor.at(i).default_index);
+    }
+    std::fprintf(stderr, ")\n");
+    std::fprintf(stderr, "ext: attach effect types %d", (int)yr_ext::registries().attach_effects.size());
+    for (size_t i = 0; i < yr_ext::registries().attach_effects.size(); ++i) {
+        yr_ext::AttachEffectType const &type = yr_ext::registries().attach_effects.at(i);
+        std::fprintf(stderr, "%s%s(%d frames, armor x%.2f)",
+                     i ? ", " : " (", type.name.c_str(), type.duration, type.armor);
+    }
+    std::fprintf(stderr, ")\n");
+    std::fprintf(stderr, "ext: shield types %d\n", (int)yr_ext::registries().shield_types.size());
+}
+
+void yr_ext_cache_type(void const *type_key, char const *type_name)
+{
+    if (!type_key || !type_name || !rules_source()) return;
+    std::vector<yr_ext::AttachEffectType *> list;
+    for (std::string const &name : yr_ext::split_names(rules_source()->read(type_name, "AttachEffect.AttachTypes"))) {
+        if (yr_ext::AttachEffectType *at = yr_ext::registries().attach_effects.find(name)) {
+            list.push_back(at);
+        } else {
+            std::fprintf(stderr, "ext: %s attaches unknown effect %s\n", type_name, name.c_str());
+        }
+    }
+    if (!list.empty()) type_effects()[type_key] = std::move(list);
+}
+
+void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name)
+{
+    if (!techno) return;
+    auto type = type_effects().find(type_key);
+    if (type == type_effects().end()) return;
+    yr_ext::AttachEffectList &list = techno_effects().find_or_make(techno);
+    for (yr_ext::AttachEffectType *effect : type->second) list.attach(effect);
+    std::fprintf(stderr, "ext: %s created with %d attach effect(s)\n",
+                 type_name ? type_name : "?", list.count());
+}
+
+void yr_ext_techno_ai(void *techno, char const *type_name)
+{
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    if (!list) return;
+    int before = list->count();
+    list->update();
+    if (list->count() != before) {
+        std::fprintf(stderr, "ext: %s has %d attach effect(s)\n",
+                     type_name ? type_name : "?", list->count());
+    }
+    if (list->count() == 0) techno_effects().erase(techno);
+}
+
+int yr_ext_techno_damage(void *techno, int damage)
+{
+    if (damage <= 0) return damage;
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    if (!list) return damage;
+    double armor = list->armor();
+    if (armor == 1.0) return damage;
+    int scaled = (int)(damage * armor);
+    if (scaled < 0) scaled = 0;
+    std::fprintf(stderr, "ext: armor x%.2f: %d -> %d\n", armor, damage, scaled);
+    return scaled;
+}
+
+void yr_ext_techno_destroy(void *techno)
+{
+    if (!techno) return;
+    techno_effects().erase(techno);
+}
