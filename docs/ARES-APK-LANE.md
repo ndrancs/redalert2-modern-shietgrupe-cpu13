@@ -183,9 +183,14 @@ SDL3 at `E:\RA2DEC\toolchains\SDL3`, Ares tree at
 | `gradlew :app:generateDebugBuildConfig` | BUILD SUCCESSFUL; standard `RA2_ARES=false`, `RA2_BUILD_MODE="phobos"` |
 | init-script listing of variant outputs | `debug -> app-debug.apk`, `release -> app-release-unsigned.apk`, `aresDebug -> RA2Native-ares-phobos-2bbe99de90dd.apk` |
 | YAML parse + `bash -n` on every `run:` block of the private workflow | ok |
+| CMake configure (same inputs as the variant: NDK 27.2, SDL3, `-DRA2_YR_EXTENSION=E:\Temp\ra2yr-ares-2bbe99d`, combined/one-executable) | exit 0 after 273 s; `CMakeCache.txt` has `RA2_YR_EXTENSION:PATH=E:/Temp/ra2yr-ares-2bbe99d`; `build.ninja` carries `RA2_CAP_ARES=1 -DRA2_CAP_PHOBOS=1 -DRA2_HAVE_ARES=1`; the target is `ra2yr-one` -> `libmain.so` |
 
-Not run: `assembleAresDebug` (a full native build), CMake configure of the Ares
-tree, and any device install. **No APK was built or claimed.**
+The configure was run directly with `cmake -S . -B %TEMP%\ra2-ares-config-check -G Ninja`
+(Android toolchain file, `ANDROID_ABI=arm64-v8a`, `ANDROID_PLATFORM=android-24`,
+`RA2_NATIVE_YR/COMBINED/ONE_EXECUTABLE=ON`), not through `assembleAresDebug`.
+
+Not run: `assembleAresDebug` (a full native build - no `libmain.so` exists, only
+build files) and any device install. **No APK was built or claimed.**
 
 ## 7. Integration requirements for the lead
 
