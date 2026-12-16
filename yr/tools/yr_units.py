@@ -53,6 +53,12 @@ FIXUPS_PATH = ROOT / 'yr/fixups.json'
 OVERLAP_PATH = ROOT / 'yr/ext_overlap.json'
 
 
+def fixups_digest(path):
+    """A fixups file's SHA-256 with line endings normalized to LF: the pin must
+    not depend on a checkout's CRLF conversion (Windows trees are CRLF, CI LF)."""
+    return hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+
+
 def overlap_rows(extra):
     """The external rows our shared seams own (yr/ext_overlap.json, PLANTOMODS M1).
 
@@ -66,8 +72,7 @@ def overlap_rows(extra):
     wanted = pinned['fixups_sha256']
     matched = []
     for path in map(Path, extra):
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest == wanted:
+        if fixups_digest(path) == wanted:
             matched.append(path)
     if not matched:
         raise SystemExit('yr_units: no extra fixups file matches %s %s (yr/ext_overlap.json); '

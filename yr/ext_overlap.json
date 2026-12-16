@@ -1,8 +1,8 @@
 {
- "about": "The external extension rows that yr/fixups.json's shared seams own (PLANTOMODS M1). yr_units.py drops exactly these rows from an external fixups file when an engine extension is configured, then applies our one seam row instead. Every ten original skip_with_extension rows is listed here, so nothing is suppressed without a named owner. The file is deliberately pinned twice: by the extension revision and by the SHA-256 of its fixups.json. If either changes, generation stops instead of filtering the wrong rows. Indices are into the pinned file's top-level \"fixups\" array (0-based).",
+ "about": "The external extension rows that yr/fixups.json's shared seams own (PLANTOMODS M1). yr_units.py drops exactly these rows from an external fixups file when an engine extension is configured, then applies our one seam row instead. Every ten original skip_with_extension rows is listed here, so nothing is suppressed without a named owner. The file is deliberately pinned twice: by the extension revision and by the SHA-256 of its fixups.json (line endings normalized to LF, so a Windows checkout and CI agree). If either changes, generation stops instead of filtering the wrong rows. Indices are into the pinned file's top-level \"fixups\" array (0-based).",
  "extension": "ra2yr-ares",
  "revision": "47510c339c3d24c777838f235f917b23cb718d34",
- "fixups_sha256": "e57801050f1ddb22416b786cb617f62b9961071533926eb51eefbd37a8507817",
+ "fixups_sha256": "4d6608a7101d3beec886a63e5632aa997bd9d077e2a4db214edb4363884618d1",
  "rows": [
   {
    "indices": [160, 210, 472, 513],
