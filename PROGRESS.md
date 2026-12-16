@@ -681,22 +681,47 @@ dropped); the stages are the overlay's wall-time bands.
   but not yet installed: the phone was off the wireless adb link when the
   install ran (the earlier `d4c18bf` APK remains installed).
 
+## PLANTOMODS M0-M2 receipts (2026-12-16)
+
+- M0 `8bbebb5` (run 49742983166, four jobs green): one capability contract
+  (`capabilities.hpp` + `NativeCapabilities`, from the Gradle extension input),
+  strict boolean parsing, independent per-layer activation (`ext_activation.hpp`,
+  `ra2_ares_enable(int)`), and the combined host objects now receive the
+  extension definitions.
+- M1 `d8aacc2`+`80122e8`+`c729ade` (run 49753948402, four jobs green, the
+  Ares+Phobos lane included): the ten `skip_with_extension` rows are retired.
+  `yr/fixups.json` owns each location once through the seam in
+  `yr/glue/yr_ext_seam.cpp`, which calls Antares's AI/armor functions only behind
+  `RA2_HAVE_ARES` and `ares::enabled` and ticks the Phobos state independently.
+  `yr/ext_overlap.json` pins the external rows by index, revision and
+  normalized-line-ending SHA-256; `check_fixup_overlap.py` reports the pin. The
+  DSurface guard is unconditional, the armor registries are compared once per
+  rules load, and a techno's type conversion replaces the old type's effects
+  and shield. The first two runs failed on the pin's CRLF hash and on a quote in
+  the assertion script; both were fixed.
+- M2 `ed5c841`+`19fff38`: a present `mod_ra2`/`mod_yr` key - even empty - is the
+  choice, and the legacy `mod` migrates once; a shipped `ares.dll`/`phobos.dll`
+  names its layer whatever the manifest says (exact tokens, the DLL is never
+  loaded).
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
    batched B1-B7 (docs/MOD-PORT-ROADMAP.md, PHOBOS-PORT-PLAN.md), with real
    device validation.
-2. Branch: android-port; last pushed 64b083b (run 49729957765, all four jobs
-   success, including the Ares+Phobos lane).
+2. Branch: android-port; last pushed `19fff38` (the M2 DLL detection; the
+   previous run 49753948402 for c729ade was all four jobs green, including the
+   Ares+Phobos lane with the shared seam).
 3. Phone: POCO 2412DPC0AG, Android 17, arm64. Latest installed APK
    4E2214B51660066D9398A72DCA202BD6FC78D255F1FEBFD519FAA6D765B0F232 (d4c18bf);
    64b083b (24C661A5...F740, the Mods section + layer switches) is in the
    private nightly and installs at the next adb connection - the phone was
    off the wireless link at install time.
    Settings: controls=mobile, twofinger=rightclick, zoomgestures=on, game=yr.
-4. Next step: install 64b083b and check the Mods section on the phone, then
-   re-add the AttachEffect tick (and the other seams marked
-   `skip_with_extension`) at anchors Ares does not edit.
+4. Next step: M2 catalog/launcher conformance (UI states, import progress and
+   cancel, removal with confirmation), M3 (streaming importer, asset
+   inheritance) and M4 feature work; device installs wait for the agreed
+   smoke tests (the phone was off the adb link).
 5. Rules: one CI run and one quiet watcher; extension state only in side
    tables or parallel registries (never new members on saved engine classes);
    Phobos is GPL and reusable, Ares/ra2yr-ares are BSD-4-Clause (never
