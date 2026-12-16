@@ -424,12 +424,12 @@ public class LauncherActivity extends Activity {
             for (String name : ModsCatalog.requirementNames(entry.requires))
                 if (!name.equalsIgnoreCase("base")) needs.add(name);
             if (!needs.isEmpty()) sub.add("needs " + join(needs, ", "));
-            if (!entry.runsHere) sub.add("for " + gameName(entry.game) + " only");
+            if (!entry.runsHere) sub.add(entry.gameKnown ? "for " + gameName(entry.game) + " only" : "unknown Game=");
 
             String state = "";
             int color = MUTED;
             if (!entry.runsHere) {
-                state = "FOR " + upper(gameName(entry.game));
+                state = entry.gameKnown ? "FOR " + upper(gameName(entry.game)) : "UNKNOWN GAME";
                 color = YR_ACCENT;
             } else if (!entry.missing.isEmpty()) {
                 state = "NEEDS " + upper(join(entry.missing, ", "));
@@ -448,7 +448,7 @@ public class LauncherActivity extends Activity {
                 + " installed \u00B7 each game keeps its own choice");
         if (!found) {
             modStatus.setTextColor(WARN);
-            modStatus.setText("The chosen mod '" + chosen + "' is not in the Mods folder: the game starts vanilla.");
+            modStatus.setText("The chosen mod '" + chosen + "' is not in the Mods folder: choose another mod or No mod.");
         } else if (zips > 0) {
             modStatus.setTextColor(MUTED);
             modStatus.setText(zips + " .zip archive" + (zips == 1 ? "" : "s")
@@ -494,7 +494,9 @@ public class LauncherActivity extends Activity {
     private void chooseMod(ModsCatalog.Entry entry) {
         if (!entry.runsHere) {
             modStatus.setTextColor(MUTED);
-            modStatus.setText(entry.title() + " is for " + gameName(entry.game) + " only: switch game above.");
+            modStatus.setText(entry.gameKnown
+                    ? entry.title() + " is for " + gameName(entry.game) + " only: switch game above."
+                    : entry.title() + " has an unknown Game= value '" + entry.game + "': not started.");
             return;
         }
         if (!entry.missing.isEmpty()) {

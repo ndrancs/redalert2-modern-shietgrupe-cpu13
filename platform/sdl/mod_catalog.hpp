@@ -84,17 +84,27 @@ inline bool runs_yuri(std::string const &game)
     return detail::same_key(detail::trimmed(game), "yr") || detail::same_key(detail::trimmed(game), "yuri");
 }
 
+// Whether a Game= value is one the catalog understands: empty (either game),
+// "both", "ra2", "yr"/"yuri". An unknown value is never guessed at: the
+// launcher marks it and the native start refuses it (PLANTOMODS M2).
+inline bool known_game(std::string const &game)
+{
+    std::string g = detail::trimmed(game);
+    return g.empty() || detail::same_key(g, "both") || detail::same_key(g, "ra2")
+        || detail::same_key(g, "yr") || detail::same_key(g, "yuri");
+}
+
 // Whether a mod's Game= allows the game that will run (the launcher's runsIn):
-// empty, "both" or an unknown value runs in either; "yr"/"yuri" and "ra2" are
-// exact. The native start is the authority, so it checks this before launching
-// (PLANTOMODS M2), not only the launcher's list filter.
+// empty or "both" runs in either, "yr"/"yuri" and "ra2" are exact, and an
+// unknown value allows neither. The native start is the authority, so it
+// checks this before launching (PLANTOMODS M2), not only the launcher's filter.
 inline bool runs_in_game(std::string const &game, bool yuri)
 {
+    if (!known_game(game)) return false;
     std::string g = detail::trimmed(game);
     if (g.empty() || detail::same_key(g, "both")) return true;
     if (detail::same_key(g, "yr") || detail::same_key(g, "yuri")) return yuri;
-    if (detail::same_key(g, "ra2")) return !yuri;
-    return true;
+    return !yuri;   // ra2
 }
 
 // The extension layers a build offers, by the names a mod's Requires= lists.

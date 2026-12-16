@@ -598,7 +598,9 @@ int main(int argc, char **argv)
                 mods::mod_info(mod_found, mod_info);
                 // Game= must allow the game that is about to run: the launcher's list
                 // filter is not the authority (--mod and a stale key reach here too).
-                if (!mods::runs_in_game(mod_info.game, app::kHostGame == ra2build::Game::yr)) {
+                if (!mods::known_game(mod_info.game)) {
+                    mod_error = "The mod '" + mod_name + "' has an unknown Game= value ('" + mod_info.game + "').";
+                } else if (!mods::runs_in_game(mod_info.game, app::kHostGame == ra2build::Game::yr)) {
                     mod_error = "The mod '" + mod_name + "' is for another game (Game=" + mod_info.game + ").";
                 } else {
                     state = mods::resolve_selection(true, mod_info, available, prefs);

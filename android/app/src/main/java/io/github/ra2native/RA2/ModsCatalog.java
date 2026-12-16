@@ -41,6 +41,8 @@ final class ModsCatalog {
         final List<String> missing = new ArrayList<>();
         /** Whether the mod's Game= allows the game the list was asked about. */
         boolean runsHere = true;
+        /** Whether Game= was a value the catalog understands (an unknown one runs nowhere). */
+        boolean gameKnown = true;
         /** Whether Requires= names an extension layer, which is then switched on at start. */
         boolean needsLayer;
 
@@ -75,6 +77,7 @@ final class ModsCatalog {
                 for (Entry e : out) listed = listed || e.folder.equalsIgnoreCase(child.getName());
                 if (listed) continue;
                 Entry entry = read(child, phobos, ares);
+                entry.gameKnown = knownGame(entry.game);
                 entry.runsHere = runsIn(entry.game, yuri);
                 out.add(entry);
             }
@@ -188,13 +191,21 @@ final class ModsCatalog {
         return found;
     }
 
-    /** The game a mod's Game= names, the engine's runs_yuri: an empty or unknown value runs in both. */
+    /** The game a mod's Game= names, the engine's runs_in_game: empty or "both" runs in either,
+     *  yr/yuri and ra2 are exact, an unknown value allows neither (PLANTOMODS M2). */
     private static boolean runsIn(String game, boolean yuri) {
+        if (!knownGame(game)) return false;
         String g = game.trim();
         if (g.isEmpty() || g.equalsIgnoreCase("both")) return true;
         if (g.equalsIgnoreCase("yr") || g.equalsIgnoreCase("yuri")) return yuri;
-        if (g.equalsIgnoreCase("ra2")) return !yuri;
-        return true;   // unknown: the engine does not filter on it, so neither does the list
+        return !yuri;   // ra2
+    }
+
+    /** Whether a Game= value is one the catalog understands (mod_catalog.hpp's known_game). */
+    static boolean knownGame(String game) {
+        String g = game == null ? "" : game.trim();
+        return g.isEmpty() || g.equalsIgnoreCase("both") || g.equalsIgnoreCase("ra2")
+                || g.equalsIgnoreCase("yr") || g.equalsIgnoreCase("yuri");
     }
 
     /** Whether `list` (comma separated) has the entry `name`, matched in any case. */

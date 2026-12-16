@@ -58,11 +58,13 @@ public final class ModsCatalogTest {
         write(new File(mods, "Hotel"), "ARES.DLL", "");
         // Two folders of one name (the first root wins) and a stray file.
         write(dir(mods, "Echo"), "mod.ini", "[Mod]\nName=Echo\n");
+        // An unknown Game= value is not guessed at: the row runs nowhere.
+        write(dir(mods, "India"), "mod.ini", "[Mod]\nName=India\nGame=weird\n");
         write(root, "stray.zip", "");
         write(mods, "loose.zip", "");
 
         List<ModsCatalog.Entry> yuri = ModsCatalog.scan(root, null, true, true, false);
-        check(yuri.size() == 7, "seven mods found, got " + yuri.size());
+        check(yuri.size() == 8, "eight mods found, got " + yuri.size());
         check(yuri.get(0).folder.equals("Alpha"), "sorted by folder name");
         ModsCatalog.Entry alpha = find(yuri, "Alpha");
         check(alpha != null, "Alpha listed");
@@ -94,6 +96,10 @@ public final class ModsCatalogTest {
         ModsCatalog.Entry hotel = find(yuri, "Hotel");
         check(hotel != null && hotel.missing.size() == 1 && hotel.missing.get(0).equals("ares"),
                 "a DLL without a manifest still names its layer");
+        ModsCatalog.Entry india = find(yuri, "India");
+        check(india != null && !india.runsHere && !india.gameKnown, "an unknown Game= runs nowhere");
+        check(ModsCatalog.knownGame("") && ModsCatalog.knownGame("both") && ModsCatalog.knownGame("Yuri")
+                && !ModsCatalog.knownGame("weird"), "only the known Game= values are accepted");
 
         List<ModsCatalog.Entry> ra2 = ModsCatalog.scan(root, null, false, true, false);
         ModsCatalog.Entry charlieRa2 = find(ra2, "Charlie");
@@ -110,7 +116,7 @@ public final class ModsCatalogTest {
         check(find(both, "Foxtrot") != null, "the game folder's mods are listed");
         ModsCatalog.Entry echo = find(both, "Echo");
         check(echo != null && echo.title().equals("Echo"), "the settings folder's spelling wins");
-        check(both.size() == 8, "eight mods across both roots, got " + both.size());
+        check(both.size() == 9, "nine mods across both roots, got " + both.size());
         ModsCatalog.Entry foxtrot = find(both, "Foxtrot");
         check(foxtrot != null && foxtrot.runsHere, "Game=both runs in either game");
 

@@ -39,7 +39,8 @@ void test_manifest()
     CHECK(!runs_in_game("ra2", true) && runs_in_game("ra2", false));
     CHECK(runs_in_game("", true) && runs_in_game("", false));
     CHECK(runs_in_game("both", true) && runs_in_game("both", false));
-    CHECK(runs_in_game("something", true) && runs_in_game("something", false));
+    CHECK(!runs_in_game("something", true) && !runs_in_game("something", false));   // unknown: refused
+    CHECK(known_game("something") == false && known_game("yuri") && known_game(""));
     CHECK(runs_in_game(" Yuri ", true) && !runs_in_game(" Yuri ", false));
     // Case, a BOM, comments and an empty value.
     Info other;
