@@ -787,6 +787,25 @@ still `remaining`.
 - The generated tracker's Ares section now carries those counts (read from the
   audit file, checked against the pinned summary) beside the seam-owned rows.
 
+## The Ares+Phobos APK lane (2026-12-17)
+
+- `assembleAresDebug` is a real Gradle build type (initialized from debug,
+  same applicationId, versionCode, and checked-in debug signer): `-PextDir`
+  stays the one input that configures both `RA2_YR_EXTENSION` and the
+  launcher's BuildConfig, the variant is disabled without the tree, and an
+  explicit Ares task without it fails at configuration instead of packaging a
+  Phobos-only library under an Ares name. Its APK is
+  `RA2Native-ares-phobos-<sha>.apk`.
+- The jni CMake maps the variant's build type name to Debug: an unknown
+  `CMAKE_BUILD_TYPE` would silently get no configuration flags (verified:
+  `aresDebug` configures as `Debug`, the standard APK's native config).
+- `packaging/private/ares-private.yml` is the draft private workflow for
+  RA2ModernFiles: dispatch-only, exact pins, private namespaced ccache, no
+  artifact upload, write sentinel and read-back hash verification.
+- No Ares APK was built locally: the variant, BuildConfig generation, naming
+  and a native configure were verified; a full assemble, signing check and
+  install stay for the private workflow and the device.
+
 ## Build caching audit (2026-12-16)
 
 Measured from the repository's real cache and run data, not assumed:
