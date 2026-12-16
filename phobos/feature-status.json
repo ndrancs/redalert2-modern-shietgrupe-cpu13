@@ -1,93 +1,177 @@
 {
  "about": "The evidence matrix the hook status generator reads (tools/phobos_map.py). Each feature is a behaviour of this port, tied to the pinned extension source's own modules and to our source and tests. A status is a current state: remaining < implemented (our code exists) < integrated (wired into the generated engine units and active at runtime) < tested (a host regression test runs it) < validated (a real gameplay/device run proves it). Compilation alone is never past integrated. The Ares numbers are the pinned tree's own fixup rows (ares/fixups-summary.json); this file only states which of them our seams own.",
  "phobos_revision": "6878a4949cc54e19cf998b7b7656091779485d0f",
- "ares_revision": "47510c339c3d24c777838f235f917b23cb718d34",
+ "ares_revision": "2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295",
  "features": [
   {
    "layer": "phobos",
    "name": "INI vocabulary and type registries",
-   "modules": ["src/Utilities", "src/New/Type"],
+   "modules": [
+    "src/Utilities",
+    "src/New/Type"
+   ],
    "status": "tested",
-   "evidence": ["yr/glue/yr_ext.hpp", "yr/glue/yr_ext_ini_file.hpp", "yr/glue/yr_ini_inherit.hpp", "port/src/yr_ext_host.cpp"],
-   "tests": ["tests/yr_ini_inherit_test.cpp", "tests/yr_ext_registry_test.cpp"],
+   "evidence": [
+    "yr/glue/yr_ext.hpp",
+    "yr/glue/yr_ext_ini_file.hpp",
+    "yr/glue/yr_ini_inherit.hpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ini_inherit_test.cpp",
+    "tests/yr_ext_registry_test.cpp"
+   ],
    "limitations": "The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced."
   },
   {
    "layer": "phobos",
    "name": "Custom armor types (ArmorTypes) and warhead Versus",
-   "modules": ["src/Utilities", "src/New/Type", "src/Ext/WarheadType", "src/Ext/Techno"],
+   "modules": [
+    "src/Utilities",
+    "src/New/Type",
+    "src/Ext/WarheadType",
+    "src/Ext/Techno"
+   ],
    "status": "tested",
-   "evidence": ["yr/glue/yr_ext_registry.hpp", "yr/glue/yr_warhead.hpp", "yr/glue/yr_ext_seam.cpp", "port/src/yr_ext_host.cpp"],
-   "tests": ["tests/yr_warhead_test.cpp", "tests/yr_ext_registry_test.cpp"],
+   "evidence": [
+    "yr/glue/yr_ext_registry.hpp",
+    "yr/glue/yr_warhead.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_warhead_test.cpp",
+    "tests/yr_ext_registry_test.cpp"
+   ],
    "limitations": "Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported."
   },
   {
    "layer": "phobos",
    "name": "AttachEffect (duration, stacking, groups, firepower/armor/speed multipliers, expiry)",
-   "modules": ["src/New/Type", "src/New/Entity", "src/Ext/Techno"],
+   "modules": [
+    "src/New/Type",
+    "src/New/Entity",
+    "src/Ext/Techno"
+   ],
    "status": "tested",
-   "evidence": ["yr/glue/yr_attacheffect.hpp", "port/src/yr_ext_host.cpp", "yr/glue/yr_ext_engine.cpp"],
-   "tests": ["tests/yr_attacheffect_test.cpp", "tests/yr_ext_host_test.cpp"],
+   "evidence": [
+    "yr/glue/yr_attacheffect.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp"
+   ],
+   "tests": [
+    "tests/yr_attacheffect_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
    "limitations": "The model has no per-effect versus/penalty timers, animation, pips, cloak or invulnerability, and the state is not saved (see the persistence row)."
   },
   {
    "layer": "phobos",
    "name": "Shields (absorb before armor, armor scale, respawn, self-heal)",
-   "modules": ["src/New/Type", "src/New/Entity", "src/Ext/Techno"],
+   "modules": [
+    "src/New/Type",
+    "src/New/Entity",
+    "src/Ext/Techno"
+   ],
    "status": "tested",
-   "evidence": ["yr/glue/yr_shield.hpp", "port/src/yr_ext_host.cpp", "yr/glue/yr_ext_engine.cpp"],
-   "tests": ["tests/yr_shield_test.cpp", "tests/yr_ext_host_test.cpp"],
+   "evidence": [
+    "yr/glue/yr_shield.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp"
+   ],
+   "tests": [
+    "tests/yr_shield_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
    "limitations": "No shield pips/UI, no shield-specific verses beyond its armor scale, and the state is not saved."
   },
   {
    "layer": "phobos",
    "name": "TechnoClass::AI integration (effect tick and shield update once per update)",
-   "modules": ["src/Ext/Techno"],
+   "modules": [
+    "src/Ext/Techno"
+   ],
    "status": "tested",
-   "evidence": ["yr/glue/yr_ext_engine.cpp", "yr/glue/yr_ext_seam.cpp", "yr/fixups.json"],
-   "tests": ["tests/yr_ext_host_test.cpp"],
+   "evidence": [
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
    "limitations": "Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated."
   },
   {
    "layer": "phobos",
    "name": "Damage interception ordering (shields first, then armor multipliers, after the engine's rejections)",
-   "modules": ["src/Ext/Techno", "src/Ext/WarheadType"],
+   "modules": [
+    "src/Ext/Techno",
+    "src/Ext/WarheadType"
+   ],
    "status": "tested",
-   "evidence": ["yr/fixups.json", "port/src/yr_ext_host.cpp"],
-   "tests": ["tests/yr_ext_host_test.cpp"],
+   "evidence": [
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
    "limitations": "The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested."
   },
   {
    "layer": "phobos",
    "name": "Type conversion replaces the old type's effects and shield",
-   "modules": ["src/Ext/Techno"],
+   "modules": [
+    "src/Ext/Techno"
+   ],
    "status": "tested",
-   "evidence": ["port/src/yr_ext_host.cpp"],
-   "tests": ["tests/yr_ext_host_test.cpp"],
+   "evidence": [
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
    "limitations": "Tested at the host table level; a real Convert.Water/Land scenario is not validated."
   },
   {
    "layer": "phobos",
    "name": "Extension state teardown at session boundaries",
-   "modules": ["src/New/Entity", "src/Ext/Techno"],
+   "modules": [
+    "src/New/Entity",
+    "src/Ext/Techno"
+   ],
    "status": "tested",
-   "evidence": ["port/src/yr_ext_host.cpp"],
-   "tests": ["tests/yr_ext_host_test.cpp"],
+   "evidence": [
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
    "limitations": "ext_reset() is a full teardown, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain)."
   },
   {
    "layer": "phobos",
    "name": "Projectile trajectories (B4)",
-   "modules": ["src/Ext/Bullet"],
+   "modules": [
+    "src/Ext/Bullet"
+   ],
    "status": "implemented",
-   "evidence": ["yr/glue/yr_trajectory.hpp"],
-   "tests": ["tests/yr_trajectory_test.cpp"],
+   "evidence": [
+    "yr/glue/yr_trajectory.hpp"
+   ],
+   "tests": [
+    "tests/yr_trajectory_test.cpp"
+   ],
    "limitations": "Model and math only: no bullet is moved along a trajectory in the engine yet."
   },
   {
    "layer": "phobos",
    "name": "AttachEffect, shield and timer persistence in saves",
-   "modules": ["src/Phobos.Save.cpp", "src/New/Entity"],
+   "modules": [
+    "src/Phobos.Save.cpp",
+    "src/New/Entity"
+   ],
    "status": "remaining",
    "evidence": [],
    "tests": [],
@@ -96,7 +180,9 @@
   {
    "layer": "phobos",
    "name": "Shield and AttachEffect UI (pips, tooltips, animation)",
-   "modules": ["src/Ext/Techno"],
+   "modules": [
+    "src/Ext/Techno"
+   ],
    "status": "remaining",
    "evidence": [],
    "tests": [],
@@ -105,7 +191,17 @@
   {
    "layer": "phobos",
    "name": "Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes",
-   "modules": ["src/Ext/RadSite", "src/Misc/Hooks.LaserDraw.cpp", "src/Ext/Anim", "src/Ext/WeaponType", "src/Ext/SWType", "src/Ext/House", "src/Ext/Sidebar", "src/Misc/Hooks.UI.cpp", "src/Misc/Hooks.BugFixes.cpp"],
+   "modules": [
+    "src/Ext/RadSite",
+    "src/Misc/Hooks.LaserDraw.cpp",
+    "src/Ext/Anim",
+    "src/Ext/WeaponType",
+    "src/Ext/SWType",
+    "src/Ext/House",
+    "src/Ext/Sidebar",
+    "src/Misc/Hooks.UI.cpp",
+    "src/Misc/Hooks.BugFixes.cpp"
+   ],
    "status": "remaining",
    "evidence": [],
    "tests": [],
@@ -114,27 +210,46 @@
   {
    "layer": "ares",
    "name": "Versus table and the ForceFire/Retaliate/PassiveAcquire flags",
-   "modules": ["src/combat.cpp", "src/techno.cpp"],
+   "modules": [
+    "src/combat.cpp",
+    "src/techno.cpp"
+   ],
    "status": "integrated",
-   "evidence": ["yr/glue/yr_ext_seam.cpp", "yr/glue/yr_warhead.hpp"],
-   "tests": ["tests/yr_warhead_test.cpp"],
+   "evidence": [
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/glue/yr_warhead.hpp"
+   ],
+   "tests": [
+    "tests/yr_warhead_test.cpp"
+   ],
    "limitations": "The shared accessor is compiled and owned by the seam (CI builds it), but the host test covers the derived Phobos flags, not a run against Ares's registry; no gameplay validation."
   },
   {
    "layer": "ares",
    "name": "Armor identity authority (one registry for every name)",
-   "modules": ["src/combat.cpp", "src/techno.cpp"],
+   "modules": [
+    "src/combat.cpp",
+    "src/techno.cpp"
+   ],
    "status": "integrated",
-   "evidence": ["yr/glue/yr_ext_seam.cpp", "yr/glue/yr_ext_engine.cpp"],
+   "evidence": [
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/glue/yr_ext_engine.cpp"
+   ],
    "tests": [],
    "limitations": "Compiled in the Ares lane only; the name-to-index mapping is not exercised by a host test (Ares needs the full engine)."
   },
   {
    "layer": "ares",
    "name": "TechnoClass::AI hooks (amphibious conversion, passenger turret, techno art, attach update)",
-   "modules": ["src/techno.cpp"],
+   "modules": [
+    "src/techno.cpp"
+   ],
    "status": "integrated",
-   "evidence": ["yr/glue/yr_ext_seam.cpp", "yr/fixups.json"],
+   "evidence": [
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json"
+   ],
    "tests": [],
    "limitations": "The seam calls them in upstream order only when Ares is enabled; no runtime test."
   },

@@ -144,59 +144,61 @@ until a real gameplay run proves it.
 
 ## Ares (the pinned extension tree)
 
-Ares revision: `47510c339c3d24c777838f235f917b23cb718d34` (fixups.json SHA-256 `4d6608a7101d3beec886a63e5632aa997bd9d077e2a4db214edb4363884618d1`)
+Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `18d49ca0e51622fbf2e5890f345419bc78d08e0e4906ba3dc15a572f7dfaabfb`)
 
 | metric | rows |
 |---|---:|
-| source-level fixup rows | 1190 |
-| source files | 100 |
+| source-level fixup rows | 1368 |
+| source files | 105 |
 | rows owned by our shared seams | 12 |
-| remaining (not ported) | 1178 |
+| remaining (not ported) | 1356 |
 
 | Ares source file | rows | owned by our seams |
 |---|---:|---:|
-| src/techno.cpp | 151 | 10 |
-| src/building.cpp | 124 | 0 |
-| src/house.cpp | 70 | 0 |
-| src/infantry.cpp | 70 | 0 |
-| src/unit.cpp | 62 | 0 |
-| src/super.cpp | 45 | 0 |
+| src/techno.cpp | 173 | 10 |
+| src/building.cpp | 142 | 0 |
+| src/house.cpp | 82 | 0 |
+| src/unit.cpp | 79 | 0 |
+| src/infantry.cpp | 76 | 0 |
+| src/super.cpp | 52 | 0 |
 | src/bullet.cpp | 37 | 0 |
-| src/init.cpp | 27 | 0 |
-| src/aircraft.cpp | 24 | 0 |
+| src/init.cpp | 34 | 0 |
+| src/aircraft.cpp | 30 | 0 |
+| src/ownrdraw.cpp | 27 | 0 |
 | src/foot.cpp | 23 | 0 |
 | src/mapgen.cpp | 22 | 0 |
-| src/ownrdraw.cpp | 21 | 0 |
+| src/sidebar.cpp | 21 | 0 |
+| src/combat.cpp | 17 | 1 |
+| src/techtype.cpp | 16 | 0 |
 | src/builtype.cpp | 15 | 0 |
-| src/rules.cpp | 14 | 0 |
+| src/objtype.cpp | 15 | 0 |
+| src/rules.cpp | 15 | 0 |
+| src/cell.cpp | 14 | 0 |
+| src/wave.cpp | 14 | 0 |
 | src/weapon.cpp | 14 | 0 |
 | src/gdlgsupp.cpp | 13 | 0 |
-| src/techtype.cpp | 13 | 0 |
-| src/wave.cpp | 13 | 0 |
+| src/object.cpp | 13 | 0 |
+| src/temporal.cpp | 13 | 0 |
 | src/anim.cpp | 12 | 0 |
-| src/cell.cpp | 12 | 0 |
-| src/combat.cpp | 12 | 1 |
-| src/sidebar.cpp | 12 | 0 |
+| src/display.cpp | 11 | 0 |
 | src/ion.cpp | 11 | 0 |
-| src/object.cpp | 11 | 0 |
-| src/display.cpp | 10 | 0 |
+| src/blight.cpp | 10 | 0 |
+| src/ccini.cpp | 10 | 0 |
 | src/session.cpp | 10 | 0 |
+| src/tactical.cpp | 10 | 0 |
 | src/alphashp.cpp | 9 | 0 |
-| src/ccini.cpp | 9 | 0 |
 | src/fly.cpp | 9 | 0 |
-| src/objtype.cpp | 9 | 0 |
 | src/rocket.cpp | 9 | 0 |
-| src/tactical.cpp | 9 | 0 |
 | src/taction.cpp | 9 | 0 |
-| src/temporal.cpp | 9 | 0 |
+| src/teleport.cpp | 9 | 0 |
 | src/bomb.cpp | 8 | 0 |
+| src/houstype.cpp | 8 | 0 |
 | src/ldprgmgr.cpp | 8 | 0 |
+| src/mouse.cpp | 8 | 0 |
+| src/parasite.cpp | 8 | 0 |
 | src/spawnmanager.cpp | 8 | 0 |
-| src/teleport.cpp | 8 | 0 |
 | src/tevent.cpp | 8 | 0 |
-| src/blight.cpp | 7 | 0 |
-| src/houstype.cpp | 7 | 0 |
-| src/mouse.cpp | 7 | 0 |
+| src/hover.cpp | 7 | 0 |
 | src/team.cpp | 7 | 0 |
 | src/txtlabel2.cpp | 7 | 0 |
 | src/uicmnds.cpp | 7 | 0 |
@@ -205,17 +207,23 @@ Ares revision: `47510c339c3d24c777838f235f917b23cb718d34` (fixups.json SHA-256 `
 | src/ini.cpp | 6 | 0 |
 | src/ionblast.cpp | 6 | 0 |
 | src/map.cpp | 6 | 0 |
+| src/multiplayer.cpp | 6 | 0 |
 | src/particle.cpp | 6 | 0 |
 | src/saveload.cpp | 6 | 0 |
 | src/scenario.cpp | 6 | 0 |
+| src/slavemanager.cpp | 6 | 0 |
+| src/tunnel.cpp | 6 | 0 |
 | src/animtype.cpp | 5 | 0 |
+| src/droppod.cpp | 5 | 0 |
 | src/factory.cpp | 5 | 0 |
 | src/capturemanager.cpp | 4 | 0 |
-| src/droppod.cpp | 4 | 0 |
+| src/ebolt.cpp | 4 | 0 |
+| src/event.cpp | 4 | 0 |
 | src/findpath2.cpp | 4 | 0 |
 | src/infatype.cpp | 4 | 0 |
 | src/isotype.cpp | 4 | 0 |
 | src/options.cpp | 4 | 0 |
+| src/queue.cpp | 4 | 0 |
 | src/reinf.cpp | 4 | 0 |
 | src/skirmish.cpp | 4 | 0 |
 | src/terrain.cpp | 4 | 0 |
@@ -225,11 +233,7 @@ Ares revision: `47510c339c3d24c777838f235f917b23cb718d34` (fixups.json SHA-256 `
 | src/bullettype.cpp | 3 | 0 |
 | src/campaign.cpp | 3 | 0 |
 | src/dropship.cpp | 3 | 0 |
-| src/ebolt.cpp | 3 | 0 |
-| src/event.cpp | 3 | 0 |
 | src/mpscore.cpp | 3 | 0 |
-| src/multiplayer.cpp | 3 | 0 |
-| src/parasite.cpp | 3 | 0 |
 | src/progress.cpp | 3 | 0 |
 | src/ptype.cpp | 3 | 0 |
 | src/radar.cpp | 3 | 0 |
@@ -241,6 +245,7 @@ Ares revision: `47510c339c3d24c777838f235f917b23cb718d34` (fixups.json SHA-256 `
 | src/aitrig.cpp | 2 | 0 |
 | src/data.cpp | 2 | 0 |
 | src/disklaser.cpp | 2 | 0 |
+| src/jumpjet.cpp | 2 | 0 |
 | src/laser.cpp | 2 | 0 |
 | src/layer.cpp | 2 | 0 |
 | src/loaddlg.cpp | 2 | 0 |
@@ -248,13 +253,13 @@ Ares revision: `47510c339c3d24c777838f235f917b23cb718d34` (fixups.json SHA-256 `
 | src/ovrlight.cpp | 2 | 0 |
 | src/ramfile.cpp | 2 | 0 |
 | src/stlscore.cpp | 2 | 0 |
-| src/tunnel.cpp | 2 | 0 |
 | src/unittype.cpp | 2 | 0 |
 | src/utracker.cpp | 2 | 0 |
 | src/vanim.cpp | 2 | 0 |
 | src/wpaudio/audevent.cpp | 2 | 0 |
 | src/xsurface.cpp | 2 | 1 |
 | hdr/findmake.h | 1 | 0 |
+| src/overtype.cpp | 1 | 0 |
 
 Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree's
 row is dropped and ours applies instead. Owning a row is integration, not test:

@@ -1,53 +1,73 @@
 {
  "about": "The external extension rows that yr/fixups.json's shared seams own (PLANTOMODS M1). yr_units.py drops exactly these rows from an external fixups file when an engine extension is configured, then applies our one seam row instead. Every ten original skip_with_extension rows is listed here, so nothing is suppressed without a named owner. The file is deliberately pinned twice: by the extension revision and by the SHA-256 of its fixups.json (line endings normalized to LF, so a Windows checkout and CI agree). If either changes, generation stops instead of filtering the wrong rows. Indices are into the pinned file's top-level \"fixups\" array (0-based).",
  "extension": "ra2yr-ares",
- "revision": "47510c339c3d24c777838f235f917b23cb718d34",
- "fixups_sha256": "4d6608a7101d3beec886a63e5632aa997bd9d077e2a4db214edb4363884618d1",
+ "revision": "2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295",
+ "fixups_sha256": "18d49ca0e51622fbf2e5890f345419bc78d08e0e4906ba3dc15a572f7dfaabfb",
  "rows": [
   {
-   "indices": [160, 210, 472, 513],
+   "indices": [
+    160,
+    210,
+    472,
+    513
+   ],
    "file": "src/techno.cpp",
    "owner": "YR_Ext_Techno_AI_Tick",
    "why": "Antares's TechnoClass::AI start: the attach update and amphibious conversion, plus the two rows that chain the passenger turret and techno art updates onto the inserted conversion line. The shared seam calls the four functions in upstream order (convert, passenger turret, techno art, attach) only when Ares is enabled, and ticks the Phobos AttachEffect/shield state once per update independently. Without the merge the Phobos tick disappeared in an Ares build."
   },
   {
-   "indices": [32],
+   "indices": [
+    32
+   ],
    "file": "src/combat.cpp",
    "owner": "YR_Ext_Warhead_Multiplier",
    "why": "Antares's GetTotalDamage_Verses seam. One accessor picks Ares's Versus table when Ares is enabled, else the engine's Modifier[] plus the Phobos custom-armor table; two separate replacement rows could not both match the same line."
   },
   {
-   "indices": [33],
+   "indices": [
+    33
+   ],
    "file": "src/techno.cpp",
    "owner": "YR_Ext_Warhead_Multiplier",
    "why": "TechnoClass::SelectWeapon's two warhead-versus reads, through the same shared accessor."
   },
   {
-   "indices": [34],
+   "indices": [
+    34
+   ],
    "file": "src/techno.cpp",
    "owner": "YR_Ext_Warhead_PassiveAcquire",
    "why": "TechnoClass::CanAutoTargetObject: Ares's Versus.<armour>.PassiveAcquire with Ares on, else the engine's 0.02 threshold."
   },
   {
-   "indices": [35],
+   "indices": [
+    35
+   ],
    "file": "src/techno.cpp",
    "owner": "YR_Ext_Warhead_ForceFire",
    "why": "TechnoClass::CanFire: Ares's Versus.<armour>.ForceFire with Ares on, else a nonzero multiplier."
   },
   {
-   "indices": [36],
+   "indices": [
+    36
+   ],
    "file": "src/techno.cpp",
    "owner": "YR_Ext_Warhead_Retaliate",
    "why": "TechnoClass::ShouldRetaliate: Ares's Versus.<armour>.Retaliate with Ares on, else the engine's 0.01 threshold."
   },
   {
-   "indices": [37, 38],
+   "indices": [
+    37,
+    38
+   ],
    "file": "src/techno.cpp",
    "owner": "YR_Ext_Warhead_Multiplier",
    "why": "TechnoClass::EvalThreatRating's two warhead-versus reads, through the same shared accessor."
   },
   {
-   "indices": [924],
+   "indices": [
+    924
+   ],
    "file": "src/xsurface.cpp",
    "owner": "the port's unconditional DSurface::Lock guard",
    "why": "The port guards Draw_Ellipse's lock unconditionally because the Android window can lose focus while the menu still draws; Antares's guard only when Ares is enabled. The port's guard is the stronger one and applies in every configuration, including an Ares build with Ares off."

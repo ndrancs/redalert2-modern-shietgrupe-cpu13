@@ -83,6 +83,9 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -I platform/sdl -I tests -o "$RUNNER_TEMP/mod_import_fs_test" \
             tests/mod_import_fs_test.cpp platform/sdl/mod_import.cpp platform/sdl/mod_extract.cpp -DRA2_MODS_ZLIB=1 -lz
           "$RUNNER_TEMP/mod_import_fs_test"
+          g++ -std=c++17 -Wall -Wextra -I port/include -I port/src -o "$RUNNER_TEMP/mod_asset_precedence_test" \
+            tests/mod_asset_precedence_test.cpp port/src/port_core.cpp
+          "$RUNNER_TEMP/mod_asset_precedence_test"
           # The extension hook tracker is generated: a batch that changes the
           # evidence must regenerate and commit it (phobos/feature-status.json,
           # phobos/hook-status.json, ares/fixups-summary.json).
@@ -383,7 +386,7 @@ jobs:
       SDL_VERSION: 3.4.2
       SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
       LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
-      ARES_REVISION: 47510c339c3d24c777838f235f917b23cb718d34
+      ARES_REVISION: 2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the Ares extension at its pinned revision

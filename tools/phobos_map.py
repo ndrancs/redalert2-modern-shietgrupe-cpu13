@@ -161,6 +161,8 @@ def main():
     ap.add_argument('--ares-summary', default=os.path.join('ares', 'fixups-summary.json'))
     ap.add_argument('--ares-tree', default='',
                     help='the pinned Ares checkout: recompute the summary and fail on a mismatch')
+    ap.add_argument('--update-ares', action='store_true',
+                    help='with --ares-tree, rewrite --ares-summary from the tree and the overlap pin')
     ap.add_argument('--manifest', default=os.path.join('vendor', 'ra2-decomp', 'data', 'manifest.csv'))
     ap.add_argument('--globals', default=os.path.join('yr', 'data', 'globals.tsv'))
     ap.add_argument('--status', default=os.path.join('phobos', 'hook-status.json'))
@@ -291,9 +293,23 @@ def main():
             print('no Ares checkout at %s' % a.ares_tree, file=sys.stderr)
             return 1
         total, files = read_ares_tree(a.ares_tree)
-        if ares is None or total != ares.get('total') or files != ares.get('files'):
-            print('error: %s is stale: rerun with --scan-ares or update %s' % (a.ares_summary, a.ares_summary),
-                  file=sys.stderr)
+        if a.update_ares:
+            with open(os.path.join('yr', 'ext_overlap.json'), encoding='utf-8') as f:
+                overlap = json.load(f)
+            owned = {}
+            for group in overlap['rows']:
+                owned[group['file']] = owned.get(group['file'], 0) + len(group['indices'])
+            ares = {'about': ares.get('about', '') if ares else '',
+                    'revision': overlap['revision'],
+                    'fixups_sha256': overlap['fixups_sha256'],
+                    'total': total,
+                    'files': files,
+                    'seam_owned': dict(sorted(owned.items()))}
+            with open(a.ares_summary, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump(ares, f, indent=1)
+                f.write('\n')
+        elif ares is None or total != ares.get('total') or files != ares.get('files'):
+            print('error: %s is stale: rerun with --update-ares' % a.ares_summary, file=sys.stderr)
             return 1
     if ares and features.get('ares_revision') and ares.get('revision') \
             and features['ares_revision'] != ares['revision']:
