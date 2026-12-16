@@ -122,9 +122,12 @@ is: the INI vocabulary and type registries, then self-contained systems
 11. Remaining Phobos features and bug fixes
 
 Every item is engine-wired and device-validated before it is called done: a host
-test of an algorithm alone is not completion.
+test of an algorithm alone is not completion. (PLAN2.md supersedes the
+scheduling: integration, host tests and CI for a batch come first, and the
+physical device campaign qualifies the integrated candidate at the end; a batch
+integrated but not yet device-run says so.)
 
-### The batches (one CI run and one device validation per batch)
+### The batches (one CI run per batch)
 
 Dependencies decide the order; related hooks stay together so a subsystem is
 reviewed, built and validated as a unit.

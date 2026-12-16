@@ -607,6 +607,32 @@ dropped); the stages are the overlay's wall-time bands.
   MTNK with an attached effect from the overlay and read the
   `ext: ... armor x0.50` line.
 
+## PLAN2 (authoritative since 2026-12-16)
+
+- PLAN2.md (commit f0215ed) supersedes the scheduling, architecture and release
+  policy of PLAN1/PHOBOS-PORT-PLAN/MOD-PORT-ROADMAP/CI-RUNBOOK where they
+  conflict. Integrate first; the full physical device campaign qualifies the
+  final integrated candidate. All APKs (Vanilla, Phobos, Ares+Phobos) are
+  private in RA2ModernFiles.
+- P0 batch (`1f319c0`): every APK now goes to the private `nightly` release in
+  RA2ModernFiles (read back and hashed before delivery is claimed; the token is
+  in that step's environment only); docs-only pushes skip the build; Gradle
+  dependency resolution retries a verified transient error (429/5xx/reset) up
+  to three times; `mod-inputs.yml` logs fixed labels only and validates write
+  access with a sentinel that is read back, deleted and verified gone (run
+  49691858503, success); the hook-status sidecar migrated to `phobos_revision`
+  + `hooks` (the 58 IDA notes kept, the 0x%08X key format fixed so they apply)
+  and the report now shows the pinned revision
+  `6878a4949cc54e19cf998b7b7656091779485d0f` and 2 implemented hooks.
+- B1/B5 batch (`9701d32`): custom armor reaches the live damage and threat
+  paths - `Armor_From_Name` resolves `[ArmorTypes]` names and every
+  warhead-versus-armor read in `combat.cpp`/`techno.cpp` goes through the
+  extension accessor, so no read indexes the engine's `Modifier[]` out of
+  bounds. Warheads are enumerated and cached at load. The extension layer is
+  opt-in (`RA2_NATIVE_EXTENSIONS`, default off: inert, no allocations or logs);
+  `yr_ext_source_release` drops the engine INI after the load pass; CI runs the
+  extension tests under ASan/UBSan.
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
