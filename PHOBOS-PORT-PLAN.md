@@ -47,21 +47,31 @@ All under `.reference/` (gitignored, never in the product):
 2. Resolve each address through this port's gamemd manifest
    (`vendor/ra2-decomp/data/manifest.csv`: the containing function, its source
    file and the offset inside it) or the YR globals (`yr/data/globals.tsv`).
-3. Merge our per-hook state from `phobos/hook-status.json`
-   (discovered → mapped → manual → implemented → integrated → tested →
-   validated, or unsupported with a blocker).
+3. Merge our per-site state from `phobos/hook-status.json`. A hook is a *site* -
+   address, Phobos file, line, kind, name - so several hooks at one address keep
+   their own state; an older address-keyed row still applies to every site at
+   that address and a site row overrides it field by field (so an IDA note is
+   never lost). The states are mapped → implemented → integrated → host_tested →
+   gameplay_validated, or unsupported with a reason and an owner-visible impact;
+   the report gives both the mutually exclusive states and the cumulative
+   milestones.
 4. Merge the feature evidence matrix (`phobos/feature-status.json`): what each
-   subsystem of ours can do (remaining → implemented → integrated → tested →
-   validated), the Phobos modules it touches, our source and the tests that
-   exercise it; and the pinned Ares tree's row counts by file
-   (`ares/fixups-summary.json`, with the rows our shared seams own).
-5. Write `PHOBOS-HOOK-STATUS.md`: the summary, the per-module table, the
-   feature matrix, the Ares section and one row per hook.
+   subsystem of ours can do (the same ladder, plus remaining), the Phobos modules
+   it touches, our source and the tests that exercise it, an `inherited` dimension
+   for Ares-provided functionality and the `seam owner` of a shared row; and the
+   pinned Ares tree's row counts by file (`ares/fixups-summary.json`, with the rows
+   our shared seams own). The complete family inventory comes from the pinned
+   sources (`src/Ext/*`, `src/New/*`, `src/Misc/*` for Phobos, `src/ares_hooks.h`
+   for Ares) and defaults to remaining.
+5. Write `PHOBOS-HOOK-STATUS.md`: the summary, the shared addresses, the
+   per-module table, the feature matrix, the family inventory, the Ares section
+   and one row per hook.
 
 The hook inventory is committed (`phobos/hooks.json`), so the generator runs
 without either extension checkout; `--scan` refreshes it from
-`.reference/Phobos` after a pin change, and `--ares-tree` rechecks the Ares
-summary. `--check` compares the generated text with the committed report:
+`.reference/Phobos` after a pin change, `--ares-tree` verifies (or with `--write`
+rewrites) the Ares summary and `--ares-hooks` regenerates the Ares families.
+`--check` compares the generated text with the committed report:
 CI runs it, so a batch that changes the evidence without regenerating the
 tracker fails.
 

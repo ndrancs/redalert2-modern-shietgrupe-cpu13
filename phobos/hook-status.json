@@ -1,4 +1,6 @@
 {
+ "version": 2,
+ "about": "Per-hook evidence. A key is either an address (0x006F7D31: the older rows; it applies to every site at that address, so no IDA note is lost when several hooks share one) or a site identity 'address|phobos file|line|kind|name' (the exact hook). A site entry overrides an address entry field by field; a missing field is inherited. status: mapped, implemented, integrated, host_tested, gameplay_validated or unsupported (with reason and impact). The older words discovered/manual/tested/validated are still read as mapped/mapped/host_tested/gameplay_validated.",
  "hooks": {
   "0x006F7D31": {
    "note": "natively at a different seam: the shield absorbs the hit just before ObjectClass::Take_Damage (yr/fixups.json) instead of replacing the armor's Versus value",
