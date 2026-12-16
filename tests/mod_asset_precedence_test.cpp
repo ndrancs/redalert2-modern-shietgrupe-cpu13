@@ -1,0 +1,446 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Host regression test for the mod resource resolver (port/src/port_core.cpp):
+// read precedence (mod > write folder > installation), the merged directory
+// listing, case-insensitive lookup, the write overlay and the missing-file
+// result. POSIX host only (CI's Ubuntu runner); it compiles the port's own
+// resolver, not a copy of it:
+//
+//   g++ -std=c++17 -Wall -Wextra -I port/include -I port/src
+//       tests/mod_asset_precedence_test.cpp port/src/port_core.cpp
+//       -o /tmp/mod_asset_precedence_test
+//   /tmp/mod_asset_precedence_test
+//
+// What this does NOT cover: the engine's MIX reader (MixFileClass in
+// vendor/ra2-decomp) and the entry lookup order *inside* an archive are game
+// code built in the VC6 dialect, not host-usable here. The synthetic MIX files
+// below are structurally valid unencrypted archives, but the test proves only
+// which archive file the resolver hands the engine (Init_Bootstrap_Mixfiles
+// reaches the files through host_path / FindFirstFileA), not which entry wins
+// inside an archive. MIX entry precedence is MixFileClass::List order, which is
+// construction order in Init_Bootstrap_Mixfiles; docs/MOD-RESOURCE-AUDIT.md
+// records that as unproven by this test.
+#include "os.hpp"
+#include "ra2port/win32_port.hpp"
+
+#include <cctype>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <dirent.h>
+#include <map>
+#include <string>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <vector>
+
+// The resolver is compiled from port_core.cpp; on a plain Linux host the port
+// has no os_<platform>.cpp, and progress_count lives in run_progress.cpp (which
+// pulls in the run harness). This test supplies only those two symbols.
+namespace ra2port {
+namespace os {
+uint64_t monotonic_ns()
+{
+    return (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+}  // namespace os
+void progress_count(const char *, const char *) {}
+}  // namespace ra2port
+
+namespace {
+
+int failures = 0;
+#define CHECK(condition)                                                                 \
+    do {                                                                                 \
+        if (!(condition)) {                                                              \
+            std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition);     \
+            ++failures;                                                                  \
+        }                                                                                \
+    } while (0)
+#define CHECK_PATH(got, want)                                                             \
+    do {                                                                                 \
+        std::string g = (got), w = (want);                                                \
+        if (g != w) {                                                                     \
+            std::fprintf(stderr, "FAIL %s:%d: %s == %s\n", __FILE__, __LINE__, g.c_str(), \
+                         w.c_str());                                                      \
+            ++failures;                                                                  \
+        }                                                                                \
+    } while (0)
+
+// ---------------------------------------------------------------------------
+// A scratch tree and small file helpers (the mod importer's test has the same
+// shape; nothing here touches a real game installation).
+// ---------------------------------------------------------------------------
+
+std::string fresh_dir(const char *tag)
+{
+    std::string t = std::string("/tmp/") + tag + "-XXXXXX";
+    std::vector<char> buffer(t.begin(), t.end());
+    buffer.push_back('\0');
+    if (!mkdtemp(buffer.data())) return std::string();
+    return std::string(buffer.data());
+}
+
+void mkdir_p(const std::string &p)
+{
+    for (size_t i = 1; i <= p.size(); ++i) {
+        if (i != p.size() && p[i] != '/') continue;
+        std::string part = p.substr(0, i);
+        if (!part.empty()) mkdir(part.c_str(), 0755);
+    }
+}
+
+void write_file(const std::string &p, const std::string &data)
+{
+    size_t slash = p.find_last_of('/');
+    if (slash != std::string::npos) mkdir_p(p.substr(0, slash));
+    FILE *f = fopen(p.c_str(), "wb");
+    if (!f) {
+        std::fprintf(stderr, "FAIL: cannot create %s\n", p.c_str());
+        ++failures;
+        return;
+    }
+    if (!data.empty()) fwrite(data.data(), 1, data.size(), f);
+    fclose(f);
+}
+
+std::string read_file(const std::string &p)
+{
+    std::string out;
+    if (FILE *f = fopen(p.c_str(), "rb")) {
+        char buf[4096];
+        size_t n;
+        while ((n = fread(buf, 1, sizeof buf, f)) > 0) out.append(buf, n);
+        fclose(f);
+    }
+    return out;
+}
+
+void remove_tree(const std::string &p)
+{
+    struct stat st;
+    if (lstat(p.c_str(), &st) != 0) return;
+    if (S_ISDIR(st.st_mode)) {
+        if (DIR *d = opendir(p.c_str())) {
+            while (struct dirent *e = readdir(d)) {
+                if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+                remove_tree(p + "/" + e->d_name);
+            }
+            closedir(d);
+        }
+        rmdir(p.c_str());
+    } else {
+        unlink(p.c_str());
+    }
+}
+
+std::string lower_of(std::string s)
+{
+    for (char &c : s) c = (char)tolower((unsigned char)c);
+    return s;
+}
+
+// The resolver writes into a caller buffer, as the Win32 seam does.
+std::string host(const char *game_path)
+{
+    char out[1024];
+    ra2port::host_path(game_path, out, sizeof out);
+    return out;
+}
+
+std::string host_write(const char *game_path)
+{
+    char out[1024];
+    ra2port::host_path_write(game_path, out, sizeof out);
+    return out;
+}
+
+// The merged listing FindFirstFileA builds (port/src/kernel32.cpp find_next):
+// layer_dirs in order, a name listed once (case-insensitively), first spelling
+// wins.
+std::map<std::string, std::string> merged_listing(const std::string &host_dir)
+{
+    std::map<std::string, std::string> seen;
+    for (const std::string &dir : ra2port::layer_dirs(host_dir)) {
+        DIR *d = opendir(dir.c_str());
+        if (!d) continue;
+        while (struct dirent *e = readdir(d)) {
+            if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+            seen.emplace(lower_of(e->d_name), e->d_name);
+        }
+        closedir(d);
+    }
+    return seen;
+}
+
+// ---------------------------------------------------------------------------
+// A synthetic MIX archive: the classic unencrypted Westwood header
+// (uint16 entry count, uint32 data size, {CRC, offset, size} per entry, then
+// the entries' data; offsets are from the data start). The CRC is the standard
+// reflected CRC-32 of the upper-cased name, which is how MixFileClass keys
+// entries. One entry, so the header's first word (the count) is not zero - the
+// reader's alternate-header branch.
+// ---------------------------------------------------------------------------
+
+uint32_t mix_crc32(const std::string &name)
+{
+    static uint32_t table[256];
+    static bool ready = false;
+    if (!ready) {
+        for (uint32_t i = 0; i < 256; ++i) {
+            uint32_t c = i;
+            for (int k = 0; k < 8; ++k) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            table[i] = c;
+        }
+        ready = true;
+    }
+    uint32_t crc = 0xFFFFFFFFu;
+    for (unsigned char ch : name) {
+        unsigned char up = (unsigned char)toupper(ch);
+        crc = (crc >> 8) ^ table[(crc ^ up) & 0xFF];
+    }
+    return ~crc;
+}
+
+std::string make_mix(const std::string &entry_name, const std::string &entry_data)
+{
+    std::string out;
+    auto u16 = [&](uint16_t v) {
+        out.push_back((char)(v & 0xFF));
+        out.push_back((char)(v >> 8));
+    };
+    auto u32 = [&](uint32_t v) {
+        for (int i = 0; i < 4; ++i) out.push_back((char)((v >> (8 * i)) & 0xFF));
+    };
+    u16(1);                                        // one entry
+    u32((uint32_t)entry_data.size());               // data size
+    u32(mix_crc32(entry_name));                     // entry CRC
+    u32(0);                                        // offset from the data start
+    u32((uint32_t)entry_data.size());               // entry size
+    out += entry_data;
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// The fixture: one installation, one mod, one write folder. Every name below
+// is fixed here only; no game data is used.
+// ---------------------------------------------------------------------------
+
+struct Tree {
+    std::string root, install, mod, write;
+    std::string install_mix, mod_mix, write_mix;   // the synthetic archives' bytes
+};
+
+bool build_tree(Tree &t)
+{
+    t.root = fresh_dir("ra2modprec");
+    if (t.root.empty()) return false;
+    t.install = t.root + "/install";
+    t.mod = t.root + "/mod";
+    t.write = t.root + "/write";
+
+    // The installation: loose files, a base MIX and a bootstrap MIX.
+    write_file(t.install + "/rules.ini", "install rules");
+    write_file(t.install + "/ART.INI", "install art");              // upper case on disk
+    write_file(t.install + "/ra2.mix", "base ra2.mix");
+    write_file(t.install + "/expandmd02.mix", "base expandmd02");
+    write_file(t.install + "/expandmd03.mix", "base expandmd03");
+    write_file(t.install + "/maps/a.map", "install a");
+    write_file(t.install + "/maps/shared.map", "install shared");
+    write_file(t.install + "/strings/ra2md.csf", "install csf");
+    write_file(t.install + "/data/sub/deep.ini", "install deep");
+    t.install_mix = make_mix("rules.ini", "base mix rules");
+    write_file(t.install + "/expandmd01.mix", t.install_mix);
+
+    // The mod: same-name loose files and a same-name bootstrap MIX, a
+    // differently-cased folder, a folder the installation lacks.
+    write_file(t.mod + "/rules.ini", "mod rules");
+    write_file(t.mod + "/only-mod.ini", "mod only");
+    write_file(t.mod + "/maps/b.map", "mod b");
+    write_file(t.mod + "/maps/Shared.MAP", "mod shared");           // the spelling the mod wins with
+    write_file(t.mod + "/STRINGS/RA2MD.CSF", "mod csf");
+    write_file(t.mod + "/newdir/new.ini", "mod new");
+    write_file(t.mod + "/expandmo97.mix", "mod expandmo97");
+    t.mod_mix = make_mix("rules.ini", "mod mix rules");
+    write_file(t.mod + "/EXPANDMD01.MIX", t.mod_mix);               // upper case on disk
+
+    // The write folder: a twin of an installation file, a twin of the mod's
+    // MIX, files the other layers lack, and a folder twin.
+    write_file(t.write + "/rules.ini", "write rules");
+    write_file(t.write + "/art.ini", "write art");                  // lower case twin of install ART.INI
+    write_file(t.write + "/saved/game.sav", "write save");
+    write_file(t.write + "/maps/c.map", "write c");
+    write_file(t.write + "/maps/shared.map", "write shared");
+    t.write_mix = make_mix("rules.ini", "write mix rules");
+    write_file(t.write + "/expandmd01.mix", t.write_mix);
+    write_file(t.write + "/expandmd02.mix", "write expandmd02");    // installation has it too
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+
+void test_read_precedence(const Tree &t)
+{
+    ra2port::set_data_dir(t.install.c_str());
+    ra2port::set_mod_dir(t.mod.c_str());
+    ra2port::set_write_dir(t.write.c_str());
+
+    // All three layers have it: the mod's file is read.
+    CHECK_PATH(host("rules.ini"), t.mod + "/rules.ini");
+    CHECK(read_file(host("rules.ini")) == "mod rules");
+    // The write folder beats the installation (the installation spells it ART.INI).
+    CHECK_PATH(host("art.ini"), t.write + "/art.ini");
+    CHECK(read_file(host("art.ini")) == "write art");
+    // Only the installation has this one.
+    CHECK_PATH(host("ra2.mix"), t.install + "/ra2.mix");
+    // A deep path keeps each existing component's spelling.
+    CHECK_PATH(host("data/sub/deep.ini"), t.install + "/data/sub/deep.ini");
+    // The mod's file in a folder the installation does not have is still found
+    // (the mod twin is resolved before the installation's missing folder decides).
+    CHECK_PATH(host("newdir/new.ini"), t.mod + "/newdir/new.ini");
+    CHECK(ra2port::host_path_missing() == 0);
+    // A mod-only file.
+    CHECK_PATH(host("only-mod.ini"), t.mod + "/only-mod.ini");
+    // The write folder's file below a folder the installation lacks.
+    CHECK_PATH(host("saved/game.sav"), t.write + "/saved/game.sav");
+    // A folder path: the mod twin is files only; the write twin (a folder) is
+    // taken, the installation's spelling otherwise.
+    CHECK_PATH(host("maps"), t.write + "/maps");
+    CHECK_PATH(host("strings"), t.install + "/strings");    // mod/STRINGS is a folder: not taken for the folder itself
+}
+
+void test_mix_archive_precedence(const Tree &t)
+{
+    // The same archive file name in all three layers: the mod's bytes are what
+    // the engine opens (Init_Bootstrap_Mixfiles constructs ExpandMix from these).
+    CHECK_PATH(host("expandmd01.mix"), t.mod + "/EXPANDMD01.MIX");
+    CHECK(read_file(host("expandmd01.mix")) == t.mod_mix);
+    CHECK(t.mod_mix != t.install_mix && t.mod_mix != t.write_mix && t.install_mix != t.write_mix);
+    // Write and installation: the write folder's twin.
+    CHECK_PATH(host("expandmd02.mix"), t.write + "/expandmd02.mix");
+    CHECK(read_file(host("expandmd02.mix")) == "write expandmd02");
+    // Installation only.
+    CHECK_PATH(host("expandmd03.mix"), t.install + "/expandmd03.mix");
+    // A mod-only MIX name is found even with no installation twin.
+    CHECK_PATH(host("expandmo97.mix"), t.mod + "/expandmo97.mix");
+}
+
+void test_case_insensitive(const Tree &t)
+{
+    // Asked in another case than on disk, at every layer and every component.
+    CHECK_PATH(host("RULES.INI"), t.mod + "/rules.ini");
+    CHECK_PATH(host("Ra2.MiX"), t.install + "/ra2.mix");
+    CHECK_PATH(host("Art.Ini"), t.write + "/art.ini");
+    CHECK_PATH(host("EXPANDMD01.MIX"), t.mod + "/EXPANDMD01.MIX");
+    CHECK_PATH(host("STRINGS/ra2md.csf"), t.mod + "/STRINGS/RA2MD.CSF");
+    CHECK_PATH(host("MAPS/Shared.Map"), t.mod + "/maps/Shared.MAP");
+    CHECK_PATH(host("DATA/Sub/Deep.INI"), t.install + "/data/sub/deep.ini");
+}
+
+void test_missing(const Tree &t)
+{
+    CHECK_PATH(host("missing.ini"), t.install + "/missing.ini");
+    CHECK(ra2port::host_path_missing() == 2);          // the last component is missing
+    CHECK_PATH(host("no_dir/x.ini"), t.install + "/no_dir/x.ini");
+    CHECK(ra2port::host_path_missing() == 3);          // a folder on the way is missing
+    CHECK_PATH(host("maps/nofile.map"), t.install + "/maps/nofile.map");
+    CHECK(ra2port::host_path_missing() == 2);
+    CHECK_PATH(host("data/sub/nofile.ini"), t.install + "/data/sub/nofile.ini");
+    CHECK(ra2port::host_path_missing() == 2);
+    // The write folder lacks the folder too: the installation's miss stands.
+    CHECK_PATH(host("saved/absent.sav"), t.install + "/saved/absent.sav");
+    CHECK(ra2port::host_path_missing() == 3);
+    // A hit clears it.
+    CHECK_PATH(host("rules.ini"), t.mod + "/rules.ini");
+    CHECK(ra2port::host_path_missing() == 0);
+}
+
+void test_layer_dirs(const Tree &t)
+{
+    auto dirs = [](const std::string &p) { return ra2port::layer_dirs(p); };
+    CHECK((dirs(t.install) == std::vector<std::string>{t.mod, t.write, t.install}));
+    // The mod's twin of a folder, then the write folder's, then the installation's.
+    CHECK((dirs(t.install + "/maps") == std::vector<std::string>{t.mod + "/maps", t.write + "/maps", t.install + "/maps"}));
+    // The mod's folder is STRINGS on disk; the resolved twin keeps its spelling.
+    CHECK((dirs(t.install + "/strings") == std::vector<std::string>{t.mod + "/STRINGS", t.install + "/strings"}));
+    // No twins: the installation's folder alone.
+    CHECK((dirs(t.install + "/data") == std::vector<std::string>{t.install + "/data"}));
+    // A folder only the write folder has.
+    CHECK((dirs(t.write + "/saved") == std::vector<std::string>{t.write + "/saved"}));
+    // A folder only the mod has (the installation's twin does not exist at all).
+    CHECK((dirs(t.install + "/newdir") == std::vector<std::string>{t.mod + "/newdir"}));
+    // Outside every layer: unchanged.
+    CHECK((dirs("/tmp") == std::vector<std::string>{"/tmp"}));
+}
+
+void test_merged_listing(const Tree &t)
+{
+    // The installation's folder listing merges the mod's and the write folder's:
+    // one name per spelling, the first layer's spelling winning.
+    auto root = merged_listing(t.install);
+    CHECK(root.count("rules.ini") == 1);
+    CHECK(root["expandmd01.mix"] == "EXPANDMD01.MIX");      // the mod's spelling, not the write folder's
+    CHECK(root["expandmd02.mix"] == "expandmd02.mix");      // the write folder's twin wins the name over the installation
+    CHECK(root["expandmd03.mix"] == "expandmd03.mix");
+    CHECK(root["only-mod.ini"] == "only-mod.ini");          // listed though the installation lacks it
+    CHECK(root.count("ra2.mix") == 1);
+
+    auto maps = merged_listing(t.install + "/maps");
+    CHECK(maps["shared.map"] == "Shared.MAP");              // mod > write > installation
+    CHECK(maps["a.map"] == "a.map");
+    CHECK(maps["b.map"] == "b.map");
+    CHECK(maps["c.map"] == "c.map");
+
+    auto strings = merged_listing(t.install + "/strings");
+    CHECK(strings["ra2md.csf"] == "RA2MD.CSF");            // from mod/STRINGS
+}
+
+void test_write_overlay(const Tree &t)
+{
+    // A write over a file the mod provides goes to the write folder, never the mod.
+    CHECK_PATH(host_write("rules.ini"), t.write + "/rules.ini");
+    CHECK(read_file(t.mod + "/rules.ini") == "mod rules");
+    // A new file, and a new nested path whose folders are created below the write folder.
+    // host_path_write resolves the target; the caller then creates the file there.
+    CHECK_PATH(host_write("newfile.ini"), t.write + "/newfile.ini");
+    CHECK_PATH(host_write("fresh/sub/new.ini"), t.write + "/fresh/sub/new.ini");
+    struct stat st;
+    CHECK(stat((t.write + "/fresh/sub").c_str(), &st) == 0 && S_ISDIR(st.st_mode));
+    write_file(t.write + "/newfile.ini", "written");
+    write_file(t.write + "/fresh/sub/new.ini", "written deep");
+    // The read after the write sees it (the write folder is ahead of the installation).
+    CHECK_PATH(host("newfile.ini"), t.write + "/newfile.ini");
+    CHECK_PATH(host("fresh/sub/new.ini"), t.write + "/fresh/sub/new.ini");
+    CHECK(read_file(host("fresh/sub/new.ini")) == "written deep");
+    // Nothing was created in the mod folder.
+    CHECK(stat((t.mod + "/newfile.ini").c_str(), &st) != 0);
+    CHECK(stat((t.mod + "/fresh").c_str(), &st) != 0);
+}
+
+}  // namespace
+
+int main()
+{
+    Tree t;
+    if (!build_tree(t)) {
+        std::fprintf(stderr, "mod asset precedence: cannot make a scratch tree\n");
+        return 1;
+    }
+    test_read_precedence(t);
+    test_mix_archive_precedence(t);
+    test_case_insensitive(t);
+    test_missing(t);
+    test_layer_dirs(t);
+    test_merged_listing(t);
+    test_write_overlay(t);
+    remove_tree(t.root);
+    if (failures) {
+        std::fprintf(stderr, "mod asset precedence: %d check(s) failed\n", failures);
+        return 1;
+    }
+    std::printf("mod asset precedence: all checks passed\n");
+    return 0;
+}
