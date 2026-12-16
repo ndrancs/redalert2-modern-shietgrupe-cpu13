@@ -248,11 +248,15 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
                          type_name ? type_name : "?", list.count());
     }
     if (auto shield = type_shields().find(type_key); shield != type_shields().end()) {
-        yr_ext::Shield &at = techno_shields().find_or_make(techno);
-        at.set(shield->second);
-        if (ext_log_enabled())
-            std::fprintf(stderr, "ext: %s created with shield %s (%d)\n",
-                         type_name ? type_name : "?", shield->second->name.c_str(), at.current);
+        // Init can run again on an object (a limbo cycle): an existing shield keeps its state.
+        yr_ext::Shield *at = techno_shields().find(techno);
+        if (!at) {
+            at = &techno_shields().find_or_make(techno);
+            at->set(shield->second);
+            if (ext_log_enabled())
+                std::fprintf(stderr, "ext: %s created with shield %s (%d)\n",
+                             type_name ? type_name : "?", shield->second->name.c_str(), at->current);
+        }
     }
 }
 
