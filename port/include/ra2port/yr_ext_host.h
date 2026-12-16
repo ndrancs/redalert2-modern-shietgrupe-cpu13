@@ -59,11 +59,12 @@ double yr_ext_warhead_versus(void const *warhead, int armor);
  * engine's INI is not kept beyond the load pass). */
 void yr_ext_source_release(void);
 
-/* The techno path: attach on creation, tick each frame, scale damage, forget on
+/* The techno path: attach on creation, tick each frame, scale damage (the
+ * source's firepower, then the target's shield and armor), forget on
  * destruction (all keyed by the techno's pointer). */
 void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name);
 void yr_ext_techno_ai(void *techno, char const *type_name);
-int yr_ext_techno_damage(void *techno, int damage);
+int yr_ext_techno_damage(void *techno, void *source, int damage);
 void yr_ext_techno_destroy(void *techno);
 
 #ifdef __cplusplus

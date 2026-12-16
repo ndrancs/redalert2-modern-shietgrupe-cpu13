@@ -206,7 +206,7 @@
   {
    "file": "src/techno.cpp",
    "old": "\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
-   "new": "\t{ extern int YR_Ext_Techno_Damage(TechnoClass *, int); damage = YR_Ext_Techno_Damage(this, damage); }\n\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
+   "new": "\t{ extern int YR_Ext_Techno_Damage(TechnoClass *, TechnoClass *, int); damage = YR_Ext_Techno_Damage(this, source, damage); }\n\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
    "why": "The extension layer's damage seam (batches B2 and B3), after every engine check that can reject or zero the hit (the Iron Curtain, warping, the bunker, warhead immunities and alliances), so shields and AttachEffect armor only ever see damage the engine would apply; shields intercept first, then the armor multipliers."
   },
   {

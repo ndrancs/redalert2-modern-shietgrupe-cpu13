@@ -282,10 +282,22 @@ void yr_ext_techno_ai(void *techno, char const *type_name)
     }
 }
 
-int yr_ext_techno_damage(void *techno, int damage)
+int yr_ext_techno_damage(void *techno, void *source, int damage)
 {
     if (!ext_enabled() || damage <= 0) return damage;
-    // A shield takes the hit first: what it does not absorb carries on.
+    // The attacker's firepower first (an AttachEffect on the firing techno).
+    if (source) {
+        if (yr_ext::AttachEffectList *attacker = techno_effects().find(source)) {
+            double firepower = attacker->firepower();
+            if (firepower != 1.0) {
+                int scaled = (int)(damage * firepower);
+                if (scaled < 0) scaled = 0;
+                if (ext_log_enabled()) std::fprintf(stderr, "ext: firepower x%.2f: %d -> %d\n", firepower, damage, scaled);
+                damage = scaled;
+            }
+        }
+    }
+    // A shield takes the hit next: what it does not absorb carries on.
     if (yr_ext::Shield *shield = techno_shields().find(techno)) {
         if (shield->active()) {
             int left = shield->absorb(damage);

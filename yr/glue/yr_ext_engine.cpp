@@ -84,9 +84,9 @@ void YR_Ext_Techno_AI(TechnoClass *techno)
 	if (techno) yr_ext_techno_ai(techno, techno->Techno_Type_Class()->Name());
 }
 
-int YR_Ext_Techno_Damage(TechnoClass *techno, int damage)
+int YR_Ext_Techno_Damage(TechnoClass *techno, TechnoClass *source, int damage)
 {
-	return techno ? yr_ext_techno_damage(techno, damage) : damage;
+	return techno ? yr_ext_techno_damage(techno, source, damage) : damage;
 }
 
 void YR_Ext_Techno_Destroy(TechnoClass *techno)
