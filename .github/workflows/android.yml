@@ -276,6 +276,8 @@ jobs:
           repo=shietgrupe-cpu13/RA2ModernFiles
           apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
           name="RA2Native-vanilla-${GITHUB_SHA:0:12}.apk"
+          cp "$apk" "$RUNNER_TEMP/$name"    # the asset name is the file name ('#' only sets a label)
+          apk="$RUNNER_TEMP/$name"
           manifest="$RUNNER_TEMP/$name.manifest.txt"
           {
             echo "commit $GITHUB_SHA"
