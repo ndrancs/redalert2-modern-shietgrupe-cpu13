@@ -92,6 +92,20 @@ void test_requirements()
     CHECK(missing_requirements("base, ares", none) == std::vector<std::string>{"ares"});
 }
 
+// The layers a mod's own shipped DLLs name (PLANTOMODS M2): exact tokens, added
+// once, independent of the manifest.
+void test_shipped_layers()
+{
+    CHECK(names_requirement("base, ares", "ares"));
+    CHECK(!names_requirement("aresx", "ares"));
+    CHECK(!names_requirement("base", "ares"));
+    CHECK(with_shipped_layers("base", true, false) == "base, ares");
+    CHECK(with_shipped_layers("Ares, base", true, false) == "Ares, base");
+    CHECK(with_shipped_layers("", false, true) == "phobos");
+    CHECK(with_shipped_layers("aresx", true, false) == "aresx, ares");
+    CHECK(with_shipped_layers("base", true, true) == "base, ares, phobos");
+}
+
 // The effective-state matrix (PLANTOMODS M0.2).
 void test_resolution()
 {
@@ -183,6 +197,7 @@ int main()
     test_root();
     test_selection();
     test_requirements();
+    test_shipped_layers();
     test_resolution();
     if (failures) {
         std::fprintf(stderr, "mod catalog: %d check(s) failed\n", failures);

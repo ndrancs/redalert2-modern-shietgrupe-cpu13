@@ -53,7 +53,7 @@ public final class ModsCatalogTest {
         // The Ares mods' own case: Requires=base only, but the folder ships ares.dll.
         write(dir(mods, "Golf"), "mod.ini", "[Mod]\nName=Golf\nRequires=base\n");
         write(new File(mods, "Golf"), "ares.dll", "");
-        // No manifest at all: the engine leaves its requirements alone, so no Ares claim.
+        // No manifest at all: the shipped DLL still names its layer (PLANTOMODS M2).
         dir(mods, "Hotel");
         write(new File(mods, "Hotel"), "ARES.DLL", "");
         // Two folders of one name (the first root wins) and a stray file.
@@ -92,7 +92,8 @@ public final class ModsCatalogTest {
         check(golf != null && golf.missing.size() == 1 && golf.missing.get(0).equals("ares"),
                 "a mod shipping ares.dll is marked as needing Ares");
         ModsCatalog.Entry hotel = find(yuri, "Hotel");
-        check(hotel != null && hotel.missing.isEmpty(), "no manifest: the engine leaves the requirements alone");
+        check(hotel != null && hotel.missing.size() == 1 && hotel.missing.get(0).equals("ares"),
+                "a DLL without a manifest still names its layer");
 
         List<ModsCatalog.Entry> ra2 = ModsCatalog.scan(root, null, false, true, false);
         ModsCatalog.Entry charlieRa2 = find(ra2, "Charlie");
@@ -123,6 +124,13 @@ public final class ModsCatalogTest {
         check(ModsCatalog.offered("ares", false, true), "ares is offered when its switch is on");
         check(!ModsCatalog.offered("ares", true, false), "ares switched off is not provided");
         check(!ModsCatalog.offered("something", true, true), "an unknown requirement is missing");
+        // The shipped DLLs add exact tokens: an already-named layer is not doubled,
+        // and "aresx" is not "ares".
+        check(ModsCatalog.withShippedLayers("base", true, false).equals("base, ares"), "ares.dll adds ares");
+        check(ModsCatalog.withShippedLayers("Ares, base", true, false).equals("Ares, base"), "an existing Ares is kept once");
+        check(ModsCatalog.withShippedLayers("", false, true).equals("phobos"), "phobos.dll adds phobos");
+        check(ModsCatalog.withShippedLayers("aresx", true, false).equals("aresx, ares"), "a substring is not a token");
+        check(ModsCatalog.withShippedLayers("base", true, true).equals("base, ares, phobos"), "both DLLs are named");
 
         // A layer switched off turns a mod that needs it into an unavailable one; with
         // Ares on, the mods that need Ares (including those shipping ares.dll) can run.

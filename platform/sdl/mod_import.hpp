@@ -11,8 +11,9 @@ namespace mods {
 int import_zips(const std::string &mods_dir);
 // The mod's mod.ini [Mod] Name= and Description= (each left as it is when absent); false without one.
 bool manifest(const std::string &mod_dir, std::string *name, std::string *description);
-// Every [Mod] field of the mod's mod.ini into info (the caller's values stay when absent);
-// false without a usable mod.ini.
+// Every [Mod] field of the mod's mod.ini into info (the caller's values stay when absent),
+// plus the layers its shipped ares.dll/phobos.dll name; whether the folder says anything
+// about itself (a readable mod.ini or a layer DLL).
 bool mod_info(const std::string &mod_dir, Info &info);
 
 // The real root of an unpacked mod folder (mod_catalog.hpp's mod_root, repeated

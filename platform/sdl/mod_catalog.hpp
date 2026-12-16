@@ -112,6 +112,34 @@ inline std::string selection(bool key_present, std::string const &current,
     return key_present ? current : legacy;
 }
 
+// Whether a Requires= list names `name` exactly (case-insensitive): "aresx" is
+// not "ares" (PLANTOMODS M2, exact tokens, not substrings).
+inline bool names_requirement(std::string const &requires_ext, char const *name)
+{
+    size_t at = 0;
+    while (at <= requires_ext.size()) {
+        size_t end = requires_ext.find(',', at);
+        if (end == std::string::npos) end = requires_ext.size();
+        if (detail::same_key(detail::trimmed(requires_ext.substr(at, end - at)), name)) return true;
+        at = end + 1;
+    }
+    return false;
+}
+
+// Adds the layers a mod's own shipped DLLs name to its Requires=: a mod carrying
+// ares.dll really needs Ares even when its mod.ini only says base (the Ares mods
+// do), and one carrying phobos.dll needs Phobos. Only the file names are
+// checked - the Windows DLL is never loaded - and the result does not depend on
+// the manifest being valid or even present.
+inline std::string with_shipped_layers(std::string requires_ext, bool has_ares_dll, bool has_phobos_dll)
+{
+    if (has_ares_dll && !names_requirement(requires_ext, "ares"))
+        requires_ext += (requires_ext.empty() ? "" : ", ") + std::string("ares");
+    if (has_phobos_dll && !names_requirement(requires_ext, "phobos"))
+        requires_ext += (requires_ext.empty() ? "" : ", ") + std::string("phobos");
+    return requires_ext;
+}
+
 inline std::vector<std::string> missing_requirements(std::string const &requires_ext, Extensions const &offered)
 {
     std::vector<std::string> missing;

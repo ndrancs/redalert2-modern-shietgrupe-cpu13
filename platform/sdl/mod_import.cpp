@@ -221,39 +221,35 @@ bool manifest(const std::string &mod_dir, std::string *name, std::string *descri
 bool mod_info(const std::string &mod_dir, Info &info)
 {
     std::string path;
+    bool has_ares = false, has_phobos = false;
     if (DIR *d = opendir(mod_dir.c_str())) {
-        while (struct dirent *e = readdir(d))
-            if (!strcasecmp(e->d_name, "mod.ini")) { path = mod_dir + "/" + e->d_name; break; }
+        while (struct dirent *e = readdir(d)) {
+            if (!strcasecmp(e->d_name, "mod.ini")) path = mod_dir + "/" + e->d_name;
+            else if (!strcasecmp(e->d_name, "ares.dll")) has_ares = true;
+            else if (!strcasecmp(e->d_name, "phobos.dll")) has_phobos = true;
+        }
         closedir(d);
     }
     FILE *f = path.empty() ? nullptr : fopen(path.c_str(), "r");
-    if (!f) return false;
-    std::string text;
-    char chunk[4096];
-    size_t n;
-    while ((n = fread(chunk, 1, sizeof chunk, f)) > 0) text.append(chunk, n);
-    fclose(f);
     Info parsed;
-    if (!parse_manifest(text, parsed)) return false;
+    if (f) {
+        std::string text;
+        char chunk[4096];
+        size_t n;
+        while ((n = fread(chunk, 1, sizeof chunk, f)) > 0) text.append(chunk, n);
+        fclose(f);
+        parse_manifest(text, parsed);
+    }
     // The caller's values stay when the manifest does not give them.
     if (!parsed.name.empty()) info.name = parsed.name;
     if (!parsed.description.empty()) info.description = parsed.description;
     if (!parsed.version.empty()) info.version = parsed.version;
     if (!parsed.game.empty()) info.game = parsed.game;
     if (!parsed.requires_ext.empty()) info.requires_ext = parsed.requires_ext;
-    // A mod that ships Ares's DLL (the Ares mods' mod.ini only says Requires=base)
-    // really needs Ares: name it, so it is never applied silently without it.
-    bool has_ares = false;
-    if (DIR *d = opendir(mod_dir.c_str())) {
-        while (struct dirent *e = readdir(d))
-            if (!strcasecmp(e->d_name, "ares.dll")) { has_ares = true; break; }
-        closedir(d);
-    }
-    std::string lower = info.requires_ext;
-    for (char &c : lower) c = (char)tolower((unsigned char)c);
-    if (has_ares && lower.find("ares") == std::string::npos)
-        info.requires_ext += (info.requires_ext.empty() ? "" : ", ") + std::string("ares");
-    return true;
+    // The layers the folder's own DLLs name count whether or not the manifest is
+    // valid (it may be absent): only the names are checked, never loaded.
+    info.requires_ext = mods::with_shipped_layers(info.requires_ext, has_ares, has_phobos);
+    return f != nullptr || has_ares || has_phobos;
 }
 
 std::string mod_root_of(const std::string &folder)

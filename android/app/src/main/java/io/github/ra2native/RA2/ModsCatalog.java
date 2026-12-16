@@ -109,15 +109,28 @@ final class ModsCatalog {
         Entry entry = new Entry(folder.getName());
         File root = realRoot(folder);
         File ini = childNamed(root, "mod.ini");
-        boolean manifest = ini != null && ini.isFile() && parse(readText(ini), entry);
-        // A mod that ships Ares's DLL (the Ares mods' mod.ini only says Requires=base)
-        // really needs Ares: name it, so it is never applied silently without it -
-        // mod_import.cpp's mod_info does the same when the engine reads the manifest.
-        if (manifest && containsAnyCase(root, "ares.dll") && !names(entry.requires, "ares"))
-            entry.requires += (entry.requires.isEmpty() ? "" : ", ") + "ares";
+        if (ini != null && ini.isFile()) parse(readText(ini), entry);
+        // A mod that ships Ares's or Phobos's DLL really needs that layer (the
+        // Ares mods' mod.ini only says Requires=base): name it, so it is never
+        // applied silently without it. Only the file names are checked - the
+        // Windows DLL is never loaded - and a missing or invalid manifest does
+        // not hide them (PLANTOMODS M2; mod_import.cpp's mod_info does the same).
+        entry.requires = withShippedLayers(entry.requires,
+                containsAnyCase(root, "ares.dll"), containsAnyCase(root, "phobos.dll"));
         entry.needsLayer = names(entry.requires, "phobos") || names(entry.requires, "ares");
         for (String name : requirementNames(entry.requires)) if (!offered(name, phobos, ares)) entry.missing.add(name);
         return entry;
+    }
+
+    /**
+     * Requires= with the layers a mod's own shipped DLLs name added (the mirror
+     * of mod_catalog.hpp's with_shipped_layers): exact tokens, so "aresx" is not
+     * "ares".
+     */
+    static String withShippedLayers(String requires, boolean hasAresDll, boolean hasPhobosDll) {
+        if (hasAresDll && !names(requires, "ares")) requires += (requires.isEmpty() ? "" : ", ") + "ares";
+        if (hasPhobosDll && !names(requires, "phobos")) requires += (requires.isEmpty() ? "" : ", ") + "phobos";
+        return requires;
     }
 
     /** Whether the folder holds an entry of this name in any case (a file or a folder). */
