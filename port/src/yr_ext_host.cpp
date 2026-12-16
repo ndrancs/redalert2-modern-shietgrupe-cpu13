@@ -222,6 +222,12 @@ void ext_reset()
     warhead_versus().clear();
     techno_types().clear();
     techno_effects().clear();
+    // Every live techno's shield points into this registry: clear the objects
+    // before the types they point at (a dangling Shield::type would be read on
+    // the next damage or AI tick).
+    techno_shields().clear();
+    engine_armor_count() = 0;
+    overlay().clear();
     yr_ext::registries().armor_types.clear();
     yr_ext::registries().attach_effects.clear();
     yr_ext::registries().shield_types.clear();

@@ -7,7 +7,7 @@ Rerun it after every batch; never edit this file by hand.
 
 Phobos revision: `6878a4949cc54e19cf998b7b7656091779485d0f`
 
-Ares revision: `47510c339c3d24c777838f235f917b23cb718d34`
+Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 ## Summary
 
@@ -514,7 +514,7 @@ feature row; it is never a claim that the whole family is implemented.
 
 Total: 2099 hooks in 77 Phobos families.
 
-### Ares families (src/ares_hooks.h, 76)
+### Ares families (src/ares_hooks.h, 89)
 
 `api` counts the declarations, macros and definitions of that family in
 ares_hooks.h (an API surface, not a hook count); the fixup rows are counted by
@@ -522,56 +522,64 @@ source file in the Ares section below.
 
 | family | api | status | inherited | seam owner |
 |---|---:|---|---|---|
-| ares core | 84 | remaining | ares | - |
-| ares_weapons | 46 | remaining | ares | - |
+| ares core | 90 | remaining | ares | - |
+| ares_weapons | 48 | remaining | ares | - |
 | ares_fx | 43 | remaining | ares | - |
-| ares_rtechno | 41 | remaining | ares | - |
+| ares_rtechno | 40 | remaining | ares | - |
+| ares_swtypes | 35 | remaining | ares | - |
 | ares_trigger | 35 | remaining | ares | - |
-| ares_swtypes | 32 | remaining | ares | - |
+| ares_swai | 32 | remaining | ares | - |
 | ares_technobeh | 28 | remaining | ares | - |
-| ares_swai | 26 | remaining | ares | - |
 | ares_capture | 24 | remaining | ares | - |
 | ares_buildings | 21 | remaining | ares | - |
 | ares_htech | 21 | remaining | ares | - |
+| ares_rui_menu | 21 | remaining | ares | - |
 | ares_misc | 20 | remaining | ares | - |
 | ares_bugfix | 19 | remaining | ares | - |
 | ares_firestorm | 19 | remaining | ares | - |
+| ares_technoart | 19 | integrated | ares | YR_Ext_Techno_AI_Tick |
+| ares_bldfix | 18 | remaining | ares | - |
+| ares_cameolist | 18 | remaining | ares | - |
 | ares_house | 18 | remaining | ares | - |
+| ares_buildbeh | 17 | remaining | ares | - |
+| ares_chronosphere | 17 | remaining | ares | - |
 | ares_htmiscb | 17 | remaining | ares | - |
-| ares_bldfix | 16 | remaining | ares | - |
+| ares_technohooks | 17 | remaining | ares | - |
 | ares_keys | 16 | remaining | ares | - |
-| ares_technoart | 16 | integrated | ares | YR_Ext_Techno_AI_Tick |
-| ares_buildbeh | 15 | remaining | ares | - |
+| ares_urban | 16 | remaining | ares | - |
+| ares_visual | 16 | remaining | ares | - |
 | ares_tunnel | 15 | remaining | ares | - |
-| ares_visual | 15 | remaining | ares | - |
 | ares_sideui | 14 | remaining | ares | - |
+| ares_commands | 13 | remaining | ares | - |
 | ares_country | 13 | remaining | ares | - |
 | ares_cursor | 13 | remaining | ares | - |
 | ares_attach | 12 | integrated | ares | YR_Ext_Techno_AI_Tick |
 | ares_prism | 12 | remaining | ares | - |
-| ares_rui_menu | 12 | remaining | ares | - |
-| ares_chronosphere | 11 | remaining | ares | - |
+| ares_techno2 | 12 | remaining | ares | - |
+| ares_cameo | 11 | remaining | ares | - |
 | ares_combat | 11 | integrated | ares | YR_Ext_Warhead_Multiplier |
 | ares_countryui | 11 | remaining | ares | - |
 | ares_foundation | 11 | remaining | ares | - |
-| ares_cameo | 10 | remaining | ares | - |
+| ares_spy | 11 | remaining | ares | - |
+| ares_degrade | 10 | remaining | ares | - |
 | ares_techtype | 10 | remaining | ares | - |
 | ares_htmisca | 9 | remaining | ares | - |
-| ares_techno2 | 9 | remaining | ares | - |
 | ares_ui | 9 | remaining | ares | - |
 | ares_hunter | 8 | remaining | ares | - |
+| ares_locos | 8 | remaining | ares | - |
 | ares_rui_country | 8 | remaining | ares | - |
 | ares_rui_rmg | 8 | remaining | ares | - |
 | ares_abduct | 7 | remaining | ares | - |
+| ares_buildtime | 7 | remaining | ares | - |
+| ares_harvester | 7 | remaining | ares | - |
 | ares_hunterfly | 7 | remaining | ares | - |
 | ares_residual | 7 | remaining | ares | - |
+| ares_warhead | 7 | integrated | ares | YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire) |
 | ares_chrono | 6 | remaining | ares | - |
 | ares_curtain | 6 | remaining | ares | - |
 | ares_missile | 6 | remaining | ares | - |
-| ares_spy | 6 | remaining | ares | - |
 | ares_super | 6 | remaining | ares | - |
 | ares_supermsg | 6 | remaining | ares | - |
-| ares_warhead | 6 | integrated | ares | YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire) |
 | ares_buildsw | 5 | remaining | ares | - |
 | ares_convert | 5 | integrated | ares | YR_Ext_Techno_AI_Tick |
 | ares_emp | 5 | remaining | ares | - |
@@ -579,27 +587,32 @@ source file in the Ares section below.
 | ares_inifile | 5 | remaining | ares | - |
 | ares_killdriver | 5 | remaining | ares | - |
 | ares_lostmsg | 5 | remaining | ares | - |
+| ares_small | 5 | remaining | ares | - |
+| ares_togglepower | 5 | remaining | ares | - |
 | ares_uicolors | 5 | remaining | ares | - |
 | ares_audio | 4 | remaining | ares | - |
 | ares_bounty | 4 | remaining | ares | - |
+| ares_carryall | 4 | remaining | ares | - |
 | ares_promote | 4 | remaining | ares | - |
 | ares_rui_side | 4 | remaining | ares | - |
 | ares_survivor | 4 | remaining | ares | - |
 | ares_unitbeh | 4 | remaining | ares | - |
 | ares_animpal | 3 | remaining | ares | - |
 | ares_buildart | 3 | remaining | ares | - |
-| ares_buildtime | 3 | remaining | ares | - |
 | ares_bullet | 3 | remaining | ares | - |
 | ares_insignia | 3 | remaining | ares | - |
 | ares_occupants | 3 | remaining | ares | - |
 | ares_prereq | 3 | remaining | ares | - |
 | ares_smoke | 3 | remaining | ares | - |
+| ares_bugfix2 | 2 | remaining | ares | - |
+| ares_rulesmisc | 2 | remaining | ares | - |
 | ares_save | 2 | remaining | ares | - |
 | ares_side | 2 | remaining | ares | - |
 | ares_wavelaser | 2 | remaining | ares | - |
 | ares_load | 1 | remaining | ares | - |
+| ares_storage | 1 | remaining | ares | - |
 
-Total: 76 Ares families.
+Total: 89 Ares families.
 
 ## Ares (the pinned extension tree)
 

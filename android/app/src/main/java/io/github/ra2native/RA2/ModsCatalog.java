@@ -130,6 +130,9 @@ final class ModsCatalog {
                     || c == '>' || c == '|') continue;
             clean.append(c);
         }
+        // A bounded name never ends inside a surrogate pair.
+        if (clean.length() > 0 && Character.isHighSurrogate(clean.charAt(clean.length() - 1)))
+            clean.setLength(clean.length() - 1);
         name = clean.toString().trim();
         while (name.startsWith(".")) name = name.substring(1);
         if (name.isEmpty()) name = "mod";

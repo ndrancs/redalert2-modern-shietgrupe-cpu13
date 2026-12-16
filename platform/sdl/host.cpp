@@ -3453,7 +3453,7 @@ uint64_t checkpoint_before_background = 0;
 // from another mod's run can never resume into this one's save folder.
 std::string resume_marker()
 {
-    std::string dir = ra2port::write_dir() ? ra2port::write_dir() : hostos::settings_dir();
+    std::string dir = ra2port::write_dir() ? ra2port::write_dir() : hostos::game_write_dir();
     return dir + "/resume.pending";
 }
 void game_held(bool on)

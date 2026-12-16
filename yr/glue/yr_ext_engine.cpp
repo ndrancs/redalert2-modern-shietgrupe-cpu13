@@ -65,14 +65,6 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	{ extern void YR_Ext_Check_Armor_Registry(void); YR_Ext_Check_Armor_Registry(); }
 }
 
-// The engine's warhead multiplier read through the extension: its own armor
-// indices are the engine's array, the extension's are the host's table.
-double YR_Ext_Warhead_Versus(WarheadTypeClass const *warhead, int armor)
-{
-	if (armor >= 0 && armor < ARMOR_COUNT) return warhead->Modifier[armor];
-	return yr_ext_warhead_versus(warhead, armor);
-}
-
 // The extension armor index of a name, or -1 (the engine's own lookup then).
 // One identity authority: with Ares enabled its registry answers every name
 // (the same registry the versus accessor reads); otherwise the Phobos host's.

@@ -568,7 +568,9 @@ public class LauncherActivity extends Activity {
         startBusy("Remove " + entry.title(), "Deleting " + entry.folder + "\u2026", () -> deleteTree(removal), () -> {
             loadMods();
             modStatus.setTextColor(MUTED);
-            modStatus.setText("Removed " + entry.folder + ".");
+            modStatus.setText(busyCancel.get()
+                    ? "Removal stopped: the rest is cleaned at the next start."
+                    : "Removed " + entry.folder + ".");
         });
     }
 
@@ -601,11 +603,16 @@ public class LauncherActivity extends Activity {
                 .setCancelable(false)
                 .show();
         busyThread = new Thread(() -> {
-            work.run();
-            runOnUiThread(() -> {
-                finishBusy();
-                done.run();
-            });
+            try {
+                work.run();
+            } catch (RuntimeException | Error e) {
+                SessionLog.w(this, "the background task failed", e);
+            } finally {
+                runOnUiThread(() -> {
+                    finishBusy();
+                    done.run();
+                });
+            }
         }, "ra2-mod-busy");
         busyThread.start();
     }

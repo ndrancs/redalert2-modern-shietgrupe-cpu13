@@ -100,6 +100,19 @@ extern "C" void ra2port_set_frames(int frames);
 #ifdef RA2_APP_MODE
 namespace {
 app::Settings app_settings;
+// A layer switch from the settings text: missing is the default (on), a strict
+// boolean decides, anything else is off and said (PLANTOMODS M0.2). One rule
+// for the app's start and for a --mod debug launch.
+bool layer_preference(std::string const &key, std::string const &text)
+{
+    if (text.empty()) return true;
+    bool on = false;
+    if (!ra2port::parse_bool(text, &on)) {
+        fprintf(stderr, "mod: setting %s=%s is not on/off: treated as off\n", key.c_str(), text.c_str());
+        return false;
+    }
+    return on;
+}
 SDL_Window *app_window = nullptr;     // iOS: the window made before the game (setup_imported)
 // The fullscreen state is remembered for the next start, however the game ends
 // (WinMain returning, the game's own exit, the host's quit fallback).
@@ -575,20 +588,8 @@ int main(int argc, char **argv)
         available.phobos = caps.phobos;
         available.ares = caps.ares;
         mods::Preferences prefs;
-        // A missing setting is the default (on); an explicitly set value that is not
-        // a strict boolean is off and named, never silently on.
-        auto read_pref = [&](char const *key) -> bool {
-            std::string text = app_settings.get(key);
-            if (text.empty()) return true;
-            bool on = false;
-            if (!ra2port::parse_bool(text, &on)) {
-                fprintf(stderr, "mod: setting %s=%s is not on/off: treated as off\n", key, text.c_str());
-                return false;
-            }
-            return on;
-        };
-        prefs.phobos = read_pref("ext_phobos");
-        prefs.ares = read_pref("ext_ares");
+        prefs.phobos = layer_preference("ext_phobos", app_settings.get("ext_phobos"));
+        prefs.ares = layer_preference("ext_ares", app_settings.get("ext_ares"));
         mods::Resolution state;   // no mod: both layers off
         refused_name.clear();
         refused_names.clear();
@@ -645,13 +646,17 @@ int main(int argc, char **argv)
             ra2_ares_enable(state.ares ? 1 : 0);
 #endif
             fprintf(stderr, "cap: %s\n", ra2cap::describe(caps).c_str());
-            if (!refused_name.empty())
-                fprintf(stderr, "layers: %s refused (needs %s) phobos=off ares=off\n",
-                        refused_name.c_str(), refused_names.c_str());
-            else
+            if (!refused_name.empty()) {
+                if (!refused_names.empty())
+                    fprintf(stderr, "layers: %s refused (needs %s) phobos=off ares=off\n",
+                            refused_name.c_str(), refused_names.c_str());
+                else
+                    fprintf(stderr, "layers: %s refused: %s\n", refused_name.c_str(), mod_error.c_str());
+            } else {
                 fprintf(stderr, "layers: %s phobos=%s ares=%s\n",
                         mod_name.empty() ? "none" : mod_name.c_str(),
                         state.phobos ? "on" : "off", state.ares ? "on" : "off");
+            }
         }
         // The chosen mod cannot run: say why and end, never start vanilla in its
         // place (PLANTOMODS M2). The dialog is shown only when there is a window.
@@ -774,6 +779,14 @@ int main(int argc, char **argv)
             available.phobos = caps.phobos;
             available.ares = caps.ares;
             mods::Preferences prefs;
+#ifdef RA2_APP_MODE
+            // The same switches as the app's start, from the same settings file:
+            // a debug launch does not run what the normal start would refuse.
+            app::Settings settings;
+            settings.load();
+            prefs.phobos = layer_preference("ext_phobos", settings.get("ext_phobos"));
+            prefs.ares = layer_preference("ext_ares", settings.get("ext_ares"));
+#endif
             mods::Resolution state;
             mods::Info info;
             mods::mod_info(found, info);

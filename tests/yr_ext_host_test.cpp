@@ -87,6 +87,22 @@ void one_shield()
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
 }
 
+// A reset is a full teardown: a live techno's shield points into the type
+// registry, so the objects must be cleared before the types they point at.
+// A stale entry would be a read of the freed ShieldType on the next damage
+// (AddressSanitizer reports it in CI's sanitizer run).
+void reset_releases_state()
+{
+    void *techno = (void *)77;
+    yr_ext_techno_init(techno, &htnk_key, "HTNK");
+    CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);   // the shield is live
+    ra2port::ext_reset();
+    ra2port::ext_configure(true, false);
+    yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+    // The old pointer has no shield any more: the damage passes untouched.
+    CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
+}
+
 void shield_then_armor()
 {
     void *techno = (void *)5;
@@ -247,6 +263,10 @@ int main(int argc, char **argv)
     CHECK(yr_ext_techno_damage(plain, nullptr, 100) == 100);
     yr_ext_techno_init(plain, (void const *)999, "UNKNOWN");
     CHECK(yr_ext_techno_damage(plain, nullptr, 100) == 100);
+
+    // Last: a reset tears the shared state down, so nothing after it may
+    // depend on the registries loaded above.
+    reset_releases_state();
 
     if (failures) {
         std::fprintf(stderr, "yr ext host: %d check(s) failed\n", failures);

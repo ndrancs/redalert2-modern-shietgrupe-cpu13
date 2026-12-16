@@ -129,7 +129,10 @@ bool YR_Ext_Ares_Armor_Index(char const *name, int *index)
             int count = ares::armor_types_count();
             for (int i = 0; i < count; ++i)
                 if (same_name(ares::armor_name(i), name)) {
-                    *index = i;
+                    // The engine's own armor names keep the engine's path
+                    // (ArmorType::Find): the Ares index equals theirs only by
+                    // coincidence of ordering, so -1 means "not a custom type".
+                    *index = i < ARMOR_COUNT ? -1 : i;
                     break;
                 }
         }
