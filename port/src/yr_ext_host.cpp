@@ -13,6 +13,8 @@
 #include <vector>
 
 #include "ra2port/yr_ext_host.h"
+#include "ra2port/ext_activation.hpp"
+#include "ra2port/parse_bool.hpp"
 #include "yr_ext.hpp"
 #include "yr_ext_ini_file.hpp"
 #include "yr_ext_map.hpp"
@@ -61,27 +63,43 @@ private:
     yr_ext::IniSource const *overlay_;
 };
 
-// The extension layer is opt-in (PLAN2.md P1): nothing is allocated, logged or
-// changed unless RA2_NATIVE_EXTENSIONS asks for it (on Android through the
-// ra2_env extra; a mod profile sets it later). Off by default.
+// The layer's state for this run (PLANTOMODS M0.2): an explicit configuration
+// from the host wins; until one is made (test runs) the legacy
+// RA2_NATIVE_EXTENSIONS variable is parsed strictly and an unknown value is
+// off. No cached first read of the environment.
+struct ActivationState {
+    bool configured = false;
+    bool enabled = false;
+    bool log = false;
+};
+
+ActivationState &activation()
+{
+    static ActivationState state;
+    return state;
+}
+
+bool env_bool(char const *name)
+{
+    char const *env = std::getenv(name);
+    bool value = false;
+    return env && ra2port::parse_bool(env, &value) && value;
+}
+
 bool ext_enabled()
 {
-    static bool enabled = [] {
-        char const *env = std::getenv("RA2_NATIVE_EXTENSIONS");
-        if (!env || !env[0]) return false;
-        char first = (char)std::tolower((unsigned char)env[0]);
-        return first == '1' || first == 'y' || first == 't' || first == 'o';
-    }();
-    return enabled;
+    ActivationState const &state = activation();
+    if (state.configured) return state.enabled;
+    return env_bool("RA2_NATIVE_EXTENSIONS");
 }
 
 // The frequent diagnostics (every object created, every hit) are opt-in:
-// RA2_NATIVE_EXT_LOG=1, on Android through the ra2_env extra. The summary of a
-// rules load always prints (it is one line each, once per scenario).
+// RA2_NATIVE_EXT_LOG=on, or ext_configure's log flag. An unknown value is off.
 bool ext_log_enabled()
 {
-    static bool enabled = std::getenv("RA2_NATIVE_EXT_LOG") != nullptr;
-    return enabled;
+    ActivationState const &state = activation();
+    if (state.configured) return state.log;
+    return env_bool("RA2_NATIVE_EXT_LOG");
 }
 
 // The overlay file, and the source of the current rules load (kept for the
@@ -140,6 +158,28 @@ yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
 }
 
 }  // namespace
+
+namespace ra2port {
+
+void ext_configure(bool enabled, bool log)
+{
+    ActivationState &state = activation();
+    state.configured = true;
+    state.enabled = enabled;
+    state.log = log;
+}
+
+void ext_reset()
+{
+    activation() = ActivationState{};
+}
+
+bool ext_configured()
+{
+    return activation().configured;
+}
+
+}  // namespace ra2port
 
 void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
                        yr_ext_armor_name_fn armor_name, int armor_count, void *context)

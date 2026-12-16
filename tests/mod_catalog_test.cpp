@@ -87,6 +87,89 @@ void test_requirements()
     CHECK(missing_requirements("base, ares", none) == std::vector<std::string>{"ares"});
 }
 
+// The effective-state matrix (PLANTOMODS M0.2).
+void test_resolution()
+{
+    Extensions phobos_apk;
+    phobos_apk.phobos = true;
+    Extensions both_apk;
+    both_apk.phobos = both_apk.ares = true;
+    Extensions none;
+    Preferences on;                      // both on (the defaults)
+    Preferences off_phobos = on;
+    off_phobos.phobos = false;
+    Preferences off_ares = on;
+    off_ares.ares = false;
+    Preferences off_both;
+    off_both.phobos = off_both.ares = false;
+
+    Info base;
+    Info need_phobos;
+    need_phobos.requires_ext = "phobos";
+    Info need_ares;
+    need_ares.requires_ext = "ares";
+    Info need_both;
+    need_both.requires_ext = "phobos, ares";
+
+    // None (vanilla): both off whatever the preferences, nothing refused.
+    for (Preferences const &p : {on, off_phobos, off_ares, off_both}) {
+        Resolution r = resolve_selection(false, base, both_apk, p);
+        CHECK(!r.phobos && !r.ares && !r.refused());
+    }
+    // Base-only mod: each layer on when the build has it and the switch is on.
+    {
+        Resolution r = resolve_selection(true, base, phobos_apk, on);
+        CHECK(r.phobos && !r.ares && !r.refused());
+    }
+    {
+        Resolution r = resolve_selection(true, base, both_apk, on);
+        CHECK(r.phobos && r.ares && !r.refused());
+    }
+    {
+        Resolution r = resolve_selection(true, base, both_apk, off_phobos);
+        CHECK(!r.phobos && r.ares && !r.refused());
+    }
+    {
+        Resolution r = resolve_selection(true, base, both_apk, off_ares);
+        CHECK(r.phobos && !r.ares && !r.refused());
+    }
+    {
+        Resolution r = resolve_selection(true, base, both_apk, off_both);
+        CHECK(!r.phobos && !r.ares && !r.refused());
+    }
+    // A required layer switched off or absent refuses the mod.
+    {
+        Resolution r = resolve_selection(true, need_phobos, both_apk, off_phobos);
+        CHECK(r.refused() && r.missing == std::vector<std::string>{"phobos"} && !r.phobos);
+    }
+    {
+        Resolution r = resolve_selection(true, need_ares, both_apk, off_ares);
+        CHECK(r.refused() && r.missing == std::vector<std::string>{"ares"} && !r.ares);
+    }
+    {
+        Resolution r = resolve_selection(true, need_ares, phobos_apk, on);
+        CHECK(r.refused() && r.missing == std::vector<std::string>{"ares"} && !r.ares);
+    }
+    {
+        Resolution r = resolve_selection(true, need_both, both_apk, on);
+        CHECK(!r.refused() && r.phobos && r.ares);
+    }
+    {
+        Resolution r = resolve_selection(true, need_both, both_apk, off_ares);
+        CHECK(r.refused() && r.missing == std::vector<std::string>{"ares"});
+    }
+    // Red Alert 2 host: neither layer compiled in, so a YR mod needing one is
+    // refused; a base-only mod runs with both off.
+    {
+        Resolution r = resolve_selection(true, base, none, on);
+        CHECK(!r.phobos && !r.ares && !r.refused());
+    }
+    {
+        Resolution r = resolve_selection(true, need_phobos, none, on);
+        CHECK(r.refused() && r.missing == std::vector<std::string>{"phobos"});
+    }
+}
+
 }  // namespace
 
 int main()
@@ -95,6 +178,7 @@ int main()
     test_root();
     test_selection();
     test_requirements();
+    test_resolution();
     if (failures) {
         std::fprintf(stderr, "mod catalog: %d check(s) failed\n", failures);
         return 1;

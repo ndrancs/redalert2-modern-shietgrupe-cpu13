@@ -3,6 +3,7 @@
 // and port/src/yr_ext_host.cpp), the way a YR unit reaches it: an INI of
 // ordered key/value pairs and opaque engine pointers. CI compiles it with g++.
 #include "ra2port/yr_ext_host.h"
+#include "ra2port/ext_activation.hpp"
 
 #include <cstdio>
 #include <map>
@@ -137,6 +138,24 @@ int main(int argc, char **argv)
         CHECK(yr_ext_armor_index("alpha") == -1);
         CHECK(yr_ext_warhead_versus((void *)1, 11) == 1.0);
         CHECK(yr_ext_techno_damage((void *)1, nullptr, 100) == 100);
+
+        // Explicit activation (PLANTOMODS M0.2): the host's configuration wins over
+        // the legacy variable, and reset forgets it.
+        put("ArmorTypes", "alpha", "wood");
+        ra2port::ext_configure(false, false);
+        CHECK(ra2port::ext_configured());
+        yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+        CHECK(yr_ext_armor_index("alpha") == -1);
+        ra2port::ext_configure(true, false);
+        yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+        CHECK(yr_ext_armor_index("alpha") >= 0);
+        // Reset returns to the legacy variable (unset here): off again. A type only
+        // the reset-time load offers is not registered.
+        ra2port::ext_reset();
+        CHECK(!ra2port::ext_configured());
+        put("ArmorTypes", "beta", "wood");
+        yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+        CHECK(yr_ext_armor_index("beta") == -1);
         if (failures) {
             std::fprintf(stderr, "yr ext host (off): %d check(s) failed\n", failures);
             return 1;

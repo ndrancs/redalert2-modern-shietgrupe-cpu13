@@ -316,6 +316,10 @@ public class LauncherActivity extends Activity {
                     : "Mouse and keyboard: the game's pointer is shown. No mouse? Connect one, or pick Mobile.");
             if (railAction != null) railAction.setVisibility(mobile ? View.VISIBLE : View.GONE);
         }
+        if (phobosLayer != null) {
+            phobosLayer.setEnabled(NativeCapabilities.PHOBOS && yrGame());
+            aresLayer.setEnabled(NativeCapabilities.ARES && yrGame());
+        }
         refreshRunSummary();
     }
 
@@ -330,19 +334,23 @@ public class LauncherActivity extends Activity {
     }
 
     // The layer switches (plain settings keys, beside the mod choice). Phobos is on
-    // unless turned off; Ares is only a switch in a build that has it.
+    // unless turned off; Ares is a switch only in a build that links it
+    // (NativeCapabilities, from the native capability contract). YR extensions only
+    // exist for Yuri's Revenge: Red Alert 2 starts them off and offers no switch.
+    private boolean yrGame() { return "yr".equals(values.get("game")); }
     private boolean layerOn(String key) { return "on".equals(values.get(key)); }
-    private boolean phobosOn() { return ModsCatalog.BUILD_PHOBOS && layerOn("ext_phobos"); }
-    private boolean aresOn() { return ModsCatalog.BUILD_ARES && layerOn("ext_ares"); }
+    private boolean phobosOn() { return yrGame() && NativeCapabilities.PHOBOS && layerOn("ext_phobos"); }
+    private boolean aresOn() { return yrGame() && NativeCapabilities.ARES && layerOn("ext_ares"); }
 
-    // The layer a start turns on: only with a mod chosen (the vanilla game needs none),
-    // and only while at least one offered layer is left on.
+    // What a start turns on: a mod chosen in YR and at least one offered layer on.
     private boolean layersForSelection() { return !modChoice().isEmpty() && (phobosOn() || aresOn()); }
 
     private String layerSummary() {
-        String phobos = ModsCatalog.BUILD_PHOBOS ? (phobosOn() ? "Phobos on" : "Phobos off")
-                                                 : "Phobos not in this build";
-        String ares = ModsCatalog.BUILD_ARES ? (aresOn() ? "Ares on" : "Ares off") : "Ares not in this build";
+        if (!yrGame()) return "Yuri's Revenge only";
+        String phobos = NativeCapabilities.PHOBOS ? (layerOn("ext_phobos") ? "Phobos on" : "Phobos off")
+                                                  : "Phobos not in this build";
+        String ares = NativeCapabilities.ARES ? (layerOn("ext_ares") ? "Ares on" : "Ares off")
+                                              : "Ares not in this build";
         return phobos + " \u00B7 " + ares;
     }
 
@@ -525,7 +533,14 @@ public class LauncherActivity extends Activity {
         String text;
         if (mod != null) {
             text = game + " \u00B7 " + mod.title();
-            if (layersForSelection()) text += " \u00B7 extension layer on";
+            if (layersForSelection()) {
+                List<String> on = new ArrayList<>();
+                if (phobosOn()) on.add("Phobos");
+                if (aresOn()) on.add("Ares");
+                text += " \u00B7 layers on: " + join(on, " + ");
+            } else if (yrGame()) {
+                text += " \u00B7 layers off";
+            }
         } else if (!modChoice().isEmpty()) {
             text = game + " \u00B7 mod '" + modChoice() + "' missing \u00B7 vanilla";
         } else {
@@ -651,19 +666,20 @@ public class LauncherActivity extends Activity {
         modsNote = label("", 11, MUTED, false);
         modsPanel.addView(modsNote);
 
-        // The extension layers: on by default, and the start turns them on when a mod is
-        // chosen (RA2_NATIVE_EXTENSIONS). A layer that is off counts as not provided, so
-        // a mod requiring it is marked and cannot be selected - no silent mismatch.
+        // The layer switches: on by default, and the start applies them when a mod is
+        // chosen. A layer that is off or absent counts as not provided, so a mod needing
+        // it is marked and cannot be selected - no silent mismatch. The native build's
+        // capability decides which switches exist (NativeCapabilities).
         LinearLayout phobosRow = row(modsPanel, true);
         textBlock(phobosRow, "Phobos layer",
-                "The native extension layer. On by default; used when a mod is selected.");
+                "The native extension layer. On by default; used when a YR mod is selected.");
         phobosLayer = new Switch(this);
-        phobosLayer.setChecked(ModsCatalog.BUILD_PHOBOS && layerOn("ext_phobos"));
-        phobosLayer.setEnabled(ModsCatalog.BUILD_PHOBOS);
+        phobosLayer.setChecked(layerOn("ext_phobos"));
+        phobosLayer.setEnabled(NativeCapabilities.PHOBOS && yrGame());
         phobosLayer.setThumbTintList(ColorStateList.valueOf(ACCENT));
         phobosLayer.setTrackTintList(ColorStateList.valueOf(0xFF465048));
         phobosLayer.setOnCheckedChangeListener((button, checked) -> {
-            if (!ModsCatalog.BUILD_PHOBOS) return;
+            if (!NativeCapabilities.PHOBOS || !yrGame()) return;
             values.put("ext_phobos", checked ? "on" : "off");
             save();
             SessionLog.i(this, "layers: phobos " + (checked ? "on" : "off"));
@@ -674,16 +690,16 @@ public class LauncherActivity extends Activity {
 
         LinearLayout aresRow = row(modsPanel, false);
         textBlock(aresRow, "Ares layer",
-                ModsCatalog.BUILD_ARES
-                        ? "The Ares extension. On by default; used when a mod is selected."
-                        : "Not in this build yet: defaulted on, but mods that need Ares stay marked NEEDS ARES.");
+                NativeCapabilities.ARES
+                        ? "The Ares extension. On by default; used when a YR mod is selected."
+                        : "Not in this build yet: mods that need Ares stay marked NEEDS ARES.");
         aresLayer = new Switch(this);
-        aresLayer.setChecked(ModsCatalog.BUILD_ARES && layerOn("ext_ares"));
-        aresLayer.setEnabled(ModsCatalog.BUILD_ARES);
-        aresLayer.setThumbTintList(ColorStateList.valueOf(ModsCatalog.BUILD_ARES ? ACCENT : MUTED));
+        aresLayer.setChecked(layerOn("ext_ares"));
+        aresLayer.setEnabled(NativeCapabilities.ARES && yrGame());
+        aresLayer.setThumbTintList(ColorStateList.valueOf(NativeCapabilities.ARES ? ACCENT : MUTED));
         aresLayer.setTrackTintList(ColorStateList.valueOf(0xFF465048));
         aresLayer.setOnCheckedChangeListener((button, checked) -> {
-            if (!ModsCatalog.BUILD_ARES) return;
+            if (!NativeCapabilities.ARES || !yrGame()) return;
             values.put("ext_ares", checked ? "on" : "off");
             save();
             SessionLog.i(this, "layers: ares " + (checked ? "on" : "off"));
@@ -879,16 +895,14 @@ public class LauncherActivity extends Activity {
         collect();
         save();
         Intent intent = new Intent(this, RA2Activity.class);
-        // The layers are on by default and the start applies them when a mod is chosen
-        // (the engine's opt-in: RA2_NATIVE_EXTENSIONS, read at start). Vanilla runs with
-        // them off, as an ordinary run; a layer switched off is not provided at all.
-        if (layersForSelection()) {
-            intent.putExtra("ra2_env", "RA2_NATIVE_EXTENSIONS=on");
-            SessionLog.i(this, "mods: " + modChoice() + " with the extension layer on");
-        }
+        // The engine resolves the effective layers from the same settings at start
+        // (mod_catalog.hpp's resolve_selection, PLANTOMODS M0.2): it reads the mod
+        // choice and ext_phobos/ext_ares itself and configures each layer explicitly,
+        // so there is no inherited environment flag to pass, trust or clear here.
         SessionLog.i(this, "Play: starting " + values.get("game") + " with the "
                 + values.get("controls") + " controls, mod "
-                + (modChoice().isEmpty() ? "none" : modChoice()));
+                + (modChoice().isEmpty() ? "none" : modChoice())
+                + ", layers " + layerSummary());
         startActivity(intent);
     }
 

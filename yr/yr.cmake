@@ -106,6 +106,18 @@ if(RA2_YR_EXTENSION)
   include("${RA2_YR_EXTENSION}/extension.cmake")
   message(STATUS "Yuri's Revenge extension: ${RA2_YR_EXTENSION}")
 endif()
+# What this YR binary actually contains (PLANTOMODS M0.1, capabilities.hpp):
+# the Phobos layer is compiled into every YR build; Ares exists only when the
+# extension tree advertises RA2_HAVE_ARES. The launcher's BuildConfig comes from
+# the same extension input that sets RA2_YR_EXTENSION.
+set(RA2_CAP_DEFINITIONS RA2_CAP_PHOBOS=1)
+if(RA2_YR_EXTENSION)
+  if(RA2_EXT_DEFINITIONS MATCHES "RA2_HAVE_ARES")
+    list(APPEND RA2_CAP_DEFINITIONS RA2_CAP_ARES=1)
+  else()
+    message(STATUS "Yuri's Revenge extension does not advertise RA2_HAVE_ARES: Ares is not offered")
+  endif()
+endif()
 set(ra2_ext_fixups "")
 if(RA2_EXT_FIXUPS)
   set(ra2_ext_fixups --extra-fixups "${RA2_EXT_FIXUPS}")
@@ -159,7 +171,7 @@ target_compile_options(yr_units_objs PRIVATE ${ra2_yr_dialect_options}
   # copy per unit): zero-filled storage cannot carry the weak definitions weaken_duplicates.py
   # gives the repeats, so it goes in __DATA, where ld64 keeps the first.
   -fno-zero-initialized-in-bss)
-target_compile_definitions(yr_units_objs PRIVATE WIN32 _WIN32 __GNUC__=4 __GNUC_MINOR__=2 RA2_NATIVE_YR=1 ${RA2_EXT_DEFINITIONS})
+target_compile_definitions(yr_units_objs PRIVATE WIN32 _WIN32 __GNUC__=4 __GNUC_MINOR__=2 RA2_NATIVE_YR=1 ${RA2_EXT_DEFINITIONS} ${RA2_CAP_DEFINITIONS})
 if(WIN32)
   target_compile_options(yr_units_objs BEFORE PRIVATE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk/yr_win_first.h")
 endif()
@@ -182,7 +194,7 @@ endif()
 # The host (platform/sdl), compiled again for this game.
 add_library(yr_host_objs OBJECT ${ra2_host_sources})
 target_link_libraries(yr_host_objs PRIVATE SDL3::SDL3 ra2_port)
-target_compile_definitions(yr_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1 ${RA2_EXT_DEFINITIONS})
+target_compile_definitions(yr_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1 ${RA2_EXT_DEFINITIONS} ${RA2_CAP_DEFINITIONS})
 
 # How the link tools read the objects (lane Y13: COFF on Windows, read in the Mach-O spelling).
 if(WIN32)

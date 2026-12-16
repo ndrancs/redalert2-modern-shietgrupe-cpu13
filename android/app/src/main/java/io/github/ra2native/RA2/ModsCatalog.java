@@ -19,12 +19,12 @@ import java.util.Locale;
 
 final class ModsCatalog {
 
-    // The extension layers this build can offer. Phobos is the native extension layer
-    // compiled into the game; Ares exists only in the ares-phobos CI lane, which builds a
-    // library and no APK yet - an APK from that lane sets BUILD_ARES and ships an APK of
-    // its own. The launcher's switches decide whether an offered layer is on.
-    static final boolean BUILD_PHOBOS = true;
-    static final boolean BUILD_ARES = false;
+    // The extension layers this build can offer, as the build really defines
+    // them (NativeCapabilities mirrors capabilities.hpp; the launcher passes the
+    // values in, so this catalog has no boolean of its own - PLANTOMODS M0.1).
+    // The launcher's switches decide whether an offered layer is on.
+    static boolean phobosBuild = false;
+    static boolean aresBuild = false;
 
     /** One Mods/<folder>. */
     static final class Entry {
@@ -205,6 +205,30 @@ final class ModsCatalog {
     static boolean offered(String name, boolean phobos, boolean ares) {
         if (name.equalsIgnoreCase("base")) return true;
         return (name.equalsIgnoreCase("phobos") && phobos) || (name.equalsIgnoreCase("ares") && ares);
+    }
+
+    /** The effective per-run state; the mirror of mod_catalog.hpp's resolve_selection. */
+    static final class Resolution {
+        boolean phobos;
+        boolean ares;
+        final List<String> missing = new ArrayList<>();
+        boolean refused() { return !missing.isEmpty(); }
+    }
+
+    /**
+     * The effective layer state for one start: no mod means both layers off; a
+     * mod turns on each layer the build has and whose switch is on; a requirement
+     * the effective layers do not cover refuses it.
+     */
+    static Resolution resolve(boolean hasMod, String requires, boolean availablePhobos,
+                              boolean availableAres, boolean preferPhobos, boolean preferAres) {
+        Resolution state = new Resolution();
+        if (!hasMod) return state;
+        state.phobos = availablePhobos && preferPhobos;
+        state.ares = availableAres && preferAres;
+        for (String name : requirementNames(requires))
+            if (!offered(name, state.phobos, state.ares)) state.missing.add(name);
+        return state;
     }
 
     private static String readText(File file) {

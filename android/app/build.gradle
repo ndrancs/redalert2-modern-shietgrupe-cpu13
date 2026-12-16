@@ -11,6 +11,18 @@ android {
     namespace 'io.github.ra2native.RA2'
     compileSdk 35
     ndkVersion '27.2.12479018'
+    buildFeatures {
+        buildConfig true
+    }
+
+    // The extension tree the native build is given (the ares-phobos lane), as a
+    // Gradle property or RA2_EXT_DIR. The same value configures CMake
+    // (RA2_YR_EXTENSION) and the launcher's capability descriptor (BuildConfig):
+    // one input, so the advertised layers and the linked layers cannot diverge
+    // (PLANTOMODS M0.1). Empty is the standard Phobos-only build.
+    def extDir = project.findProperty('extDir') ?: System.getenv('RA2_EXT_DIR') ?: ''
+    extDir = extDir.toString().trim()
+    def withAres = !extDir.isEmpty()
 
     // A fixed debug key (the standard Android debug credentials): a keystore made by
     // each CI runner would make every APK uninstallable over the previous one, losing
@@ -30,6 +42,11 @@ android {
         targetSdk 35
         versionCode 1
         versionName '0.1.4-android'
+        // The native capability descriptor's Java face (NativeCapabilities.java):
+        // the same `withAres` input that passes RA2_YR_EXTENSION to CMake.
+        buildConfigField 'boolean', 'RA2_PHOBOS', 'true'
+        buildConfigField 'boolean', 'RA2_ARES', withAres ? 'true' : 'false'
+        buildConfigField 'String', 'RA2_BUILD_MODE', '"' + (withAres ? 'ares_phobos' : 'phobos') + '"'
         externalNativeBuild {
             cmake {
                 // c++_shared: the NDK's libc++ is shared between SDL3 and the game.
@@ -41,6 +58,7 @@ android {
                           // sets it too: the device showed a page-size mismatch dialog).
                           '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
                           "-DRA2_SDL_SOURCE=${sdlSource}", '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                if (withAres) arguments.add("-DRA2_YR_EXTENSION=${extDir}")
                 // Only the combined library is built (and packaged): the separate engine
                 // bundles and the standalone games are Mac/Windows targets.
                 targets 'ra2yr-one'

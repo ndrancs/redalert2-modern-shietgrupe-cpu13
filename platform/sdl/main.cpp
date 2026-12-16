@@ -32,8 +32,15 @@
 #include <TargetConditionals.h>
 #endif
 #include "ra2port/win32_port.hpp"
+#include "ra2port/ext_activation.hpp"
+#include "ra2port/parse_bool.hpp"
+#include "capabilities.hpp"
 #include "mod_import.hpp"
 #include "mod_catalog.hpp"
+#ifdef RA2_CAP_ARES
+// Antares's own switch (BSD-4-Clause, separate tree; src/ares_core.cpp).
+extern "C" void ra2_ares_enable(int on);
+#endif
 #include <dirent.h>
 #include <string.h>
 #include <strings.h>
@@ -107,14 +114,6 @@ std::string enhancement_get(const char *key) { return app_settings.get(key); }
 // Mods (lane C16, level 2): the game folder (for the Mods folder in it), this process's arguments
 // (a restart passes them on without --mod: the saved choice is used) and a restart asked for.
 std::string mods_data_dir;
-// Whether this build contains the Ares extension (the ares-phobos lane). No APK is
-// built from that lane yet, so no APK offers Ares: a Requires=ares mod is refused.
-// An APK from that lane defines RA2_NATIVE_ARES and gets the launcher's Ares switch.
-#ifdef RA2_NATIVE_ARES
-constexpr bool kBuildOffersAres = true;
-#else
-constexpr bool kBuildOffersAres = false;
-#endif
 std::vector<std::string> restart_args;
 bool restart_wanted = false;
 std::vector<std::string> app_mods();
@@ -544,7 +543,7 @@ int main(int argc, char **argv)
             std::string dir = child_any_case(root, "Mods");
             if (!dir.empty()) mods::import_zips(dir);
         }
-        static std::string saved_mod, mod_key, mod_found, mod_name;
+        static std::string saved_mod, mod_key, mod_found, mod_name, refused_name, refused_names;
         if (!mod || !*mod) {
             // Each game keeps its own choice; the older single "mod" is read once for a game
             // that has none yet.
@@ -553,6 +552,33 @@ int main(int argc, char **argv)
             if (saved_mod.empty()) saved_mod = app_settings.get("mod");
             mod = saved_mod.c_str();
         }
+        // What this engine links in (capabilities.hpp) and the launcher's switches
+        // (ext_phobos, ext_ares; both default on) resolve the effective per-run state
+        // (PLANTOMODS M0.2). Vanilla resolves to both layers off, and the layers are
+        // configured explicitly below, so stale inherited environment never leaves
+        // one on.
+        ra2cap::Capabilities const &caps = ra2cap::build();
+        mods::Extensions available;
+        available.phobos = caps.phobos;
+        available.ares = caps.ares;
+        mods::Preferences prefs;
+        // A missing setting is the default (on); an explicitly set value that is not
+        // a strict boolean is off and named, never silently on.
+        auto read_pref = [&](char const *key) -> bool {
+            std::string text = app_settings.get(key);
+            if (text.empty()) return true;
+            bool on = false;
+            if (!ra2port::parse_bool(text, &on)) {
+                fprintf(stderr, "mod: setting %s=%s is not on/off: treated as off\n", key, text.c_str());
+                return false;
+            }
+            return on;
+        };
+        prefs.phobos = read_pref("ext_phobos");
+        prefs.ares = read_pref("ext_ares");
+        mods::Resolution state;   // no mod: both layers off
+        refused_name.clear();
+        refused_names.clear();
         if (mod && *mod) {
             mod_found = find_mod(mod, data);
             if (mod_found.empty()) {
@@ -560,35 +586,48 @@ int main(int argc, char **argv)
             } else {
                 size_t slash = mod_found.find_last_of('/');
                 mod_name = slash == std::string::npos ? mod_found : mod_found.substr(slash + 1);
-                // A mod that needs an extension layer this build does not have never
-                // silently runs broken: it is not applied (PLAN2.md section 6).
+                // A mod that needs an extension layer this build does not have, or the
+                // switch turned off, never silently runs broken: it is refused
+                // (PLAN2.md section 6, PLANTOMODS M0.2).
                 mods::Info mod_info;
                 mods::mod_info(mod_found, mod_info);
-                // The launcher's layer switches (ext_phobos, ext_ares; both default on)
-                // are what this start offers. A layer switched off counts as absent here
-                // too, so the game refuses the mod rather than running it without the
-                // layer the launcher's list said was missing.
-                mods::Extensions offered;
-                offered.phobos = app_settings.get("ext_phobos") != "off";
-                offered.ares = app_settings.get("ext_ares") != "off" && kBuildOffersAres;
-                std::vector<std::string> missing = mods::missing_requirements(mod_info.requires_ext, offered);
-                if (!missing.empty()) {
-                    std::string names;
-                    for (const std::string &m : missing) names += (names.empty() ? "" : ", ") + m;
-                    fprintf(stderr, "mod: %s requires %s, which this build does not provide; none used\n",
-                            mod_name.c_str(), names.c_str());
+                state = mods::resolve_selection(true, mod_info, available, prefs);
+                if (state.refused()) {
+                    for (const std::string &m : state.missing)
+                        refused_names += (refused_names.empty() ? "" : ", ") + m;
+                    refused_name = mod_name;
+                    fprintf(stderr, "mod: %s requires %s, which this build does not provide with the current switches; none used\n",
+                            refused_name.c_str(), refused_names.c_str());
                     mod_name.clear();
                 } else {
                     ra2port::set_mod_dir(mod_found.c_str());
-                    // The layer is on by default and used with a mod (PLAN2.md section 6):
-                    // a start that runs a mod turns it on unless the switch is off, so a
-                    // launcher start and an adb start with the same settings agree.
-                    if (offered.phobos || offered.ares)
-                        if (!getenv("RA2_NATIVE_EXTENSIONS")) setenv("RA2_NATIVE_EXTENSIONS", "on", 0);
                     fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
                 }
             }
             mod = nullptr;      // resolved here
+        }
+        // Configure each native layer explicitly for this run (PLANTOMODS M0.2):
+        // nothing is left to an inherited environment. Phobos is the host bridge's
+        // switch; Ares is Antares's own ra2_ares_enable(int), whose numeric
+        // environment override is set from the validated effective state so it can
+        // never fight the user's choice.
+        {
+            bool ext_log = false;
+            if (char const *log = getenv("RA2_NATIVE_EXT_LOG"))
+                if (!ra2port::parse_bool(log, &ext_log)) ext_log = false;
+            ra2port::ext_configure(state.phobos, ext_log);
+#ifdef RA2_CAP_ARES
+            setenv("RA2_NATIVE_ARES", state.ares ? "1" : "0", 1);
+            ra2_ares_enable(state.ares ? 1 : 0);
+#endif
+            fprintf(stderr, "cap: %s\n", ra2cap::describe(caps).c_str());
+            if (!refused_name.empty())
+                fprintf(stderr, "layers: %s refused (needs %s) phobos=off ares=off\n",
+                        refused_name.c_str(), refused_names.c_str());
+            else
+                fprintf(stderr, "layers: %s phobos=%s ares=%s\n",
+                        mod_name.empty() ? "none" : mod_name.c_str(),
+                        state.phobos ? "on" : "off", state.ares ? "on" : "off");
         }
         ra2_enhancements_mods(app_mods, mod_name.c_str(), switch_mod, hostos::relaunch_supported());
         ra2_enhancements_mod_info(app_mod_info);

@@ -34,7 +34,11 @@ target_link_libraries(ra2_engine_host_objs PRIVATE SDL3::SDL3 ra2_port)
 target_compile_definitions(ra2_engine_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_ENGINE=1)
 add_library(yr_engine_host_objs OBJECT ${ra2_engine_host_sources})
 target_link_libraries(yr_engine_host_objs PRIVATE SDL3::SDL3 ra2_port)
-target_compile_definitions(yr_engine_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1 RA2_NATIVE_ENGINE=1)
+# The combined engine's host objects get the same extension definitions and
+# capability contract as the standalone yr_host_objs (PLANTOMODS M0.1); without
+# them main.cpp could not see Ares in the combined app.
+target_compile_definitions(yr_engine_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1 RA2_NATIVE_ENGINE=1
+                           ${RA2_EXT_DEFINITIONS} ${RA2_CAP_DEFINITIONS})
 
 if(WIN32)
   # Windows (lane Y16; yr/README.md "One game on Windows"): the engines are DLLs of the same

@@ -120,6 +120,37 @@ inline std::vector<std::string> missing_requirements(std::string const &requires
     return missing;
 }
 
+// The two layer preferences (the launcher's switches; both default on).
+struct Preferences {
+    bool phobos = true;
+    bool ares = true;
+};
+
+// The effective per-run state of one start (PLANTOMODS M0.2):
+//  - no mod chosen (vanilla, or Red Alert 2 with no YR mod): both layers off;
+//  - a mod chosen: each layer on when the build has it and its preference is
+//    on; a requirement the effective layers do not cover refuses the mod.
+struct Resolution {
+    bool phobos = false;
+    bool ares = false;
+    std::vector<std::string> missing;
+    bool refused() const { return !missing.empty(); }
+};
+
+inline Resolution resolve_selection(bool has_mod, Info const &info,
+                                    Extensions const &available, Preferences const &prefs)
+{
+    Resolution state;
+    if (!has_mod) return state;
+    state.phobos = available.phobos && prefs.phobos;
+    state.ares = available.ares && prefs.ares;
+    Extensions effective;
+    effective.phobos = state.phobos;
+    effective.ares = state.ares;
+    state.missing = missing_requirements(info.requires_ext, effective);
+    return state;
+}
+
 // The folder's single child folder (its entry ending with '/'), else empty.
 inline std::string single_child_folder(std::vector<std::string> const &children)
 {

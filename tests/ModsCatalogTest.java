@@ -134,6 +134,30 @@ public final class ModsCatalogTest {
         check(find(allLayers, "Delta").missing.isEmpty(), "an Ares mod runs with the Ares layer on");
         check(find(allLayers, "Golf").missing.isEmpty(), "an ares.dll mod runs with the Ares layer on");
 
+        // The effective-state matrix (PLANTOMODS M0.2), the mirror of resolve_selection.
+        ModsCatalog.Resolution noMod = ModsCatalog.resolve(false, "", true, true, true, true);
+        check(!noMod.phobos && !noMod.ares && !noMod.refused(), "no mod: both layers off");
+        ModsCatalog.Resolution bothOn = ModsCatalog.resolve(true, "", true, true, true, true);
+        check(bothOn.phobos && bothOn.ares && !bothOn.refused(), "base-only mod: both layers on");
+        ModsCatalog.Resolution phobosOff = ModsCatalog.resolve(true, "", true, true, false, true);
+        check(!phobosOff.phobos && phobosOff.ares, "Phobos preference off: Phobos off, Ares on");
+        ModsCatalog.Resolution aresOff = ModsCatalog.resolve(true, "", true, true, true, false);
+        check(aresOff.phobos && !aresOff.ares, "Ares preference off: Phobos on, Ares off");
+        ModsCatalog.Resolution bothOff = ModsCatalog.resolve(true, "", true, true, false, false);
+        check(!bothOff.phobos && !bothOff.ares && !bothOff.refused(), "both preferences off: both off");
+        ModsCatalog.Resolution needPhobosOff = ModsCatalog.resolve(true, "phobos", true, true, false, true);
+        check(needPhobosOff.refused(), "a Phobos mod with Phobos off is refused");
+        ModsCatalog.Resolution needAresOff = ModsCatalog.resolve(true, "ares", true, true, true, false);
+        check(needAresOff.refused(), "an Ares mod with Ares off is refused");
+        ModsCatalog.Resolution needAresAbsent = ModsCatalog.resolve(true, "ares", true, false, true, true);
+        check(needAresAbsent.refused() && !needAresAbsent.ares, "an Ares mod in a Phobos-only build is refused");
+        ModsCatalog.Resolution needBoth = ModsCatalog.resolve(true, "phobos, ares", true, true, true, true);
+        check(!needBoth.refused() && needBoth.phobos && needBoth.ares, "both layers satisfy a mod needing both");
+        ModsCatalog.Resolution needBothNoAres = ModsCatalog.resolve(true, "phobos, ares", true, true, true, false);
+        check(needBothNoAres.refused(), "a mod needing both is refused with Ares off");
+        ModsCatalog.Resolution ra2Host = ModsCatalog.resolve(true, "phobos", false, false, true, true);
+        check(ra2Host.refused() && !ra2Host.phobos && !ra2Host.ares, "Red Alert 2 has neither layer, so a Phobos mod is refused");
+
         // A manifest with no [Mod] section changes nothing.
         ModsCatalog.Entry empty = new ModsCatalog.Entry("Empty");
         ModsCatalog.parse("[Rules]\nName=Not this one\n", empty);
