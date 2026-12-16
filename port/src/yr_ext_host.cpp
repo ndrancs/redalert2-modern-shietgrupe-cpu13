@@ -106,6 +106,12 @@ yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
 void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
                        yr_ext_armor_name_fn armor_name, int armor_count, void *context)
 {
+    // The registries are about to be replaced: the per-type and per-techno
+    // tables that point into them would dangle (a save load reloads the rules).
+    type_effects().clear();
+    type_shields().clear();
+    techno_effects().clear();
+    techno_shields().clear();
     overlay().clear();
     if (char const *path = std::getenv("RA2_NATIVE_EXT_INI")) {
         if (!overlay().load(path)) std::fprintf(stderr, "ext: cannot read %s\n", path);
