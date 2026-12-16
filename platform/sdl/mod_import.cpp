@@ -9,6 +9,7 @@
 //   Name=Shown on the Mod row (else the folder's name)
 //   Description=Shown under the page when the row is chosen
 #include "mod_import.hpp"
+#include "mod_archive.hpp"
 #include "mod_catalog.hpp"
 
 #include <dirent.h>
@@ -24,6 +25,7 @@
 #if defined(__APPLE__) || defined(__ANDROID__)
 #define RA2_MODS_ZLIB 1
 #include <zlib.h>
+#include <sys/statvfs.h>
 #endif
 
 namespace {
@@ -42,6 +44,19 @@ bool make_dirs(const std::string &path)
         if (i < path.size()) at += path[i];
     }
     return true;
+}
+// Free bytes where a mod is unpacked (0 when unknown), for the import's
+// reserve check (mod_archive.hpp).
+uint64_t free_bytes(const std::string &path)
+{
+#ifdef RA2_MODS_ZLIB
+    struct statvfs st;
+    if (statvfs(path.c_str(), &st) != 0) return 0;
+    return (uint64_t)st.f_bavail * st.f_frsize;
+#else
+    (void)path;
+    return 0;
+#endif
 }
 std::string trim(std::string s)
 {
@@ -76,6 +91,16 @@ bool unzip(const std::string &zip, const std::string &folder)
 {
     FILE *f = fopen(zip.c_str(), "rb");
     if (!f) return false;
+    mods::ArchiveBudget budget;
+    // The file is read into memory below: refuse an absurdly large one first.
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return false; }
+    long length = ftell(f);
+    rewind(f);
+    if (length < 0 || (uint64_t)length > budget.limits.max_zip) {
+        fprintf(stderr, "mods: %s is too large to import\n", zip.c_str());
+        fclose(f);
+        return false;
+    }
     std::vector<unsigned char> data;
     unsigned char buf[65536];
     size_t n;
@@ -109,6 +134,13 @@ bool unzip(const std::string &zip, const std::string &folder)
         for (char &c : e.name) if (c == '\\') c = '/';
         if (e.name.compare(0, 9, "__MACOSX/") == 0) continue;               // Finder's resource forks
         if (!safe_name(e.name)) return false;
+        // The safety budget (mod_archive.hpp): entry count, path, per-entry and
+        // total size, expansion ratio, duplicates and case collisions.
+        std::string why;
+        if (!budget.add(e.name, e.comp, e.size, why)) {
+            fprintf(stderr, "mods: %s refused: %s\n", zip.c_str(), why.c_str());
+            return false;
+        }
         list.push_back(e);
     }
     // One top folder holding everything: strip it.
@@ -121,6 +153,14 @@ bool unzip(const std::string &zip, const std::string &folder)
         top = first;
     }
     if (!make_dirs(folder)) return false;
+    // Leave room on the device after the import: the declared sizes are what
+    // is written below, plus the reserve (mod_archive.hpp).
+    uint64_t free = free_bytes(folder);
+    if (free && free < budget.total + budget.limits.free_reserve) {
+        fprintf(stderr, "mods: %s needs %llu bytes, %llu free\n", zip.c_str(),
+                (unsigned long long)(budget.total + budget.limits.free_reserve), (unsigned long long)free);
+        return false;
+    }
     for (const Entry &e : list) {
         std::string name = one_top ? e.name.substr(top.size()) : e.name;
         if (name.empty()) continue;

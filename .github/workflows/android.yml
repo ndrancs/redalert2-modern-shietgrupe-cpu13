@@ -75,6 +75,8 @@ jobs:
           "$RUNNER_TEMP/perf_stats_test"
           g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/mod_catalog_test" tests/mod_catalog_test.cpp
           "$RUNNER_TEMP/mod_catalog_test"
+          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/mod_archive_test" tests/mod_archive_test.cpp
+          "$RUNNER_TEMP/mod_archive_test"
           # The capability contract and strict boolean parsing, built three ways
           # (PLANTOMODS M0.1): vanilla, Phobos-only and Ares+Phobos.
           for mode in "" "-DRA2_CAP_PHOBOS=1" "-DRA2_CAP_PHOBOS=1 -DRA2_CAP_ARES=1"; do
