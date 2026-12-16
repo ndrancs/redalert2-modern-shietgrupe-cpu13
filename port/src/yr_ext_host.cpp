@@ -87,6 +87,20 @@ yr_ext::ExtMap<void *, yr_ext::AttachEffectList> &techno_effects()
     return all;
 }
 
+// The shield type each techno type names ([MTNK] ShieldType=).
+std::map<void const *, yr_ext::ShieldType const *> &type_shields()
+{
+    static std::map<void const *, yr_ext::ShieldType const *> all;
+    return all;
+}
+
+// Each techno's shield (points left, respawn timer), keyed by its pointer.
+yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
+{
+    static yr_ext::ExtMap<void *, yr_ext::Shield> all;
+    return all;
+}
+
 }  // namespace
 
 void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
@@ -139,35 +153,64 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
         }
     }
     if (!list.empty()) type_effects()[type_key] = std::move(list);
+    std::string shield_name = rules_source()->read(type_name, "ShieldType");
+    if (yr_ext::ShieldType const *shield = yr_ext::registries().shield_types.find(shield_name)) {
+        type_shields()[type_key] = shield;
+    }
 }
 
 void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name)
 {
     if (!techno) return;
-    auto type = type_effects().find(type_key);
-    if (type == type_effects().end()) return;
-    yr_ext::AttachEffectList &list = techno_effects().find_or_make(techno);
-    for (yr_ext::AttachEffectType *effect : type->second) list.attach(effect);
-    std::fprintf(stderr, "ext: %s created with %d attach effect(s)\n",
-                 type_name ? type_name : "?", list.count());
+    if (auto type = type_effects().find(type_key); type != type_effects().end()) {
+        yr_ext::AttachEffectList &list = techno_effects().find_or_make(techno);
+        for (yr_ext::AttachEffectType *effect : type->second) list.attach(effect);
+        std::fprintf(stderr, "ext: %s created with %d attach effect(s)\n",
+                     type_name ? type_name : "?", list.count());
+    }
+    if (auto shield = type_shields().find(type_key); shield != type_shields().end()) {
+        yr_ext::Shield &at = techno_shields().find_or_make(techno);
+        at.set(shield->second);
+        std::fprintf(stderr, "ext: %s created with shield %s (%d)\n",
+                     type_name ? type_name : "?", shield->second->name.c_str(), at.current);
+    }
 }
 
 void yr_ext_techno_ai(void *techno, char const *type_name)
 {
-    yr_ext::AttachEffectList *list = techno_effects().find(techno);
-    if (!list) return;
-    int before = list->count();
-    list->update();
-    if (list->count() != before) {
-        std::fprintf(stderr, "ext: %s has %d attach effect(s)\n",
-                     type_name ? type_name : "?", list->count());
+    if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
+        int before = list->count();
+        list->update();
+        if (list->count() != before) {
+            std::fprintf(stderr, "ext: %s has %d attach effect(s)\n",
+                         type_name ? type_name : "?", list->count());
+        }
+        if (list->count() == 0) techno_effects().erase(techno);
     }
-    if (list->count() == 0) techno_effects().erase(techno);
+    if (yr_ext::Shield *shield = techno_shields().find(techno)) {
+        int before = shield->current;
+        shield->update();
+        if (shield->current != before) {
+            std::fprintf(stderr, "ext: %s shield %s %d -> %d\n",
+                         type_name ? type_name : "?", shield->type ? shield->type->name.c_str() : "?", before, shield->current);
+        }
+    }
 }
 
 int yr_ext_techno_damage(void *techno, int damage)
 {
     if (damage <= 0) return damage;
+    // A shield takes the hit first: what it does not absorb carries on.
+    if (yr_ext::Shield *shield = techno_shields().find(techno)) {
+        if (shield->active()) {
+            int left = shield->absorb(damage);
+            std::fprintf(stderr, "ext: shield %s absorbed %d: %d hp left, %d through\n",
+                         shield->type->name.c_str(), damage - left, shield->current, left);
+            damage = left;
+            if (damage <= 0) return 0;
+        }
+    }
+    // Then the AttachEffect armor multipliers.
     yr_ext::AttachEffectList *list = techno_effects().find(techno);
     if (!list) return damage;
     double armor = list->armor();
@@ -182,4 +225,5 @@ void yr_ext_techno_destroy(void *techno)
 {
     if (!techno) return;
     techno_effects().erase(techno);
+    techno_shields().erase(techno);
 }

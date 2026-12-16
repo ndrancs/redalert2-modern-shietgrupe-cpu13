@@ -54,6 +54,47 @@ char const *test_armor_name(int index)
     return index >= 0 && index < 11 ? names[index] : "";
 }
 
+// Stands in for a TechnoTypeClass pointer.
+int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3;
+
+void one_attach_effect()
+{
+    void *techno = (void *)1;
+    yr_ext_techno_init(techno, &mtnk_key, "MTNK");
+    CHECK(yr_ext_techno_damage(techno, 100) == 50);
+    CHECK(yr_ext_techno_damage(techno, 101) == 50);   // (int)(101 * 0.5) = 50
+    // Three frames: it expires, and damage is whole again.
+    for (int frame = 0; frame < 3; ++frame) yr_ext_techno_ai(techno, "MTNK");
+    CHECK(yr_ext_techno_damage(techno, 100) == 100);
+    // A reused address does not inherit the old effects once destroyed.
+    yr_ext_techno_init(techno, &mtnk_key, "MTNK");
+    CHECK(yr_ext_techno_damage(techno, 100) == 50);
+    yr_ext_techno_destroy(techno);
+    CHECK(yr_ext_techno_damage(techno, 100) == 100);
+}
+
+void one_shield()
+{
+    void *techno = (void *)4;
+    yr_ext_techno_init(techno, &htnk_key, "HTNK");
+    CHECK(yr_ext_techno_damage(techno, 30) == 0);     // absorbed, 70 left
+    CHECK(yr_ext_techno_damage(techno, 100) == 30);   // breaks: 30 through
+    CHECK(yr_ext_techno_damage(techno, 10) == 10);    // broken: nothing to absorb
+    for (int frame = 0; frame < 2; ++frame) yr_ext_techno_ai(techno, "HTNK");
+    CHECK(yr_ext_techno_damage(techno, 30) == 0);     // respawned
+    yr_ext_techno_destroy(techno);
+    CHECK(yr_ext_techno_damage(techno, 30) == 30);
+}
+
+void shield_then_armor()
+{
+    void *techno = (void *)5;
+    yr_ext_techno_init(techno, &apoc_key, "APOC");
+    // The 40-point shield takes what it can, then the effect halves the rest:
+    CHECK(yr_ext_techno_damage(techno, 100) == 30);   // (100 - 40) * 0.5
+    CHECK(yr_ext_techno_damage(techno, 10) == 5);     // shield broken, armor only
+}
+
 }  // namespace
 
 int main()
@@ -63,35 +104,27 @@ int main()
     put("Haste", "Duration", "3");
     put("Haste", "ArmorMultiplier", "0.5");
     put("MTNK", "AttachEffect.AttachTypes", "Haste");
-    put("MTNK", "ShieldType", "none");
+    put("ShieldTypes", "Test", "");
+    put("Test", "Strength", "100");
+    put("Test", "Respawn", "2");
+    put("HTNK", "ShieldType", "Test");
+    put("ShieldTypes", "Weak", "");
+    put("Weak", "Strength", "40");
+    put("APOC", "ShieldType", "Weak");
+    put("APOC", "AttachEffect.AttachTypes", "Haste");
 
     // The rules load pass, then each techno type the units enumerate.
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
-    int type_key = 0;   // stands for a TechnoTypeClass pointer
-    yr_ext_cache_type(&type_key, "MTNK");
+    yr_ext_cache_type(&mtnk_key, "MTNK");
+    yr_ext_cache_type(&htnk_key, "HTNK");
+    yr_ext_cache_type(&apoc_key, "APOC");
+    yr_ext_cache_type(&plain_key, "GAPOWR");
 
-    // Creation attaches the type's effect; damage is halved while it lasts.
-    void *techno = (void *)1;
-    yr_ext_techno_init(techno, &type_key, "MTNK");
-    CHECK(yr_ext_techno_damage(techno, 100) == 50);
-    CHECK(yr_ext_techno_damage(techno, 101) == 50);   // (int)(101 * 0.5) = 50
-
-    // Three frames: it expires, and damage is whole again.
-    for (int frame = 0; frame < 3; ++frame) yr_ext_techno_ai(techno, "MTNK");
-    CHECK(yr_ext_techno_damage(techno, 100) == 100);
-
-    // Another techno has nothing attached; a destroyed one is forgotten (a
-    // reused address does not inherit the old effects).
-    void *other = (void *)2;
-    CHECK(yr_ext_techno_damage(other, 100) == 100);
-    yr_ext_techno_init(techno, &type_key, "MTNK");
-    CHECK(yr_ext_techno_damage(techno, 100) == 50);
-    yr_ext_techno_destroy(techno);
-    CHECK(yr_ext_techno_damage(techno, 100) == 100);
+    one_attach_effect();
+    one_shield();
+    shield_then_armor();
 
     // A type that attaches nothing, and an unknown type, are no-ops.
-    int plain_key = 1;
-    yr_ext_cache_type(&plain_key, "GAPOWR");
     void *plain = (void *)3;
     yr_ext_techno_init(plain, &plain_key, "GAPOWR");
     CHECK(yr_ext_techno_damage(plain, 100) == 100);
