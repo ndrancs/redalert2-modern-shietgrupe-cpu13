@@ -1,0 +1,388 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The pure core of a mod's resource remapping (ra2port/mod_resources.hpp):
+// mod.ini [Renames], [Sources] and [Strings], and a bounded CSF reader. Host
+// code only (no Win32, no game types), so tests/mod_resources_test.cpp builds
+// it on a POSIX host as it is.
+#include "ra2port/mod_resources.hpp"
+
+#include <cctype>
+#include <cstring>
+#include <utility>
+
+namespace ra2port {
+namespace modres {
+
+namespace {
+
+std::string folded(std::string s)
+{
+    for (char &c : s) c = (char)tolower((unsigned char)c);
+    return s;
+}
+
+std::string trimmed(const std::string &s)
+{
+    size_t a = 0, b = s.size();
+    while (a < b && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r' || s[a] == '\n')) ++a;
+    while (b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\r' || s[b - 1] == '\n')) --b;
+    return s.substr(a, b - a);
+}
+
+void add_reason(std::string *why, const std::string &reason)
+{
+    if (!why) return;
+    if (!why->empty()) *why += "; ";
+    *why += reason;
+}
+
+// A mod.ini's lines, in file order: fn(section, key, value). BOM skipped, full
+// line ';'/'#' comments dropped, names left as written (callers fold them).
+template <class Fn>
+void for_each_ini(const std::string &text, Fn fn)
+{
+    size_t at = 0;
+    if (text.size() >= 3 && (unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB
+        && (unsigned char)text[2] == 0xBF)
+        at = 3;
+    std::string section;
+    while (at <= text.size()) {
+        size_t end = text.find('\n', at);
+        if (end == std::string::npos) end = text.size();
+        std::string line = trimmed(text.substr(at, end - at));
+        at = end + 1;
+        if (line.empty() || line[0] == ';' || line[0] == '#') continue;
+        if (line[0] == '[') {
+            size_t close = line.find(']');
+            if (close != std::string::npos) section = trimmed(line.substr(1, close - 1));
+            continue;
+        }
+        size_t equals = line.find('=');
+        if (equals == std::string::npos) continue;
+        fn(section, trimmed(line.substr(0, equals)), trimmed(line.substr(equals + 1)));
+    }
+}
+
+std::vector<std::string> split_list(const std::string &s, char sep)
+{
+    std::vector<std::string> out;
+    size_t at = 0;
+    while (at <= s.size()) {
+        size_t end = s.find(sep, at);
+        if (end == std::string::npos) end = s.size();
+        std::string part = trimmed(s.substr(at, end - at));
+        if (!part.empty()) out.push_back(part);
+        at = end + 1;
+    }
+    return out;
+}
+
+uint32_t le32(const unsigned char *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+// UTF-16 code units (already XOR-decoded) to UTF-8, stopping at the first NUL as
+// the game's decoder does. Lone surrogates become U+FFFD.
+bool utf16_to_utf8(const uint16_t *units, size_t count, std::string &out)
+{
+    out.clear();
+    for (size_t i = 0; i < count; ++i) {
+        uint32_t c = units[i];
+        if (c == 0) break;
+        if (c >= 0xD800 && c <= 0xDBFF && i + 1 < count && units[i + 1] >= 0xDC00 && units[i + 1] <= 0xDFFF) {
+            c = 0x10000 + ((c - 0xD800) << 10) + (units[i + 1] - 0xDC00);
+            ++i;
+        } else if (c >= 0xD800 && c <= 0xDFFF) {
+            c = 0xFFFD;
+        }
+        if (c < 0x80) {
+            out.push_back((char)c);
+        } else if (c < 0x800) {
+            out.push_back((char)(0xC0 | (c >> 6)));
+            out.push_back((char)(0x80 | (c & 0x3F)));
+        } else if (c < 0x10000) {
+            out.push_back((char)(0xE0 | (c >> 12)));
+            out.push_back((char)(0x80 | ((c >> 6) & 0x3F)));
+            out.push_back((char)(0x80 | (c & 0x3F)));
+        } else {
+            out.push_back((char)(0xF0 | (c >> 18)));
+            out.push_back((char)(0x80 | ((c >> 12) & 0x3F)));
+            out.push_back((char)(0x80 | ((c >> 6) & 0x3F)));
+            out.push_back((char)(0x80 | (c & 0x3F)));
+        }
+        if (out.size() > kMaxStringText) return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+bool plain_name(const std::string &name)
+{
+    if (name.empty() || name.size() > kMaxNameLength) return false;
+    if (name == "." || name == "..") return false;
+    for (unsigned char c : name) {
+        if (c < 0x20 || c == 0x7F) return false;   // control characters (logs, file systems)
+        if (c == '/' || c == '\\' || c == ':') return false;   // no path, no drive
+    }
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// [Renames]
+// ---------------------------------------------------------------------------
+
+bool RenameTable::add(const std::string &from, const std::string &to, std::string *why)
+{
+    if (!plain_name(from)) {
+        add_reason(why, "rename '" + from + "': not a plain file name");
+        return false;
+    }
+    if (!plain_name(to)) {
+        add_reason(why, "rename '" + from + "' to '" + to + "': not a plain file name");
+        return false;
+    }
+    for (const Rename &e : entries_)
+        if (folded(e.from) == folded(from)) return true;   // first wins (mod root before game root)
+    if (entries_.size() >= kMaxRenameEntries) {
+        add_reason(why, "rename '" + from + "': the table is full");
+        return false;
+    }
+    entries_.push_back({from, to});
+    return true;
+}
+
+std::string RenameTable::apply(const std::string &name) const
+{
+    if (!plain_name(name)) return name;   // a path is never renamed
+    std::string current = name;
+    for (size_t hop = 0; hop <= kMaxRenameHops; ++hop) {
+        const std::string *to = nullptr;
+        for (const Rename &e : entries_)
+            if (folded(e.from) == folded(current)) {
+                to = &e.to;
+                break;
+            }
+        if (!to) return current;
+        if (hop == kMaxRenameHops) return name;   // a chain too long: no rename at all
+        current = *to;
+        if (folded(current) == folded(name)) return name;   // a cycle: no rename at all
+    }
+    return name;
+}
+
+bool add_renames_ini(const std::string &ini_text, RenameTable &table, std::string *why)
+{
+    bool ok = true;
+    for_each_ini(ini_text, [&](const std::string &section, const std::string &key, const std::string &value) {
+        if (folded(section) != "renames") return;
+        size_t before = table.size();
+        if (!table.add(key, value, why) && table.size() == before && table.size() >= kMaxRenameEntries) ok = false;
+    });
+    return ok;
+}
+
+// ---------------------------------------------------------------------------
+// [Sources]
+// ---------------------------------------------------------------------------
+
+bool SourceTable::add(const std::string &file, const std::string &archive, std::string *why)
+{
+    if (!plain_name(file)) {
+        add_reason(why, "source '" + file + "': not a plain file name");
+        return false;
+    }
+    if (!plain_name(archive)) {
+        add_reason(why, "source '" + file + "' from '" + archive + "': not a plain file name");
+        return false;
+    }
+    size_t count = 0;
+    for (const Source &e : entries_) {
+        if (folded(e.file) != folded(file)) continue;
+        ++count;
+        if (folded(e.archive) == folded(archive)) return true;   // deduplicated
+    }
+    if (count >= kMaxSourceList) {
+        add_reason(why, "source '" + file + "': too many archives");
+        return false;
+    }
+    if (entries_.size() >= kMaxSourceEntries) {
+        add_reason(why, "source '" + file + "': the table is full");
+        return false;
+    }
+    entries_.push_back({file, archive});
+    return true;
+}
+
+std::vector<std::string> SourceTable::archives(const std::string &file) const
+{
+    std::vector<std::string> out;
+    std::string key = folded(file);
+    for (const Source &e : entries_) {
+        if (folded(e.file) != key) continue;
+        bool listed = false;
+        for (const std::string &a : out) listed = listed || folded(a) == folded(e.archive);
+        if (!listed) out.push_back(e.archive);
+    }
+    return out;
+}
+
+std::vector<std::string> SourceTable::order(const std::string &file,
+                                           const std::function<bool(const std::string &)> &available,
+                                           std::vector<std::string> *skipped) const
+{
+    std::vector<std::string> out;
+    for (const std::string &a : archives(file)) {
+        if (available && !available(a)) {
+            if (skipped) skipped->push_back(a + " (missing)");
+            continue;
+        }
+        out.push_back(a);
+    }
+    return out;
+}
+
+bool add_sources_ini(const std::string &ini_text, SourceTable &table, std::string *why)
+{
+    bool ok = true;
+    for_each_ini(ini_text, [&](const std::string &section, const std::string &key, const std::string &value) {
+        if (folded(section) != "sources") return;
+        for (const std::string &a : split_list(value, ',')) {
+            size_t before = table.size();
+            if (!table.add(key, a, why) && table.size() == before && table.size() >= kMaxSourceEntries) ok = false;
+        }
+    });
+    return ok;
+}
+
+// ---------------------------------------------------------------------------
+// [Strings] and CSF
+// ---------------------------------------------------------------------------
+
+bool StringTable::set(const std::string &label, const std::string &text, std::string *why)
+{
+    if (label.empty() || label.size() > kMaxStringLabel || label.find('\0') != std::string::npos) {
+        add_reason(why, "string label '" + label.substr(0, 64) + "': unusable");
+        return false;
+    }
+    if (text.size() > kMaxStringText || text.find('\0') != std::string::npos) {
+        add_reason(why, "string '" + label.substr(0, 64) + "': the text is too large or has a NUL");
+        return false;
+    }
+    auto it = index_.find(folded(label));
+    if (it != index_.end()) {
+        StringEntry &e = entries_[it->second];
+        if (bytes_ - e.text.size() + text.size() > kMaxStringBytes) {
+            add_reason(why, "string '" + label.substr(0, 64) + "': the table is full");
+            return false;
+        }
+        bytes_ = bytes_ - e.text.size() + text.size();
+        e.text = text;
+        return true;
+    }
+    if (entries_.size() >= kMaxStringEntries || bytes_ + text.size() > kMaxStringBytes) {
+        add_reason(why, "string '" + label.substr(0, 64) + "': the table is full");
+        return false;
+    }
+    index_[folded(label)] = entries_.size();
+    entries_.push_back({label, text});
+    bytes_ += text.size();
+    return true;
+}
+
+const std::string *StringTable::find(const std::string &label) const
+{
+    auto it = index_.find(folded(label));
+    return it == index_.end() ? nullptr : &entries_[it->second].text;
+}
+
+bool StringTable::apply(const StringTable &over, std::string *why)
+{
+    StringTable merged = *this;
+    for (const StringEntry &e : over.entries_)
+        if (!merged.set(e.label, e.text, why)) return false;
+    *this = std::move(merged);
+    return true;
+}
+
+void StringTable::clear()
+{
+    entries_.clear();
+    index_.clear();
+    bytes_ = 0;
+}
+
+bool add_strings_ini(const std::string &ini_text, StringTable &table, std::string *why)
+{
+    bool ok = true;
+    for_each_ini(ini_text, [&](const std::string &section, const std::string &key, const std::string &value) {
+        if (folded(section) != "strings") return;
+        if (!table.set(key, value, why)) ok = false;
+    });
+    return ok;
+}
+
+bool parse_csf(const void *data, size_t size, StringTable &out, std::string *why)
+{
+    const unsigned char *p = (const unsigned char *)data;
+    auto fail = [&](const char *reason) {
+        add_reason(why, std::string("csf: ") + reason);
+        return false;
+    };
+    if (!p || size < 24) return fail("truncated header");
+    if (size > kMaxCsfBytes) return fail("file too large");
+    if (le32(p) != 0x43534620u) return fail("not a CSF file");
+    uint32_t labels = le32(p + 8), values = le32(p + 12);
+    if (labels > kMaxCsfLabels || values > kMaxCsfValues) return fail("too many labels or values");
+    StringTable parsed;
+    size_t at = 24;
+    uint32_t seen_labels = 0, seen_values = 0;
+    while (at < size) {
+        if (size - at < 4) return fail("trailing bytes");
+        if (le32(p + at) != 0x4C424C20u) return fail("label signature");
+        at += 4;
+        if (size - at < 8) return fail("truncated label");
+        uint32_t count = le32(p + at), name_len = le32(p + at + 4);
+        at += 8;
+        if (name_len > kMaxStringLabel || name_len > size - at) return fail("unusable label name");
+        std::string label((const char *)p + at, name_len);
+        at += name_len;
+        if (++seen_labels > labels) return fail("more labels than the header says");
+        bool first = true;
+        for (uint32_t i = 0; i < count; ++i) {
+            if (size - at < 4) return fail("truncated value");
+            uint32_t signature = le32(p + at);
+            at += 4;
+            if (signature != 0x53545220u && signature != 0x53545257u) return fail("value signature");
+            if (size - at < 4) return fail("truncated value");
+            uint32_t length = le32(p + at);   // UTF-16 code units
+            at += 4;
+            // One unit is at most 3 UTF-8 bytes (a surrogate pair: 2 units, 4
+            // bytes), so this also bounds the text before allocating it.
+            if (length > kMaxStringText) return fail("text too long");
+            if ((uint64_t)length * 2 > size - at) return fail("truncated text");
+            std::vector<uint16_t> units(length);
+            for (uint32_t u = 0; u < length; ++u)
+                units[u] = (uint16_t)(p[at + 2 * u] | (p[at + 2 * u + 1] << 8)) ^ 0xFFFF;   // the game stores ~unit
+            at += (size_t)length * 2;
+            if (signature == 0x53545257u) {   // an extra ASCII value follows a wide one
+                if (size - at < 4) return fail("truncated extra value");
+                uint32_t extra = le32(p + at);
+                at += 4;
+                if (extra > size - at) return fail("truncated extra value");
+                at += extra;
+            }
+            ++seen_values;
+            if (!first) continue;   // the game's LoadString reads a label's first value
+            first = false;
+            std::string text;
+            if (!utf16_to_utf8(units.data(), units.size(), text)) return fail("text too long");
+            if (!parsed.set(label, text, why)) return false;
+        }
+    }
+    if (seen_values > values) return fail("more values than the header says");
+    return out.apply(parsed, why);
+}
+
+}  // namespace modres
+}  // namespace ra2port

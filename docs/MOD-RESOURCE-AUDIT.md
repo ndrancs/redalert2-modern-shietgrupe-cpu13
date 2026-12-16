@@ -219,9 +219,10 @@ IR-6. Game-mode overlay merge (mod.ini `[Game Modes]` and a CnCNet client's
 files) writing `spawnmap.ini` through `host_path_write`; Lastowl's
 `mod_game_mode.cpp` is a working GPL reference.
 
-IR-7. CI: add the new host test next to the existing `mod_*` g++ steps in
+IR-7. CI: add the new host tests next to the existing `mod_*` g++ steps in
 `.github/workflows/android.yml`:
-`g++ -std=c++17 -Wall -Wextra -I port/include -I port/src tests/mod_asset_precedence_test.cpp port/src/port_core.cpp`.
+`g++ -std=c++17 -Wall -Wextra -I port/include -I port/src tests/mod_asset_precedence_test.cpp port/src/port_core.cpp`
+and `g++ -std=c++17 -Wall -Wextra -I port/include tests/mod_resources_test.cpp port/src/mod_resources.cpp`.
 
 IR-8. Provide a small, bounded, host-usable MIX reader seam (open, list, find by
 name, reject malformed headers) in the port library so MIX entry precedence,
@@ -259,3 +260,121 @@ Existing related host tests: `tests/mod_catalog_test.cpp`,
 `tests/mod_archive_test.cpp`, `tests/mod_extract_test.cpp`,
 `tests/mod_import_fs_test.cpp` (the CI commands are in
 `.github/workflows/android.yml`).
+
+## 10. The mod resource core (this branch)
+
+New pure code, `port/include/ra2port/mod_resources.hpp` and
+`port/src/mod_resources.cpp`, host-tested by `tests/mod_resources_test.cpp`.
+It is the host-testable half of IR-1, IR-3 and IR-4; the engine call sites are
+still the integration request in section 11.
+
+- **`RenameTable` ([Renames]).** Case-insensitive `from=to`. Only plain file
+  names: no separator, drive, NUL, control character, `.`/`..`, at most 260
+  bytes. The first entry for a `from` name wins, so the mod root's mod.ini is
+  read before the game root's. Bounded to 256 entries. `apply` follows chains
+  up to 8 hops; a cycle or an over-long chain is not applied at all (the name
+  comes back unchanged). `add_renames_ini` reads the `[Renames]` section.
+- **`SourceTable` ([Sources]).** `file=archive[,archive...]`. Preference order
+  kept, duplicates (any case) dropped, at most 64 archives per file and 4096
+  entries. `archives` returns the order; `order` drops archives an availability
+  predicate rejects and reports `"<archive> (missing)"` for the caller to log.
+- **`StringTable` ([Strings], CSF).** Case-insensitive labels, an override
+  replaces the text in place, bounded to 65536 entries, 1 MiB a text and 16 MiB
+  in all. `apply` is all-or-nothing. `add_strings_ini` reads `[Strings]`.
+  `parse_csf` is a bounded CSF v3 reader (` LBL`, ` RTS`/`WRTS`, the `~unit`
+  XOR, UTF-16 to UTF-8, the first value of a label, extra ASCII values skipped)
+  that refuses a truncated, malformed or over-long file with a reason.
+  Precedence it enables: base CSF, then the mod's CSF (`apply`), then
+  `[Strings]` last.
+
+Run (WSL Ubuntu-24.04, g++ 13.3; also clean under ASan/UBSan):
+
+```
+g++ -std=c++17 -Wall -Wextra -I port/include \
+    tests/mod_resources_test.cpp port/src/mod_resources.cpp \
+    -o /tmp/mod_resources_test && /tmp/mod_resources_test
+mod resources: all checks passed
+```
+
+Not covered by it: there is no engine call site yet, no MIX entry reader, and
+the CSF reader is the port's own, not the engine's `StringTable` (the adapter
+is part of section 11).
+
+## 11. Integration request: exact fixups for IR-1, IR-2 and IR-4
+
+Anchors are in this worktree at `f0d5bc3`; RA2 and YR have separate copies of
+several of these files.
+
+### IR-1: [Renames] on the names the engine asks for
+
+- **Load the table** where the mod is chosen, next to `set_mod_dir`
+  (`platform/sdl/main.cpp:622` for the app, `:791` for `--mod`/debug): parse the
+  mod root's `mod.ini` first, then the game root's, and hand it to the port
+  (e.g. `ra2port::set_mod_renames(RenameTable)`), never from a game path.
+- **Apply it in `RawFileClass::Set_Name`** (YR `vendor/ra2-decomp/src/rawfile.cpp:47`,
+  RA2 `vendor/ra2-rebuild/src/rawfile.cpp:170`): split the path at its last
+  separator, rename only the base name, keep the directory part. This is the
+  one funnel every `RawFileClass`, `CDFileClass` and `CCFileClass` name passes
+  through.
+- **Why there, not only in `CCFileClass`:** `Init_Bootstrap_Mixfiles` tests
+  availability with a bare `RawFileClass` before constructing the `MFCD`
+  (YR `vendor/ra2-decomp/src/init.cpp:2100`, RA2 `vendor/ra2-rebuild/src/init.cpp:2569`),
+  and `CCFileClass::Open` looks the entry up with `MFCD::Offset(File_Name())`
+  (YR `vendor/ra2-decomp/src/ccfile.cpp:176`, RA2 `vendor/ra2-rebuild/src/ccfile.cpp:455`).
+  A `CCFileClass`-only hook misses the bootstrap check: a mod that ships only
+  `EXPANDMO01.MIX` while the base has no `EXPANDMD01.MIX` would never open it.
+- **Writes:** `Set_Name` also serves write-opened files. Either accept and
+  document that writes follow the rename, or apply the rename only when the
+  object is opened for reading (`rights & WRITE == 0`) and keep the read-side
+  MIX lookup in `CCFileClass::Open` on the renamed name. The owner should
+  choose; the second option is safer for saved games and INI writes.
+
+### IR-2: bootstrap MIX registration order
+
+- **Keep the descending loop**: YR `vendor/ra2-decomp/src/init.cpp:2098`
+  (`for (index = 99; index >= 0; index--)`, `EXPANDMD%02d.MIX` at 2099,
+  `ExpandMix.Add` at 2103), RA2 `vendor/ra2-rebuild/src/init.cpp:2566`
+  (`EXPAND%02d.MIX` at 2568). Construction order is lookup order:
+  `MixFileClass`'s constructor appends to `List` (`vendor/ra2-decomp/src/mixfile.cpp:112`)
+  and `MixFileClass::Offset` searches from `List.First()` (`:307-327`). Higher
+  index = higher priority. Do not sort ascending and do not register both
+  spellings of one archive.
+- After IR-1 the same loop opens `EXPANDMO##.MIX`. Emit one private log line
+  per archive with the requested and the resolved name (`mix: EXPANDMD01.MIX
+  -> EXPANDMO01.MIX`) so a failure names the archive.
+- **[Sources] belongs in `MixFileClass::Offset`** (`mixfile.cpp:289`): for the
+  requested base name, try the archives `SourceTable::order` returns (when they
+  are registered) before the normal `List` walk, deduplicated, and log the
+  skipped missing names. This is the deterministic override that does not
+  depend on index numbers.
+- The tables, `List` and `ExpandMix` are per-run: clear them when the mod
+  changes (IR-9 of section 7).
+
+### IR-4: CSF override
+
+- **Base load:** YR `StringTable::LoadFile`
+  (`vendor/ra2-decomp/src/uicmnds2.cpp:121`, called from `startup.cpp:761` with
+  `ra2md.str`; it appends `.csf` at `:133-137`) and RA2
+  (`vendor/ra2-rebuild/src/strtable.cpp:254`, `startup.cpp:938` with `ra2.str`).
+- **Mod load, after IR-2** (MO's `stringtable0*.csf` live in
+  `EXPANDMO97.MIX`, so the archive must be registered first): open the mod's
+  CSF files through `CCFileClass` from the merged layers, `modres::parse_csf`
+  them, merge base then mod, and apply `mod.ini [Strings]` last.
+- **Resolve at `StringTable::LoadString`** (YR
+  `vendor/ra2-decomp/src/uicmnds2.cpp:327`, RA2
+  `vendor/ra2-rebuild/src/strtable.cpp:749`): consult the override table
+  (UTF-8 to wide) and fall back to the engine's own table. This covers every
+  caller, keeps the original table intact, and makes teardown a `clear()`.
+- **Failure policy:** a corrupt CSF is logged and skipped, never fatal; the
+  core's bounds (64 MiB file, 65536 labels, 262144 values, 1 MiB a text,
+  16 MiB total) are the refusal reasons.
+
+### Summary
+
+| IR | Call site | Why |
+| --- | --- | --- |
+| IR-1 | `RawFileClass::Set_Name` (YR rawfile.cpp:47, RA2 rawfile.cpp:170) | covers bootstrap availability, MIX lookup and raw open |
+| IR-1 | table load beside `set_mod_dir` (main.cpp:622/791) | one owner, no game path |
+| IR-2 | `Init_Bootstrap_Mixfiles` loop order (YR init.cpp:2098, RA2 init.cpp:2566) | `MixFileClass::List` order is construction order |
+| IR-3 | `MixFileClass::Offset` (mixfile.cpp:289) | archive choice for one entry |
+| IR-4 | `StringTable::LoadFile` (YR uicmnds2.cpp:121, RA2 strtable.cpp:254) and `LoadString` (YR :327, RA2 :749) | load after the MIX, resolve without mutating the table |
