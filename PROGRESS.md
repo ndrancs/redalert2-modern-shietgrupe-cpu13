@@ -726,6 +726,16 @@ dropped); the stages are the overlay's wall-time bands.
   longer reinstalls it; a failed or cancelled import keeps it for a retry.
   Tests: `tests/mod_extract_test.cpp` (in-memory ZIP fixtures) and
   `tests/mod_import_fs_test.cpp` (the real filesystem).
+- M1/M2/M3 `2900e15` (run 49809486511, four jobs green): one armor identity
+  authority (`YR_Ext_Armor_Index` asks Ares's registry whenever Ares is on, the
+  registry the versus accessor reads; a disagreement is an ERROR receipt);
+  `ext_reset()` is a full teardown; resume markers live beside their
+  checkpoint in the per-game/per-mod write folder; the save folder is named by
+  the chosen mod folder, not the innermost resolved one; one `mod_refusal`
+  serves the app and the `--mod` debug path; the launcher copies and deletes
+  mods off the UI thread with progress, Cancel, sanitized provider names,
+  exclusive `.part` files and atomic publication; the Ares lane keeps no
+  ccache and uploads no raw log.
 
 ## Session state (for a context compaction, 2026-12-16)
 

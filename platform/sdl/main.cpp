@@ -541,7 +541,19 @@ int main(int argc, char **argv)
         }
         for (const std::string &root : mod_roots(data)) {
             std::string dir = child_any_case(root, "Mods");
-            if (!dir.empty()) mods::import_zips(dir);
+            if (dir.empty()) continue;
+            // Progress to the session log: the import runs before the game's
+            // window, so the log is the receipt (a caller with a UI passes its own
+            // callback and cancel flag: mods::ImportControl).
+            mods::ImportControl control;
+            control.progress = [](void *, uint64_t done, uint64_t total) {
+                static uint64_t last = 0;
+                if (done != total && done - last < (16u << 20)) return;
+                last = done;
+                fprintf(stderr, "mods: unpacking %llu/%llu bytes\n",
+                        (unsigned long long)done, (unsigned long long)total);
+            };
+            mods::import_zips(dir, &control);
         }
         static std::string saved_mod, mod_key, mod_found, mod_name, refused_name, refused_names;
         if (!mod || !*mod) {

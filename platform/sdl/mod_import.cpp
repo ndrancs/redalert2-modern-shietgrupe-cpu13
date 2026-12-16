@@ -251,12 +251,19 @@ int import_zips(const std::string &mods_dir, ImportControl *control)
     int imported = 0;
     DIR *d = opendir(mods_dir.c_str());
     if (!d) return 0;
-    std::vector<std::string> archives;
+    std::vector<std::string> archives, unsupported;
     while (struct dirent *e = readdir(d)) {
         size_t len = strlen(e->d_name);
-        if (e->d_name[0] != '.' && len > 4 && !strcasecmp(e->d_name + len - 4, ".zip")) archives.push_back(e->d_name);
+        if (e->d_name[0] == '.' || len <= 4) continue;
+        char const *ext = e->d_name + len - 4;
+        if (!strcasecmp(ext, ".zip")) archives.push_back(e->d_name);
+        else if (!strcasecmp(ext, ".rar") || !strcasecmp(ext, ".7z"))
+            unsupported.push_back(e->d_name);
     }
     closedir(d);
+    for (std::string const &name : unsupported)
+        fprintf(stderr, "mods: %s is not imported: a .zip archive or an unpacked folder is needed\n",
+                name.c_str());
     int root = open(mods_dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (root < 0) return 0;
     for (const std::string &zip : archives) {
