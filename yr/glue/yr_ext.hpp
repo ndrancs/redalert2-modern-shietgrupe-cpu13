@@ -6,12 +6,23 @@
 // Pure C++ (no game headers), so the host tests compile it alone.
 #pragma once
 
+#include <cctype>
 #include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace yr_ext {
+
+// Type names are matched case-insensitively, as the engine's INI keys and
+// Phobos's _strcmpi do (declared first: Enumerable's templates use it).
+inline bool same_name(std::string const &a, std::string const &b)
+{
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (tolower((unsigned char)a[i]) != tolower((unsigned char)b[i])) return false;
+    return true;
+}
 
 // The INI source an extension reads from. The engine adapts CCINIClass to it; a
 // host test uses a map. A missing key gives the empty string (the caller's default).
@@ -71,7 +82,7 @@ public:
     T &find_or_create(std::string const &name)
     {
         for (auto &item : items_)
-            if (item->name == name) return *item;
+            if (same_name(item->name, name)) return *item;
         items_.push_back(std::make_unique<T>());
         items_.back()->name = name;
         return *items_.back();
@@ -79,7 +90,7 @@ public:
     T *find(std::string const &name) const
     {
         for (auto const &item : items_)
-            if (item->name == name) return item.get();
+            if (same_name(item->name, name)) return item.get();
         return nullptr;
     }
     T &at(size_t index) { return *items_[index]; }

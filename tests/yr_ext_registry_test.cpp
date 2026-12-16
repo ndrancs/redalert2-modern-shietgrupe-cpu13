@@ -67,7 +67,8 @@ void test_engine_seed()
 }
 
 // [ArmorTypes] entries come after the engine's, in file order, each with the
-// index of the armor it inherits.
+// index of the armor it inherits. AttachEffect and shield types are named by the
+// entry's *value*, as upstream's Enumerable reads them ("0=Haste").
 void test_custom_types()
 {
     MapIni ini;
@@ -84,6 +85,9 @@ void test_custom_types()
     CHECK(armor.find("beta")->default_index == 5);    // heavy
     CHECK(armor.find("gamma")->default_index == -1);  // names none
     CHECK(armor.at(engine_names().size()).name == "alpha");
+    // Names are matched as _strcmpi matches them.
+    CHECK(armor.find("ALPHA") == armor.find("alpha"));
+    CHECK(armor.find("Alpha")->default_index == 6);
 }
 
 // A named armor that does not exist is no inheritance, not index 0 by accident.
@@ -95,21 +99,25 @@ void test_unknown_inherit()
     CHECK(registries().armor_types.find("alpha")->default_index == -1);
 }
 
-// A second load replaces the first: no stale types, no duplicates.
+// A second load keeps the first load's types (their pointers stay valid for
+// live objects) and adds the new ones in place.
 void test_reload()
 {
     MapIni first;
     first.put("ArmorTypes", "alpha", "light");
     load_armor_types(first, engine_names());
+    size_t before = registries().armor_types.size();
     MapIni second;
     second.put("ArmorTypes", "delta", "steel");
     int added = load_armor_types(second, engine_names());
     Enumerable<ArmorType> &armor = registries().armor_types;
     CHECK(added == 1);
-    CHECK(armor.find("alpha") == nullptr);
+    CHECK(armor.find("alpha") != nullptr);
     CHECK(armor.find("delta") != nullptr);
     CHECK(armor.find("delta")->default_index == 7);   // steel
-    CHECK(armor.size() == engine_names().size() + 1);
+    CHECK(armor.size() == before + 1);
+    // The engine's own types are reset by each load, then the section's entries apply.
+    CHECK(armor.find("wood")->default_index == -1);
 }
 
 // An entry naming an engine armor updates it rather than adding a second one.
@@ -117,10 +125,11 @@ void test_engine_update()
 {
     MapIni ini;
     ini.put("ArmorTypes", "wood", "heavy");
+    size_t before = registries().armor_types.size();
     int added = load_armor_types(ini, engine_names());
     Enumerable<ArmorType> &armor = registries().armor_types;
     CHECK(added == 0);
-    CHECK(armor.size() == engine_names().size());
+    CHECK(armor.size() == before);
     CHECK(armor.find("wood")->default_index == 5);
 }
 
@@ -135,7 +144,7 @@ void test_ini_file()
     CHECK(file != nullptr);
     if (!file) return;
     std::fputs("; a comment\n[MTNK]\nAttachEffect.AttachTypes = Haste, Slow\n"
-               "[AttachEffectTypes]\nHaste=\nSlow=\n"
+               "[AttachEffectTypes]\n0=Haste\n1=Slow\n"
                "[Haste]\nDuration=300\nArmorMultiplier=0.5\n\n"
                "  [Haste]  \nDuration = 150   ; the last value wins\n", file);
     std::fclose(file);
@@ -147,7 +156,8 @@ void test_ini_file()
     CHECK(overlay.read("MTNK", "Missing").empty());
     CHECK(overlay.read("Missing", "Duration").empty());
     std::vector<std::string> types = overlay.entries("attacheffecttypes");
-    CHECK(types.size() == 2 && types[0] == "Haste" && types[1] == "Slow");
+    CHECK(types.size() == 2 && types[0] == "0" && types[1] == "1");
+    CHECK(overlay.read("AttachEffectTypes", "0") == "Haste");
     CHECK(overlay.read("Haste", "Duration") == "150");
 
     // The extension registries read through it.
@@ -168,7 +178,7 @@ void test_ini_file()
     FILE *shield_file = std::fopen(shield_path.c_str(), "wb");
     CHECK(shield_file != nullptr);
     if (shield_file) {
-        std::fputs("[ShieldTypes]\nHeavy=\nGhost=\n[Heavy]\nStrength=400\nArmor=0.8\nRespawn=600\nSelfHeal=yes\n"
+        std::fputs("[ShieldTypes]\n0=Heavy\n1=Ghost\n[Heavy]\nStrength=400\nArmor=0.8\nRespawn=600\nSelfHeal=yes\n"
                    "[Ghost]\nStrength=50\n", shield_file);
         std::fclose(shield_file);
         CHECK(shields.load(shield_path));

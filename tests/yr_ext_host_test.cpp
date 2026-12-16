@@ -100,15 +100,15 @@ void shield_then_armor()
 int main()
 {
     put("ArmorTypes", "alpha", "wood");
-    put("AttachEffectTypes", "Haste", "");
+    put("AttachEffectTypes", "0", "Haste");
     put("Haste", "Duration", "3");
     put("Haste", "ArmorMultiplier", "0.5");
     put("MTNK", "AttachEffect.AttachTypes", "Haste");
-    put("ShieldTypes", "Test", "");
+    put("ShieldTypes", "0", "Test");
     put("Test", "Strength", "100");
     put("Test", "Respawn", "2");
     put("HTNK", "ShieldType", "Test");
-    put("ShieldTypes", "Weak", "");
+    put("ShieldTypes", "1", "Weak");
     put("Weak", "Strength", "40");
     put("APOC", "ShieldType", "Weak");
     put("APOC", "AttachEffect.AttachTypes", "Haste");

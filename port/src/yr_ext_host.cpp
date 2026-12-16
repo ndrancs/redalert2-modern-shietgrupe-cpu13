@@ -60,6 +60,15 @@ private:
     yr_ext::IniSource const *overlay_;
 };
 
+// The frequent diagnostics (every object created, every hit) are opt-in:
+// RA2_NATIVE_EXT_LOG=1, on Android through the ra2_env extra. The summary of a
+// rules load always prints (it is one line each, once per scenario).
+bool ext_log_enabled()
+{
+    static bool enabled = std::getenv("RA2_NATIVE_EXT_LOG") != nullptr;
+    return enabled;
+}
+
 // The overlay file, and the source of the current rules load (kept for the
 // per-type caching that follows it).
 yr_ext::IniFile &overlay()
@@ -106,12 +115,11 @@ yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
 void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
                        yr_ext_armor_name_fn armor_name, int armor_count, void *context)
 {
-    // The registries are about to be replaced: the per-type and per-techno
-    // tables that point into them would dangle (a save load reloads the rules).
+    // The registry's type objects persist across loads (a save load reads the
+    // rules again), so the live per-techno tables stay valid; the per-type
+    // caches are read again for each type below.
     type_effects().clear();
     type_shields().clear();
-    techno_effects().clear();
-    techno_shields().clear();
     overlay().clear();
     if (char const *path = std::getenv("RA2_NATIVE_EXT_INI")) {
         if (!overlay().load(path)) std::fprintf(stderr, "ext: cannot read %s\n", path);
@@ -171,14 +179,16 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
     if (auto type = type_effects().find(type_key); type != type_effects().end()) {
         yr_ext::AttachEffectList &list = techno_effects().find_or_make(techno);
         for (yr_ext::AttachEffectType *effect : type->second) list.attach(effect);
-        std::fprintf(stderr, "ext: %s created with %d attach effect(s)\n",
-                     type_name ? type_name : "?", list.count());
+        if (ext_log_enabled())
+            std::fprintf(stderr, "ext: %s created with %d attach effect(s)\n",
+                         type_name ? type_name : "?", list.count());
     }
     if (auto shield = type_shields().find(type_key); shield != type_shields().end()) {
         yr_ext::Shield &at = techno_shields().find_or_make(techno);
         at.set(shield->second);
-        std::fprintf(stderr, "ext: %s created with shield %s (%d)\n",
-                     type_name ? type_name : "?", shield->second->name.c_str(), at.current);
+        if (ext_log_enabled())
+            std::fprintf(stderr, "ext: %s created with shield %s (%d)\n",
+                         type_name ? type_name : "?", shield->second->name.c_str(), at.current);
     }
 }
 
@@ -187,7 +197,7 @@ void yr_ext_techno_ai(void *techno, char const *type_name)
     if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
         int before = list->count();
         list->update();
-        if (list->count() != before) {
+        if (list->count() != before && ext_log_enabled()) {
             std::fprintf(stderr, "ext: %s has %d attach effect(s)\n",
                          type_name ? type_name : "?", list->count());
         }
@@ -196,7 +206,7 @@ void yr_ext_techno_ai(void *techno, char const *type_name)
     if (yr_ext::Shield *shield = techno_shields().find(techno)) {
         int before = shield->current;
         shield->update();
-        if (shield->current != before) {
+        if (shield->current != before && ext_log_enabled()) {
             std::fprintf(stderr, "ext: %s shield %s %d -> %d\n",
                          type_name ? type_name : "?", shield->type ? shield->type->name.c_str() : "?", before, shield->current);
         }
@@ -210,8 +220,9 @@ int yr_ext_techno_damage(void *techno, int damage)
     if (yr_ext::Shield *shield = techno_shields().find(techno)) {
         if (shield->active()) {
             int left = shield->absorb(damage);
-            std::fprintf(stderr, "ext: shield %s absorbed %d: %d hp left, %d through\n",
-                         shield->type->name.c_str(), damage - left, shield->current, left);
+            if (ext_log_enabled())
+                std::fprintf(stderr, "ext: shield %s absorbed %d: %d hp left, %d through\n",
+                             shield->type->name.c_str(), damage - left, shield->current, left);
             damage = left;
             if (damage <= 0) return 0;
         }
@@ -223,7 +234,7 @@ int yr_ext_techno_damage(void *techno, int damage)
     if (armor == 1.0) return damage;
     int scaled = (int)(damage * armor);
     if (scaled < 0) scaled = 0;
-    std::fprintf(stderr, "ext: armor x%.2f: %d -> %d\n", armor, damage, scaled);
+    if (ext_log_enabled()) std::fprintf(stderr, "ext: armor x%.2f: %d -> %d\n", armor, damage, scaled);
     return scaled;
 }
 

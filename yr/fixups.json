@@ -205,9 +205,9 @@
   },
   {
    "file": "src/techno.cpp",
-   "old": "\tif (IsIronCurtained() && !forced && !negative) {",
-   "new": "\t{ extern int YR_Ext_Techno_Damage(TechnoClass *, int); damage = YR_Ext_Techno_Damage(this, damage); }\n\n\tif (IsIronCurtained() && !forced && !negative) {",
-   "why": "The extension layer's damage seam (batches B2 and B3): after the engine's own armor and veteran multipliers, the AttachEffect armor multipliers scale the damage, and shields intercept here later."
+   "old": "\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
+   "new": "\t{ extern int YR_Ext_Techno_Damage(TechnoClass *, int); damage = YR_Ext_Techno_Damage(this, damage); }\n\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
+   "why": "The extension layer's damage seam (batches B2 and B3), after every engine check that can reject or zero the hit (the Iron Curtain, warping, the bunker, warhead immunities and alliances), so shields and AttachEffect armor only ever see damage the engine would apply; shields intercept first, then the armor multipliers."
   },
   {
    "file": "src/techno.cpp",

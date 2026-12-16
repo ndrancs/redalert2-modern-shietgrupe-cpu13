@@ -40,13 +40,14 @@ inline Registries &registries()
 // i is ArmorType i), then reads [ArmorTypes]: `Name=<armor>` adds Name (or
 // updates an engine type's inherit index) with default_index = the index of
 // <armor>, -1 when it names none or an unknown one. Returns how many types the
-// section added. A later load replaces the earlier one entirely.
+// section added. Types are never removed: a reload (a save load reads the rules
+// again) updates them in place, so no pointer into the registry goes stale.
 inline int load_armor_types(IniSource const &ini, std::vector<std::string> const &engine_names)
 {
     Enumerable<ArmorType> &registry = registries().armor_types;
-    registry.clear();
-    for (std::string const &name : engine_names)
-        registry.find_or_create(name);   // index i stays ArmorType i
+    for (std::string const &name : engine_names) {
+        registry.find_or_create(name).default_index = -1;   // index i stays ArmorType i
+    }
     int added = 0;
     for (std::string const &name : ini.entries("ArmorTypes")) {
         if (name == "none") continue;
@@ -64,18 +65,19 @@ inline int load_armor_types(IniSource const &ini, std::vector<std::string> const
     return added;
 }
 
-// Reads [AttachEffectTypes]: each entry names a type, whose fields are in its own
-// section ([Haste] Duration=...), with or without the AttachEffect. prefix.
+// Reads [AttachEffectTypes]: as upstream Phobos's Enumerable::LoadFromINIList,
+// each entry's *value* names a type ("0=Haste"), whose fields are in the type's
+// own section ([Haste] Duration=...), with or without the AttachEffect. prefix.
 inline void load_attach_effects(IniSource const &ini)
 {
     Enumerable<AttachEffectType> &registry = registries().attach_effects;
-    registry.clear();
     auto field = [&](std::string const &name, char const *key) {
         std::string value = ini.read(name, std::string("AttachEffect.") + key);
         return value.empty() ? ini.read(name, key) : value;
     };
-    for (std::string const &name : ini.entries("AttachEffectTypes")) {
-        if (name == "none") continue;
+    for (std::string const &key : ini.entries("AttachEffectTypes")) {
+        std::string name = ini.read("AttachEffectTypes", key);
+        if (name.empty() || name == "none") continue;
         AttachEffectType &type = registry.find_or_create(name);
         type.duration = parse_int(field(name, "Duration"), type.duration);
         type.max_stack = parse_int(field(name, "MaxStack"), type.max_stack);
@@ -86,18 +88,19 @@ inline void load_attach_effects(IniSource const &ini)
     }
 }
 
-// Reads [ShieldTypes]: each entry names a type, whose fields are in its own
-// section ([MyShield] Strength=...). A missing field keeps the model's default.
+// Reads [ShieldTypes], the same way: each entry's value names a type, whose
+// fields are in its own section ([MyShield] Strength=...). A missing field
+// keeps the model's default.
 inline void load_shield_types(IniSource const &ini)
 {
     Enumerable<ShieldType> &registry = registries().shield_types;
-    registry.clear();
     auto field = [&](std::string const &name, char const *key) {
         std::string value = ini.read(name, std::string("Shield.") + key);
         return value.empty() ? ini.read(name, key) : value;
     };
-    for (std::string const &name : ini.entries("ShieldTypes")) {
-        if (name == "none") continue;
+    for (std::string const &key : ini.entries("ShieldTypes")) {
+        std::string name = ini.read("ShieldTypes", key);
+        if (name.empty() || name == "none") continue;
         ShieldType &type = registry.find_or_create(name);
         type.strength = parse_int(field(name, "Strength"), type.strength);
         type.armor = parse_double(field(name, "Armor"), type.armor);
