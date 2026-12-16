@@ -15,6 +15,7 @@ namespace mods {
 // The metadata a mod's mod.ini may give, in its [Mod] section:
 //   Name, Description, Version, Game (ra2, yr, both), Requires (phobos, ares, ...).
 struct Info {
+    std::string id;            // Id= (the mod's own name; the folder's when absent)
     std::string name;          // else the folder's name
     std::string description;
     std::string version;
@@ -66,7 +67,8 @@ inline bool parse_manifest(std::string const &text, Info &info)
         std::string key = detail::trimmed(line.substr(0, equals));
         std::string value = detail::trimmed(line.substr(equals + 1));
         if (value.empty()) continue;
-        if (detail::same_key(key, "Name")) { info.name = value; found = true; }
+        if (detail::same_key(key, "Id")) { info.id = value; found = true; }
+        else if (detail::same_key(key, "Name")) { info.name = value; found = true; }
         else if (detail::same_key(key, "Description")) { info.description = value; found = true; }
         else if (detail::same_key(key, "Version")) { info.version = value; found = true; }
         else if (detail::same_key(key, "Game")) { info.game = value; found = true; }
@@ -90,7 +92,8 @@ struct Extensions {
 
 // The names in `requires_ext` (comma separated) the build does not offer:
 // empty when the mod can run. "ares"/"phobos" are matched case-insensitively;
-// any other name is unknown and therefore missing.
+// "base" (the mod.ini of the Ares mods) is the game itself, always there; any
+// other name is unknown and therefore missing.
 std::vector<std::string> missing_requirements(std::string const &requires_ext, Extensions const &offered);
 
 // The settings key of a game's mod choice: each game keeps its own.
@@ -111,6 +114,7 @@ inline std::vector<std::string> missing_requirements(std::string const &requires
         if (name.empty()) continue;
         bool has = (detail::same_key(name, "phobos") && offered.phobos);
         has = has || (detail::same_key(name, "ares") && offered.ares);
+        has = has || detail::same_key(name, "base");   // the game itself
         if (!has) missing.push_back(name);
     }
     return missing;

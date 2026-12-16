@@ -241,6 +241,18 @@ bool mod_info(const std::string &mod_dir, Info &info)
     if (!parsed.version.empty()) info.version = parsed.version;
     if (!parsed.game.empty()) info.game = parsed.game;
     if (!parsed.requires_ext.empty()) info.requires_ext = parsed.requires_ext;
+    // A mod that ships Ares's DLL (the Ares mods' mod.ini only says Requires=base)
+    // really needs Ares: name it, so it is never applied silently without it.
+    bool has_ares = false;
+    if (DIR *d = opendir(mod_dir.c_str())) {
+        while (struct dirent *e = readdir(d))
+            if (!strcasecmp(e->d_name, "ares.dll")) { has_ares = true; break; }
+        closedir(d);
+    }
+    std::string lower = info.requires_ext;
+    for (char &c : lower) c = (char)tolower((unsigned char)c);
+    if (has_ares && lower.find("ares") == std::string::npos)
+        info.requires_ext += (info.requires_ext.empty() ? "" : ", ") + std::string("ares");
     return true;
 }
 

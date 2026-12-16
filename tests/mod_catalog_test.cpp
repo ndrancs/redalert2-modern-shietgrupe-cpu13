@@ -24,8 +24,9 @@ using namespace mods;
 void test_manifest()
 {
     Info info;
-    CHECK(parse_manifest("[Mod]\nName=Mental Omega\nDescription=The big one\nVersion=3.3.6\n"
+    CHECK(parse_manifest("[Mod]\nId=mo\nName=Mental Omega\nDescription=The big one\nVersion=3.3.6\n"
                          "Game=yr\nRequires=phobos, ares\n", info));
+    CHECK(info.id == "mo");
     CHECK(info.name == "Mental Omega");
     CHECK(info.description == "The big one");
     CHECK(info.version == "3.3.6");
@@ -81,6 +82,9 @@ void test_requirements()
     Extensions both;
     both.phobos = both.ares = true;
     CHECK(missing_requirements("ares,phobos", both).empty());
+    // "base" is the game itself (the Ares mods' mod.ini says Requires=base).
+    CHECK(missing_requirements("base", none).empty());
+    CHECK(missing_requirements("base, ares", none) == std::vector<std::string>{"ares"});
 }
 
 }  // namespace
