@@ -107,6 +107,14 @@ std::string enhancement_get(const char *key) { return app_settings.get(key); }
 // Mods (lane C16, level 2): the game folder (for the Mods folder in it), this process's arguments
 // (a restart passes them on without --mod: the saved choice is used) and a restart asked for.
 std::string mods_data_dir;
+// Whether this build contains the Ares extension (the ares-phobos lane). No APK is
+// built from that lane yet, so no APK offers Ares: a Requires=ares mod is refused.
+// An APK from that lane defines RA2_NATIVE_ARES and gets the launcher's Ares switch.
+#ifdef RA2_NATIVE_ARES
+constexpr bool kBuildOffersAres = true;
+#else
+constexpr bool kBuildOffersAres = false;
+#endif
 std::vector<std::string> restart_args;
 bool restart_wanted = false;
 std::vector<std::string> app_mods();
@@ -556,8 +564,13 @@ int main(int argc, char **argv)
                 // silently runs broken: it is not applied (PLAN2.md section 6).
                 mods::Info mod_info;
                 mods::mod_info(mod_found, mod_info);
+                // The launcher's layer switches (ext_phobos, default on; ext_ares,
+                // default off) are what this start offers. A layer switched off counts
+                // as absent here too, so the game refuses the mod rather than running
+                // it without the layer the launcher's list said was missing.
                 mods::Extensions offered;
-                offered.phobos = true;   // the native extension layer is in this build
+                offered.phobos = app_settings.get("ext_phobos") != "off";
+                offered.ares = app_settings.get("ext_ares") == "on" && kBuildOffersAres;
                 std::vector<std::string> missing = mods::missing_requirements(mod_info.requires_ext, offered);
                 if (!missing.empty()) {
                     std::string names;
@@ -567,6 +580,11 @@ int main(int argc, char **argv)
                     mod_name.clear();
                 } else {
                     ra2port::set_mod_dir(mod_found.c_str());
+                    // The layer is on by default and used with a mod (PLAN2.md section 6):
+                    // a start that runs a mod turns it on unless the switch is off, so a
+                    // launcher start and an adb start with the same settings agree.
+                    if (offered.phobos || offered.ares)
+                        if (!getenv("RA2_NATIVE_EXTENSIONS")) setenv("RA2_NATIVE_EXTENSIONS", "on", 0);
                     fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
                 }
             }

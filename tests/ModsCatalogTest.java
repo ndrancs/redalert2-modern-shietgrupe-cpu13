@@ -61,7 +61,7 @@ public final class ModsCatalogTest {
         write(root, "stray.zip", "");
         write(mods, "loose.zip", "");
 
-        List<ModsCatalog.Entry> yuri = ModsCatalog.scan(root, null, true);
+        List<ModsCatalog.Entry> yuri = ModsCatalog.scan(root, null, true, true, false);
         check(yuri.size() == 7, "seven mods found, got " + yuri.size());
         check(yuri.get(0).folder.equals("Alpha"), "sorted by folder name");
         ModsCatalog.Entry alpha = find(yuri, "Alpha");
@@ -94,7 +94,7 @@ public final class ModsCatalogTest {
         ModsCatalog.Entry hotel = find(yuri, "Hotel");
         check(hotel != null && hotel.missing.isEmpty(), "no manifest: the engine leaves the requirements alone");
 
-        List<ModsCatalog.Entry> ra2 = ModsCatalog.scan(root, null, false);
+        List<ModsCatalog.Entry> ra2 = ModsCatalog.scan(root, null, false, true, false);
         ModsCatalog.Entry charlieRa2 = find(ra2, "Charlie");
         check(charlieRa2 != null && charlieRa2.runsHere, "a Game=ra2 mod runs in RA2");
         ModsCatalog.Entry alphaRa2 = find(ra2, "Alpha");
@@ -105,7 +105,7 @@ public final class ModsCatalogTest {
         File gameMods = dir(gameRoot, "Mods");
         write(dir(gameMods, "Echo"), "mod.ini", "[Mod]\nName=GameFolderEcho\n");
         write(dir(gameMods, "Foxtrot"), "mod.ini", "[Mod]\nName=Foxtrot\nGame=both\n");
-        List<ModsCatalog.Entry> both = ModsCatalog.scan(root, gameRoot, true);
+        List<ModsCatalog.Entry> both = ModsCatalog.scan(root, gameRoot, true, true, false);
         check(find(both, "Foxtrot") != null, "the game folder's mods are listed");
         ModsCatalog.Entry echo = find(both, "Echo");
         check(echo != null && echo.title().equals("Echo"), "the settings folder's spelling wins");
@@ -115,11 +115,20 @@ public final class ModsCatalogTest {
 
         check(ModsCatalog.pendingZips(root, gameRoot) == 1, "one .zip waits in the settings Mods folder");
 
-        // The requirement names the engine knows; any other name is missing.
-        check(ModsCatalog.offered("base"), "base is the game itself");
-        check(ModsCatalog.offered("Phobos"), "phobos is offered, matched in any case");
-        check(!ModsCatalog.offered("ares"), "ares is not in this APK");
-        check(!ModsCatalog.offered("something"), "an unknown requirement is missing");
+        // The requirement names the engine knows; any other name is missing. The
+        // launcher's switches decide which of the two layers is provided.
+        check(ModsCatalog.offered("base", false, false), "base is the game itself");
+        check(ModsCatalog.offered("Phobos", true, false), "phobos is offered when the switch is on, matched in any case");
+        check(!ModsCatalog.offered("phobos", false, false), "phobos switched off is not provided");
+        check(ModsCatalog.offered("ares", false, true), "ares is offered when its switch is on");
+        check(!ModsCatalog.offered("ares", true, false), "ares is off by default in this APK");
+        check(!ModsCatalog.offered("something", true, true), "an unknown requirement is missing");
+
+        // A layer switched off turns a mod that needs it into an unavailable one.
+        List<ModsCatalog.Entry> noPhobos = ModsCatalog.scan(root, null, true, false, false);
+        ModsCatalog.Entry alphaOff = find(noPhobos, "Alpha");
+        check(alphaOff != null && alphaOff.missing.size() == 1 && alphaOff.missing.get(0).equals("phobos"),
+                "a Phobos mod is unavailable while the layer is off");
 
         // A manifest with no [Mod] section changes nothing.
         ModsCatalog.Entry empty = new ModsCatalog.Entry("Empty");
@@ -133,3 +142,4 @@ public final class ModsCatalogTest {
         }
     }
 }
+

@@ -84,6 +84,10 @@ public class LauncherActivity extends Activity {
         // the engine reads). Empty is the game itself.
         DEFAULTS.put("mod_ra2", "");
         DEFAULTS.put("mod_yr", "");
+        // The extension layers, as the launcher's switches leave them: on unless turned
+        // off. They are handed to the start as RA2_NATIVE_EXTENSIONS when a mod is chosen.
+        DEFAULTS.put("ext_phobos", "on");
+        DEFAULTS.put("ext_ares", "off");
     }
 
     // The concept's palette. Pairs checked: text on background and the play button's
@@ -112,6 +116,7 @@ public class LauncherActivity extends Activity {
     private TextView status;
     private LinearLayout modsList;
     private TextView modsNote, modStatus, runSummary;
+    private Switch phobosLayer, aresLayer;
     private List<ModsCatalog.Entry> modEntries = new ArrayList<>();
     private String tab = "controls";
 
@@ -218,7 +223,8 @@ public class LauncherActivity extends Activity {
                 if (eq <= 0) continue;
                 String key = line.substring(0, eq).trim();
                 if (key.startsWith("enh_")) values.put(key.substring(4), line.substring(eq + 1).trim());
-                else if (key.equals("game") || key.startsWith("mod_")) values.put(key, line.substring(eq + 1).trim());
+                else if (key.equals("game") || key.startsWith("mod_") || key.startsWith("ext_"))
+                    values.put(key, line.substring(eq + 1).trim());
             }
         } catch (Exception e) {
             // no file yet: the defaults
@@ -227,10 +233,11 @@ public class LauncherActivity extends Activity {
         SessionLog.i(this, "settings read from " + settingsFile() + ": " + values);
     }
 
-    // The settings keys stored without the "enh_" prefix: the game's own choice and the
-    // per-game mod (mod_catalog.hpp's selection_key) - the keys the engine reads.
+    // The settings keys stored without the "enh_" prefix: the game's own choice, the
+    // per-game mod (mod_catalog.hpp's selection_key) and the layer switches - the keys
+    // the engine or the start reads.
     private static boolean plain(String key) {
-        return key.equals("game") || key.startsWith("mod_");
+        return key.equals("game") || key.startsWith("mod_") || key.startsWith("ext_");
     }
 
     private void save() {
@@ -321,6 +328,23 @@ public class LauncherActivity extends Activity {
         return chosen == null ? "" : chosen;
     }
 
+    // The layer switches (plain settings keys, beside the mod choice). Phobos is on
+    // unless turned off; Ares is only a switch in a build that has it.
+    private boolean layerOn(String key) { return "on".equals(values.get(key)); }
+    private boolean phobosOn() { return ModsCatalog.BUILD_PHOBOS && layerOn("ext_phobos"); }
+    private boolean aresOn() { return ModsCatalog.BUILD_ARES && layerOn("ext_ares"); }
+
+    // The layer a start turns on: only with a mod chosen (the vanilla game needs none),
+    // and only while at least one offered layer is left on.
+    private boolean layersForSelection() { return !modChoice().isEmpty() && (phobosOn() || aresOn()); }
+
+    private String layerSummary() {
+        String phobos = ModsCatalog.BUILD_PHOBOS ? (phobosOn() ? "Phobos on" : "Phobos off")
+                                                 : "Phobos not in this build";
+        String ares = ModsCatalog.BUILD_ARES ? (aresOn() ? "Ares on" : "Ares off") : "Ares not in this build";
+        return phobos + " \u00B7 " + ares;
+    }
+
     private ModsCatalog.Entry selectedMod() {
         String chosen = modChoice();
         if (chosen.isEmpty()) return null;
@@ -358,7 +382,7 @@ public class LauncherActivity extends Activity {
         File settingsDir = settingsFile().getParentFile();
         File gameDir = gameFolderFile();
         try {
-            modEntries = ModsCatalog.scan(settingsDir, gameDir, yuri);
+            modEntries = ModsCatalog.scan(settingsDir, gameDir, yuri, phobosOn(), aresOn());
         } catch (Exception e) {
             modEntries = new ArrayList<>();
             SessionLog.w(this, "mods: the Mods folder could not be read", e);
@@ -412,9 +436,7 @@ public class LauncherActivity extends Activity {
                     + " will be unpacked into the Mods folder at the next start.");
         } else {
             modStatus.setTextColor(MUTED);
-            modStatus.setText(ModsCatalog.OFFERS_ARES
-                    ? "Ares and Phobos mods run in this build."
-                    : "Phobos mods run in this build; Ares mods do not.");
+            modStatus.setText("Layers: " + layerSummary());
         }
         refreshRunSummary();
     }
@@ -479,6 +501,21 @@ public class LauncherActivity extends Activity {
                 : "Selected " + folder + ": used at the next Play.");
     }
 
+    // A layer switch changed (or the app started) and the selected mod now needs a layer
+    // that is off: the selection is cleared and said, so Play never runs something the
+    // list marks unavailable.
+    private void reconcileSelection() {
+        ModsCatalog.Entry mod = selectedMod();
+        if (mod == null || mod.missing.isEmpty()) return;
+        values.put(modKey(), "");
+        save();
+        SessionLog.i(this, "mods: " + mod.folder + " needs " + join(mod.missing, ", ") + ": cleared");
+        modStatus.setTextColor(WARN);
+        modStatus.setText(mod.title() + " needs " + join(mod.missing, ", ")
+                + ": the selection is cleared. Turn the layer back on to use it.");
+        refreshRunSummary();
+    }
+
     // What Play will start, under the Play button: the visible answer to "which mod is on?".
     private void refreshRunSummary() {
         if (runSummary == null) return;
@@ -487,7 +524,7 @@ public class LauncherActivity extends Activity {
         String text;
         if (mod != null) {
             text = game + " \u00B7 " + mod.title();
-            if (mod.needsExtension()) text += " \u00B7 extension layer on";
+            if (layersForSelection()) text += " \u00B7 extension layer on";
         } else if (!modChoice().isEmpty()) {
             text = game + " \u00B7 mod '" + modChoice() + "' missing \u00B7 vanilla";
         } else {
@@ -612,6 +649,48 @@ public class LauncherActivity extends Activity {
         head(modsPanel, "04 / Mods", "Chosen per game");
         modsNote = label("", 11, MUTED, false);
         modsPanel.addView(modsNote);
+
+        // The extension layers: on by default, and the start turns them on when a mod is
+        // chosen (RA2_NATIVE_EXTENSIONS). A layer that is off counts as not provided, so
+        // a mod requiring it is marked and cannot be selected - no silent mismatch.
+        LinearLayout phobosRow = row(modsPanel, true);
+        textBlock(phobosRow, "Phobos layer",
+                "The native extension layer. On by default; used when a mod is selected.");
+        phobosLayer = new Switch(this);
+        phobosLayer.setChecked(ModsCatalog.BUILD_PHOBOS && layerOn("ext_phobos"));
+        phobosLayer.setEnabled(ModsCatalog.BUILD_PHOBOS);
+        phobosLayer.setThumbTintList(ColorStateList.valueOf(ACCENT));
+        phobosLayer.setTrackTintList(ColorStateList.valueOf(0xFF465048));
+        phobosLayer.setOnCheckedChangeListener((button, checked) -> {
+            if (!ModsCatalog.BUILD_PHOBOS) return;
+            values.put("ext_phobos", checked ? "on" : "off");
+            save();
+            SessionLog.i(this, "layers: phobos " + (checked ? "on" : "off"));
+            loadMods();
+            reconcileSelection();
+        });
+        phobosRow.addView(phobosLayer);
+
+        LinearLayout aresRow = row(modsPanel, false);
+        textBlock(aresRow, "Ares layer",
+                ModsCatalog.BUILD_ARES
+                        ? "The Ares extension. Off by default; used when a mod is selected."
+                        : "Not in this build yet: mods that need Ares stay marked NEEDS ARES.");
+        aresLayer = new Switch(this);
+        aresLayer.setChecked(ModsCatalog.BUILD_ARES && layerOn("ext_ares"));
+        aresLayer.setEnabled(ModsCatalog.BUILD_ARES);
+        aresLayer.setThumbTintList(ColorStateList.valueOf(ModsCatalog.BUILD_ARES ? ACCENT : MUTED));
+        aresLayer.setTrackTintList(ColorStateList.valueOf(0xFF465048));
+        aresLayer.setOnCheckedChangeListener((button, checked) -> {
+            if (!ModsCatalog.BUILD_ARES) return;
+            values.put("ext_ares", checked ? "on" : "off");
+            save();
+            SessionLog.i(this, "layers: ares " + (checked ? "on" : "off"));
+            loadMods();
+            reconcileSelection();
+        });
+        aresRow.addView(aresLayer);
+
         modsList = new LinearLayout(this);
         modsList.setOrientation(LinearLayout.VERTICAL);
         modsPanel.addView(modsList);
@@ -736,6 +815,7 @@ public class LauncherActivity extends Activity {
         setContentView(scroll);
         showTab(tab);
         loadMods();
+        reconcileSelection();
         refresh();
     }
 
@@ -798,13 +878,12 @@ public class LauncherActivity extends Activity {
         collect();
         save();
         Intent intent = new Intent(this, RA2Activity.class);
-        // The mod's dependency on the extension layer is switched on for this start (the
-        // engine's opt-in: RA2_NATIVE_EXTENSIONS, read at start). A mod that does not name
-        // an offered layer starts with the layer off, as any ordinary run.
-        ModsCatalog.Entry mod = selectedMod();
-        if (mod != null && mod.needsExtension()) {
+        // The layers are on by default and the start applies them when a mod is chosen
+        // (the engine's opt-in: RA2_NATIVE_EXTENSIONS, read at start). Vanilla runs with
+        // them off, as an ordinary run; a layer switched off is not provided at all.
+        if (layersForSelection()) {
             intent.putExtra("ra2_env", "RA2_NATIVE_EXTENSIONS=on");
-            SessionLog.i(this, "mods: " + mod.folder + " needs the extension layer: on for this start");
+            SessionLog.i(this, "mods: " + modChoice() + " with the extension layer on");
         }
         SessionLog.i(this, "Play: starting " + values.get("game") + " with the "
                 + values.get("controls") + " controls, mod "

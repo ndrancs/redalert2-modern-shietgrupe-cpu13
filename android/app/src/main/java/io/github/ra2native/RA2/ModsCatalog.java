@@ -19,11 +19,12 @@ import java.util.Locale;
 
 final class ModsCatalog {
 
-    // The extension layers this build offers, by the names a mod's Requires= lists.
-    // Phobos is the native extension layer compiled into the game (the YR engine);
-    // Ares exists only in the ares-phobos CI lane, which builds a library, not an APK.
-    static final boolean OFFERS_PHOBOS = true;
-    static final boolean OFFERS_ARES = false;
+    // The extension layers this build can offer. Phobos is the native extension layer
+    // compiled into the game; Ares exists only in the ares-phobos CI lane, which builds a
+    // library and no APK yet - an APK from that lane sets BUILD_ARES and ships an APK of
+    // its own. The launcher's switches decide whether an offered layer is on.
+    static final boolean BUILD_PHOBOS = true;
+    static final boolean BUILD_ARES = false;
 
     /** One Mods/<folder>. */
     static final class Entry {
@@ -57,9 +58,10 @@ final class ModsCatalog {
     /**
      * Scans the Mods folder of the app's settings folder and of the game folder (the
      * engine's order: the first folder of a name wins), sorted by folder name.
-     * `yuri` is the game the list is for; each entry says whether it runs there.
+     * `yuri` is the game the list is for; `phobos`/`ares` are the layers the launcher's
+     * switches left on - a requirement they name counts as provided only when on.
      */
-    static List<Entry> scan(File settingsDir, File gameDir, boolean yuri) {
+    static List<Entry> scan(File settingsDir, File gameDir, boolean yuri, boolean phobos, boolean ares) {
         List<Entry> out = new ArrayList<>();
         for (File root : new File[]{settingsDir, gameDir}) {
             if (root == null) continue;
@@ -72,7 +74,7 @@ final class ModsCatalog {
                 boolean listed = false;
                 for (Entry e : out) listed = listed || e.folder.equalsIgnoreCase(child.getName());
                 if (listed) continue;
-                Entry entry = read(child);
+                Entry entry = read(child, phobos, ares);
                 entry.runsHere = runsIn(entry.game, yuri);
                 out.add(entry);
             }
@@ -103,7 +105,7 @@ final class ModsCatalog {
         return null;
     }
 
-    private static Entry read(File folder) {
+    private static Entry read(File folder, boolean phobos, boolean ares) {
         Entry entry = new Entry(folder.getName());
         File root = realRoot(folder);
         File ini = childNamed(root, "mod.ini");
@@ -114,7 +116,7 @@ final class ModsCatalog {
         if (manifest && containsAnyCase(root, "ares.dll") && !names(entry.requires, "ares"))
             entry.requires += (entry.requires.isEmpty() ? "" : ", ") + "ares";
         entry.needsLayer = names(entry.requires, "phobos") || names(entry.requires, "ares");
-        for (String name : requirementNames(entry.requires)) if (!offered(name)) entry.missing.add(name);
+        for (String name : requirementNames(entry.requires)) if (!offered(name, phobos, ares)) entry.missing.add(name);
         return entry;
     }
 
@@ -199,10 +201,10 @@ final class ModsCatalog {
         return names;
     }
 
-    /** Whether this build provides a Requires= name ("base" is the game itself). */
-    static boolean offered(String name) {
+    /** Whether the layers left on provide a Requires= name (the game itself always is). */
+    static boolean offered(String name, boolean phobos, boolean ares) {
         if (name.equalsIgnoreCase("base")) return true;
-        return (name.equalsIgnoreCase("phobos") && OFFERS_PHOBOS) || (name.equalsIgnoreCase("ares") && OFFERS_ARES);
+        return (name.equalsIgnoreCase("phobos") && phobos) || (name.equalsIgnoreCase("ares") && ares);
     }
 
     private static String readText(File file) {
