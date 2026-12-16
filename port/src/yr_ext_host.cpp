@@ -213,7 +213,18 @@ void ext_configure(bool enabled, bool log)
 
 void ext_reset()
 {
+    // A full teardown, not only the activation flags: the next run starts from
+    // nothing held over from the previous one (a mod switch, an engine restart).
     activation() = ActivationState{};
+    rules_source().reset();
+    type_effects().clear();
+    type_shields().clear();
+    warhead_versus().clear();
+    techno_types().clear();
+    techno_effects().clear();
+    yr_ext::registries().armor_types.clear();
+    yr_ext::registries().attach_effects.clear();
+    yr_ext::registries().shield_types.clear();
 }
 
 bool ext_configured()

@@ -17,6 +17,10 @@
 #include "builtype.h"
 #include "ra2port/yr_ext_host.h"
 
+// The Ares-authority armor lookup (yr/glue/yr_ext_seam.cpp): true when Ares
+// answered, i.e. it is enabled this run.
+bool YR_Ext_Ares_Armor_Index(char const *name, int *index);
+
 namespace {
 
 // INIClass -> the host side's reads. The buffer is static: the host side copies
@@ -70,8 +74,12 @@ double YR_Ext_Warhead_Versus(WarheadTypeClass const *warhead, int armor)
 }
 
 // The extension armor index of a name, or -1 (the engine's own lookup then).
+// One identity authority: with Ares enabled its registry answers every name
+// (the same registry the versus accessor reads); otherwise the Phobos host's.
 int YR_Ext_Armor_Index(char const *name)
 {
+	int index = -1;
+	if (YR_Ext_Ares_Armor_Index(name, &index)) return index;
 	return yr_ext_armor_index(name);
 }
 

@@ -112,6 +112,31 @@ final class ModsCatalog {
         return null;
     }
 
+    /**
+     * A safe file name for an imported archive, from whatever a content provider
+     * reports as its display name: the last path component only, no control
+     * characters or path/Windows-reserved characters, never a hidden name, a
+     * bounded length and a .zip ending. The engine imports Mods/&lt;name&gt;.zip, so
+     * this name also becomes the mod folder's name.
+     */
+    static String safeArchiveName(String shown) {
+        String name = shown == null ? "" : shown;
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (slash >= 0) name = name.substring(slash + 1);
+        StringBuilder clean = new StringBuilder();
+        for (int i = 0; i < name.length() && clean.length() < 100; ++i) {
+            char c = name.charAt(i);
+            if (c < 0x20 || c == 0x7F || c == ':' || c == '*' || c == '?' || c == '"' || c == '<'
+                    || c == '>' || c == '|') continue;
+            clean.append(c);
+        }
+        name = clean.toString().trim();
+        while (name.startsWith(".")) name = name.substring(1);
+        if (name.isEmpty()) name = "mod";
+        if (!name.toLowerCase(Locale.ROOT).endsWith(".zip")) name += ".zip";
+        return name;
+    }
+
     private static Entry read(File folder, boolean phobos, boolean ares) {
         Entry entry = new Entry(folder.getName());
         entry.path = folder;

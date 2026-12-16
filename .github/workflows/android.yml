@@ -420,17 +420,6 @@ jobs:
           if [ ! -d "$LLVM_MINGW" ]; then
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
-      - name: ccache
-        run: |
-          command -v ccache > /dev/null || sudo apt-get install -y ccache
-          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          ccache --max-size=2G
-      - name: Cache ccache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ccache
-          key: ccache-android-ares-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-android-ares-${{ env.NDK_VERSION }}-
       - name: Configure (Ares+Phobos, combined, arm64-v8a)
         run: |
           set -euo pipefail
@@ -439,13 +428,12 @@ jobs:
           export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
           cmake -S . -B build/android-ares -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
             -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
             -DRA2_LLVM_MINGW="$RA2_LLVM_MINGW" \
             -DRA2_NATIVE_YR=ON -DRA2_NATIVE_COMBINED=ON -DRA2_NATIVE_ONE_EXECUTABLE=ON \
-            -DRA2_YR_EXTENSION="$RUNNER_TEMP/ra2yr-ares" 2>&1 | tee ares-log.txt
+            -DRA2_YR_EXTENSION="$RUNNER_TEMP/ra2yr-ares"
       - name: Build the Ares+Phobos combined library
         run: |
           set -euo pipefail
@@ -453,7 +441,7 @@ jobs:
           export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
           export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
           export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
-          cmake --build build/android-ares --target ra2yr-one -j 4 2>&1 | tee -a ares-log.txt
+          cmake --build build/android-ares --target ra2yr-one -j 4
       # The capability contract agreed with the configured build (PLANTOMODS M0.1):
       # the YR host objects really compiled with both layers, and Ares's definition
       # reached them (the combined host previously missed RA2_EXT_DEFINITIONS).
@@ -478,13 +466,6 @@ jobs:
           test "$(grep -c 'ares::convert_amphibious(this);' "$gen/units/techno.cpp")" = 0
           test "$(grep -c 'if (buffer == NULL) {' "$gen/units/xsurface.cpp")" -ge 1
           echo "the shared seams are the single owner of their source locations"
-      - name: Upload the Ares+Phobos log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-ares-log
-          path: ares-log.txt
-          if-no-files-found: warn
 
   # The combined RA2 + YR app (PLAN.md A01): its own lane, so a combined failure is a
   # failed check of this job rather than a suppressed step of the RA2 build.

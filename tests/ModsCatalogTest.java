@@ -194,6 +194,21 @@ public final class ModsCatalogTest {
         ModsCatalog.parse("[Rules]\nName=Not this one\n", empty);
         check(empty.name.isEmpty(), "keys outside [Mod] are ignored");
 
+        // An imported archive's name: the provider may report anything, but
+        // only a plain, bounded .zip name is ever used (and it becomes the mod
+        // folder's name).
+        check(ModsCatalog.safeArchiveName("Mod.zip").equals("Mod.zip"), "a plain name is kept");
+        check(ModsCatalog.safeArchiveName("../../etc/passwd").equals("passwd.zip"), "no path escapes the name");
+        check(ModsCatalog.safeArchiveName("C:\\mods\\Mental Omega.zip").equals("Mental Omega.zip"), "a Windows path is cut");
+        check(ModsCatalog.safeArchiveName(".hidden").equals("hidden.zip"), "never a hidden name");
+        check(ModsCatalog.safeArchiveName("a\u0000b\nc:d*.zip").equals("abcd.zip"), "control and reserved characters are dropped");
+        check(ModsCatalog.safeArchiveName("").equals("mod.zip"), "an empty name is still usable");
+        check(ModsCatalog.safeArchiveName(null).equals("mod.zip"), "a missing name is still usable");
+        check(ModsCatalog.safeArchiveName("x.rar").equals("x.rar.zip"), "only .zip is imported");
+        check(ModsCatalog.safeArchiveName("x.ZIP").equals("x.ZIP"), "the .zip ending is any case");
+        check(ModsCatalog.safeArchiveName(new String(new char[300]).replace('\0', 'a')).length() <= 104,
+                "the name is bounded");
+
         if (failures == 0) System.out.println("mods catalog (java): all checks passed");
         else {
             System.err.println(failures + " check(s) failed");

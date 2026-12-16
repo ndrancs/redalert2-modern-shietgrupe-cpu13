@@ -3449,7 +3449,13 @@ void keep_alive()
 // says so; coming back removes it. The next start finds it only when the app was ended
 // in the background (main.cpp offers the checkpoint then).
 uint64_t checkpoint_before_background = 0;
-std::string resume_marker() { return hostos::settings_dir() + "/resume.pending"; }
+// Beside the checkpoint, so each game and mod keeps its own marker: a marker
+// from another mod's run can never resume into this one's save folder.
+std::string resume_marker()
+{
+    std::string dir = ra2port::write_dir() ? ra2port::write_dir() : hostos::settings_dir();
+    return dir + "/resume.pending";
+}
 void game_held(bool on)
 {
     if (audio_stream) {

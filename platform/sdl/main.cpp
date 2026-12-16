@@ -589,31 +589,30 @@ int main(int argc, char **argv)
                 // (PLANTOMODS M2: the folder is revalidated right before launch).
                 mod_error = "The chosen mod '" + std::string(mod) + "' was not found in Mods. Choose another mod or No mod.";
             } else {
-                size_t slash = mod_found.find_last_of('/');
-                mod_name = slash == std::string::npos ? mod_found : mod_found.substr(slash + 1);
+                // The save/settings identity is what the player chose, not the
+                // innermost folder a nested archive resolved to (PLANTOMODS M3).
+                mod_name = mods::mod_identity(mod);
+                if (mod_name.empty()) {
+                    size_t slash = mod_found.find_last_of('/');
+                    mod_name = slash == std::string::npos ? mod_found : mod_found.substr(slash + 1);
+                }
                 // A mod that needs an extension layer this build does not have, or the
                 // switch turned off, never silently runs broken: it is refused
-                // (PLAN2.md section 6, PLANTOMODS M0.2).
+                // (PLAN2.md section 6, PLANTOMODS M0.2). Game= must allow the game
+                // that is about to run: the launcher's list filter is not the
+                // authority (--mod and a stale key reach here too). The same check
+                // serves the debug path below.
                 mods::Info mod_info;
                 mods::mod_info(mod_found, mod_info);
-                // Game= must allow the game that is about to run: the launcher's list
-                // filter is not the authority (--mod and a stale key reach here too).
-                if (!mods::known_game(mod_info.game)) {
-                    mod_error = "The mod '" + mod_name + "' has an unknown Game= value ('" + mod_info.game + "').";
-                } else if (!mods::runs_in_game(mod_info.game, app::kHostGame == ra2build::Game::yr)) {
-                    mod_error = "The mod '" + mod_name + "' is for another game (Game=" + mod_info.game + ").";
+                mod_error = mods::mod_refusal(mod_name, mod_info, app::kHostGame == ra2build::Game::yr,
+                                              available, prefs, state);
+                if (mod_error.empty()) {
+                    ra2port::set_mod_dir(mod_found.c_str());
+                    fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
                 } else {
-                    state = mods::resolve_selection(true, mod_info, available, prefs);
-                    if (state.refused()) {
-                        for (const std::string &m : state.missing)
-                            refused_names += (refused_names.empty() ? "" : ", ") + m;
-                        refused_name = mod_name;
-                        mod_error = "The mod '" + mod_name + "' needs " + refused_names
-                                    + ", which this build does not provide with the current switches.";
-                    } else {
-                        ra2port::set_mod_dir(mod_found.c_str());
-                        fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
-                    }
+                    refused_name = mod_name;
+                    for (const std::string &m : state.missing)
+                        refused_names += (refused_names.empty() ? "" : ", ") + m;
                 }
                 if (!mod_error.empty()) mod_name.clear();
             }
@@ -709,8 +708,11 @@ int main(int argc, char **argv)
             // checkpoint (host.cpp's marker). Offer it once; Resume goes through the menus to
             // the load (ra2port::request_resume). RA2_NATIVE_RESUME_ANSWER=resume|menu
             // answers for tests.
-            std::string marker = hostos::settings_dir() + "/resume.pending";
-            std::string checkpoint = std::string(ra2port::write_dir() ? ra2port::write_dir() : app::game_write_dir().c_str()) + "/CHECKPT.SAV";
+            // The marker sits beside the checkpoint (host.cpp's resume_marker): one
+            // per game and mod, never another profile's.
+            std::string writes = ra2port::write_dir() ? ra2port::write_dir() : app::game_write_dir().c_str();
+            std::string marker = writes + "/resume.pending";
+            std::string checkpoint = writes + "/CHECKPT.SAV";
             FILE *found = fopen(marker.c_str(), "r");
             if (found) {
                 fclose(found);
@@ -752,6 +754,28 @@ int main(int argc, char **argv)
         if (found.empty()) {
             fprintf(stderr, "mod: %s not found (a folder, or Mods/%s in the app's folder or the game folder); none used\n", mod, mod);
         } else {
+            // The app's checks are not bypassed by a debug launch (PLANTOMODS M2):
+            // Game= and the required layers are validated here too, against the
+            // build's capabilities and the default preferences.
+            ra2cap::Capabilities const &caps = ra2cap::build();
+            mods::Extensions available;
+            available.phobos = caps.phobos;
+            available.ares = caps.ares;
+            mods::Preferences prefs;
+            mods::Resolution state;
+            mods::Info info;
+            mods::mod_info(found, info);
+            std::string name = mods::mod_identity(mod);
+            if (name.empty()) {
+                size_t slash = found.find_last_of('/');
+                name = slash == std::string::npos ? found : found.substr(slash + 1);
+            }
+            std::string refusal =
+                mods::mod_refusal(name, info, app::kHostGame == ra2build::Game::yr, available, prefs, state);
+            if (!refusal.empty()) {
+                fprintf(stderr, "mod: %s\n", refusal.c_str());
+                return 1;
+            }
             ra2port::set_mod_dir(found.c_str());
             fprintf(stderr, "mod: %s from %s\n", mod, found.c_str());
         }

@@ -713,6 +713,19 @@ dropped); the stages are the overlay's wall-time bands.
   NUL paths, and a free-space reserve before writing.
 - The private APK is named by its real build mode now
   (`RA2Native-phobos-<sha>.apk`, verified in the nightly release).
+- M3 `4c4fa3a` (run 49805809299, four jobs green): the mod import streams.
+  `mod_extract.hpp` reads a .zip in bounded 64 KiB chunks (two passes over the
+  central directory, no whole archive or entry in memory), checks every
+  entry's declared size and CRC-32, normalizes paths (no `..`, absolute,
+  drive, NUL or control names), refuses duplicates, case collisions,
+  file/folder clashes, links and special files, and enforces the budget and
+  the free-space reserve before writing. `mod_import.cpp` stages through
+  `O_NOFOLLOW` directory descriptors, creates files exclusively, syncs and
+  publishes with one rename, and only deletes the staging tree it made.
+  A successful archive becomes `<name>.zip.imported`, so removing a mod no
+  longer reinstalls it; a failed or cancelled import keeps it for a retry.
+  Tests: `tests/mod_extract_test.cpp` (in-memory ZIP fixtures) and
+  `tests/mod_import_fs_test.cpp` (the real filesystem).
 
 ## Session state (for a context compaction, 2026-12-16)
 

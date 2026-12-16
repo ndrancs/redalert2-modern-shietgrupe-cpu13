@@ -19,6 +19,7 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
@@ -33,12 +34,14 @@ import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The launcher shown before the game (portrait, PLAN1 U1): the game choice, the Mobile/PC
@@ -530,45 +533,154 @@ public class LauncherActivity extends Activity {
                 .show();
     }
 
-    // Deletes one mod folder without following links.
+    // Deletes one mod folder off the UI thread (a mod can hold thousands of files).
+    // The folder leaves the catalog at once through one rename to a hidden
+    // .removing- name, so a cancelled removal never leaves a half-listed mod; the
+    // hidden rest is deleted at the next clean-up.
     private void removeMod(ModsCatalog.Entry entry) {
+        if (busy()) {
+            modStatus.setTextColor(MUTED);
+            modStatus.setText("Another import or removal is running.");
+            return;
+        }
         boolean selected = entry.folder.equalsIgnoreCase(modChoice());
         if (selected) {
             values.put(modKey(), "");
             save();
         }
+        File parent = entry.path.getParentFile();
+        if (parent == null) {
+            modStatus.setTextColor(WARN);
+            modStatus.setText("Could not remove " + entry.folder + ".");
+            return;
+        }
+        File trash = new File(parent, ".removing-" + entry.folder);
+        for (int n = 2; trash.exists(); ++n) trash = new File(parent, ".removing-" + entry.folder + "-" + n);
+        if (!entry.path.renameTo(trash)) {
+            SessionLog.w(this, "mods: could not move " + entry.folder + " aside", new IOException("rename failed"));
+            modStatus.setTextColor(WARN);
+            modStatus.setText("Could not remove " + entry.folder + ".");
+            loadMods();
+            return;
+        }
+        SessionLog.i(this, "mods: removing " + entry.folder + (selected ? " (was selected)" : ""));
+        final File removal = trash;
+        startBusy("Remove " + entry.title(), "Deleting " + entry.folder + "\u2026", () -> deleteTree(removal), () -> {
+            loadMods();
+            modStatus.setTextColor(MUTED);
+            modStatus.setText("Removed " + entry.folder + ".");
+        });
+    }
+
+    // One worker at a time: the busy dialog owns the UI while an import or a
+    // removal runs, and Cancel only asks the worker to stop.
+    private AlertDialog busyDialog;
+    private ProgressBar busyBar;
+    private TextView busyText;
+    private Thread busyThread;
+    private final AtomicBoolean busyCancel = new AtomicBoolean();
+
+    private boolean busy() { return busyThread != null; }
+
+    private void startBusy(String title, String text, Runnable work, Runnable done) {
+        busyBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        busyBar.setMax(1000);
+        busyBar.setIndeterminate(true);
+        busyText = label(text, 12, TEXT, false);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(8), dp(18), 0);
+        box.addView(busyText);
+        box.addView(busyBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        busyCancel.set(false);
+        busyDialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(box)
+                .setNegativeButton("Cancel", (dialog, which) -> busyCancel.set(true))
+                .setCancelable(false)
+                .show();
+        busyThread = new Thread(() -> {
+            work.run();
+            runOnUiThread(() -> {
+                finishBusy();
+                done.run();
+            });
+        }, "ra2-mod-busy");
+        busyThread.start();
+    }
+
+    private void finishBusy() {
+        if (busyDialog != null) busyDialog.dismiss();
+        busyDialog = null;
+        busyBar = null;
+        busyText = null;
+        busyThread = null;
+    }
+
+    // From the worker: a progress line on the UI thread (0..1 of the work known).
+    private void busyProgress(long done, long total, String text) {
+        runOnUiThread(() -> {
+            if (busyText == null) return;
+            busyText.setText(text);
+            if (busyBar != null && total > 0) {
+                busyBar.setIndeterminate(false);
+                busyBar.setProgress((int) Math.min(1000, done * 1000 / total));
+            }
+        });
+    }
+
+    // Deletes a tree without following links; stops when Cancel was tapped.
+    private void deleteTree(File root) {
+        long[] deleted = {0};
         try {
-            Files.walkFileTree(entry.path.toPath(), new SimpleFileVisitor<Path>() {
+            Files.walkFileTree(root.toPath(), new SimpleFileVisitor<Path>() {
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    if (busyCancel.get()) return FileVisitResult.TERMINATE;
                     Files.delete(file);
+                    busyProgress(++deleted[0], 0, "Deleting\u2026 " + deleted[0] + " files");
                     return FileVisitResult.CONTINUE;
                 }
 
                 @Override
                 public FileVisitResult postVisitDirectory(Path dir, IOException failure) throws IOException {
                     if (failure != null) throw failure;
+                    if (busyCancel.get()) return FileVisitResult.TERMINATE;
                     Files.delete(dir);
                     return FileVisitResult.CONTINUE;
                 }
             });
-            SessionLog.i(this, "mods: removed " + entry.folder + (selected ? " (was selected)" : ""));
-            modStatus.setTextColor(MUTED);
-            modStatus.setText("Removed " + entry.folder + ".");
+            if (busyCancel.get()) SessionLog.i(this, "mods: removal cancelled, the rest is cleaned at the next start");
         } catch (IOException | SecurityException e) {
-            SessionLog.w(this, "mods: could not remove " + entry.folder, e);
-            modStatus.setTextColor(WARN);
-            modStatus.setText("Could not remove " + entry.folder + ": " + e.getMessage());
+            SessionLog.w(this, "mods: could not delete " + root, e);
         }
-        loadMods();
+    }
+
+    // A hidden .removing- folder left by a cancelled removal: deleted in the
+    // background at start.
+    private void cleanupRemoved() {
+        File settingsDir = settingsFile().getParentFile();
+        File gameDir = gameFolderFile();
+        for (File root : new File[]{settingsDir, gameDir}) {
+            File mods = ModsCatalog.childNamed(root, "Mods");
+            File[] children = mods == null ? null : mods.listFiles();
+            if (children == null) continue;
+            for (File child : children) {
+                if (!child.isDirectory() || !child.getName().startsWith(".removing-")) continue;
+                Thread cleanup = new Thread(() -> deleteTree(child), "ra2-mod-cleanup");
+                cleanup.setDaemon(true);
+                cleanup.start();
+            }
+        }
     }
 
     private static final int PICK_ZIP = 4001;
 
     // Import: the player picks a .zip with the system picker (SAF, no storage
-    // permission); it is copied into the Mods folder and the engine unpacks it at
-    // the next start - the same path a manually copied zip takes, with the same
-    // safety budget (PLANTOMODS M3).
+    // permission); it is copied into the Mods folder off the UI thread and the engine
+    // unpacks it at the next start - the same path a manually copied zip takes, with
+    // the same safety budget (PLANTOMODS M3).
     private void pickZip() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -594,40 +706,100 @@ public class LauncherActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
-        if (!shown.toLowerCase(Locale.ROOT).endsWith(".zip")) shown += ".zip";
-        String base = shown.substring(0, shown.length() - 4);
+        // The provider's name is untrusted: only a plain, bounded .zip name is
+        // used (it also becomes the mod folder's name).
+        startImport(uri, ModsCatalog.safeArchiveName(shown));
+    }
+
+    // The copy runs off the UI thread (a mod archive can be hundreds of MB), with
+    // progress and Cancel; it writes an exclusive hidden .part file and publishes
+    // it with one atomic rename, so an interrupted import leaves no half archive.
+    private void startImport(Uri uri, String archiveName) {
+        if (busy()) {
+            modStatus.setTextColor(MUTED);
+            modStatus.setText("Another import or removal is running.");
+            return;
+        }
         File modsDir = new File(settingsFile().getParentFile(), "Mods");
         if (!modsDir.isDirectory() && !modsDir.mkdirs()) {
             modStatus.setTextColor(WARN);
             modStatus.setText("Could not make the Mods folder: " + modsDir);
             return;
         }
-        // The engine unpacks a zip into the folder of its name: keep that name
-        // free of an existing folder or archive.
-        File target = new File(modsDir, shown);
+        startBusy("Import archive", "Copying " + archiveName + "\u2026", () -> copyArchive(uri, archiveName, modsDir),
+                () -> loadMods());
+    }
+
+    private void copyArchive(Uri uri, String archiveName, File modsDir) {
+        File partial = null;
+        String message;
+        int color = MUTED;
+        try {
+            File target = uniqueArchiveTarget(modsDir, archiveName);
+            partial = new File(modsDir, "." + target.getName() + ".part");
+            for (int n = 2; partial.exists(); ++n)
+                partial = new File(modsDir, "." + target.getName() + "-" + n + ".part");
+            long total = -1;
+            try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int at = cursor.getColumnIndex(OpenableColumns.SIZE);
+                    if (at >= 0 && !cursor.isNull(at)) total = cursor.getLong(at);
+                }
+            }
+            long copied = 0;
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 FileOutputStream out = new FileOutputStream(partial)) {
+                if (in == null) throw new IOException("the archive could not be read");
+                byte[] buffer = new byte[65536];
+                int n;
+                while ((n = in.read(buffer)) > 0) {
+                    if (busyCancel.get()) throw new IOException("cancelled");
+                    copied += n;
+                    if (copied > (2L << 30)) throw new IOException("the archive is larger than 2 GiB");
+                    out.write(buffer, 0, n);
+                    final long done = copied, size = total;
+                    busyProgress(done, size, (size > 0 ? (done * 100 / size) + "% \u00B7 " : "")
+                            + "Copying " + archiveName);
+                }
+                out.getFD().sync();
+            }
+            publishArchive(partial, target);
+            partial = null;
+            SessionLog.i(this, "mods: imported " + target + " (" + copied + " bytes)");
+            message = target.getName() + " copied: unpacked into Mods at the next start.";
+        } catch (Exception e) {
+            if (partial != null && partial.exists() && !partial.delete())
+                SessionLog.w(this, "mods: a partial " + partial + " remains", e);
+            SessionLog.w(this, "mods: could not import the archive", e);
+            message = "Could not import the archive: " + e.getMessage();
+            color = WARN;
+        }
+        final String text = message;
+        final int textColor = color;
+        runOnUiThread(() -> {
+            modStatus.setTextColor(textColor);
+            modStatus.setText(text);
+        });
+    }
+
+    // The engine unpacks a zip into the folder of its name: keep that name free
+    // of an existing folder or archive.
+    private static File uniqueArchiveTarget(File modsDir, String archiveName) {
+        String base = archiveName.substring(0, archiveName.length() - 4);
+        File target = new File(modsDir, archiveName);
         for (int n = 2; target.exists() || new File(modsDir, base).exists(); ++n)
             target = new File(modsDir, base + "-" + n + ".zip");
-        try (InputStream in = getContentResolver().openInputStream(uri);
-             FileOutputStream out = new FileOutputStream(target)) {
-            if (in == null) throw new IOException("the archive could not be read");
-            byte[] buffer = new byte[65536];
-            int n;
-            long total = 0;
-            while ((n = in.read(buffer)) > 0) {
-                total += n;
-                if (total > (2L << 30)) throw new IOException("the archive is too large");
-                out.write(buffer, 0, n);
-            }
-            SessionLog.i(this, "mods: imported " + target + " (" + total + " bytes)");
-            modStatus.setTextColor(MUTED);
-            modStatus.setText(target.getName() + " copied: unpacked into Mods at the next start.");
-        } catch (Exception e) {
-            if (target.exists() && !target.delete()) SessionLog.w(this, "mods: a partial " + target + " remains", e);
-            SessionLog.w(this, "mods: could not import the archive", e);
-            modStatus.setTextColor(WARN);
-            modStatus.setText("Could not import the archive: " + e.getMessage());
+        return target;
+    }
+
+    // One atomic rename, never replacing an existing file.
+    private static void publishArchive(File from, File to) throws IOException {
+        if (to.exists()) throw new IOException(to.getName() + " already exists");
+        if (Build.VERSION.SDK_INT >= 26) {
+            Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE);
+        } else if (!from.renameTo(to)) {
+            throw new IOException("could not move the archive into place");
         }
-        loadMods();
     }
 
     // A tap on a mod row: the vanilla row, a mod, or the reason the mod cannot be chosen.
@@ -990,6 +1162,7 @@ public class LauncherActivity extends Activity {
         loadMods();
         reconcileSelection();
         refresh();
+        cleanupRemoved();
     }
 
     private void showTab(String which) {

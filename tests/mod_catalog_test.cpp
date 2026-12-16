@@ -66,6 +66,39 @@ void test_root()
     CHECK(mod_root("Mods/X", {"Mod/"}) == "Mods/X/Mod");
     CHECK(mod_root("Mods/X", {"rules.ini", "Mod/"}) == "Mods/X");
     CHECK(mod_root("Mods/X", {"0/"}) == "Mods/X/0");
+    // The save folder's identity is the chosen folder, not the resolved root.
+    CHECK(mod_identity("MyMod") == "MyMod");
+    CHECK(mod_identity("Mods/MyMod/") == "MyMod");
+    CHECK(mod_identity("/sdcard/Documents/Ra2Native/Mods/MyMod") == "MyMod");
+    CHECK(mod_identity("C:\\Mods\\MyMod\\") == "MyMod");
+    CHECK(mod_identity("") == "");
+    CHECK(mod_identity("..") == "");
+    CHECK(mod_identity("/") == "");
+}
+
+// One refusal rule for the app's start and the debug path.
+void test_refusal()
+{
+    Extensions all;
+    all.phobos = all.ares = true;
+    Preferences prefs;
+    Resolution state;
+    Info info;
+    info.game = "yr";
+    info.requires_ext = "phobos";
+    CHECK(mod_refusal("M", info, true, all, prefs, state).empty());
+    CHECK(state.phobos && state.ares);
+    info.game = "weird";
+    CHECK(mod_refusal("M", info, true, all, prefs, state).find("unknown Game=") != std::string::npos);
+    info.game = "ra2";
+    CHECK(mod_refusal("M", info, true, all, prefs, state).find("another game") != std::string::npos);
+    info.game = "yr";
+    info.requires_ext = "ares";
+    Extensions noAres;
+    noAres.phobos = true;
+    std::string refusal = mod_refusal("M", info, true, noAres, prefs, state);
+    CHECK(refusal.find("ares") != std::string::npos);
+    CHECK(state.refused());
 }
 
 // Each game keeps its own selection.
@@ -205,6 +238,7 @@ int main()
     test_manifest();
     test_root();
     test_selection();
+    test_refusal();
     test_requirements();
     test_shipped_layers();
     test_resolution();

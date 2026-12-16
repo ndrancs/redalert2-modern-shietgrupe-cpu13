@@ -116,10 +116,36 @@ void YR_Ext_Techno_AI_Tick(TechnoClass *techno)
 #endif
 }
 
+// The armor index of a name from Ares's registry - the same registry the
+// versus accessor above reads - when Ares is enabled this run. False when it
+// is absent or off: the Phobos host's registry answers then. One authority for
+// an identity, never two indices for one name.
+bool YR_Ext_Ares_Armor_Index(char const *name, int *index)
+{
+#ifdef RA2_HAVE_ARES
+    if (ares::enabled) {
+        *index = -1;
+        if (name) {
+            int count = ares::armor_types_count();
+            for (int i = 0; i < count; ++i)
+                if (same_name(ares::armor_name(i), name)) {
+                    *index = i;
+                    break;
+                }
+        }
+        return true;
+    }
+#endif
+    (void)name;
+    (void)index;
+    return false;
+}
+
 // One receipt for the combined rules load: the Phobos host and Antares build
-// their [ArmorTypes] registries independently. They must agree, because an
-// index is shared by every cached type; while Ares is on its registry is the
-// authority, and a disagreement is reported instead of guessed at.
+// their [ArmorTypes] registries independently. While Ares is on its registry is
+// the only identity authority (YR_Ext_Ares_Armor_Index above); a disagreement
+// means a Phobos-only armor name will not resolve, which is an error the
+// player's log must carry, not a guess.
 void YR_Ext_Check_Armor_Registry()
 {
 #ifdef RA2_HAVE_ARES
@@ -133,8 +159,9 @@ void YR_Ext_Check_Armor_Registry()
     if (agree) {
         fprintf(stderr, "seam: armor registry agrees with Ares (%d types)\n", host);
     } else {
-        fprintf(stderr, "seam: WARNING armor registries differ (Phobos %d, Ares %d); "
-                        "Ares owns armor identities while it is enabled\n", host, other);
+        fprintf(stderr, "seam: ERROR armor registries differ (Phobos %d, Ares %d): Ares owns every "
+                        "armor identity while it is enabled, so Phobos-only armor names do not resolve\n",
+                host, other);
     }
 #endif
 }

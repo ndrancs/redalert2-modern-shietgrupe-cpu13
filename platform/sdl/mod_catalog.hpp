@@ -212,6 +212,27 @@ inline Resolution resolve_selection(bool has_mod, Info const &info,
     return state;
 }
 
+// Why a chosen mod cannot start in this run (empty when it can): an unknown or
+// other-game Game=, or a requirement the effective layers do not provide.
+// `resolution` is the effective state for the mod (filled even when refused).
+// The launcher's list is not the authority: the app's start and the
+// --mod/debug path both ask this right before launching (PLANTOMODS M2).
+inline std::string mod_refusal(std::string const &name, Info const &info, bool yuri,
+                               Extensions const &available, Preferences const &prefs,
+                               Resolution &resolution)
+{
+    if (!known_game(info.game))
+        return "The mod '" + name + "' has an unknown Game= value ('" + info.game + "').";
+    if (!runs_in_game(info.game, yuri))
+        return "The mod '" + name + "' is for another game (Game=" + info.game + ").";
+    resolution = resolve_selection(true, info, available, prefs);
+    if (!resolution.refused()) return std::string();
+    std::string names;
+    for (std::string const &missing : resolution.missing)
+        names += (names.empty() ? "" : ", ") + missing;
+    return "The mod '" + name + "' needs " + names + ", which this build does not provide with the current switches.";
+}
+
 // The folder's single child folder (its entry ending with '/'), else empty.
 inline std::string single_child_folder(std::vector<std::string> const &children)
 {
@@ -232,6 +253,20 @@ inline std::string mod_root(std::string const &folder, std::vector<std::string> 
 {
     std::string child = single_child_folder(children);
     return child.empty() ? folder : folder + "/" + child;
+}
+
+// The stable identity of a mod choice for its save/settings folder: the last
+// path component of what the player chose (Mods/<name>), never the innermost
+// folder a nested archive resolved to - that changes with a mod's version and
+// can collide between two mods. Empty for an empty choice, ".", ".." or a root.
+inline std::string mod_identity(std::string const &choice)
+{
+    std::string path = detail::trimmed(choice);
+    while (!path.empty() && (path.back() == '/' || path.back() == '\\')) path.pop_back();
+    size_t slash = path.find_last_of("/\\");
+    std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+    if (name.empty() || name == "." || name == "..") return std::string();
+    return name;
 }
 
 }  // namespace mods
