@@ -769,6 +769,24 @@ addresses, 2,041 resolved automatically, 58 manual), 2 have implementation
 evidence beyond a mapped location, and most of the extension surface is
 still `remaining`.
 
+## Ares pin upgrade and the 1,368-row audit (2026-12-17)
+
+- The Ares extension pin is `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (upstream
+  HEAD when checked). Its `fixups.json` has 1,368 rows (LF SHA-256
+  `18d49ca0e5...abfb`), up from 1,190; the 12 rows our seams own are
+  byte-identical at the same indices, and no new row edits a seam's line.
+  The pin was verified independently by the lead and the seam objects were
+  rebuilt against the candidate.
+- Every row was classified (`docs/ares-row-audit.json`, all anchors applied
+  to our reconstructed tree in order): 1,356 inherited (Ares's own
+  implementation provides the behaviour once the row applies), 12
+  seam-owned, 0 missing-integration and 0 behavioural-failure with evidence.
+  An inherited row is not missing work merely because our adapter does not
+  own its hook - and none of this is runtime validation: the Ares lane builds
+  and links it, no gameplay run proves it.
+- The generated tracker's Ares section now carries those counts (read from the
+  audit file, checked against the pinned summary) beside the seam-owned rows.
+
 ## Build caching audit (2026-12-16)
 
 Measured from the repository's real cache and run data, not assumed:

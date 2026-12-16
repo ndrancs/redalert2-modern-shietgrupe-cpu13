@@ -624,6 +624,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | source files | 105 |
 | rows owned by our shared seams | 12 |
 | remaining (not ported) | 1356 |
+| rows classified as inherited (Ares implements the behaviour) | 1356 |
+| rows classified as seam-owned | 12 |
+| rows classified as missing integration | 0 |
+| rows classified as behavioural failure | 0 |
 
 | Ares source file | rows | owned by our seams |
 |---|---:|---:|

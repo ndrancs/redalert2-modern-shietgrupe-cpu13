@@ -514,6 +514,8 @@ def main():
                     help='the pinned Ares checkout: verify --ares-summary against it')
     ap.add_argument('--write', action='store_true',
                     help='with --ares-tree: rewrite --ares-summary (never with --check)')
+    ap.add_argument('--ares-audit', default=os.path.join('docs', 'ares-row-audit.json'),
+                    help='the per-row Ares classification, when it exists')
     ap.add_argument('--manifest', default=os.path.join('vendor', 'ra2-decomp', 'data', 'manifest.csv'))
     ap.add_argument('--globals', default=os.path.join('yr', 'data', 'globals.tsv'))
     ap.add_argument('--status', default=os.path.join('phobos', 'hook-status.json'))
@@ -720,6 +722,15 @@ def main():
             if ares.get(field) and overlap.get(field) and ares[field] != overlap[field]:
                 raise TrackerError('the Ares pin %s differs between %s and %s'
                                    % (field, a.ares_summary, a.overlap))
+    audit = None
+    if os.path.exists(a.ares_audit):
+        audit = read_json(a.ares_audit, 'Ares row audit')
+        if not isinstance(audit, dict):
+            raise TrackerError('Ares row audit %s must be an object' % a.ares_audit)
+        for field, key in (('revision', 'revision'), ('fixups_sha256_lf', 'fixups_sha256')):
+            if ares and audit.get(field) and ares.get(key) and audit[field] != ares[key]:
+                raise TrackerError('the Ares pin %s differs between %s and %s'
+                                   % (field, a.ares_audit, a.ares_summary))
     seam_by_file = collections.Counter()
     for owner in owners.values():
         seam_by_file.update(owner['files'])
@@ -937,6 +948,13 @@ def main():
         line('| source files | %d |' % len(ares.get('files', {})))
         line('| rows owned by our shared seams | %d |' % seam)
         line('| remaining (not ported) | %d |' % (ares.get('total', 0) - seam))
+        if audit:
+            counts = audit.get('counts', {})
+            line('| rows classified as inherited (Ares implements the behaviour) | %d |'
+                 % counts.get('inherited', 0))
+            line('| rows classified as seam-owned | %d |' % counts.get('seam-owned', 0))
+            line('| rows classified as missing integration | %d |' % counts.get('missing-integration', 0))
+            line('| rows classified as behavioural failure | %d |' % counts.get('behavioural-failure', 0))
         line()
         line('| Ares source file | rows | owned by our seams |')
         line('|---|---:|---:|')
