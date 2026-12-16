@@ -91,7 +91,7 @@ endif()
 # The SDL host (platform/sdl): window, input, touch, the app's setup and the Enhancements page, in its game mode
 # (RA2_NATIVE_GAME: the players' app mode, which asks for the user's game folder on first start).
 set(ra2_host_sources platform/sdl/main.cpp platform/sdl/host.cpp platform/sdl/touch.cpp platform/sdl/command_rail.cpp platform/sdl/enhancements.cpp
-    platform/sdl/mod_import.cpp)
+    platform/sdl/mod_import.cpp platform/sdl/mod_extract.cpp)
 if(APPLE)
   list(APPEND ra2_host_sources platform/sdl/host_apple.mm)
   set_source_files_properties(platform/sdl/host_apple.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
@@ -105,6 +105,13 @@ endif()
 add_library(ra2_host_objs OBJECT ${ra2_host_sources})
 target_link_libraries(ra2_host_objs PRIVATE SDL3::SDL3 ra2_port)
 target_compile_definitions(ra2_host_objs PRIVATE RA2_NATIVE_GAME=1)
+# zlib reads the deflated entries of mod archives (platform/sdl/mod_extract.cpp);
+# without it the importer reads stored entries only.
+find_package(ZLIB QUIET)
+if(ZLIB_FOUND)
+  target_compile_definitions(ra2_host_objs PRIVATE RA2_MODS_ZLIB=1)
+  target_link_libraries(ra2_host_objs PRIVATE ZLIB::ZLIB)
+endif()
 
 enable_testing()
 include(ra2/ra2.cmake)

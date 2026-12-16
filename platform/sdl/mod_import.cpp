@@ -4,248 +4,303 @@
 // start, and a mod's optional mod.ini names and describes it for the Enhancements page's Mod row.
 // Native app code, not game code.
 //
+// The unpacking streams (mod_extract.hpp) into a private staging folder and is published with one
+// rename; the staging folder's files are created relative to its own directory descriptor, never
+// following a link. A successfully imported archive is renamed to <name>.zip.imported, so a mod
+// the player removes later is not silently reinstalled from the kept archive.
+//
 // mod.ini (optional, in the mod's folder, any case):
 //   [Mod]
 //   Name=Shown on the Mod row (else the folder's name)
 //   Description=Shown under the page when the row is chosen
 #include "mod_import.hpp"
-#include "mod_archive.hpp"
-#include "mod_catalog.hpp"
 
 #include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include <unistd.h>
-#include <string>
-#include <vector>
-// The archive import needs zlib: the Apple and Android builds link it.
-#if defined(__APPLE__) || defined(__ANDROID__)
-#define RA2_MODS_ZLIB 1
-#include <zlib.h>
 #include <sys/statvfs.h>
-#endif
+#include <unistd.h>
+
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "mod_archive.hpp"
+#include "mod_catalog.hpp"
+#include "mod_extract.hpp"
 
 namespace {
+
 bool is_dir(const std::string &p)
 {
     struct stat st;
     return stat(p.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
-bool make_dirs(const std::string &path)
-{
-    std::string at;
-    for (size_t i = 0; i <= path.size(); ++i) {
-        if (i == path.size() || path[i] == '/') {
-            if (!at.empty() && !is_dir(at) && mkdir(at.c_str(), 0755) != 0) return false;
-        }
-        if (i < path.size()) at += path[i];
-    }
-    return true;
-}
-// Free bytes where a mod is unpacked (0 when unknown), for the import's
-// reserve check (mod_archive.hpp).
-uint64_t free_bytes(const std::string &path)
-{
-#ifdef RA2_MODS_ZLIB
-    struct statvfs st;
-    if (statvfs(path.c_str(), &st) != 0) return 0;
-    return (uint64_t)st.f_bavail * st.f_frsize;
-#else
-    (void)path;
-    return 0;
-#endif
-}
-std::string trim(std::string s)
-{
-    size_t a = 0, b = s.size();
-    while (a < b && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r' || s[a] == '\n')) ++a;
-    while (b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\r' || s[b - 1] == '\n')) --b;
-    return s.substr(a, b - a);
-}
-uint32_t rd32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
-uint16_t rd16(const unsigned char *p) { return (uint16_t)(p[0] | p[1] << 8); }
 
-// A path inside the archive that stays inside the folder: no absolute path, no "..", no drive.
-bool safe_name(const std::string &name)
-{
-    if (name.empty() || name[0] == '/' || name[0] == '\\' || name.find(':') != std::string::npos) return false;
-    size_t start = 0;
-    while (start <= name.size()) {
-        size_t end = name.find_first_of("/\\", start);
-        if (end == std::string::npos) end = name.size();
-        if (name.compare(start, end - start, "..") == 0 && end - start == 2) return false;
-        start = end + 1;
+// The archive's bytes from an open file: bounded pread at any offset.
+class FileSource : public mods::ArchiveSource {
+public:
+    explicit FileSource(int fd) : fd_(fd) {}
+    uint64_t size() const override
+    {
+        struct stat st;
+        return fstat(fd_, &st) == 0 && st.st_size > 0 ? (uint64_t)st.st_size : 0;
     }
-    return true;
-}
+    bool read_at(uint64_t offset, void *out, size_t len) override
+    {
+        char *at = (char *)out;
+        while (len) {
+            ssize_t n = pread(fd_, at, len, (off_t)offset);
+            if (n <= 0) return false;
+            at += n;
+            offset += (uint64_t)n;
+            len -= (size_t)n;
+        }
+        return true;
+    }
 
-#ifdef RA2_MODS_ZLIB
-// Unpacks a .zip (stored and deflated entries; no ZIP64, no encryption) into folder. When every entry
-// sits in one top folder, that folder's contents go to folder (a zipped mod folder). False on an
-// archive it cannot read; nothing half written is left as the mod (the caller unpacks into a temporary
-// folder and renames it).
-bool unzip(const std::string &zip, const std::string &folder)
+private:
+    int fd_;
+};
+
+// Writes the entries below one staging directory descriptor. Every path step is opened with
+// O_NOFOLLOW and checked to be a real folder, so an entry (or a pre-existing staging link)
+// can never escape; files are exclusive and never replace anything.
+class PosixSink : public mods::ArchiveSink {
+public:
+    PosixSink(int root_fd, std::string root_path, mods::ImportControl *control)
+        : root_fd_(root_fd), root_path_(std::move(root_path)), control_(control)
+    {
+    }
+    bool make_dir(std::string const &path) override { return ensure_dir(path); }
+    bool open_file(std::string const &path, uint64_t) override
+    {
+        size_t slash = path.find_last_of('/');
+        std::string parent = slash == std::string::npos ? std::string() : path.substr(0, slash);
+        std::string leaf = slash == std::string::npos ? path : path.substr(slash + 1);
+        if (!parent.empty() && !ensure_dir(parent)) return false;
+        int dir = open_dir(parent);
+        if (dir < 0) return false;
+        file_fd_ = openat(dir, leaf.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+        close(dir);
+        if (file_fd_ < 0) return false;
+        file_path_ = path;
+        return true;
+    }
+    bool write(void const *data, size_t len) override
+    {
+        char const *at = (char const *)data;
+        while (len) {
+            ssize_t n = ::write(file_fd_, at, len);
+            if (n <= 0) return false;
+            at += n;
+            len -= (size_t)n;
+        }
+        return true;
+    }
+    bool close_file() override
+    {
+        bool ok = fsync(file_fd_) == 0;
+        ok = close(file_fd_) == 0 && ok;
+        file_fd_ = -1;
+        file_path_.clear();
+        return ok;
+    }
+    void abort_file() override
+    {
+        if (file_fd_ >= 0) {
+            close(file_fd_);
+            file_fd_ = -1;
+        }
+        if (file_path_.empty()) return;
+        size_t slash = file_path_.find_last_of('/');
+        int dir = open_dir(slash == std::string::npos ? std::string() : file_path_.substr(0, slash));
+        if (dir >= 0) {
+            unlinkat(dir, (slash == std::string::npos ? file_path_ : file_path_.substr(slash + 1)).c_str(), 0);
+            close(dir);
+        }
+        file_path_.clear();
+    }
+    uint64_t free_bytes() const override
+    {
+        struct statvfs st;
+        if (statvfs(root_path_.c_str(), &st) != 0) return 0;
+        return (uint64_t)st.f_bavail * (uint64_t)st.f_frsize;
+    }
+    void progress(uint64_t done, uint64_t total) override
+    {
+        if (control_ && control_->progress) control_->progress(control_->user, done, total);
+    }
+    bool cancelled() const override { return control_ && control_->cancel && control_->cancel->load(); }
+
+private:
+    // An owned descriptor of a folder below the root ("" is the root itself): every step is a
+    // real folder, never a link.
+    int open_dir(std::string const &rel) const
+    {
+        int fd = dup(root_fd_);
+        size_t at = 0;
+        while (fd >= 0 && at < rel.size()) {
+            size_t end = rel.find('/', at);
+            if (end == std::string::npos) end = rel.size();
+            std::string part = rel.substr(at, end - at);
+            at = end + 1;
+            if (part.empty() || part == ".") continue;
+            int next = openat(fd, part.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+            close(fd);
+            fd = next;
+        }
+        return fd;
+    }
+    bool ensure_dir(std::string const &rel)
+    {
+        int fd = dup(root_fd_);
+        if (fd < 0) return false;
+        size_t at = 0;
+        while (at < rel.size()) {
+            size_t end = rel.find('/', at);
+            if (end == std::string::npos) end = rel.size();
+            std::string part = rel.substr(at, end - at);
+            at = end + 1;
+            if (part.empty() || part == ".") continue;
+            if (mkdirat(fd, part.c_str(), 0755) != 0 && errno != EEXIST) {
+                close(fd);
+                return false;
+            }
+            struct stat st;
+            if (fstatat(fd, part.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISDIR(st.st_mode)) {
+                close(fd);
+                return false;
+            }
+            int next = openat(fd, part.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+            close(fd);
+            if (next < 0) return false;
+            fd = next;
+        }
+        close(fd);
+        return true;
+    }
+
+    int root_fd_;
+    std::string root_path_;
+    mods::ImportControl *control_;
+    int file_fd_ = -1;
+    std::string file_path_;
+};
+
+// Removes one staging folder we created: links are unlinked, never followed, and only real
+// folders are descended into.
+void remove_tree_at(int dirfd)
 {
-    FILE *f = fopen(zip.c_str(), "rb");
-    if (!f) return false;
-    mods::ArchiveBudget budget;
-    // The file is read into memory below: refuse an absurdly large one first.
-    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return false; }
-    long length = ftell(f);
-    rewind(f);
-    if (length < 0 || (uint64_t)length > budget.limits.max_zip) {
-        fprintf(stderr, "mods: %s is too large to import\n", zip.c_str());
-        fclose(f);
-        return false;
-    }
-    std::vector<unsigned char> data;
-    unsigned char buf[65536];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof buf, f)) > 0) data.insert(data.end(), buf, buf + n);
-    fclose(f);
-    if (data.size() < 22) return false;
-    size_t eocd = std::string::npos;
-    for (size_t i = data.size() - 22 + 1; i-- > 0 && data.size() - i <= 22 + 65535;) {
-        if (rd32(&data[i]) == 0x06054b50) { eocd = i; break; }
-    }
-    if (eocd == std::string::npos) return false;
-    uint32_t entries = rd16(&data[eocd + 10]), dir_size = rd32(&data[eocd + 12]), dir_at = rd32(&data[eocd + 16]);
-    if ((uint64_t)dir_at + dir_size > data.size()) return false;
-    struct Entry { std::string name; uint32_t method, comp, size, local; };
-    std::vector<Entry> list;
-    size_t p = dir_at;
-    for (uint32_t i = 0; i < entries; ++i) {
-        if (p + 46 > data.size() || rd32(&data[p]) != 0x02014b50) return false;
-        uint16_t flags = rd16(&data[p + 8]);
-        Entry e;
-        e.method = rd16(&data[p + 10]);
-        e.comp = rd32(&data[p + 20]);
-        e.size = rd32(&data[p + 24]);
-        uint16_t name_len = rd16(&data[p + 28]), extra = rd16(&data[p + 30]), comment = rd16(&data[p + 32]);
-        e.local = rd32(&data[p + 42]);
-        if (p + 46 + name_len > data.size()) return false;
-        e.name.assign((const char *)&data[p + 46], name_len);
-        p += 46 + name_len + extra + comment;
-        if (flags & 1) return false;                                           // encrypted
-        if (e.comp == 0xFFFFFFFFu || e.size == 0xFFFFFFFFu || e.local == 0xFFFFFFFFu) return false;   // ZIP64
-        for (char &c : e.name) if (c == '\\') c = '/';
-        if (e.name.compare(0, 9, "__MACOSX/") == 0) continue;               // Finder's resource forks
-        if (!safe_name(e.name)) return false;
-        // The safety budget (mod_archive.hpp): entry count, path, per-entry and
-        // total size, expansion ratio, duplicates and case collisions.
-        std::string why;
-        if (!budget.add(e.name, e.comp, e.size, why)) {
-            fprintf(stderr, "mods: %s refused: %s\n", zip.c_str(), why.c_str());
-            return false;
-        }
-        list.push_back(e);
-    }
-    // One top folder holding everything: strip it.
-    std::string top;
-    bool one_top = !list.empty();
-    for (const Entry &e : list) {
-        size_t slash = e.name.find('/');
-        std::string first = slash == std::string::npos ? std::string() : e.name.substr(0, slash + 1);
-        if (first.empty() || (!top.empty() && first != top)) { one_top = false; break; }
-        top = first;
-    }
-    if (!make_dirs(folder)) return false;
-    // Leave room on the device after the import: the declared sizes are what
-    // is written below, plus the reserve (mod_archive.hpp).
-    uint64_t free = free_bytes(folder);
-    if (free && free < budget.total + budget.limits.free_reserve) {
-        fprintf(stderr, "mods: %s needs %llu bytes, %llu free\n", zip.c_str(),
-                (unsigned long long)(budget.total + budget.limits.free_reserve), (unsigned long long)free);
-        return false;
-    }
-    for (const Entry &e : list) {
-        std::string name = one_top ? e.name.substr(top.size()) : e.name;
-        if (name.empty()) continue;
-        std::string out = folder + "/" + name;
-        if (name.back() == '/') {
-            if (!make_dirs(out.substr(0, out.size() - 1))) return false;
-            continue;
-        }
-        size_t slash = out.find_last_of('/');
-        if (!make_dirs(out.substr(0, slash))) return false;
-        if ((uint64_t)e.local + 30 > data.size() || rd32(&data[e.local]) != 0x04034b50) return false;
-        size_t at = e.local + 30 + rd16(&data[e.local + 26]) + rd16(&data[e.local + 28]);
-        if ((uint64_t)at + e.comp > data.size()) return false;
-        std::vector<unsigned char> bytes(e.size);
-        if (e.method == 0) {
-            if (e.comp != e.size) return false;
-            if (e.size) memcpy(bytes.data(), &data[at], e.size);
-        } else if (e.method == 8) {
-            z_stream z = {};
-            if (inflateInit2(&z, -15) != Z_OK) return false;
-            z.next_in = &data[at];
-            z.avail_in = e.comp;
-            z.next_out = bytes.data();
-            z.avail_out = e.size;
-            int r = inflate(&z, Z_FINISH);
-            inflateEnd(&z);
-            if (r != Z_STREAM_END || z.total_out != e.size) return false;
+    DIR *d = fdopendir(dup(dirfd));
+    if (!d) return;
+    while (struct dirent *e = readdir(d)) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        struct stat st;
+        if (fstatat(dirfd, e->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) continue;
+        if (S_ISDIR(st.st_mode)) {
+            int child = openat(dirfd, e->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+            if (child >= 0) {
+                remove_tree_at(child);
+                close(child);
+            }
+            unlinkat(dirfd, e->d_name, AT_REMOVEDIR);
         } else {
-            return false;                                                      // another method
+            unlinkat(dirfd, e->d_name, 0);
         }
-        FILE *o = fopen(out.c_str(), "wb");
-        if (!o) return false;
-        bool ok = fwrite(bytes.data(), 1, bytes.size(), o) == bytes.size();
-        fclose(o);
-        if (!ok) return false;
     }
-    return true;
+    closedir(d);
 }
-#endif
 
-void remove_tree(const std::string &path)
+// A fresh staging folder below Mods (exclusive: mkdirat is the lock).
+std::string make_staging(int root, const std::string &name)
 {
-    if (DIR *d = opendir(path.c_str())) {
-        while (struct dirent *e = readdir(d)) {
-            if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-            std::string p = path + "/" + e->d_name;
-            if (is_dir(p)) remove_tree(p); else remove(p.c_str());
-        }
-        closedir(d);
+    for (int n = 0; n < 100; ++n) {
+        std::string candidate = ".importing-" + name + (n ? "-" + std::to_string(n) : "");
+        if (mkdirat(root, candidate.c_str(), 0700) == 0) return candidate;
+        if (errno != EEXIST) return std::string();
     }
-    rmdir(path.c_str());
+    return std::string();
 }
+
+// The archive is done with (imported, or its folder already exists): rename it out of the
+// pending .zip list but keep the file. A name already taken gets a number.
+void retire_archive(int root, const std::string &zip)
+{
+    std::string base = zip + ".imported";
+    for (int n = 0; n < 100; ++n) {
+        std::string target = n ? base + "-" + std::to_string(n) : base;
+        struct stat st;
+        if (fstatat(root, target.c_str(), &st, AT_SYMLINK_NOFOLLOW) == 0) continue;
+        if (renameat(root, zip.c_str(), root, target.c_str()) == 0) return;
+        return;
+    }
+}
+
 }  // namespace
 
 namespace mods {
 
-int import_zips(const std::string &mods_dir)
+int import_zips(const std::string &mods_dir, ImportControl *control)
 {
     int imported = 0;
-#ifdef RA2_MODS_ZLIB
     DIR *d = opendir(mods_dir.c_str());
     if (!d) return 0;
-    std::vector<std::string> zips;
+    std::vector<std::string> archives;
     while (struct dirent *e = readdir(d)) {
         size_t len = strlen(e->d_name);
-        if (e->d_name[0] != '.' && len > 4 && !strcasecmp(e->d_name + len - 4, ".zip")) zips.push_back(e->d_name);
+        if (e->d_name[0] != '.' && len > 4 && !strcasecmp(e->d_name + len - 4, ".zip")) archives.push_back(e->d_name);
     }
     closedir(d);
-    for (const std::string &zip : zips) {
+    int root = open(mods_dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (root < 0) return 0;
+    for (const std::string &zip : archives) {
+        if (control && control->cancel && control->cancel->load()) break;
         std::string name = zip.substr(0, zip.size() - 4);
-        std::string folder = mods_dir + "/" + name;
-        if (is_dir(folder)) continue;                                          // already unpacked
-        std::string temp = mods_dir + "/.importing-" + name;
-        remove_tree(temp);
-        if (unzip(mods_dir + "/" + zip, temp) && rename(temp.c_str(), folder.c_str()) == 0) {
+        struct stat st;
+        // A folder of that name: the archive was imported already (by an older build, or by
+        // hand): retire it so removing the mod later does not reinstall it. Anything else
+        // with that name (a link, a file) is not ours to replace.
+        if (fstatat(root, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) == 0 && S_ISDIR(st.st_mode)) {
+            retire_archive(root, zip);
+            continue;
+        }
+        std::string staging = make_staging(root, name);
+        if (staging.empty()) continue;
+        int stage = openat(root, staging.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        int zip_fd = stage < 0 ? -1 : openat(root, zip.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+        bool ok = false;
+        std::string why = "the archive cannot be opened";
+        if (zip_fd >= 0) {
+            FileSource source(zip_fd);
+            PosixSink sink(stage, mods_dir + "/" + staging, control);
+            ExtractResult result = extract_zip(source, sink);
+            ok = result.ok;
+            why = result.why;
+        }
+        if (zip_fd >= 0) close(zip_fd);
+        if (ok && fstatat(root, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0
+            && renameat(root, staging.c_str(), root, name.c_str()) == 0) {
+            retire_archive(root, zip);
             fprintf(stderr, "mods: %s unpacked into Mods/%s\n", zip.c_str(), name.c_str());
             ++imported;
-        } else {
-            remove_tree(temp);
-            fprintf(stderr, "mods: %s could not be unpacked (a .zip of stored or deflated files is needed)\n", zip.c_str());
+            continue;
         }
+        if (ok) why = "the mod folder appeared while importing";
+        if (stage >= 0) {
+            // Only our own fresh staging folder is deleted, by descriptor.
+            remove_tree_at(stage);
+            close(stage);
+        }
+        unlinkat(root, staging.c_str(), AT_REMOVEDIR);
+        fprintf(stderr, "mods: %s not imported: %s\n", zip.c_str(), why.c_str());
     }
-#else
-    (void)mods_dir;
-#endif
+    close(root);
     return imported;
 }
 

@@ -102,7 +102,7 @@ void test_duplicates()
     CHECK(!b.add("rules.ini", 1, 1, why));
     CHECK(why.find("share the path") != std::string::npos);
     CHECK(b.add("rules/rules.ini", 1, 1, why));   // a different path is fine
-    CHECK(b.add("mod/", 0, 0, why));              // a folder entry
+    CHECK(b.add("mod/", 0, 0, why, true));        // a folder entry
     CHECK(b.add("mod/a.ini", 1, 1, why));
 }
 
