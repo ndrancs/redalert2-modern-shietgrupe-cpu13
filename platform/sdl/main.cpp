@@ -552,8 +552,23 @@ int main(int argc, char **argv)
             } else {
                 size_t slash = mod_found.find_last_of('/');
                 mod_name = slash == std::string::npos ? mod_found : mod_found.substr(slash + 1);
-                ra2port::set_mod_dir(mod_found.c_str());
-                fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
+                // A mod that needs an extension layer this build does not have never
+                // silently runs broken: it is not applied (PLAN2.md section 6).
+                mods::Info mod_info;
+                mods::mod_info(mod_found, mod_info);
+                mods::Extensions offered;
+                offered.phobos = true;   // the native extension layer is in this build
+                std::vector<std::string> missing = mods::missing_requirements(mod_info.requires_ext, offered);
+                if (!missing.empty()) {
+                    std::string names;
+                    for (const std::string &m : missing) names += (names.empty() ? "" : ", ") + m;
+                    fprintf(stderr, "mod: %s requires %s, which this build does not provide; none used\n",
+                            mod_name.c_str(), names.c_str());
+                    mod_name.clear();
+                } else {
+                    ra2port::set_mod_dir(mod_found.c_str());
+                    fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
+                }
             }
             mod = nullptr;      // resolved here
         }

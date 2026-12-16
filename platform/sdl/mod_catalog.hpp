@@ -82,10 +82,38 @@ inline bool runs_yuri(std::string const &game)
     return detail::same_key(detail::trimmed(game), "yr") || detail::same_key(detail::trimmed(game), "yuri");
 }
 
+// The extension layers a build offers, by the names a mod's Requires= lists.
+struct Extensions {
+    bool phobos = false;   // the native extension layer of this port
+    bool ares = false;     // the optional personal Ares experiment
+};
+
+// The names in `requires_ext` (comma separated) the build does not offer:
+// empty when the mod can run. "ares"/"phobos" are matched case-insensitively;
+// any other name is unknown and therefore missing.
+std::vector<std::string> missing_requirements(std::string const &requires_ext, Extensions const &offered);
+
 // The settings key of a game's mod choice: each game keeps its own.
 inline std::string selection_key(bool yuri)
 {
     return yuri ? "mod_yr" : "mod_ra2";
+}
+
+inline std::vector<std::string> missing_requirements(std::string const &requires_ext, Extensions const &offered)
+{
+    std::vector<std::string> missing;
+    size_t at = 0;
+    while (at <= requires_ext.size()) {
+        size_t end = requires_ext.find(',', at);
+        if (end == std::string::npos) end = requires_ext.size();
+        std::string name = detail::trimmed(requires_ext.substr(at, end - at));
+        at = end + 1;
+        if (name.empty()) continue;
+        bool has = (detail::same_key(name, "phobos") && offered.phobos);
+        has = has || (detail::same_key(name, "ares") && offered.ares);
+        if (!has) missing.push_back(name);
+    }
+    return missing;
 }
 
 // The folder's single child folder (its entry ending with '/'), else empty.

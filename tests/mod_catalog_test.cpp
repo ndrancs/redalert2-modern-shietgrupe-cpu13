@@ -66,6 +66,23 @@ void test_selection()
     CHECK(selection_key(true) != selection_key(false));
 }
 
+// A requirement the build does not offer is named; the ones it has are not.
+void test_requirements()
+{
+    Extensions none;
+    CHECK(missing_requirements("", none).empty());
+    CHECK(missing_requirements("phobos", none) == std::vector<std::string>{"phobos"});
+    Extensions phobos;
+    phobos.phobos = true;
+    CHECK(missing_requirements("Phobos", phobos).empty());
+    CHECK(missing_requirements("phobos, ares", phobos) == std::vector<std::string>{"ares"});
+    CHECK(missing_requirements("ares, phobos, unknown-thing", phobos)
+          == (std::vector<std::string>{"ares", "unknown-thing"}));
+    Extensions both;
+    both.phobos = both.ares = true;
+    CHECK(missing_requirements("ares,phobos", both).empty());
+}
+
 }  // namespace
 
 int main()
@@ -73,6 +90,7 @@ int main()
     test_manifest();
     test_root();
     test_selection();
+    test_requirements();
     if (failures) {
         std::fprintf(stderr, "mod catalog: %d check(s) failed\n", failures);
         return 1;
