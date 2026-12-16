@@ -822,23 +822,25 @@ Measured from the repository's real cache and run data, not assumed:
 
 Changes:
 
-- One writer: only the apk lane saves the native ccache
-  (`ccache-native-<ndk>-<sha>`, restore `ccache-native-<ndk>-`); arm64 and
-  combined restore it read-only (`actions/cache/restore`). The three lanes
-  still share one cache on purpose - they compile the same tree - but one
-  save per run replaces three.
-- The native ccache limit is 5 GB, which fits only because there is one
-  namespace: 5 GiB + 0.16 GiB of toolchains + the Gradle caches (~1-2 GiB)
-  stays under the 10 GiB quota. Per-configuration namespaces at 5 GB each
-  would not fit; if the lanes ever need separate caches they must be smaller
-  or split across repositories.
+- Per-configuration namespaces after a measurement: a single shared cache
+  restored only 2.6-3.9% hits (each configuration compiles a different
+  object set, and one lane's save cannot carry the others' objects). The
+  arm64, combined and apk lanes now each own `ccache-<config>-<ndk>-<sha>`
+  with their own restore prefix.
+- The native ccache limit is 2 GB per namespace: three namespaces at 2 GB
+  plus the toolchain cache and Gradle fit the 10 GB quota, while 5 GB each
+  would not. The 5 GB evaluation therefore applies only to a future
+  single-namespace layout.
 - Gradle: dependency and build caching stays on (`org.gradle.caching=true`,
   setup-gradle restores/saves the caches) with `gradle-home-cache-cleanup` so
   it cannot grow unbounded, and the build runs with `--build-cache`.
-- Every native lane now prints `ccache --show-stats` after its build, so the
-  next wave's report can state hits, misses and duration instead of guesses.
+- Every native lane prints `ccache --show-stats` after its build. Measured so
+  far: cold seed 0 hits / 510 misses; the first warm run 41 hits / 1,521
+  misses (2.6%) in arm64 and 83 / 2,021 (3.9%) in apk with the shared cache -
+  the reason for the per-configuration split, whose first warm run is the
+  next measurement.
 - The Ares lane keeps no ccache in the public workflow; the private Ares
-  workflow with a private ccache is being prepared separately.
+  workflow with a private ccache is in `packaging/private/ares-private.yml`.
 
 ## Session state (for a context compaction, 2026-12-16)
 

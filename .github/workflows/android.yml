@@ -155,14 +155,13 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          ccache --max-size=5G
-      # Restore only: the apk lane is the one writer of the native cache.
-      - name: Restore ccache
-        uses: actions/cache/restore@v4
+          ccache --max-size=2G
+      - name: Cache ccache
+        uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-native-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-native-${{ env.NDK_VERSION }}-
+          key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-arm64-${{ env.NDK_VERSION }}-
       - name: Configure (arm64-v8a, android-24)
         run: |
           set -euo pipefail
@@ -269,20 +268,18 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          # One native cache for every configuration (they compile the same
-          # tree), 5 GB because this job is its only writer and the repo's
-          # 10 GB quota has to hold it, the toolchains and Gradle.
-          ccache --max-size=5G
-      # The only writer of the native cache: the other lanes restore it. One
-      # save per run instead of three racing saves is what keeps the Gradle
-      # cache from being evicted every run.
+          # This lane's own cache (the measurement of a shared one: only 3.9%
+          # hits, since each configuration compiles a different object set).
+          # 2 GB each keeps three namespaces plus the toolchains and Gradle
+          # under the 10 GB repository quota; 5 GB each would not fit.
+          ccache --max-size=2G
       - name: Cache ccache
         id: ccache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-native-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-native-${{ env.NDK_VERSION }}-
+          key: ccache-apk-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-apk-${{ env.NDK_VERSION }}-
       - name: assembleDebug
         run: |
           set -euo pipefail
@@ -541,14 +538,13 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          ccache --max-size=5G
-      # Restore only: the apk lane is the one writer of the native cache.
-      - name: Restore ccache
-        uses: actions/cache/restore@v4
+          ccache --max-size=2G
+      - name: Cache ccache
+        uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-native-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-native-${{ env.NDK_VERSION }}-
+          key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-combined-${{ env.NDK_VERSION }}-
       - name: Configure (YR + combined + one executable, arm64-v8a)
         run: |
           set -euo pipefail
