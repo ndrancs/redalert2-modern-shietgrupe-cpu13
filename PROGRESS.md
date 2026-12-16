@@ -769,6 +769,40 @@ addresses, 2,041 resolved automatically, 58 manual), 2 have implementation
 evidence beyond a mapped location, and most of the extension surface is
 still `remaining`.
 
+## Build caching audit (2026-12-16)
+
+Measured from the repository's real cache and run data, not assumed:
+
+- Cache usage: 4 entries, 10.85 GiB against GitHub's 10 GiB quota. Three of
+  them were ccache snapshots of ~3.6 GiB (one per recent run: 48acdc1,
+  39de5ae, f0d5bc3) plus the 157 MiB toolchain cache. The Gradle
+  dependency/build cache was already evicted by that churn.
+- Cause: the arm64, combined and apk jobs all restored the same
+  `ccache-android-<ndk>-` prefix and all tried to save a new entry per run,
+  so every push wrote ~3.6 GiB three times and pushed everything else out.
+  The 2 GB ccache limit was not reflected in the saved size.
+- Run wall time over the last ten successful runs: 13.8-18.3 minutes.
+
+Changes:
+
+- One writer: only the apk lane saves the native ccache
+  (`ccache-native-<ndk>-<sha>`, restore `ccache-native-<ndk>-`); arm64 and
+  combined restore it read-only (`actions/cache/restore`). The three lanes
+  still share one cache on purpose - they compile the same tree - but one
+  save per run replaces three.
+- The native ccache limit is 5 GB, which fits only because there is one
+  namespace: 5 GiB + 0.16 GiB of toolchains + the Gradle caches (~1-2 GiB)
+  stays under the 10 GiB quota. Per-configuration namespaces at 5 GB each
+  would not fit; if the lanes ever need separate caches they must be smaller
+  or split across repositories.
+- Gradle: dependency and build caching stays on (`org.gradle.caching=true`,
+  setup-gradle restores/saves the caches) with `gradle-home-cache-cleanup` so
+  it cannot grow unbounded, and the build runs with `--build-cache`.
+- Every native lane now prints `ccache --show-stats` after its build, so the
+  next wave's report can state hits, misses and duration instead of guesses.
+- The Ares lane keeps no ccache in the public workflow; the private Ares
+  workflow with a private ccache is being prepared separately.
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,

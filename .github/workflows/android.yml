@@ -152,13 +152,14 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          ccache --max-size=2G
-      - name: Cache ccache
-        uses: actions/cache@v4
+          ccache --max-size=5G
+      # Restore only: the apk lane is the one writer of the native cache.
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-android-${{ env.NDK_VERSION }}-
+          key: ccache-native-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-native-${{ env.NDK_VERSION }}-
       - name: Configure (arm64-v8a, android-24)
         run: |
           set -euo pipefail
@@ -186,6 +187,10 @@ jobs:
           set +e
           cmake --build build/android --target ra2-native -j 4 2>&1 | tee -a build-log.txt
           exit ${PIPESTATUS[0]}
+
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
 
       - name: Upload the build log
         if: always()
@@ -236,6 +241,9 @@ jobs:
           # The wrapper jar is SDL's own android-project one (copied from the SDL source tree),
           # not a downloaded blob: it is not in Gradle's checksum database.
           validate-wrappers: false
+          # The dependency and build caches are restored and saved by this action; the
+          # cleanup keeps them from growing past the repository's cache quota.
+          gradle-home-cache-cleanup: true
       - name: Cache the toolchain sources
         uses: actions/cache@v4
         with:
@@ -258,13 +266,20 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          ccache --max-size=2G
+          # One native cache for every configuration (they compile the same
+          # tree), 5 GB because this job is its only writer and the repo's
+          # 10 GB quota has to hold it, the toolchains and Gradle.
+          ccache --max-size=5G
+      # The only writer of the native cache: the other lanes restore it. One
+      # save per run instead of three racing saves is what keeps the Gradle
+      # cache from being evicted every run.
       - name: Cache ccache
+        id: ccache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-android-${{ env.NDK_VERSION }}-
+          key: ccache-native-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-native-${{ env.NDK_VERSION }}-
       - name: assembleDebug
         run: |
           set -euo pipefail
@@ -275,7 +290,7 @@ jobs:
           # resets) is retried, bounded; a deterministic failure is not.
           for attempt in 1 2 3; do
             set +e
-            ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --no-daemon 2>&1 | tee gradle-log.txt
+            ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --build-cache --no-daemon 2>&1 | tee gradle-log.txt
             code=${PIPESTATUS[0]}
             set -e
             if [ "$code" -eq 0 ]; then exit 0; fi
@@ -286,6 +301,10 @@ jobs:
             fi
             exit "$code"
           done
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
+
       # An APK success is not combined-engine success: the packaged entry library must
       # be the combined one (both games), not the standalone RA2 library.
       - name: Verify the packaged libmain.so is the combined library
@@ -516,13 +535,14 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          ccache --max-size=2G
-      - name: Cache ccache
-        uses: actions/cache@v4
+          ccache --max-size=5G
+      # Restore only: the apk lane is the one writer of the native cache.
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-android-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-android-${{ env.NDK_VERSION }}-
+          key: ccache-native-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-native-${{ env.NDK_VERSION }}-
       - name: Configure (YR + combined + one executable, arm64-v8a)
         run: |
           set -euo pipefail
@@ -545,6 +565,9 @@ jobs:
           export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
           export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
           cmake --build build/android-combined --target ra2yr-one -j 4 2>&1 | tee -a combined-log.txt
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
       # The standard combined build has Phobos and no Ares; the launcher's BuildConfig
       # states the same facts from the same Gradle extension input (PLANTOMODS M0.1).
       - name: Verify the standard capability definitions
