@@ -633,19 +633,42 @@ dropped); the stages are the overlay's wall-time bands.
   `yr_ext_source_release` drops the engine INI after the load pass; CI runs the
   extension tests under ASan/UBSan.
 
+## Ares seam reconciliation and the zoom/rail batch (2026-12-16)
+
+- `6bbdeb5` (run 49715048688, four jobs green): the `ares-phobos` lane's first
+  real failure was configuration, not code - 16 fixup rows matched nothing once
+  the pinned Antares fixups were applied after ours, because ten of our rows had
+  already consumed the same original text. Those rows now carry
+  `skip_with_extension` and are left out only when an extension is configured
+  (the Phobos-only build is unchanged), so Ares's fuller logic applies at those
+  seams; the techno-destructor hook moved before the managers, out of the
+  `PlanningToken` block Ares edits. The pinned ra2yr-ares now configures,
+  compiles and links against our engine. Re-adding our AttachEffect tick at an
+  anchor Ares does not edit is the follow-up.
+- `4a7d5ea`+`d4c18bf` (run 49719398275, four jobs green): the pinch stopped
+  working through a backlog - `ZoomSteps` keeps at most `kKeep` (4) samples and
+  a direction reversal drops the other direction's waiting samples, so the zoom
+  tracks the fingers instead of replaying stale motion; each kept sample still
+  keeps its own midpoint anchor. A "Command rail size" row (100/85/70%) now
+  writes `command_rail::Config::scale`, which the rail had but nothing exposed.
+  Host test `tests/zoom_steps_test.cpp` covers the bound and the reversal.
+- `d4c18bf` APK (sha 4E2214B5...F232) installed with `adb install -r`, data
+  kept, launched without a crash, force-stopped: smoke test only, not the
+  physical zoom campaign.
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
    batched B1-B7 (docs/MOD-PORT-ROADMAP.md, PHOBOS-PORT-PLAN.md), with real
    device validation.
-2. Branch: android-port; last pushed 2530f78 (run 49677359715, success).
+2. Branch: android-port; last pushed d4c18bf (run 49719398275, all four jobs
+   success, including the Ares+Phobos lane).
 3. Phone: POCO 2412DPC0AG, Android 17, arm64. Latest installed APK
-   5EE8BE1773867D96691BB85025F127451DA722A92A97D197FE23E467E6675985.
+   4E2214B51660066D9398A72DCA202BD6FC78D255F1FEBFD519FAA6D765B0F232.
    Settings: controls=mobile, twofinger=rightclick, zoomgestures=on, game=yr.
-   Pinch device-verified at <=8% per step with 0.00 midpoint anchor error.
-4. Next step: batch B1 - EngineIniSource over CCINIClass (ini.h:45-56), the
-   rules-INI load pass after Rule->Initialize, then armor as the first real
-   enumerable.
+4. Next step: re-add the AttachEffect tick (and the other seams marked
+   `skip_with_extension`) at anchors Ares does not edit, then give the
+   `ares-phobos` lane its own private APK job.
 5. Rules: one CI run and one quiet watcher; extension state only in side
    tables or parallel registries (never new members on saved engine classes);
    Phobos is GPL and reusable, Ares/ra2yr-ares are BSD-4-Clause (never
