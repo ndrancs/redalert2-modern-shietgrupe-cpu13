@@ -3,8 +3,13 @@
 Audit of the Ares extension pin `47510c339c3d24c777838f235f917b23cb718d34` ->
 `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (`ra2yr-ares`, separate BSD-4-Clause tree).
 Worktree: `ares-upgrade` (branch `agent/ares-upgrade`, from `48acdc1`). No shared file and
-no pin in the main tree was changed. `docs/ares-upgrade-delta.json` is the machine-readable
-companion of this report.
+no pin in the main tree was changed by this audit. `docs/ares-upgrade-delta.json` is the
+machine-readable companion of this report; `docs/ares-row-audit.json` classifies all 1,368
+rows (section 10).
+
+Update: the lead has since applied the candidate pin (independently verified: 1,368 rows and
+the LF SHA-256 `18d49ca0...`) in the dependency files; this worktree still holds the old pin in
+`yr/ext_overlap.json`, and the classification run used a temp copy pinned to the candidate.
 
 **Result: no blocking seam conflict.** All 12 pinned seam indices hold byte-identical rows at
 the same index in the candidate, and no new or changed row edits a seam's source line. The
@@ -288,3 +293,94 @@ fixup overlap: 12 external row(s) owned by 8 shared seam(s), pin 2bbe99de90dd6c4
    (expect the section 9 pass line) and then a full Ares build plus the port's tests; a
    generation/build run is the real proof that all 1,368 rows still match the decomp source.
 9. Keep the Ares tree separate: never merge the BSD-4-Clause sources into the GPL-3.0 engine.
+
+## 10. Full-row classification of all 1,368 rows
+
+Machine-readable: `docs/ares-row-audit.json` (one entry per index with `file`, `class`,
+`note` and, for the seams, `seam_owner`).
+
+Method:
+
+- Every row was applied, in file order, to the `vendor/ra2-decomp` tree through the real
+  `yr_units.load_fixups` / `apply_fixups` path (our `yr/fixups.json` first; the 12 seam rows
+  superseded under the candidate pin), and each row's hit count was recorded.
+- Every `ares::` symbol named by a row was checked against the pinned tree's declarations
+  (`ares_hooks.h`, `ares_cameolist.h`) and definitions (`src/*.cpp`; `extension.cmake` globs
+  every one of the 92 sources into the build).
+- The 12 seam rows were checked one by one against `yr/glue/yr_ext_seam.cpp`.
+- All 1,368 rows were searched for source-line overlap with the seams and for same-anchor
+  chaining with our non-seam rows.
+
+Counts:
+
+| class | rows |
+|---|---:|
+| inherited | 1,356 |
+| seam-owned | 12 |
+| missing-integration | 0 |
+| behavioural-failure | 0 |
+
+Applicability evidence: **1,368 of 1,368 anchors matched** (0 rows matched nothing). 19 regex
+rows matched mechanically more than once (e.g. weapon/turret arrays, rules buffers, cameo
+lists); they are the only multi-hit rows.
+
+Grouping for review:
+
+- 105 source files. 1,367 distinct `(file, old, new)` anchors and 1,365 distinct `(old, new)`
+  patterns - almost every row is unique.
+- 14 same-anchor groups where several rows insert different calls at one anchor (deliberate
+  chaining, e.g. the `TechnoClass` destructor group rows 163/211/481/909, `SuperClass::Launch`
+  104/627, the weapon load/save/remove groups). Each replacement keeps the anchor as a prefix,
+  so every row applies and the order is the file's order.
+- One identical duplicate pair: `src/parasite.cpp` rows 652 and 1270 both insert
+  `#include "ares_hooks.h"` before the same marker. Both apply, producing a duplicate include
+  of a guarded header (harmless, noted in the JSON).
+- The only `(old, new)` pattern repeated across files is the `House->Can_Build` check in
+  `aircraft.cpp`, `infantry.cpp` and `unit.cpp` (3 rows).
+
+The 12 seam rows, checked individually:
+
+| index | owner | what our seam does | verdict |
+|---:|---|---|---|
+| 32 | YR_Ext_Warhead_Multiplier | `YR_Ext_Warhead_Multiplier` -> `ares::verses(...).value` when Ares is on (`yr_ext_seam.cpp:66`) | preserved |
+| 33 | YR_Ext_Warhead_Multiplier | same accessor for both SelectWeapon reads (`:66`) | preserved |
+| 34 | YR_Ext_Warhead_PassiveAcquire | `ares::verses(...).passive_acquire` (`:94`) | preserved |
+| 35 | YR_Ext_Warhead_ForceFire | `ares::verses(...).force_fire` (`:78`) | preserved |
+| 36 | YR_Ext_Warhead_Retaliate | `ares::verses(...).retaliate` (`:86`) | preserved |
+| 37, 38 | YR_Ext_Warhead_Multiplier | `ares::verses(...).value` for both threat reads (`:66`) | preserved |
+| 160 | YR_Ext_Techno_AI_Tick | `ares::attach_update` after the Phobos tick (`:115`) | preserved |
+| 210 | YR_Ext_Techno_AI_Tick | `ares::convert_amphibious` first (`:109`) | preserved |
+| 472 | YR_Ext_Techno_AI_Tick | `ares::passenger_turret` second (`:110`) | preserved |
+| 513 | YR_Ext_Techno_AI_Tick | `ares::technoart_update` third (`:111`) | preserved |
+| 924 | the port's unconditional DSurface::Lock guard | our own `yr/fixups.json` row returns false on a NULL lock in every configuration | preserved (stronger) |
+
+Relative order of the Ares calls in `YR_Ext_Techno_AI_Tick` is convert -> passenger turret ->
+techno art -> (Phobos tick) -> attach, the same Ares order; with Ares on the warhead seams call
+the same `ares::verses` the dropped rows used.
+
+Behavioural-failure search: **no row has evidence for that class.** No non-seam row shares a
+distinctive source line with a seam, no row's `old` matches a line a seam inserted, and the
+four same-file overlaps with our non-seam rows are complementary, not conflicting:
+
+- `startup.cpp` rows 21 and our 53 both insert declarations before the same FUNCTION marker
+  (order-independent);
+- `techno.cpp` rows 165 and our 341 touch the same `IronCurtain` function at opposite ends
+  (Ares modifies the duration at the start, ours adds the missing return at the end);
+- `techno.cpp` rows 512 and our 32 both insert at the `TechnoClass::Init` start; ours applies
+  first and Ares's `technoart_init` lands before it, with no evidence that the two
+  initialisations depend on each other's order;
+- rows 621/789 share only the generic `return FIRE_ILLEGAL;` line, at different checks.
+
+Residual uncertainty (a caveat, not a class): the audit is static. It proves anchors apply and
+the Ares API a row uses exists in the pinned tree; it does not run the game, so the runtime
+behaviour of Ares's own implementations and of the 19 multi-hit regex rows remains upstream's
+to demonstrate. Nothing was relabelled "unimplemented" merely because our adapter does not own
+its hook.
+
+Integration requirements after this classification:
+
+1. The pin is already applied by the lead; no seam or glue change is required by this audit.
+2. Regenerate the derived pin consumers (`ares/fixups-summary.json`,
+   `PHOBOS-HOOK-STATUS.md`) from the pinned tree if that is not already done.
+3. Build with `RA2_HAVE_ARES` and run the mod tests; the static classification cannot replace
+   that. Keep the Ares tree separate (BSD-4-Clause) from the GPL engine.
