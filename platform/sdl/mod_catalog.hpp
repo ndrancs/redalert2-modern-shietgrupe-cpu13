@@ -102,6 +102,16 @@ inline std::string selection_key(bool yuri)
     return yuri ? "mod_yr" : "mod_ra2";
 }
 
+// The per-game mod choice (PLANTOMODS M2): a key present in the settings - even
+// with an empty value - is the user's choice (empty is None); only a missing key
+// falls back to the legacy single "mod". The launcher stores the migrated value,
+// so a stale legacy key can never override an explicit None.
+inline std::string selection(bool key_present, std::string const &current,
+                             std::string const &legacy)
+{
+    return key_present ? current : legacy;
+}
+
 inline std::vector<std::string> missing_requirements(std::string const &requires_ext, Extensions const &offered)
 {
     std::vector<std::string> missing;

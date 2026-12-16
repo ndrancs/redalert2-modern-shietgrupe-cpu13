@@ -158,6 +158,13 @@ public final class ModsCatalogTest {
         ModsCatalog.Resolution ra2Host = ModsCatalog.resolve(true, "phobos", false, false, true, true);
         check(ra2Host.refused() && !ra2Host.phobos && !ra2Host.ares, "Red Alert 2 has neither layer, so a Phobos mod is refused");
 
+        // The per-game mod choice (PLANTOMODS M2): a present key wins even when
+        // empty; only a missing one migrates the legacy "mod".
+        check(ModsCatalog.selection(true, "", "Old Mod").isEmpty(), "an explicit None is not overridden");
+        check(ModsCatalog.selection(true, "New Mod", "Old Mod").equals("New Mod"), "a present key is the choice");
+        check(ModsCatalog.selection(false, "", "Old Mod").equals("Old Mod"), "a missing key takes the legacy mod");
+        check(ModsCatalog.selection(false, "", "").isEmpty(), "nothing to migrate stays None");
+
         // A manifest with no [Mod] section changes nothing.
         ModsCatalog.Entry empty = new ModsCatalog.Entry("Empty");
         ModsCatalog.parse("[Rules]\nName=Not this one\n", empty);

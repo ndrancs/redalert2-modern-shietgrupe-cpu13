@@ -545,11 +545,12 @@ int main(int argc, char **argv)
         }
         static std::string saved_mod, mod_key, mod_found, mod_name, refused_name, refused_names;
         if (!mod || !*mod) {
-            // Each game keeps its own choice; the older single "mod" is read once for a game
-            // that has none yet.
+            // Each game keeps its own choice; the older single "mod" is read only
+            // for a game that has no key yet - an explicit empty value is None
+            // (PLANTOMODS M2).
             mod_key = mods::selection_key(app::kHostGame == ra2build::Game::yr);
-            saved_mod = app_settings.get(mod_key.c_str());
-            if (saved_mod.empty()) saved_mod = app_settings.get("mod");
+            saved_mod = mods::selection(app_settings.has(mod_key.c_str()),
+                                        app_settings.get(mod_key.c_str()), app_settings.get("mod"));
             mod = saved_mod.c_str();
         }
         // What this engine links in (capabilities.hpp) and the launcher's switches

@@ -216,6 +216,8 @@ public class LauncherActivity extends Activity {
 
     private void load() {
         values.putAll(DEFAULTS);
+        java.util.Set<String> stored = new java.util.HashSet<>();
+        String legacyMod = null;
         try (FileInputStream in = new FileInputStream(settingsFile())) {
             byte[] buffer = new byte[(int) Math.min(settingsFile().length(), 1 << 20)];
             int n = in.read(buffer);
@@ -223,6 +225,8 @@ public class LauncherActivity extends Activity {
                 int eq = line.indexOf('=');
                 if (eq <= 0) continue;
                 String key = line.substring(0, eq).trim();
+                stored.add(key);
+                if (key.equals("mod")) legacyMod = line.substring(eq + 1).trim();
                 if (key.startsWith("enh_")) values.put(key.substring(4), line.substring(eq + 1).trim());
                 else if (key.equals("game") || key.startsWith("mod_") || key.startsWith("ext_"))
                     values.put(key, line.substring(eq + 1).trim());
@@ -231,6 +235,12 @@ public class LauncherActivity extends Activity {
             // no file yet: the defaults
             SessionLog.i(this, "settings: nothing read from " + settingsFile() + " (" + e + "), the defaults");
         }
+        // The older single "mod" migrates once into the current game's key: a key
+        // present in the file - even empty - is the choice, so an explicit None is
+        // never overridden (PLANTOMODS M2, mod_catalog.hpp's selection).
+        String key = modKey();
+        if (legacyMod != null)
+            values.put(key, ModsCatalog.selection(stored.contains(key), values.get(key), legacyMod));
         SessionLog.i(this, "settings read from " + settingsFile() + ": " + values);
     }
 

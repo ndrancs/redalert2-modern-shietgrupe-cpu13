@@ -207,6 +207,17 @@ final class ModsCatalog {
         return (name.equalsIgnoreCase("phobos") && phobos) || (name.equalsIgnoreCase("ares") && ares);
     }
 
+    /**
+     * The per-game mod choice (PLANTOMODS M2; the mirror of mod_catalog.hpp's
+     * selection): a key present in the settings file - even with an empty value -
+     * is the user's choice (empty is None); only a missing key falls back to the
+     * legacy single "mod". The launcher saves the result, so a stale legacy key
+     * can never override an explicit None.
+     */
+    static String selection(boolean keyPresent, String current, String legacy) {
+        return keyPresent ? current : legacy;
+    }
+
     /** The effective per-run state; the mirror of mod_catalog.hpp's resolve_selection. */
     static final class Resolution {
         boolean phobos;

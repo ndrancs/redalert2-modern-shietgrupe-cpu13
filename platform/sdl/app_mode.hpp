@@ -108,6 +108,9 @@ struct Settings {
         auto i = values.find(key);
         return i == values.end() ? "" : i->second;
     }
+    // Whether the key is present at all: an explicitly empty value is not a
+    // missing one (PLANTOMODS M2, the per-game mod selection).
+    bool has(const char *key) const { return values.find(key) != values.end(); }
     void load()
     {
         FILE *f = fopen(settings_path().c_str(), "r");

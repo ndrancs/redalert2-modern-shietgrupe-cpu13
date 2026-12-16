@@ -65,6 +65,11 @@ void test_selection()
     CHECK(selection_key(true) == "mod_yr");
     CHECK(selection_key(false) == "mod_ra2");
     CHECK(selection_key(true) != selection_key(false));
+    // A present key is the choice even when empty; only a missing one migrates.
+    CHECK(selection(true, "", "Old Mod") == "");
+    CHECK(selection(true, "New Mod", "Old Mod") == "New Mod");
+    CHECK(selection(false, "", "Old Mod") == "Old Mod");
+    CHECK(selection(false, "", "").empty());
 }
 
 // A requirement the build does not offer is named; the ones it has are not.
