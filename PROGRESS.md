@@ -578,6 +578,26 @@ dropped); the stages are the overlay's wall-time bands.
   pinch jumped up to 6x per event; the current tree reads the origin after its
   update, rebases impossible span jumps and slew-limits a frame's zoom to 8%.
 
+## Mod port batches (B1-B7)
+
+- **B1, INI and registries**: the extension layer's engine wiring is in
+  (`63a353f`). `yr_ext_registry.hpp` holds the armor type registry, seeded with
+  the engine's own names so index i is ArmorType i, extended by `[ArmorTypes]`
+  (`Name=<armor>` inherits that armor's multipliers). `EngineIniSource` adapts
+  `INIClass` (`Get_String`, `Entry_Count`/`Get_Entry`), and `YR_Ext_Load_Rules`
+  runs right after `Rule->Initialize(*RuleINI)` (a fixup of the scenario unit).
+  Host test: `tests/yr_ext_registry_test.cpp`. Device check: the
+  `ext: armor types ...` line read from the real rules INI.
+- **B2, AttachEffect**: the techno path hooks are written: attachment on
+  `TechnoClass::Init` from the type's `AttachEffect.AttachTypes`, the tick and
+  expiry on `TechnoClass::AI`, the armor multiplier on the damage seam in
+  `TechnoClass::Take_Damage`, and the side table entry erased in the destructor
+  (all fixups of the techno unit; the table is keyed by the techno's pointer).
+  The overlay INI (`RA2_NATIVE_EXT_INI`, on Android through the `ra2_env`
+  intent extra) adds test or mod sections without touching the user's rules.
+  Device check: spawn MTNK with an attached effect from the overlay and read
+  the `ext: ... armor x0.50` line.
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,

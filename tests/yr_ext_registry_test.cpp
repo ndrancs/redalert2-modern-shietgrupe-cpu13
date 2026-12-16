@@ -2,8 +2,10 @@
 // Host regression test for yr/glue/yr_ext_registry.hpp (the named-type
 // registries of batch B1: armor types from [ArmorTypes]). CI compiles it with g++.
 #include "../yr/glue/yr_ext_registry.hpp"
+#include "../yr/glue/yr_ext_ini_file.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <string>
 #include <vector>
@@ -122,6 +124,50 @@ void test_engine_update()
     CHECK(armor.find("wood")->default_index == 5);
 }
 
+// The overlay file: sections and keys case-insensitive, names kept, file order,
+// comments and blanks skipped, a repeated key keeping its place and last value.
+void test_ini_file()
+{
+    char const *dir = std::getenv("RUNNER_TEMP");
+    if (!dir) dir = std::getenv("TEMP");
+    std::string path = std::string(dir ? dir : ".") + "/yr_ext_ini_file_test.ini";
+    FILE *file = std::fopen(path.c_str(), "wb");
+    CHECK(file != nullptr);
+    if (!file) return;
+    std::fputs("; a comment\n[MTNK]\nAttachEffect.AttachTypes = Haste, Slow\n"
+               "[AttachEffectTypes]\nHaste=\nSlow=\n"
+               "[Haste]\nDuration=300\nArmorMultiplier=0.5\n\n"
+               "  [Haste]  \nDuration = 150   ; the last value wins\n", file);
+    std::fclose(file);
+
+    IniFile overlay;
+    CHECK(overlay.load(path));
+    CHECK(!overlay.empty());
+    CHECK(overlay.read("mtnk", "attacheffect.attachtypes") == "Haste, Slow");
+    CHECK(overlay.read("MTNK", "Missing").empty());
+    CHECK(overlay.read("Missing", "Duration").empty());
+    std::vector<std::string> types = overlay.entries("attacheffecttypes");
+    CHECK(types.size() == 2 && types[0] == "Haste" && types[1] == "Slow");
+    CHECK(overlay.read("Haste", "Duration") == "150");
+
+    // The extension registries read through it.
+    load_attach_effects(overlay);
+    Enumerable<AttachEffectType> &effects = registries().attach_effects;
+    CHECK(effects.size() == 2);
+    CHECK(effects.find("Haste") != nullptr);
+    CHECK(effects.find("Haste")->duration == 150);
+    CHECK(effects.find("Haste")->armor == 0.5);
+    CHECK(effects.find("Slow")->duration == 0);
+    CHECK(effects.find("Slow")->armor == 1.0);
+    std::vector<std::string> names = split_names("A, B C,,D");
+    CHECK(names.size() == 4 && names[0] == "A" && names[3] == "D");
+
+    std::remove(path.c_str());
+    IniFile missing;
+    CHECK(!missing.load(path));
+    CHECK(missing.empty());
+}
+
 }  // namespace
 
 int main()
@@ -131,6 +177,7 @@ int main()
     test_unknown_inherit();
     test_reload();
     test_engine_update();
+    test_ini_file();
     if (failures) {
         std::fprintf(stderr, "yr ext registry: %d check(s) failed\n", failures);
         return 1;

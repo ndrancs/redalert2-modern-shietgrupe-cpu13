@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "yr_attacheffect.hpp"
 #include "yr_ext.hpp"
 
 namespace yr_ext {
@@ -24,6 +25,7 @@ struct ArmorType {
 // The registries, filled by each rules load.
 struct Registries {
     Enumerable<ArmorType> armor_types;
+    Enumerable<AttachEffectType> attach_effects;
 };
 
 inline Registries &registries()
@@ -58,6 +60,28 @@ inline int load_armor_types(IniSource const &ini, std::vector<std::string> const
         if (is_new) ++added;
     }
     return added;
+}
+
+// Reads [AttachEffectTypes]: each entry names a type, whose fields are in its own
+// section ([Haste] Duration=...), with or without the AttachEffect. prefix.
+inline void load_attach_effects(IniSource const &ini)
+{
+    Enumerable<AttachEffectType> &registry = registries().attach_effects;
+    registry.clear();
+    auto field = [&](std::string const &name, char const *key) {
+        std::string value = ini.read(name, std::string("AttachEffect.") + key);
+        return value.empty() ? ini.read(name, key) : value;
+    };
+    for (std::string const &name : ini.entries("AttachEffectTypes")) {
+        if (name == "none") continue;
+        AttachEffectType &type = registry.find_or_create(name);
+        type.duration = parse_int(field(name, "Duration"), type.duration);
+        type.max_stack = parse_int(field(name, "MaxStack"), type.max_stack);
+        type.group = parse_int(field(name, "Group"), type.group);
+        type.firepower = parse_double(field(name, "FirepowerMultiplier"), type.firepower);
+        type.armor = parse_double(field(name, "ArmorMultiplier"), type.armor);
+        type.speed = parse_double(field(name, "SpeedMultiplier"), type.speed);
+    }
 }
 
 }  // namespace yr_ext

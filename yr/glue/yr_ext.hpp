@@ -158,6 +158,20 @@ inline unsigned parse_color(std::string const &text, unsigned fallback)
     return hex.size() == 6 ? (unsigned)(0xFF000000u | value) : (unsigned)value;
 }
 
+// A "1,2,3" style list of names: commas and/or spaces, empty entries dropped.
+inline std::vector<std::string> split_names(std::string const &text)
+{
+    std::vector<std::string> names;
+    for (size_t at = 0; at < text.size();) {
+        while (at < text.size() && (text[at] == ',' || text[at] == ' ' || text[at] == '\t')) ++at;
+        size_t end = at;
+        while (end < text.size() && text[end] != ',' && text[end] != ' ' && text[end] != '\t') ++end;
+        if (end > at) names.push_back(text.substr(at, end - at));
+        at = end;
+    }
+    return names;
+}
+
 template <>
 inline Valueable<bool> &Valueable<bool>::read(IniSource const &ini, std::string const &section, std::string const &key)
 {
