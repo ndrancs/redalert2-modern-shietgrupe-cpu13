@@ -216,6 +216,78 @@
    "why": "The extension layer's side table is keyed by the techno's pointer: the entry is erased with the object, so a reused address never inherits stale AttachEffects."
   },
   {
+   "file": "src/weapon.cpp",
+   "old": "#include \"weapon.h\"",
+   "new": "#include \"weapon.h\"\nextern int YR_Ext_Armor_Index(char const *);",
+   "why": "The extension's armor index lookup is declared for the unit (batch B1; yr/glue/yr_ext_engine.cpp)."
+  },
+  {
+   "file": "src/weapon.cpp",
+   "old": "\tif (!name) return(ARMOR_NONE);\n",
+   "new": "\tif (!name) return(ARMOR_NONE);\n\t{ int custom = YR_Ext_Armor_Index(name); if (custom >= 0) return((ArmorType)custom); }\n",
+   "why": "A custom armor name ([ArmorTypes]) resolves to its extension index before the engine's own list; the engine's names still return -1 there, so their indices keep their meaning (batch B1)."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "#include \"combat.h\"",
+   "new": "#include \"combat.h\"\nextern double YR_Ext_Warhead_Versus(WarheadTypeClass const *, int);",
+   "why": "The extension-aware warhead multiplier is declared for the unit (batches B2/B5)."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "\tdamage = (int)(damage * warhead->Modifier[armor]);",
+   "new": "\tdamage = (int)(damage * YR_Ext_Warhead_Versus(warhead, armor));",
+   "why": "A custom armor index is beyond the engine's Modifier[] array: the accessor reads the engine's entries itself and the extension's from the host's Versus table (batch B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "#include \"techno.h\"",
+   "new": "#include \"techno.h\"\nextern double YR_Ext_Warhead_Versus(WarheadTypeClass const *, int);",
+   "why": "The extension-aware warhead multiplier is declared for the unit's armor reads (batches B1/B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "secondary->WarheadPtr->Modifier[techno->TClass->Armor]",
+   "new": "YR_Ext_Warhead_Versus(secondary->WarheadPtr, techno->TClass->Armor)",
+   "why": "Every warhead-versus-armor read goes through the accessor, so a custom armor index never indexes the engine's Modifier[] array out of bounds (batch B1/B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "primary->WarheadPtr->Modifier[techno->TClass->Armor]",
+   "new": "YR_Ext_Warhead_Versus(primary->WarheadPtr, techno->TClass->Armor)",
+   "why": "The same accessor for the primary weapon's warhead (batch B1/B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "weapon->WarheadPtr->Modifier[object->TClass->Armor]",
+   "new": "YR_Ext_Warhead_Versus(weapon->WarheadPtr, object->TClass->Armor)",
+   "why": "The same accessor (batch B1/B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "weapon->WarheadPtr->Modifier[techno->Techno_Type_Class()->Armor]",
+   "new": "YR_Ext_Warhead_Versus(weapon->WarheadPtr, techno->Techno_Type_Class()->Armor)",
+   "why": "The same accessor (batch B1/B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "weapon->WarheadPtr->Modifier[attacker->Techno_Type_Class()->Armor]",
+   "new": "YR_Ext_Warhead_Versus(weapon->WarheadPtr, attacker->Techno_Type_Class()->Armor)",
+   "why": "The same accessor (batch B1/B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "target_warhead->Modifier[ttype->Armor]",
+   "new": "YR_Ext_Warhead_Versus(target_warhead, ttype->Armor)",
+   "why": "Target acquisition's threat estimate reads the warhead multiplier of the target's armor through the accessor (batch B1/B5)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "my_weapon->WarheadPtr->Modifier[target->Class_Of()->Armor]",
+   "new": "YR_Ext_Warhead_Versus(my_weapon->WarheadPtr, target->Class_Of()->Armor)",
+   "why": "The same accessor in the threat estimate (batch B1/B5)."
+  },
+  {
    "file": "src/netshare.cpp",
    "append": "netshare_native.inc",
    "why": "LBSaveSelections (0x005E5F10, the network lists' kept selections) is unmatched in the YR tree; a native draft from gamemd.exe's code (lane YW, LAN). Lane N6: also the Choose Map dialog procedure (0x005E6920, the tree's FUN_005E6920, declared and never defined: Choose Map in a skirmish was a link-closure trap), text adopted from a later ra2-decomp."

@@ -95,10 +95,48 @@ void shield_then_armor()
     CHECK(yr_ext_techno_damage(techno, 10) == 5);     // shield broken, armor only
 }
 
+// A warhead's Versus for the extension armor types, and the armor index lookup
+// that keeps the engine's own indices meaning what they mean.
+void warhead_versus()
+{
+    int warhead_key = 0;   // stands in for a WarheadTypeClass pointer
+    yr_ext_cache_warhead(&warhead_key, "VersusWH");
+    CHECK(yr_ext_armor_index("alpha") == 11);        // the first type after the engine's 11
+    CHECK(yr_ext_armor_index("ALPHA") == 11);        // case-insensitive, as _strcmpi
+    CHECK(yr_ext_armor_index("wood") == -1);         // an engine armor: its own path
+    CHECK(yr_ext_armor_index("none") == -1);
+    CHECK(yr_ext_armor_index("unobtainium") == -1);
+    CHECK(yr_ext_warhead_versus(&warhead_key, 11) == 0.25);
+    CHECK(yr_ext_warhead_versus(&warhead_key, 6) == 1.0);    // no Versus.wood: neutral
+    CHECK(yr_ext_warhead_versus(&warhead_key, 12) == 1.0);   // beyond the table
+    CHECK(yr_ext_warhead_versus((void *)123, 11) == 1.0);    // an unknown warhead
+}
+
 }  // namespace
 
-int main()
+int main(int argc, char **argv)
 {
+    // With "off" the extension layer is left at its default (disabled) and must
+    // be inert: the CI runs this binary both ways.
+    bool off = argc > 1 && std::string(argv[1]) == "off";
+    if (off) {
+        yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+        CHECK(yr_ext_armor_index("alpha") == -1);
+        CHECK(yr_ext_warhead_versus((void *)1, 11) == 1.0);
+        CHECK(yr_ext_techno_damage((void *)1, 100) == 100);
+        if (failures) {
+            std::fprintf(stderr, "yr ext host (off): %d check(s) failed\n", failures);
+            return 1;
+        }
+        std::printf("yr ext host (off): inert as expected\n");
+        return 0;
+    }
+    // The extension layer is off by default: the test turns it on as a mod would.
+#ifdef _WIN32
+    _putenv_s("RA2_NATIVE_EXTENSIONS", "on");
+#else
+    setenv("RA2_NATIVE_EXTENSIONS", "on", 1);
+#endif
     put("ArmorTypes", "alpha", "wood");
     put("AttachEffectTypes", "0", "Haste");
     put("Haste", "Duration", "3");
@@ -112,6 +150,7 @@ int main()
     put("Weak", "Strength", "40");
     put("APOC", "ShieldType", "Weak");
     put("APOC", "AttachEffect.AttachTypes", "Haste");
+    put("VersusWH", "Versus.alpha", "25%");
 
     // The rules load pass, then each techno type the units enumerate.
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
@@ -123,6 +162,7 @@ int main()
     one_attach_effect();
     one_shield();
     shield_then_armor();
+    warhead_versus();
 
     // A type that attaches nothing, and an unknown type, are no-ops.
     void *plain = (void *)3;

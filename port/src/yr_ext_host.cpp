@@ -17,6 +17,7 @@
 #include "yr_ext_ini_file.hpp"
 #include "yr_ext_map.hpp"
 #include "yr_ext_registry.hpp"
+#include "yr_warhead.hpp"
 
 namespace {
 
@@ -59,6 +60,20 @@ private:
     void *context_;
     yr_ext::IniSource const *overlay_;
 };
+
+// The extension layer is opt-in (PLAN2.md P1): nothing is allocated, logged or
+// changed unless RA2_NATIVE_EXTENSIONS asks for it (on Android through the
+// ra2_env extra; a mod profile sets it later). Off by default.
+bool ext_enabled()
+{
+    static bool enabled = [] {
+        char const *env = std::getenv("RA2_NATIVE_EXTENSIONS");
+        if (!env || !env[0]) return false;
+        char first = (char)std::tolower((unsigned char)env[0]);
+        return first == '1' || first == 'y' || first == 't' || first == 'o';
+    }();
+    return enabled;
+}
 
 // The frequent diagnostics (every object created, every hit) are opt-in:
 // RA2_NATIVE_EXT_LOG=1, on Android through the ra2_env extra. The summary of a
@@ -103,6 +118,20 @@ std::map<void const *, yr_ext::ShieldType const *> &type_shields()
     return all;
 }
 
+// Each warhead type's Versus values beyond the engine's armor types.
+std::map<void const *, yr_ext::VersusTable> &warhead_versus()
+{
+    static std::map<void const *, yr_ext::VersusTable> all;
+    return all;
+}
+
+// How many armor types the engine has (the extension's start at this index).
+int &engine_armor_count()
+{
+    static int count = 0;
+    return count;
+}
+
 // Each techno's shield (points left, respawn timer), keyed by its pointer.
 yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
 {
@@ -115,11 +144,18 @@ yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
 void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
                        yr_ext_armor_name_fn armor_name, int armor_count, void *context)
 {
+    if (!ext_enabled()) {
+        yr_ext_source_release();
+        return;
+    }
     // The registry's type objects persist across loads (a save load reads the
     // rules again), so the live per-techno tables stay valid; the per-type
-    // caches are read again for each type below.
+    // caches are read again for each type below. Warheads are recreated by the
+    // engine, so their cached tables go.
     type_effects().clear();
     type_shields().clear();
+    warhead_versus().clear();
+    engine_armor_count() = armor_count;
     overlay().clear();
     if (char const *path = std::getenv("RA2_NATIVE_EXT_INI")) {
         if (!overlay().load(path)) std::fprintf(stderr, "ext: cannot read %s\n", path);
@@ -173,9 +209,37 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
     }
 }
 
+void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
+{
+    if (!warhead_key || !warhead_name || !rules_source()) return;
+    yr_ext::load_versus(*rules_source(), warhead_name, warhead_versus()[warhead_key]);
+}
+
+int yr_ext_armor_index(char const *name)
+{
+    if (!ext_enabled() || !name) return -1;
+    yr_ext::Enumerable<yr_ext::ArmorType> const &armor = yr_ext::registries().armor_types;
+    for (size_t i = 0; i < armor.size(); ++i)
+        if (yr_ext::same_name(armor.at(i).name, name))
+            return (int)i >= engine_armor_count() ? (int)i : -1;
+    return -1;
+}
+
+double yr_ext_warhead_versus(void const *warhead, int armor)
+{
+    if (!ext_enabled()) return 1.0;
+    auto found = warhead_versus().find(warhead);
+    return found == warhead_versus().end() ? 1.0 : found->second.at(armor);
+}
+
+void yr_ext_source_release(void)
+{
+    rules_source().reset();
+}
+
 void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name)
 {
-    if (!techno) return;
+    if (!ext_enabled() || !techno) return;
     if (auto type = type_effects().find(type_key); type != type_effects().end()) {
         yr_ext::AttachEffectList &list = techno_effects().find_or_make(techno);
         for (yr_ext::AttachEffectType *effect : type->second) list.attach(effect);
@@ -194,6 +258,7 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
 
 void yr_ext_techno_ai(void *techno, char const *type_name)
 {
+    if (!ext_enabled()) return;
     if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
         int before = list->count();
         list->update();
@@ -215,7 +280,7 @@ void yr_ext_techno_ai(void *techno, char const *type_name)
 
 int yr_ext_techno_damage(void *techno, int damage)
 {
-    if (damage <= 0) return damage;
+    if (!ext_enabled() || damage <= 0) return damage;
     // A shield takes the hit first: what it does not absorb carries on.
     if (yr_ext::Shield *shield = techno_shields().find(techno)) {
         if (shield->active()) {

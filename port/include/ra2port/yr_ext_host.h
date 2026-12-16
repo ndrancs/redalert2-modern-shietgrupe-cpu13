@@ -42,6 +42,23 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
  * pointer (call for every type after yr_ext_load_rules). */
 void yr_ext_cache_type(void const *type_key, char const *type_name);
 
+/* Caches one warhead type's Versus.<armor> values, keyed by its pointer (call
+ * for every warhead after yr_ext_load_rules). */
+void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name);
+
+/* The armor registry index of a name when it is one of the extension's own
+ * armor types (never an engine one), else -1: the engine's own lookup then
+ * handles it, so its indices keep their meaning. */
+int yr_ext_armor_index(char const *name);
+
+/* A warhead's damage multiplier for an extension armor index (>= the engine's
+ * armor count; the unit side reads the engine's own entries itself). */
+double yr_ext_warhead_versus(void const *warhead, int armor);
+
+/* Drops the rules source: after this the caching functions are no-ops (the
+ * engine's INI is not kept beyond the load pass). */
+void yr_ext_source_release(void);
+
 /* The techno path: attach on creation, tick each frame, scale damage, forget on
  * destruction (all keyed by the techno's pointer). */
 void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name);

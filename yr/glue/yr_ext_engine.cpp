@@ -9,6 +9,8 @@
 #include "globals.h"
 #include "ini.h"
 #include "techno.h"
+#include "warhead.h"
+#include "_warhead.h"
 #include "infatype.h"
 #include "unittype.h"
 #include "airctype.h"
@@ -53,6 +55,22 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	for (int i = 0; i < UnitTypes.Count(); ++i) if (UnitTypes[i]) yr_ext_cache_type(UnitTypes[i], UnitTypes[i]->Name());
 	for (int i = 0; i < AircraftTypes.Count(); ++i) if (AircraftTypes[i]) yr_ext_cache_type(AircraftTypes[i], AircraftTypes[i]->Name());
 	for (int i = 0; i < BuildingTypes.Count(); ++i) if (BuildingTypes[i]) yr_ext_cache_type(BuildingTypes[i], BuildingTypes[i]->Name());
+	for (int i = 0; i < Warheads.Count(); ++i) if (Warheads[i]) yr_ext_cache_warhead(Warheads[i], Warheads[i]->Name());
+	yr_ext_source_release();
+}
+
+// The engine's warhead multiplier read through the extension: its own armor
+// indices are the engine's array, the extension's are the host's table.
+double YR_Ext_Warhead_Versus(WarheadTypeClass const *warhead, int armor)
+{
+	if (armor >= 0 && armor < ARMOR_COUNT) return warhead->Modifier[armor];
+	return yr_ext_warhead_versus(warhead, armor);
+}
+
+// The extension armor index of a name, or -1 (the engine's own lookup then).
+int YR_Ext_Armor_Index(char const *name)
+{
+	return yr_ext_armor_index(name);
 }
 
 void YR_Ext_Techno_Init(TechnoClass *techno)

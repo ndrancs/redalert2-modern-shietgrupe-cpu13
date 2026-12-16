@@ -82,6 +82,7 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -I port/include -I yr/glue -o "$RUNNER_TEMP/yr_ext_host_test" \
             tests/yr_ext_host_test.cpp port/src/yr_ext_host.cpp
           "$RUNNER_TEMP/yr_ext_host_test"
+          "$RUNNER_TEMP/yr_ext_host_test" off
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_warhead_test" tests/yr_warhead_test.cpp
           "$RUNNER_TEMP/yr_warhead_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_attacheffect_test" tests/yr_attacheffect_test.cpp
@@ -94,6 +95,20 @@ jobs:
           "$RUNNER_TEMP/yr_ini_inherit_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_map_test" tests/yr_ext_map_test.cpp
           "$RUNNER_TEMP/yr_ext_map_test"
+
+      # The same extension tests under ASan and UBSan (PLAN2.md P1's gate).
+      - name: Extension tests under ASan and UBSan
+        run: |
+          set -euo pipefail
+          for t in yr_ext_test yr_ext_registry_test yr_warhead_test yr_attacheffect_test \
+                   yr_shield_test yr_ext_map_test yr_ini_inherit_test yr_trajectory_test; do
+            g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -o "$RUNNER_TEMP/${t}_san" "tests/$t.cpp"
+            "$RUNNER_TEMP/${t}_san"
+          done
+          g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I port/include -I yr/glue \
+            -o "$RUNNER_TEMP/yr_ext_host_test_san" tests/yr_ext_host_test.cpp port/src/yr_ext_host.cpp
+          "$RUNNER_TEMP/yr_ext_host_test_san"
+          "$RUNNER_TEMP/yr_ext_host_test_san" off
 
       - name: ccache
         run: |
