@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <map>
+#include <vector>
 
 namespace {
 
@@ -47,13 +48,15 @@ int main()
     map.find_or_make(&b).value = 30;
     CHECK(map.find(&b)->value == 30);
     CHECK(map.size() == 2);
-    // Growth keeps every entry.
+    // Growth keeps every entry (the heap objects are freed at the end).
     std::map<void *, int> expected;
+    std::vector<Techno *> heap;
     for (int i = 0; i < 500; ++i) {
         Techno *t = new Techno();
         t->id = i;
         map.find_or_make(t).value = i;
         expected[t] = i;
+        heap.push_back(t);
     }
     bool all = true;
     for (auto const &pair : expected)
@@ -66,6 +69,7 @@ int main()
     CHECK(seen == 502);
     map.clear();
     CHECK(map.empty());
+    for (Techno *t : heap) delete t;
     if (failures) {
         std::fprintf(stderr, "ext map: %d check(s) failed\n", failures);
         return 1;
