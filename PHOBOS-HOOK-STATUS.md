@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2097 |
+| remaining | 2086 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2097 |
+| mapped | 2086 |
 | implemented | 2 |
-| integrated | 0 |
-| host_tested | 0 |
+| integrated | 8 |
+| host_tested | 3 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 2 |
-| integrated or better | 0 |
-| host_tested or better | 0 |
+| implemented or better | 13 |
+| integrated or better | 11 |
+| host_tested or better | 3 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -86,7 +86,7 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x0043FB23 (2 sites)
 
-- `src/Ext/RadSite/Hooks.cpp:123` hook `BuildingClass_AI_Radiation` - mapped
+- `src/Ext/RadSite/Hooks.cpp:123` hook `BuildingClass_AI_Radiation` - integrated
 - `src/Phobos.cpp:410` apply `(unnamed)` - mapped
 
 ### 0x00443B90 (2 sites)
@@ -107,7 +107,7 @@ site at that address and a site entry overrides it field by field.
 ### 0x004666F7 (2 sites)
 
 - `src/Ext/Bullet/Hooks.cpp:53` hook `BulletClass_AI` - mapped
-- `src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:436` hook `BulletClass_AI_Trajectories` - mapped
+- `src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:436` hook `BulletClass_AI_Trajectories` - integrated
 
 ### 0x00474230 (2 sites)
 
@@ -308,19 +308,19 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 0 | 0 | 0 | 465 | 1 remaining, 7 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 3 | 0 | 0 | 462 | 1 remaining, 8 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 0 | 0 | 0 | 296 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | - |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 0 | 0 | 0 | 81 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
-| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 0 | 0 | 0 | 64 | 1 integrated |
+| src/Ext/Bullet | 64 | 64 | 0 | 0 | 2 | 0 | 0 | 0 | 62 | 1 integrated |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 0 | 0 | 0 | 45 | 1 remaining |
 | src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | - |
-| src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 0 | 0 | 0 | 41 | 2 host_tested |
+| src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 0 | 0 | 0 | 41 | 3 host_tested |
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
 | src/Phobos.cpp | 38 | 36 | 2 | 0 | 0 | 0 | 0 | 0 | 38 | - |
 | src/Ext/Infantry | 29 | 29 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | - |
@@ -330,7 +330,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | - |
 | src/Ext/Rules | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
-| src/Ext/RadSite | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 1 integrated |
+| src/Ext/RadSite | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 0 | 13 | 1 integrated |
 | src/Ext/SWType | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 remaining |
 | src/Ext/Sidebar | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 remaining |
 | src/Misc/SyncLogging.cpp | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | - |
@@ -394,7 +394,7 @@ site at that address and a site entry overrides it field by field.
 | mapped | 0 |
 | implemented | 0 |
 | integrated | 6 |
-| host_tested | 8 |
+| host_tested | 9 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 
@@ -404,18 +404,19 @@ site at that address and a site entry overrides it field by field.
 | ares | TechnoClass::AI hooks (amphibious conversion, passenger turret, techno art, attach update) | integrated | ares | YR_Ext_Techno_AI_Tick | `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | - | The seam calls them in upstream order only when Ares is enabled; no runtime test. |
 | ares | The rest of the Ares extension (superweapons, prerequisites, AI, UI, saves, ...) | remaining | ares | - | - | - | - | Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported. |
 | ares | Versus table and the ForceFire/Retaliate/PassiveAcquire flags | integrated | ares | YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire) | `src/combat.cpp` `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/glue/yr_warhead.hpp` | `tests/yr_warhead_test.cpp` | The shared accessor is compiled and owned by the seam (CI builds it), but the host test covers the derived Phobos flags, not a run against Ares's registry; no gameplay validation. |
-| phobos | AttachEffect (duration, stacking, groups, firepower/armor/speed multipliers, expiry) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_attacheffect.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | The model has no per-effect versus/penalty timers, animation, pips, cloak or invulnerability, and the state is not saved (see the persistence row). |
+| phobos | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_attacheffect.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | ROFMultiplier and DisableWeapons are now wired (Rearm_Delay, Can_Fire) and host-tested; per-effect versus/penalty timers, animation, pips, cloak and invulnerability remain. |
 | phobos | AttachEffect, shield and timer persistence in saves | integrated | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | `yr/glue/yr_ext_save.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_save_test.cpp` `tests/yr_ext_host_test.cpp` | The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation. |
 | phobos | Custom armor types (ArmorTypes) and warhead Versus | host_tested | - | YR_Ext_Warhead_Multiplier | `src/Utilities` `src/New/Type` `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_warhead.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_warhead_test.cpp` `tests/yr_ext_registry_test.cpp` | Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported. |
 | phobos | Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) | host_tested | - | - | `src/Ext/Techno` `src/Ext/WarheadType` | `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
 | phobos | Projectile trajectories (B4) | integrated | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` `yr/glue/yr_trajectory_core.hpp` `yr/glue/yr_trajectory_engine.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_trajectory_test.cpp` `tests/yr_ext_host_test.cpp` | Straight only, for ROT=0 non-vertical bullets; other trajectory types and fields run vanilla. The model and the side table are host-tested; the six bullet seams compile in the Ares+Phobos build but no gameplay run has validated them. |
-| phobos | Radiation types (multi-type fields, per-type level, delay, colour, damage) | integrated | - | - | `src/Ext/RadSite` | `yr/glue/yr_radsite.hpp` `yr/glue/yr_ext_registry.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_radsite_test.cpp` `tests/yr_ext_host_test.cpp` | First cut: per-type fields, delays, colour and foot damage; building damage, per-type duration, ownership/invoker, warhead detonation flags, multiple sites per cell and save/load of radiation state are not wired. The model is host-tested and the seams compile (13 shared Ares rows are owned by our seams, the foot immunity included); no gameplay run validates it. |
+| phobos | Radiation types (multi-type fields, per-type level, delay, colour, damage) | integrated | - | - | `src/Ext/RadSite` | `yr/glue/yr_radsite.hpp` `yr/glue/yr_ext_registry.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_radsite_test.cpp` `tests/yr_ext_host_test.cpp` | Per-type fields, delays, colour, foot damage and building damage (BuildingClass::AI) are wired; per-type duration, ownership/invoker, warhead detonation flags, multiple sites per cell and save/load of radiation state remain. No gameplay validation. |
 | phobos | Shield and AttachEffect UI (pips, tooltips, animation) | remaining | - | - | `src/Ext/Techno` | - | - | - |
-| phobos | Shields (absorb before armor, armor scale, respawn, self-heal) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_shield.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_shield_test.cpp` `tests/yr_ext_host_test.cpp` | No shield pips/UI, no shield-specific verses beyond its armor scale, and the state is not saved. |
+| phobos | Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_shield.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_shield_test.cpp` `tests/yr_ext_host_test.cpp` | No shield pips/UI and no shield-specific verses beyond armor scale; AbsorbPercent, PassPercent, AbsorbOverDamage, ImmuneToCrit, SelfHealing/Rate and warhead Break/Penetrate are host-tested. |
 | phobos | TechnoClass::AI integration (effect tick and shield update once per update) | host_tested | - | YR_Ext_Techno_AI_Tick | `src/Ext/Techno` | `yr/glue/yr_ext_engine.cpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated. |
 | phobos | Type conversion replaces the old type's effects and shield | host_tested | - | - | `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Tested at the host table level; a real Convert.Water/Land scenario is not validated. |
+| phobos | Warhead combat extensions (Crit.Chance/ExtraDamage, Shield.Penetrate/Break, AttachEffect attach/remove) | host_tested | - | - | `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_warhead.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Deterministic lazy Random_Pick crit roll, shield penetrate/break, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Affects/AffectsHouses, Crit.Warhead and remaining warhead hooks are not yet ported. |
 | phobos | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes | remaining | - | - | `src/Misc/Hooks.LaserDraw.cpp` `src/Ext/Anim` `src/Ext/WeaponType` `src/Ext/SWType` `src/Ext/House` `src/Ext/Sidebar` `src/Misc/Hooks.UI.cpp` `src/Misc/Hooks.BugFixes.cpp` | - | - | Most of the 2,099 hook sites. The mapped addresses are a location inventory, not progress. |
 
 A feature state is not a hook count: it says what a subsystem can do, while the hook
@@ -435,7 +436,7 @@ feature row; it is never a claim that the whole family is implemented.
 
 | family | hooks | status | inherited | feature |
 |---|---:|---|---|---|
-| src/Ext/Techno | 467 | remaining | - | AttachEffect (duration, stacking, groups, firepower/armor/speed multipliers, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Extension state teardown at session boundaries (host_tested); Shield and AttachEffect UI (pips, tooltips, animation) (remaining); Shields (absorb before armor, armor scale, respawn, self-heal) (host_tested); TechnoClass::AI integration (effect tick and shield update once per update) (host_tested); Type conversion replaces the old type's effects and shield (host_tested) |
+| src/Ext/Techno | 467 | remaining | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Extension state teardown at session boundaries (host_tested); Shield and AttachEffect UI (pips, tooltips, animation) (remaining); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested); TechnoClass::AI integration (effect tick and shield update once per update) (host_tested); Type conversion replaces the old type's effects and shield (host_tested); Warhead combat extensions (Crit.Chance/ExtraDamage, Shield.Penetrate/Break, AttachEffect attach/remove) (host_tested) |
 | src/Misc/Hooks.BugFixes.cpp | 296 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Building | 117 | remaining | - | - |
 | src/Ext/Unit | 92 | remaining | - | - |
@@ -447,7 +448,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/Event | 48 | remaining | - | - |
 | src/Ext/Anim | 45 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Scenario | 45 | remaining | - | - |
-| src/Ext/WarheadType | 41 | host_tested | - | Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested) |
+| src/Ext/WarheadType | 41 | host_tested | - | Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Warhead combat extensions (Crit.Chance/ExtraDamage, Shield.Penetrate/Break, AttachEffect attach/remove) (host_tested) |
 | src/Misc/Hooks.UI.cpp | 40 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Phobos.cpp | 38 | remaining | - | - |
 | src/Ext/Infantry | 29 | remaining | - | - |
@@ -503,7 +504,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.AlphaImage.cpp | 3 | remaining | - | - |
 | src/Misc/Hooks.Timers.cpp | 3 | remaining | - | - |
 | src/Misc/TextInput.cpp | 3 | remaining | - | - |
-| src/New/Type | 3 | host_tested | - | AttachEffect (duration, stacking, groups, firepower/armor/speed multipliers, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested); Shields (absorb before armor, armor scale, respawn, self-heal) (host_tested) |
+| src/New/Type | 3 | host_tested | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested) |
 | src/Utilities/Debug.cpp | 3 | host_tested | - | Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested) |
 | src/Ext/Beacon | 2 | remaining | - | - |
 | src/Misc/ExceptionHandler.cpp | 2 | remaining | - | - |
@@ -958,7 +959,7 @@ None: every sidecar entry matches a site.
 | 0x0043E0C4 | hook | BuildingClass_Draw_VXLTurretMultiOffset | src/Ext/TechnoType/Hooks.MatrixOp.cpp:297 | src/building.cpp | 1604 | agree | mapped | - | - | - | - |
 | 0x0043F9E0 | hook | BuildingClass_Mark_Airstrike | src/Ext/Techno/Hooks.Airstrike.cpp:211 | src/building.cpp | 2144 | agree | mapped | - | - | - | - |
 | 0x0043FA19 | hook | BuildingClass_Mark_TintIntensity | src/Ext/Techno/Hooks.Tint.cpp:288 | src/building.cpp | 2201 | agree | mapped | - | - | - | - |
-| 0x0043FB23 | hook | BuildingClass_AI_Radiation | src/Ext/RadSite/Hooks.cpp:123 | src/building.cpp | 3 | agree | mapped | - | - | - | - |
+| 0x0043FB23 | hook | BuildingClass_AI_Radiation | src/Ext/RadSite/Hooks.cpp:123 | wired via YR_Ext_Building_Radiation in BuildingClass::AI (yr/fixups.json, yr/glue/yr_ext_engine.cpp) | 3 | agree | integrated | - | - | - | - |
 | 0x0043FB23 | apply |  | src/Phobos.cpp:410 | src/building.cpp | 3 | - | mapped | - | - | - | - |
 | 0x0043FBEF | hook | BuildingClass_AI_PoweredKillSpawns | src/Ext/Building/Hooks.cpp:30 | src/building.cpp | 207 | agree | mapped | - | - | - | - |
 | 0x0043FCF9 | hook | TechnoClass_AI_TemporalTargetingMe_Fix | src/Misc/Hooks.BugFixes.cpp:324 | src/building.cpp | 473 | differ | mapped | - | - | - | - |
@@ -1154,7 +1155,7 @@ None: every sidecar entry matches a site.
 | 0x00466556 | hook | BulletClass_Init | src/Ext/Bullet/Hooks.cpp:8 | src/bullet.cpp | 150 | agree | mapped | - | - | - | - |
 | 0x004665E9 | hook | BulletClass_DTOR | src/Ext/Bullet/Body.cpp:556 | src/bullet.cpp | 137 | agree | mapped | - | - | - | - |
 | 0x004666F7 | hook | BulletClass_AI | src/Ext/Bullet/Hooks.cpp:53 | src/bullet.cpp | 23 | agree | mapped | - | - | - | - |
-| 0x004666F7 | hook | BulletClass_AI_Trajectories | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:436 | src/bullet.cpp | 23 | agree | mapped | - | - | - | - |
+| 0x004666F7 | hook | BulletClass_AI_Trajectories | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:436 | Straight trajectory first cut wired via YR_Ext_Bullet_AI (yr/fixups.json, yr/glue/yr_trajectory_engine.hpp) | 23 | agree | integrated | - | - | - | - |
 | 0x00466897 | hook | BulletClass_AI_Trailer | src/Ext/Bullet/Hooks.cpp:143 | src/bullet.cpp | 439 | agree | mapped | - | - | - | - |
 | 0x004668BD | hook | BulletClass_AI_Interceptor_InvisoSkip | src/Ext/Bullet/Hooks.cpp:163 | src/bullet.cpp | 477 | agree | mapped | - | - | - | - |
 | 0x00466B51 | hook | BulletClass_AI_GetTargetCoords | src/Ext/Bullet/Hooks.cpp:178 | src/bullet.cpp | 1137 | agree | mapped | - | - | - | - |
@@ -1177,7 +1178,7 @@ None: every sidecar entry matches a site.
 | 0x00468684 | function_jump |  | src/Ext/Bullet/Hooks.cpp:630 | src/bullet.cpp | 20 | - | mapped | - | - | - | - |
 | 0x004687F8 | hook | BulletClass_Unlimbo_FlakScatter | src/Ext/Bullet/Hooks.cpp:541 | src/bullet.cpp | 392 | agree | mapped | - | - | - | - |
 | 0x004688A9 | hook | BulletClass_Unlimbo_Obstacles | src/Ext/Bullet/Hooks.Obstacles.cpp:127 | src/bullet.cpp | 569 | agree | mapped | - | - | - | - |
-| 0x00468B72 | hook | BulletClass_Unlimbo_Trajectories | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:592 | src/bullet.cpp | 1282 | agree | mapped | - | - | - | - |
+| 0x00468B72 | hook | BulletClass_Unlimbo_Trajectories | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:592 | Straight trajectory first cut wired via YR_Ext_Bullet_Unlimbo (yr/fixups.json, yr/glue/yr_trajectory_engine.hpp) | 1282 | agree | integrated | - | - | - | - |
 | 0x00468C86 | hook | BulletClass_ShouldExplode_Obstacles | src/Ext/Bullet/Hooks.Obstacles.cpp:166 | src/bullet.cpp | 214 | agree | mapped | - | - | - | - |
 | 0x00468D08 | jump |  | src/Ext/Bullet/Hooks.cpp:561 | src/bullet.cpp | 344 | - | mapped | - | - | - | - |
 | 0x00468D3F | hook | BulletClass_ShouldExplode_AirTarget | src/Ext/Bullet/Hooks.cpp:527 | src/bullet.cpp | 399 | agree | mapped | - | - | - | - |
@@ -1464,7 +1465,7 @@ None: every sidecar entry matches a site.
 | 0x004DA230 | hook | FootClass_CanBeRecruited | src/Ext/Techno/Hooks.cpp:2091 | src/foot.cpp | 0 | agree | mapped | - | - | - | - |
 | 0x004DA54E | hook | FootClass_AI | src/Ext/Techno/Hooks.cpp:40 | src/foot.cpp | 30 | agree | mapped | - | - | - | - |
 | 0x004DA554 | jump |  | src/Ext/RadSite/Hooks.cpp:250 | src/foot.cpp | 36 | - | mapped | - | - | - | - |
-| 0x004DA59F | hook | FootClass_AI_Radiation | src/Ext/RadSite/Hooks.cpp:253 | src/foot.cpp | 111 | agree | mapped | - | - | - | - |
+| 0x004DA59F | hook | FootClass_AI_Radiation | src/Ext/RadSite/Hooks.cpp:253 | wired via YR_Ext_Foot_Radiation in FootClass::AI (yr/fixups.json, yr/glue/yr_ext_engine.cpp) | 111 | agree | integrated | - | - | - | - |
 | 0x004DA8A0 | hook | FootClass_Update_AfterLocomotorProcess | src/Ext/Techno/Hooks.Transport.cpp:324 | src/foot.cpp | 880 | agree | mapped | - | - | - | - |
 | 0x004DA90E | hook | FootClass_AI_WalkRateZeroProtect | src/Misc/Hooks.BugFixes.cpp:3798 | src/foot.cpp | 990 | agree | mapped | - | - | - | - |
 | 0x004DA9F3 | hook | FootClass_AI_DeployToLand | src/Ext/Unit/Hooks.SimpleDeployer.cpp:366 | src/foot.cpp | 1219 | agree | mapped | - | - | - | - |
@@ -1891,10 +1892,10 @@ None: every sidecar entry matches a site.
 | 0x0065B28D | hook | RadSiteClass_CTOR | src/Ext/RadSite/Body.cpp:198 | src/ramfile.cpp | 173 | agree | mapped | - | - | - | - |
 | 0x0065B2F4 | hook | RadSiteClass_DTOR | src/Ext/RadSite/Body.cpp:208 | src/ramfile.cpp | 4 | agree | mapped | - | - | - | - |
 | 0x0065B3F7 | jump |  | src/Misc/Hooks.BugFixes.cpp:895 | src/ramfile.cpp | 39 | - | mapped | - | - | - | - |
-| 0x0065B63E | hook | RadSiteClass_Activate_LightFactor | src/Ext/RadSite/Hooks.cpp:405 | src/ramfile.cpp | 190 | agree | mapped | - | - | - | - |
-| 0x0065B6A0 | hook | RadSiteClass_Activate_TintFactor | src/Ext/RadSite/Hooks.cpp:414 | src/ramfile.cpp | 288 | agree | mapped | - | - | - | - |
-| 0x0065B6CA | hook | RadSiteClass_Activate_TintFactor | src/Ext/RadSite/Hooks.cpp:415 | src/ramfile.cpp | 330 | agree | mapped | - | - | - | - |
-| 0x0065B6F2 | hook | RadSiteClass_Activate_TintFactor | src/Ext/RadSite/Hooks.cpp:416 | src/ramfile.cpp | 370 | agree | mapped | - | - | - | - |
+| 0x0065B63E | hook | RadSiteClass_Activate_LightFactor | src/Ext/RadSite/Hooks.cpp:405 | wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json) | 190 | agree | integrated | - | - | - | - |
+| 0x0065B6A0 | hook | RadSiteClass_Activate_TintFactor | src/Ext/RadSite/Hooks.cpp:414 | wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json) | 288 | agree | integrated | - | - | - | - |
+| 0x0065B6CA | hook | RadSiteClass_Activate_TintFactor | src/Ext/RadSite/Hooks.cpp:415 | wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json) | 330 | agree | integrated | - | - | - | - |
+| 0x0065B6F2 | hook | RadSiteClass_Activate_TintFactor | src/Ext/RadSite/Hooks.cpp:416 | wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json) | 370 | agree | integrated | - | - | - | - |
 | 0x0065B843 | hook | RadSiteClass_AI_LevelDelay | src/Ext/RadSite/Hooks.cpp:426 | src/ramfile.cpp | 67 | agree | mapped | - | - | - | - |
 | 0x0065B8B9 | hook | RadSiteClass_AI_LightDelay | src/Ext/RadSite/Hooks.cpp:443 | src/ramfile.cpp | 185 | agree | mapped | - | - | - | - |
 | 0x0065BAC1 | hook | RadSiteClass_UpdateLevel | src/Ext/RadSite/Hooks.cpp:466 | src/ramfile.cpp | 257 | agree | mapped | - | - | - | - |
@@ -2278,7 +2279,7 @@ None: every sidecar entry matches a site.
 | 0x006FBBCE | hook | TechnoClass_Cloak_AfterDetach | src/Ext/Techno/Hooks.Cloak.cpp:109 | src/techno.cpp | 1166 | agree | mapped | - | - | - | - |
 | 0x006FBC0B | jump |  | src/Misc/Hooks.BugFixes.cpp:2645 | src/techno.cpp | 1227 | - | mapped | - | - | - | - |
 | 0x006FBFA3 | hook | TechnoClass_Select_SkipLimboDelivery | src/Ext/Techno/Hooks.cpp:1782 | src/techno.cpp | 3 | agree | mapped | - | - | - | - |
-| 0x006FC0C5 | hook | TechnoClass_CanFire_DisableWeapons | src/Ext/Techno/Hooks.Firing.cpp:445 | src/techno.cpp | 21 | agree | mapped | - | - | - | - |
+| 0x006FC0C5 | hook | TechnoClass_CanFire_DisableWeapons | src/Ext/Techno/Hooks.Firing.cpp:445 | AttachEffect DisableWeapons wired via YR_Ext_Techno_Weapons_Disabled in TechnoClass::Can_Fire (yr/fixups.json, tests/yr_ext_host_test.cpp) | 21 | agree | host_tested | - | - | - | - |
 | 0x006FC22A | jump |  | src/Ext/Techno/Hooks.Firing.cpp:472 | src/techno.cpp | 378 | - | mapped | - | - | - | - |
 | 0x006FC278 | jump |  | src/Misc/Hooks.BugFixes.cpp:3337 | src/techno.cpp | 456 | - | mapped | - | - | - | - |
 | 0x006FC339 | hook | TechnoClass_CanFire | src/Ext/Techno/Hooks.Firing.cpp:353 | src/techno.cpp | 649 | agree | mapped | - | - | - | - |
@@ -2371,8 +2372,8 @@ None: every sidecar entry matches a site.
 | 0x00701664 | hook | TechnoClass_SetOwningHouse_TunnelFix | src/Misc/Hooks.BugFixes.cpp:3775 | src/techno.cpp | 452 | agree | mapped | - | - | - | - |
 | 0x00701681 | hook | TechnoClass_SetOwningHouse_TunnelFix | src/Misc/Hooks.BugFixes.cpp:3774 | src/techno.cpp | 481 | agree | mapped | - | - | - | - |
 | 0x00701881 | hook | TechnoClass_ChangeHouse_Passenger_SyncOwner | src/Ext/Techno/Hooks.Transport.cpp:44 | src/techno.cpp | 993 | agree | mapped | - | - | - | - |
-| 0x00701900 | hook | TechnoClass_ReceiveDamage_Shield | src/Ext/Techno/Hooks.ReceiveDamage.cpp:15 | src/techno.cpp | 0 | agree | mapped | - | - | - | - |
-| 0x00701966 | hook | TechnoClass_ReceiveDamage_ArmorMultiplier | src/Ext/Techno/Hooks.cpp:598 | src/techno.cpp | 102 | agree | mapped | - | - | - | - |
+| 0x00701900 | hook | TechnoClass_ReceiveDamage_Shield | src/Ext/Techno/Hooks.ReceiveDamage.cpp:15 | Shield absorb/pass/overdamage/break/penetrate wired via YR_Ext_Techno_Damage_Warhead in TechnoClass::Take_Damage (yr/fixups.json, tests/yr_ext_host_test.cpp) | 0 | agree | host_tested | - | - | - | - |
+| 0x00701966 | hook | TechnoClass_ReceiveDamage_ArmorMultiplier | src/Ext/Techno/Hooks.cpp:598 | AttachEffect armor/firepower multipliers and warhead crit/attach-effect wired via YR_Ext_Techno_Damage_Warhead (yr/fixups.json, tests/yr_ext_host_test.cpp) | 102 | agree | host_tested | - | - | - | - |
 | 0x007019D8 | hook | TechnoClass_ReceiveDamage_SkipLowDamageCheck | src/Ext/Techno/Hooks.ReceiveDamage.cpp:198 | src/techno.cpp | 216 | agree | mapped | - | - | - | - |
 | 0x00701A54 | hook | TechnoClass_ReceiveDamage_PenetratesIronCurtain | src/Ext/WarheadType/Hooks.cpp:382 | src/techno.cpp | 340 | agree | mapped | - | - | - | - |
 | 0x00701CE5 | jump |  | src/Ext/Techno/Hooks.ReceiveDamage.cpp:544 | src/techno.cpp | 997 | - | mapped | - | - | - | - |

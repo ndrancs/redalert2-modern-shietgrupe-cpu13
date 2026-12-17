@@ -206,8 +206,8 @@
   {
    "file": "src/techno.cpp",
    "old": "\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
-   "new": "\t{ extern int YR_Ext_Techno_Damage(TechnoClass *, TechnoClass *, int); damage = YR_Ext_Techno_Damage(this, source, damage); }\n\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
-   "why": "The extension layer's damage seam (batches B2 and B3), after every engine check that can reject or zero the hit (the Iron Curtain, warping, the bunker, warhead immunities and alliances), so shields and AttachEffect armor only ever see damage the engine would apply; shields intercept first, then the armor multipliers."
+   "new": "\t{ extern int YR_Ext_Warhead_Has_Crit(WarheadTypeClass const *); extern int YR_Ext_Techno_Damage_Warhead(TechnoClass *, TechnoClass *, WarheadTypeClass const *, int, int); int yr_crit_roll = YR_Ext_Warhead_Has_Crit(warhead) ? Random_Pick(0, 9999) : 10000; damage = YR_Ext_Techno_Damage_Warhead(this, source, warhead, damage, yr_crit_roll); }\n\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
+   "why": "The extension layer's damage seam (batches B2, B3, B5), after every engine check that can reject or zero the hit: attacker AttachEffect firepower, warhead Crit.Chance/ExtraDamage (lazy deterministic Random_Pick only when the warhead has crit), shield Break/Penetrate/absorb, target AttachEffect armor, and warhead AttachEffect attach/remove lists."
   },
   {
    "file": "src/techno.cpp",
@@ -2328,6 +2328,24 @@
    "old": "\t\tif (Frame % Rule->RadApplicationDelay == 0 && !Techno_Type_Class()->ImmuneToRadiation && !In_Air() && !IsInLimbo) {\n\t\t\tCell cell = Center_Coord();\n\t\t\tint rad = Map[cell].GetRadLevel();\n\t\t\tif (rad > 0) {\n\t\t\t\tint damage = (int)(rad * Rule->RadLevelFactor);\n\t\t\t\tTake_Damage(damage, 0, Rule->RadSiteWarhead, NULL, false, true, NULL);\n\t\t\t\tif (!IsActive) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t}\n\t\t}",
    "new": "\t\t{\n\t\t\textern int YR_Ext_Foot_Radiation(FootClass *, int);\n\t\t\tint yr_rad_handled = 0;\n\t\t\tbool yr_rad_immune = Techno_Type_Class()->ImmuneToRadiation;\n#ifdef RA2_HAVE_ARES\n\t\t\tyr_rad_immune = yr_rad_immune || (ares::enabled && ares::rtechno_rad_immune(this));\n#endif\n\t\t\tif (!yr_rad_immune && !In_Air() && !IsInLimbo) {\n\t\t\t\tyr_rad_handled = YR_Ext_Foot_Radiation(this, Frame);\n\t\t\t}\n\t\t\tif (yr_rad_handled) {\n\t\t\t\tif (!IsActive) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t} else if (Frame % Rule->RadApplicationDelay == 0 && !yr_rad_immune && !In_Air() && !IsInLimbo) {\n\t\t\t\tCell cell = Center_Coord();\n\t\t\t\tint rad = Map[cell].GetRadLevel();\n\t\t\t\tif (rad > 0) {\n\t\t\t\t\tint damage = (int)(rad * Rule->RadLevelFactor);\n\t\t\t\t\tTake_Damage(damage, 0, Rule->RadSiteWarhead, NULL, false, true, NULL);\n\t\t\t\t\tif (!IsActive) {\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}",
    "why": "Foot radiation damage becomes per RadType when the cell has typed radiation: the host distributes the cell's site levels by type (LevelMax caps, LevelFactor, each type's warhead and RadApplicationDelay) and the wrapper applies each hit with Take_Damage (Phobos FootClass_AI_Radiation). With no typed radiation the engine's own block runs unchanged, so the original path (and its Frame gate) is kept."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (BunkerLinkedItem != NULL && RTTI != RTTI_BUILDING) {\n\t\tif (Rule->BunkerROFMultiplier != 0.0f) {\n\t\t\tdelay = delay / Rule->BunkerROFMultiplier;\n\t\t}\n\t}\n\n\treturn(delay);",
+   "new": "\tif (BunkerLinkedItem != NULL && RTTI != RTTI_BUILDING) {\n\t\tif (Rule->BunkerROFMultiplier != 0.0f) {\n\t\t\tdelay = delay / Rule->BunkerROFMultiplier;\n\t\t}\n\t}\n\n\t{ extern int YR_Ext_Techno_ROF(TechnoClass const *, int); delay = YR_Ext_Techno_ROF(this, delay); }\n\treturn(delay);",
+   "why": "Apply AttachEffect ROFMultiplier in TechnoClass::Rearm_Delay (Phobos B2)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (Deactivated) {\n\t\treturn FIRE_ILLEGAL;\n\t}\n\tif (IsSinking) {",
+   "new": "\tif (Deactivated) {\n\t\treturn FIRE_ILLEGAL;\n\t}\n\t{ extern int YR_Ext_Techno_Weapons_Disabled(TechnoClass const *); if (YR_Ext_Techno_Weapons_Disabled(this)) return FIRE_ILLEGAL; }\n\tif (IsSinking) {",
+   "why": "Block firing when an active AttachEffect has DisableWeapons=yes in TechnoClass::Can_Fire (Phobos B2)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "void BuildingClass::AI(void)\n{\n\tbool powered;",
+   "new": "void BuildingClass::AI(void)\n{\n\t{ extern void YR_Ext_Building_Radiation(BuildingClass *, int); YR_Ext_Building_Radiation(this, Frame); if (!IsActive) return; }\n\tbool powered;",
+   "why": "Apply typed RadSite radiation damage to buildings in BuildingClass::AI (Phobos BuildingClass_AI_Radiation)."
   }
  ]
 }

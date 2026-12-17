@@ -88,6 +88,8 @@ inline void load_attach_effects(IniSource const &ini)
         type.firepower = parse_double(field(name, "FirepowerMultiplier"), type.firepower);
         type.armor = parse_double(field(name, "ArmorMultiplier"), type.armor);
         type.speed = parse_double(field(name, "SpeedMultiplier"), type.speed);
+        type.rof = parse_double(field(name, "ROFMultiplier"), type.rof);
+        type.disable_weapons = parse_bool(field(name, "DisableWeapons"), type.disable_weapons);
     }
 }
 
@@ -101,6 +103,13 @@ inline void load_shield_types(IniSource const &ini)
         std::string value = ini.read(name, std::string("Shield.") + key);
         return value.empty() ? ini.read(name, key) : value;
     };
+    auto parse_frac = [](std::string text, double fallback) {
+        if (text.empty()) return fallback;
+        bool percent = text.back() == '%';
+        if (percent) text.pop_back();
+        double value = parse_double(text, fallback);
+        return percent ? value / 100.0 : value;
+    };
     for (std::string const &key : ini.entries("ShieldTypes")) {
         std::string name = ini.read("ShieldTypes", key);
         if (name.empty() || name == "none") continue;
@@ -109,6 +118,12 @@ inline void load_shield_types(IniSource const &ini)
         type.armor = parse_double(field(name, "Armor"), type.armor);
         type.respawn = parse_int(field(name, "Respawn"), type.respawn);
         type.self_heal = parse_bool(field(name, "SelfHeal"), type.self_heal);
+        type.self_heal_amount = parse_int(field(name, "SelfHealing"), type.self_heal_amount);
+        type.self_heal_rate = parse_int(field(name, "SelfHealing.Rate"), type.self_heal_rate);
+        type.absorb_percent = parse_frac(field(name, "AbsorbPercent"), type.absorb_percent);
+        type.pass_percent = parse_frac(field(name, "PassPercent"), type.pass_percent);
+        type.absorb_over_damage = parse_bool(field(name, "AbsorbOverDamage"), type.absorb_over_damage);
+        type.immune_to_crit = parse_bool(field(name, "ImmuneToCrit"), type.immune_to_crit);
     }
 }
 

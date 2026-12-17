@@ -63,6 +63,8 @@ int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_k
 int bullet_key = 0;
 // Stand in for WeaponTypeClass and WarheadTypeClass pointers.
 int rad_weapon_key = 10, rad_weapon2_key = 11, rad_warhead_key = 20;
+int rof_type_key = 30, disarm_type_key = 31, adv_shield_type_key = 32;
+int crit_wh_key = 40, pen_wh_key = 41, brk_wh_key = 42, ae_wh_key = 43, rm_wh_key = 44;
 
 void one_attach_effect()
 {
@@ -385,6 +387,10 @@ int main(int argc, char **argv)
         CHECK(yr_ext_armor_index("alpha") == -1);
         CHECK(yr_ext_warhead_versus((void *)1, 11) == 1.0);
         CHECK(yr_ext_techno_damage((void *)1, nullptr, 100) == 100);
+        CHECK(yr_ext_techno_damage_ex((void *)1, nullptr, &crit_wh_key, 100, 0) == 100);
+        CHECK(yr_ext_warhead_has_crit(&crit_wh_key) == 0);
+        CHECK(yr_ext_techno_rof((void *)1, 60) == 60);
+        CHECK(yr_ext_techno_weapons_disabled((void *)1) == 0);
         // The trajectory bridge is inert too: no type data, no state.
         double vx = 7, vy = 8, vz = 9;
         yr_ext_bullet_unlimbo((void *)1, &bullet_key, 0, 0, 0, 100, 0, 0, 0, &vx, &vy, &vz);
@@ -475,6 +481,37 @@ int main(int argc, char **argv)
     put("RADW", "RadType", "Hot");
     put("RADW2", "RadType", "Radiation");
 
+    // ROFMultiplier, DisableWeapons, advanced Shield, and Warhead combat extensions.
+    put("AttachEffectTypes", "4", "RapidFire");
+    put("RapidFire", "Duration", "5");
+    put("RapidFire", "ROFMultiplier", "0.5");
+    put("RapidFire", "Group", "7");
+    put("ROFU", "AttachEffect.AttachTypes", "RapidFire");
+
+    put("AttachEffectTypes", "5", "Disarm");
+    put("Disarm", "Duration", "4");
+    put("Disarm", "DisableWeapons", "yes");
+    put("DISU", "AttachEffect.AttachTypes", "Disarm");
+
+    put("ShieldTypes", "2", "Aegis");
+    put("Aegis", "Strength", "50");
+    put("Aegis", "AbsorbPercent", "80%");
+    put("Aegis", "PassPercent", "20%");
+    put("Aegis", "AbsorbOverDamage", "yes");
+    put("Aegis", "ImmuneToCrit", "yes");
+    put("Aegis", "SelfHealing", "5");
+    put("Aegis", "SelfHealing.Rate", "2");
+    put("AEGS", "ShieldType", "Aegis");
+
+    put("CritWH", "Crit.Chance", "25%");
+    put("CritWH", "Crit.ExtraDamage", "40");
+    put("PenWH", "Shield.Penetrate", "yes");
+    put("BrkWH", "Shield.Break", "yes");
+    put("AttachWH", "AttachEffect.AttachTypes", "Disarm");
+    put("AttachWH", "AttachEffect.Duration", "3");
+    put("RemoveWH", "AttachEffect.RemoveTypes", "Disarm");
+    put("RemoveWH", "AttachEffect.RemoveGroups", "7");
+
     // The engine's [Radiation] values: level max 10, delays 4, application 3,
     // factor 1, red. The overlay file is not in play in this test.
     yr_ext_rad_defaults(10, 4, 4, 3, 100, 1.0, 1.0, 1.0, 255, 0, 0, 1, "RadWH");
@@ -491,6 +528,14 @@ int main(int argc, char **argv)
     yr_ext_cache_weapon_type(&rad_weapon_key, "RADW");
     yr_ext_cache_weapon_type(&rad_weapon2_key, "RADW2");
     yr_ext_cache_warhead(&rad_warhead_key, "RadWH");
+    yr_ext_cache_type(&rof_type_key, "ROFU");
+    yr_ext_cache_type(&disarm_type_key, "DISU");
+    yr_ext_cache_type(&adv_shield_type_key, "AEGS");
+    yr_ext_cache_warhead(&crit_wh_key, "CritWH");
+    yr_ext_cache_warhead(&pen_wh_key, "PenWH");
+    yr_ext_cache_warhead(&brk_wh_key, "BrkWH");
+    yr_ext_cache_warhead(&ae_wh_key, "AttachWH");
+    yr_ext_cache_warhead(&rm_wh_key, "RemoveWH");
 
     one_attach_effect();
     one_shield();
@@ -502,6 +547,72 @@ int main(int argc, char **argv)
     warhead_versus();
     bullet_trajectory();
     radiation();
+
+    // ROFMultiplier and DisableWeapons on AttachEffect.
+    {
+        void *u = (void *)80;
+        yr_ext_techno_init(u, &rof_type_key, "ROFU");
+        CHECK(yr_ext_techno_rof(u, 60) == 30);
+        CHECK(yr_ext_techno_weapons_disabled(u) == 0);
+        yr_ext_techno_destroy(u);
+
+        void *d = (void *)81;
+        yr_ext_techno_init(d, &disarm_type_key, "DISU");
+        CHECK(yr_ext_techno_weapons_disabled(d) == 1);
+        for (int f = 0; f < 4; ++f) yr_ext_techno_ai(d, &disarm_type_key, "DISU");
+        CHECK(yr_ext_techno_weapons_disabled(d) == 0);
+        yr_ext_techno_destroy(d);
+    }
+
+    // Warhead Crit, Shield.Penetrate, Shield.Break, Shield advanced options, and Warhead AttachEffect.
+    {
+        CHECK(yr_ext_warhead_has_crit(&crit_wh_key) == 1);
+        CHECK(yr_ext_warhead_has_crit(&pen_wh_key) == 0);
+
+        void *victim = (void *)82;
+        yr_ext_techno_init(victim, &plain_key, "GAPOWR");
+        // Crit triggers when roll < 2500 (25%), does not when roll >= 2500.
+        CHECK(yr_ext_techno_damage_ex(victim, nullptr, &crit_wh_key, 100, 2499) == 140);
+        CHECK(yr_ext_techno_damage_ex(victim, nullptr, &crit_wh_key, 100, 2500) == 100);
+
+        // Warhead attaches Disarm for 3 frames, then RemoveWH removes it.
+        CHECK(yr_ext_techno_weapons_disabled(victim) == 0);
+        CHECK(yr_ext_techno_damage_ex(victim, nullptr, &ae_wh_key, 10, 10000) == 10);
+        CHECK(yr_ext_techno_weapons_disabled(victim) == 1);
+        CHECK(yr_ext_techno_damage_ex(victim, nullptr, &rm_wh_key, 10, 10000) == 10);
+        CHECK(yr_ext_techno_weapons_disabled(victim) == 0);
+        yr_ext_techno_destroy(victim);
+
+        // RemoveGroups clears RapidFire (group 7).
+        void *rofu = (void *)83;
+        yr_ext_techno_init(rofu, &rof_type_key, "ROFU");
+        CHECK(yr_ext_techno_rof(rofu, 60) == 30);
+        CHECK(yr_ext_techno_damage_ex(rofu, nullptr, &rm_wh_key, 10, 10000) == 10);
+        CHECK(yr_ext_techno_rof(rofu, 60) == 60);
+        yr_ext_techno_destroy(rofu);
+
+        // Aegis shield: AbsorbPercent=80%, PassPercent=20%, AbsorbOverDamage=yes, ImmuneToCrit=yes, SelfHealing=5/2f.
+        void *aegis = (void *)84;
+        yr_ext_techno_init(aegis, &adv_shield_type_key, "AEGS");
+        // ImmuneToCrit blocks CritWH extra damage: 20 damage -> 16 absorbed (34 left), 4 pass-through.
+        CHECK(yr_ext_techno_damage_ex(aegis, nullptr, &crit_wh_key, 20, 0) == 4);
+        // SelfHealing=5 every 2 frames: 1 frame -> no heal, 2nd frame -> +5 (39 left).
+        yr_ext_techno_ai(aegis, &adv_shield_type_key, "AEGS");
+        yr_ext_techno_ai(aegis, &adv_shield_type_key, "AEGS");
+        // Shield.Penetrate bypasses the shield completely (all 25 through, shield untouched).
+        CHECK(yr_ext_techno_damage_ex(aegis, nullptr, &pen_wh_key, 25, 10000) == 25);
+        // AbsorbOverDamage=yes: 100 damage -> 80 to shield (breaks 39 hp shield, 0 spill), 20 pass-through.
+        CHECK(yr_ext_techno_damage_ex(aegis, nullptr, nullptr, 100, 10000) == 20);
+        yr_ext_techno_destroy(aegis);
+
+        // Shield.Break shatters an active shield and lets full damage through.
+        void *brk = (void *)85;
+        yr_ext_techno_init(brk, &htnk_key, "HTNK");
+        CHECK(yr_ext_techno_damage_ex(brk, nullptr, &brk_wh_key, 30, 10000) == 30);
+        // Shield is now broken, so next hit goes straight through too.
+        CHECK(yr_ext_techno_damage_ex(brk, nullptr, nullptr, 15, 10000) == 15);
+        yr_ext_techno_destroy(brk);
+    }
 
     // A type that attaches nothing, and an unknown type, are no-ops.
     void *plain = (void *)3;

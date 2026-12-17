@@ -21,6 +21,8 @@ struct AttachEffectType {
     double firepower = 1.0;
     double armor = 1.0;
     double speed = 1.0;
+    double rof = 1.0;
+    bool disable_weapons = false;
 };
 
 // One attached effect: its type and the frames left (negative: no limit).
@@ -76,12 +78,29 @@ public:
                        effects_.end());
         return (int)(before - effects_.size());
     }
+    // Drops every entry in a non-negative group and returns how many went.
+    int remove_group(int group)
+    {
+        if (group < 0) return 0;
+        size_t before = effects_.size();
+        effects_.erase(std::remove_if(effects_.begin(), effects_.end(),
+                                      [group](AttachedEffect const &e) { return e.type->group == group; }),
+                       effects_.end());
+        return (int)(before - effects_.size());
+    }
     int count() const { return (int)effects_.size(); }
     AttachedEffect const &at(int i) const { return effects_[i]; }
     // The product of the active types' multipliers (each attached entry counts).
     double firepower() const { return product([](AttachEffectType const &t) { return t.firepower; }); }
     double armor() const { return product([](AttachEffectType const &t) { return t.armor; }); }
     double speed() const { return product([](AttachEffectType const &t) { return t.speed; }); }
+    double rof() const { return product([](AttachEffectType const &t) { return t.rof; }); }
+    bool weapons_disabled() const
+    {
+        for (AttachedEffect const &e : effects_)
+            if (e.type->disable_weapons) return true;
+        return false;
+    }
 
 private:
     template <typename F>

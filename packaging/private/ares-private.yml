@@ -35,7 +35,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ares-private-${{ inputs.engine_sha }}
@@ -105,13 +105,24 @@ jobs:
       # the extension also edits. yr/ext_overlap.json pins those rows by index
       # and by this fixups.json's SHA-256; the check fails fast if it is stale.
       - name: Verify the shared seam ownership
+        working-directory: engine
         run: python3 yr/tools/check_fixup_overlap.py "$RUNNER_TEMP/ra2yr-ares/fixups.json"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
       - name: Install NDK and CMake
         run: |
           SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
           yes | "$SDKMGR" --licenses > /dev/null || true
           "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.30.5" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: false
+          gradle-home-cache-cleanup: true
 
       # Public-safe toolchain sources only; the cache is private to this repo.
       - name: Cache the toolchain sources
@@ -140,6 +151,8 @@ jobs:
           echo "CCACHE_DIR=$HOME/.cache/ccache-ares" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           echo "CCACHE_NAMESPACE=ra2modernfiles-ares-private" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=3G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
           ccache --max-size=3G
           ccache --set-config=compression=true
 
@@ -166,11 +179,27 @@ jobs:
           # -PextDir is the one extension input: it configures RA2_YR_EXTENSION
           # for the native combined ra2yr-one target and the launcher's
           # BuildConfig. -PbuildSha names the APK by the reviewed engine commit.
-          ./gradlew assembleAresDebug \
-            -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
-            -PextDir="$ARES_DIR" \
-            -PbuildSha="${ENGINE_SHA:0:12}" \
-            -Pccache --no-daemon
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew assembleAresDebug \
+              -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+              -PextDir="$ARES_DIR" \
+              -PbuildSha="${ENGINE_SHA:0:12}" \
+              -Pccache --build-cache --no-daemon 2>&1 | tee gradle-log.txt
+            code=${PIPESTATUS[0]}
+            set -e
+            if [ "$code" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -lt 3 ] && grep -Eq 'status code (429|5[0-9][0-9])|Connection reset|Read timed out|Timeout' gradle-log.txt; then
+              echo "a transient dependency download failed (attempt $attempt); retrying in $((attempt * 30))s"
+              sleep $((attempt * 30))
+              continue
+            fi
+            exit "$code"
+          done
+
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
 
       # An APK success is not combined-engine success: the packaged entry
       # library must be the combined Ares+Phobos one, and the launcher's
@@ -220,8 +249,8 @@ jobs:
       # write access before anything is published.
       - name: Deliver the APK to the private repository
         env:
-          GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
-          TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ENGINE_SHA: ${{ inputs.engine_sha }}
           ARES_REVISION: ${{ inputs.ares_revision }}
         run: |

@@ -67,4 +67,51 @@ inline void load_versus(IniSource const &ini, std::string const &section, Versus
     }
 }
 
+// Parses a fraction that may be written as "50%" or "0.5".
+inline double parse_fraction(std::string text, double fallback)
+{
+    if (text.empty()) return fallback;
+    bool percent = text.back() == '%';
+    if (percent) text.pop_back();
+    double value = parse_double(text, fallback);
+    return percent ? value / 100.0 : value;
+}
+
+// Phobos WarheadType combat extensions (batch B5): critical hits, shield
+// penetration/break, and on-hit AttachEffect attach/remove lists.
+struct WarheadExtData {
+    double crit_chance = 0.0;        // Crit.Chance (0.0..1.0)
+    int crit_extra_damage = 0;       // Crit.ExtraDamage
+    bool shield_penetrate = false;   // Shield.Penetrate
+    bool shield_break = false;       // Shield.Break
+    int attach_duration = 0;         // AttachEffect.Duration (0 = type default)
+    std::vector<std::string> attach_effects;  // AttachEffect.AttachTypes
+    std::vector<std::string> remove_effects;  // AttachEffect.RemoveTypes
+    std::vector<int> remove_groups;           // AttachEffect.RemoveGroups
+
+    bool has_any() const
+    {
+        return crit_chance > 0.0 || crit_extra_damage != 0 || shield_penetrate || shield_break ||
+               !attach_effects.empty() || !remove_effects.empty() || !remove_groups.empty();
+    }
+};
+
+inline void load_warhead_ext(IniSource const &ini, std::string const &section, WarheadExtData &out)
+{
+    out = WarheadExtData{};
+    out.crit_chance = parse_fraction(ini.read(section, "Crit.Chance"), 0.0);
+    if (out.crit_chance < 0.0) out.crit_chance = 0.0;
+    if (out.crit_chance > 1.0) out.crit_chance = 1.0;
+    out.crit_extra_damage = parse_int(ini.read(section, "Crit.ExtraDamage"), 0);
+    out.shield_penetrate = parse_bool(ini.read(section, "Shield.Penetrate"), false);
+    out.shield_break = parse_bool(ini.read(section, "Shield.Break"), false);
+    out.attach_duration = parse_int(ini.read(section, "AttachEffect.Duration"), 0);
+    out.attach_effects = split_names(ini.read(section, "AttachEffect.AttachTypes"));
+    out.remove_effects = split_names(ini.read(section, "AttachEffect.RemoveTypes"));
+    for (std::string const &token : split_names(ini.read(section, "AttachEffect.RemoveGroups"))) {
+        int group = parse_int(token, -1);
+        if (group >= 0) out.remove_groups.push_back(group);
+    }
+}
+
 }  // namespace yr_ext

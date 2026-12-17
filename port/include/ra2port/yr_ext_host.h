@@ -77,10 +77,20 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
  * shield are replaced by the new type's once, before the tick (PLANTOMODS M1). */
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name);
 int yr_ext_techno_damage(void *techno, void *source, int damage);
+/* Full combat damage seam with warhead extensions (Crit, Shield.Penetrate/Break,
+ * AttachEffect.AttachTypes/RemoveTypes/RemoveGroups). crit_roll is a deterministic
+ * value in [0, 9999] (only queried when yr_ext_warhead_has_crit(warhead) != 0). */
+int yr_ext_warhead_has_crit(void const *warhead);
+int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int damage, int crit_roll);
 void yr_ext_techno_destroy(void *techno);
 /* A techno's speed after its AttachEffect speed multipliers (the engine's
  * FootClass::Current_Speed). */
 int yr_ext_techno_speed(void *techno, int speed);
+/* A techno's rearm delay after its AttachEffect ROF multipliers (the engine's
+ * TechnoClass::Rearm_Delay). */
+int yr_ext_techno_rof(void *techno, int rof);
+/* Returns 1 when an active AttachEffect has DisableWeapons=yes (TechnoClass::Can_Fire). */
+int yr_ext_techno_weapons_disabled(void *techno);
 
 /* Extension state in the game's save stream (PLANTOMODS M1, docs/PHOBOS-PERSISTENCE.md).
  * The state is one length-prefixed block after the engine's own data, keyed by stable

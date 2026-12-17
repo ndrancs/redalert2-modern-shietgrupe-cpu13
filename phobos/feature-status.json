@@ -52,7 +52,7 @@
   },
   {
    "layer": "phobos",
-   "name": "AttachEffect (duration, stacking, groups, firepower/armor/speed multipliers, expiry)",
+   "name": "AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry)",
    "modules": [
     "src/New/Type",
     "src/New/Entity",
@@ -70,11 +70,11 @@
     "tests/yr_attacheffect_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "The model has no per-effect versus/penalty timers, animation, pips, cloak or invulnerability, and the state is not saved (see the persistence row)."
+   "limitations": "ROFMultiplier and DisableWeapons are now wired (Rearm_Delay, Can_Fire) and host-tested; per-effect versus/penalty timers, animation, pips, cloak and invulnerability remain."
   },
   {
    "layer": "phobos",
-   "name": "Shields (absorb before armor, armor scale, respawn, self-heal)",
+   "name": "Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate)",
    "modules": [
     "src/New/Type",
     "src/New/Entity",
@@ -92,7 +92,7 @@
     "tests/yr_shield_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "No shield pips/UI, no shield-specific verses beyond its armor scale, and the state is not saved."
+   "limitations": "No shield pips/UI and no shield-specific verses beyond armor scale; AbsorbPercent, PassPercent, AbsorbOverDamage, ImmuneToCrit, SelfHealing/Rate and warhead Break/Penetrate are host-tested."
   },
   {
    "layer": "phobos",
@@ -339,7 +339,28 @@
     "tests/yr_radsite_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "First cut: per-type fields, delays, colour and foot damage; building damage, per-type duration, ownership/invoker, warhead detonation flags, multiple sites per cell and save/load of radiation state are not wired. The model is host-tested and the seams compile (13 shared Ares rows are owned by our seams, the foot immunity included); no gameplay run validates it."
+   "limitations": "Per-type fields, delays, colour, foot damage and building damage (BuildingClass::AI) are wired; per-type duration, ownership/invoker, warhead detonation flags, multiple sites per cell and save/load of radiation state remain. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
+   "name": "Warhead combat extensions (Crit.Chance/ExtraDamage, Shield.Penetrate/Break, AttachEffect attach/remove)",
+   "modules": [
+    "src/Ext/WarheadType",
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_warhead.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Deterministic lazy Random_Pick crit roll, shield penetrate/break, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Affects/AffectsHouses, Crit.Warhead and remaining warhead hooks are not yet ported."
   }
  ]
 }

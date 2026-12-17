@@ -117,9 +117,30 @@ int YR_Ext_Techno_Damage(TechnoClass *techno, TechnoClass *source, int damage)
 	return techno ? yr_ext_techno_damage(techno, source, damage) : damage;
 }
 
+int YR_Ext_Warhead_Has_Crit(WarheadTypeClass const *warhead)
+{
+	return warhead ? yr_ext_warhead_has_crit(warhead) : 0;
+}
+
+int YR_Ext_Techno_Damage_Warhead(TechnoClass *techno, TechnoClass *source,
+                                 WarheadTypeClass const *warhead, int damage, int crit_roll)
+{
+	return techno ? yr_ext_techno_damage_ex(techno, source, warhead, damage, crit_roll) : damage;
+}
+
 int YR_Ext_Techno_Speed(FootClass *foot, int speed)
 {
 	return foot ? yr_ext_techno_speed(foot, speed) : speed;
+}
+
+int YR_Ext_Techno_ROF(TechnoClass const *techno, int rof)
+{
+	return techno ? yr_ext_techno_rof(const_cast<TechnoClass *>(techno), rof) : rof;
+}
+
+int YR_Ext_Techno_Weapons_Disabled(TechnoClass const *techno)
+{
+	return techno ? yr_ext_techno_weapons_disabled(const_cast<TechnoClass *>(techno)) : 0;
 }
 
 void YR_Ext_Techno_Destroy(TechnoClass *techno)
@@ -358,6 +379,14 @@ void apply_rad_hit(void *context, int, int damage, void *warhead)
 	foot->Take_Damage(damage, 0, (WarheadTypeClass *)warhead, NULL, false, true, NULL);
 }
 
+// Applies one distributed hit to the building, the engine's own Take_Damage call.
+void apply_rad_hit_building(void *context, int, int damage, void *warhead)
+{
+	BuildingClass *building = (BuildingClass *)context;
+	if (!building || !building->IsActive || !warhead || damage <= 0) return;
+	building->Take_Damage(damage, 0, (WarheadTypeClass *)warhead, NULL, false, true, NULL);
+}
+
 }  // namespace
 
 // One damage application from the foot's cell, per RadType. Returns 0 to let the
@@ -367,4 +396,14 @@ int YR_Ext_Foot_Radiation(FootClass *foot, int frame)
 	if (!foot) return 0;
 	Cell cell = foot->Center_Coord();
 	return yr_ext_radsite_damage(&Map[cell], frame, apply_rad_hit, foot);
+}
+
+// Building radiation damage (Phobos BuildingClass_AI_Radiation): applies typed
+// radiation on the building's center cell when the building is not immune.
+void YR_Ext_Building_Radiation(BuildingClass *building, int frame)
+{
+	if (!building || !building->IsActive || building->IsInLimbo) return;
+	if (building->Class && building->Class->ImmuneToRadiation) return;
+	Cell cell = building->Center_Coord();
+	yr_ext_radsite_damage(&Map[cell], frame, apply_rad_hit_building, building);
 }

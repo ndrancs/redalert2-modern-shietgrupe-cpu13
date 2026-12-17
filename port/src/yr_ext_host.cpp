@@ -148,6 +148,13 @@ std::map<void const *, yr_ext::VersusTable> &warhead_versus()
     return all;
 }
 
+// Each warhead type's Phobos combat extensions (Crit, Shield, AttachEffect).
+std::map<void const *, yr_ext::WarheadExtData> &warhead_ext()
+{
+    static std::map<void const *, yr_ext::WarheadExtData> all;
+    return all;
+}
+
 // How many armor types the engine has (the extension's start at this index).
 int &engine_armor_count()
 {
@@ -294,6 +301,7 @@ void ext_reset()
     type_effects().clear();
     type_shields().clear();
     warhead_versus().clear();
+    warhead_ext().clear();
     techno_types().clear();
     techno_effects().clear();
     bullet_trajectory_types().clear();
@@ -336,6 +344,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     type_effects().clear();
     type_shields().clear();
     warhead_versus().clear();
+    warhead_ext().clear();
     bullet_trajectory_types().clear();
     weapon_rad_types().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
@@ -406,6 +415,9 @@ void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
 {
     if (!warhead_key || !warhead_name || !rules_source()) return;
     yr_ext::load_versus(*rules_source(), warhead_name, warhead_versus()[warhead_key]);
+    yr_ext::WarheadExtData ext;
+    yr_ext::load_warhead_ext(*rules_source(), warhead_name, ext);
+    if (ext.has_any()) warhead_ext()[warhead_key] = std::move(ext);
     // A RadType names its site warhead by name; the engine may re-create it.
     warhead_pointers()[warhead_name] = const_cast<void *>(warhead_key);
 }
@@ -480,10 +492,23 @@ void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
     }
 }
 
-int yr_ext_techno_damage(void *techno, void *source, int damage)
+int yr_ext_warhead_has_crit(void const *warhead)
+{
+    if (!ext_enabled() || !warhead) return 0;
+    auto found = warhead_ext().find(warhead);
+    return (found != warhead_ext().end() && found->second.crit_chance > 0.0 && found->second.crit_extra_damage != 0) ? 1 : 0;
+}
+
+int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int damage, int crit_roll)
 {
     if (!ext_enabled() || damage <= 0) return damage;
-    // The attacker's firepower first (an AttachEffect on the firing techno).
+    yr_ext::WarheadExtData const *wh = nullptr;
+    if (warhead) {
+        auto found = warhead_ext().find(warhead);
+        if (found != warhead_ext().end()) wh = &found->second;
+    }
+
+    // 1. The attacker's firepower first (an AttachEffect on the firing techno).
     if (source) {
         if (yr_ext::AttachEffectList *attacker = techno_effects().find(source)) {
             double firepower = attacker->firepower();
@@ -495,9 +520,28 @@ int yr_ext_techno_damage(void *techno, void *source, int damage)
             }
         }
     }
-    // A shield takes the hit next: what it does not absorb carries on.
-    if (yr_ext::Shield *shield = techno_shields().find(techno)) {
-        if (shield->active()) {
+
+    // 2. Warhead critical hit (unless blocked by an active ImmuneToCrit shield).
+    yr_ext::Shield *shield = techno_shields().find(techno);
+    bool shield_active = shield && shield->active();
+    if (wh && wh->crit_chance > 0.0 && wh->crit_extra_damage != 0) {
+        bool blocked = shield_active && shield->type && shield->type->immune_to_crit;
+        int threshold = (int)(wh->crit_chance * 10000.0 + 0.5);
+        if (!blocked && crit_roll >= 0 && crit_roll < threshold) {
+            damage += wh->crit_extra_damage;
+            if (damage < 0) damage = 0;
+            if (ext_log_enabled())
+                std::fprintf(stderr, "ext: crit +%d -> %d\n", wh->crit_extra_damage, damage);
+        }
+    }
+
+    // 3. Shield interception: Shield.Break breaks an active shield; Shield.Penetrate bypasses it.
+    if (shield_active) {
+        if (wh && wh->shield_break) {
+            shield->break_shield();
+            shield_active = false;
+            if (ext_log_enabled()) std::fprintf(stderr, "ext: warhead broke shield %s\n", shield->type->name.c_str());
+        } else if (!wh || !wh->shield_penetrate) {
             int left = shield->absorb(damage);
             if (ext_log_enabled())
                 std::fprintf(stderr, "ext: shield %s absorbed %d: %d hp left, %d through\n",
@@ -506,15 +550,47 @@ int yr_ext_techno_damage(void *techno, void *source, int damage)
             if (damage <= 0) return 0;
         }
     }
-    // Then the AttachEffect armor multipliers.
-    yr_ext::AttachEffectList *list = techno_effects().find(techno);
-    if (!list) return damage;
-    double armor = list->armor();
-    if (armor == 1.0) return damage;
-    int scaled = (int)(damage * armor);
-    if (scaled < 0) scaled = 0;
-    if (ext_log_enabled()) std::fprintf(stderr, "ext: armor x%.2f: %d -> %d\n", armor, damage, scaled);
-    return scaled;
+
+    // 4. Target AttachEffect armor multipliers.
+    if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
+        double armor = list->armor();
+        if (armor != 1.0) {
+            int scaled = (int)(damage * armor);
+            if (scaled < 0) scaled = 0;
+            if (ext_log_enabled()) std::fprintf(stderr, "ext: armor x%.2f: %d -> %d\n", armor, damage, scaled);
+            damage = scaled;
+        }
+    }
+
+    // 5. Warhead AttachEffect removal and attachment on hit.
+    if (wh && techno) {
+        if (!wh->remove_effects.empty() || !wh->remove_groups.empty()) {
+            if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
+                for (std::string const &name : wh->remove_effects) {
+                    if (yr_ext::AttachEffectType *at = yr_ext::registries().attach_effects.find(name))
+                        list->remove_type(at);
+                }
+                for (int group : wh->remove_groups) list->remove_group(group);
+                if (list->count() == 0) techno_effects().erase(techno);
+            }
+        }
+        if (!wh->attach_effects.empty()) {
+            yr_ext::AttachEffectList *list = nullptr;
+            for (std::string const &name : wh->attach_effects) {
+                if (yr_ext::AttachEffectType *at = yr_ext::registries().attach_effects.find(name)) {
+                    if (!list) list = &techno_effects().find_or_make(techno);
+                    list->attach(at, wh->attach_duration);
+                }
+            }
+        }
+    }
+
+    return damage;
+}
+
+int yr_ext_techno_damage(void *techno, void *source, int damage)
+{
+    return yr_ext_techno_damage_ex(techno, source, nullptr, damage, 10000);
 }
 
 void yr_ext_techno_destroy(void *techno)
@@ -536,6 +612,26 @@ int yr_ext_techno_speed(void *techno, int speed)
     if (scaled < 0) scaled = 0;
     if (ext_log_enabled()) std::fprintf(stderr, "ext: speed x%.2f: %d -> %d\n", factor, speed, scaled);
     return scaled;
+}
+
+int yr_ext_techno_rof(void *techno, int rof)
+{
+    if (!ext_enabled() || !techno || rof <= 0) return rof;
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    if (!list) return rof;
+    double factor = list->rof();
+    if (factor == 1.0) return rof;
+    int scaled = (int)(rof * factor);
+    if (scaled < 1) scaled = 1;
+    if (ext_log_enabled()) std::fprintf(stderr, "ext: rof x%.2f: %d -> %d\n", factor, rof, scaled);
+    return scaled;
+}
+
+int yr_ext_techno_weapons_disabled(void *techno)
+{
+    if (!ext_enabled() || !techno) return 0;
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    return (list && list->weapons_disabled()) ? 1 : 0;
 }
 
 int yr_ext_armor_count(void)
