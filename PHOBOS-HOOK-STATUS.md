@@ -315,7 +315,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 0 | 0 | 0 | 81 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
-| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 0 | 0 | 0 | 64 | 1 implemented |
+| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 0 | 0 | 0 | 64 | 1 integrated |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 0 | 0 | 0 | 45 | 1 remaining |
@@ -392,8 +392,8 @@ site at that address and a site entry overrides it field by field.
 |---|---:|
 | remaining | 3 |
 | mapped | 0 |
-| implemented | 1 |
-| integrated | 4 |
+| implemented | 0 |
+| integrated | 5 |
 | host_tested | 8 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -410,7 +410,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) | host_tested | - | - | `src/Ext/Techno` `src/Ext/WarheadType` | `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
-| phobos | Projectile trajectories (B4) | implemented | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` | `tests/yr_trajectory_test.cpp` | Model and math only: no bullet is moved along a trajectory in the engine yet. |
+| phobos | Projectile trajectories (B4) | integrated | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` `yr/glue/yr_trajectory_core.hpp` `yr/glue/yr_trajectory_engine.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_trajectory_test.cpp` `tests/yr_ext_host_test.cpp` | Straight only, for ROT=0 non-vertical bullets; other trajectory types and fields run vanilla. The model and the side table are host-tested; the six bullet seams compile in the Ares+Phobos build but no gameplay run has validated them. |
 | phobos | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes | remaining | - | - | `src/Ext/RadSite` `src/Misc/Hooks.LaserDraw.cpp` `src/Ext/Anim` `src/Ext/WeaponType` `src/Ext/SWType` `src/Ext/House` `src/Ext/Sidebar` `src/Misc/Hooks.UI.cpp` `src/Misc/Hooks.BugFixes.cpp` | - | - | Most of the 2,099 hook sites. The mapped addresses are a location inventory, not progress. |
 | phobos | Shield and AttachEffect UI (pips, tooltips, animation) | remaining | - | - | `src/Ext/Techno` | - | - | - |
 | phobos | Shields (absorb before armor, armor scale, respawn, self-heal) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_shield.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_shield_test.cpp` `tests/yr_ext_host_test.cpp` | No shield pips/UI, no shield-specific verses beyond its armor scale, and the state is not saved. |
@@ -441,7 +441,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/Aircraft | 85 | remaining | - | - |
 | src/Ext/BuildingType | 81 | remaining | - | - |
 | src/Ext/House | 68 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
-| src/Ext/Bullet | 64 | implemented | - | Projectile trajectories (B4) (implemented) |
+| src/Ext/Bullet | 64 | integrated | - | Projectile trajectories (B4) (integrated) |
 | src/Ext/TechnoType | 49 | remaining | - | - |
 | src/Ext/Event | 48 | remaining | - | - |
 | src/Ext/Anim | 45 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |

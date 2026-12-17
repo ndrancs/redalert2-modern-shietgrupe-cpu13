@@ -173,16 +173,22 @@
    "modules": [
     "src/Ext/Bullet"
    ],
-   "status": "implemented",
+   "status": "integrated",
    "inherited": "",
    "seam_owner": "",
    "evidence": [
-    "yr/glue/yr_trajectory.hpp"
+    "yr/glue/yr_trajectory.hpp",
+    "yr/glue/yr_trajectory_core.hpp",
+    "yr/glue/yr_trajectory_engine.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
    ],
    "tests": [
-    "tests/yr_trajectory_test.cpp"
+    "tests/yr_trajectory_test.cpp",
+    "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Model and math only: no bullet is moved along a trajectory in the engine yet."
+   "limitations": "Straight only, for ROT=0 non-vertical bullets; other trajectory types and fields run vanilla. The model and the side table are host-tested; the six bullet seams compile in the Ares+Phobos build but no gameplay run has validated them."
   },
   {
    "layer": "phobos",
