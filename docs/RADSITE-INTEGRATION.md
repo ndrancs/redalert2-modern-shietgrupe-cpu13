@@ -18,7 +18,7 @@ Pin: Phobos `6878a4949cc54e19cf998b7b7656091779485d0f`
 | Engine `[Radiation]` defaults for absent fields, `UseGlobalRadApplicationDelay` | `YR_Ext_Load_Rules` (`yr/glue/yr_ext_engine.cpp`) calls `yr_ext_rad_defaults` before the rules load; the switch is read in `load_rad_types` |
 | Weapon `RadType=` cache | `yr_ext_cache_weapon_type` for every `Weapons[]` entry; the host table is keyed by `WeaponTypeClass *` |
 | Per-site RadType | `BulletClass::Detonate` -> `YR_Ext_Radiation_Detonate` remembers the weapon, `ApplyRadiationToCell` -> `YR_Ext_RadSite_InitType` sets it before `Activate`'s first `Radiate` |
-| Per-cell, per-site levels | `RadSiteClass::Radiate/Deactivate/DecreaseRadiation` -> `YR_Ext_RadSite_Update`; the pure model is `yr_ext::rad_update_levels` |
+| Per-cell, per-site levels | `RadSiteClass::Radiate/Deactivate` -> `YR_Ext_RadSite_Update`, `DecreaseRadiation` -> `YR_Ext_RadSite_Decrease`; the pure model is `yr_ext::rad_update_levels` |
 | Per-type `RadLevelDelay`/`RadLightDelay` | `Activate`, `AI` and `Deactivate` |
 | Per-type `RadColor`, `RadLightFactor`, `RadTintFactor` | `Activate` |
 | Per-type damage (`RadLevelMax` cap, `RadLevelFactor`, `RadSiteWarhead`, `RadApplicationDelay`) | `FootClass::AI` -> `YR_Ext_Foot_Radiation`; the grouping/order/cap is `yr_ext::rad_distribute` |
@@ -39,7 +39,8 @@ declarations in `port/include/ra2port/yr_ext_host.h`.
 | `ramfile.cpp` `Activate`, after the snow override | `YR_Ext_RadSite_Activate_Color(...)`; the light/tint factor uses follow |
 | `ramfile.cpp` `AI`, both timer resets | `YR_Ext_RadSite_LevelDelay/LightDelay(this, Rule->...)` |
 | `ramfile.cpp` `Deactivate`, the step count | the level delay divisor |
-| `ramfile.cpp` `Radiate/Deactivate/DecreaseRadiation`, before `RadLevel_Increase/Decrease` | `YR_Ext_RadSite_Update(this, &target, phase, (int)level)` |
+| `ramfile.cpp` `Radiate/Deactivate`, before `RadLevel_Increase/Decrease` | `YR_Ext_RadSite_Update(this, &target, phase, (int)level)` |
+| `ramfile.cpp` `DecreaseRadiation`, before `level /= LevelSteps` | `YR_Ext_RadSite_Decrease(this, &Map[cell], amount, LevelSteps, RadTimeLeft, Rule->RadLevelDelay)`: the host assigns `amount / LevelSteps * (RadTimeLeft / LevelDelay)`, Phobos's formula |
 | `foot.cpp` `FootClass::AI`, the radiation block | `YR_Ext_Foot_Radiation(this, Frame)`; the engine block stays as its fallback |
 
 No member is added to `RadSiteClass`, `CellClass`, `BulletClass`,

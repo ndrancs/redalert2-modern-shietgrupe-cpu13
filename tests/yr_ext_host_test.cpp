@@ -333,10 +333,12 @@ void radiation()
     hits = RadHits{};
     CHECK(yr_ext_radsite_damage(cell, 5, collect_rad_hit, &hits) == 1);
     CHECK(hits.count == 2 && hits.damage[0] == 5 && hits.damage[1] == 2);
-    yr_ext_radsite_update(site, cell, 2, 3);
+    // Decrease assigns amount / LevelSteps * stepCount, stepCount from the
+    // site's RadTimeLeft and the type's LevelDelay (7): (int)(4 / 2 * 2) = 4.
+    yr_ext_radsite_decrease(site, cell, 4.0, 2, 14, 5);
     hits = RadHits{};
     CHECK(yr_ext_radsite_damage(cell, 5, collect_rad_hit, &hits) == 1);
-    CHECK(hits.count == 2 && hits.damage[0] == 2 && hits.damage[1] == 1);   // highest level first; 3 * 0.5 truncated
+    CHECK(hits.count == 2 && hits.damage[0] == 2 && hits.damage[1] == 2);   // 5 and 4, x0.5
 
     // Forgetting a site erases every cell entry it made, and then the cell's
     // last entry: the engine's own damage path is back (0).

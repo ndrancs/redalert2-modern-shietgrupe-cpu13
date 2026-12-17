@@ -2313,9 +2313,9 @@
   },
   {
    "file": "src/ramfile.cpp",
-   "old": "\t\t\tlevel /= LevelSteps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\ttarget.RadLevel_Decrease(level);",
-   "new": "\t\t\tlevel /= LevelSteps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\t{ extern void YR_Ext_RadSite_Update(RadSiteClass *, CellClass *, int, int); YR_Ext_RadSite_Update(this, &target, 2, (int)level); }\n\t\t\ttarget.RadLevel_Decrease(level);",
-   "why": "DecreaseRadiation assigns the recomputed level to the site's table entry (Phobos assigns, it does not subtract)."
+   "old": "\t\t\tdouble level = amount;\n\t\t\tlevel /= LevelSteps;",
+   "new": "\t\t\tdouble level = amount;\n\t\t\t{ extern void YR_Ext_RadSite_Decrease(RadSiteClass *, CellClass *, double, int, int, int); YR_Ext_RadSite_Decrease(this, &Map[cell], amount, LevelSteps, RadTimeLeft, Rule->RadLevelDelay); }\n\t\t\tlevel /= LevelSteps;",
+   "why": "DecreaseRadiation assigns the site's remaining level at the cell to its table entry: the engine's falloff amount before its division, divided by LevelSteps and multiplied by the elapsed step count (RadTimeLeft / the type's LevelDelay), exactly Phobos's UpdateLevel formula (Phobos assigns, it does not subtract). The engine's own RadLevel_Decrease below is unchanged."
   },
   {
    "file": "src/foot.cpp",

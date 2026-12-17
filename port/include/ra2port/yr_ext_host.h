@@ -184,10 +184,17 @@ int yr_ext_radsite_light_delay(void *site, int fallback);
 void yr_ext_radsite_activate_color(void *site, int *red, int *green, int *blue,
                                    double *light_factor, double *tint_factor);
 
-/* One engine update of one cell: phase 0 = Radiate, 1 = Deactivate,
- * 2 = Decrease. The per-site level is kept in the cell's list (capped at the
- * type's LevelMax on Radiate). */
+/* One engine update of one cell: phase 0 = Radiate, 1 = Deactivate. The
+ * per-site level is kept in the cell's list (capped at the type's LevelMax on
+ * Radiate). */
 void yr_ext_radsite_update(void *site, void *cell, int phase, int level);
+
+/* The DecreaseRadiation step: the engine passes the falloff amount before its
+ * division, so the host can recompute the remaining level with the type's own
+ * RadLevelDelay (Phobos: amount / LevelSteps * (RadTimeLeft / LevelDelay) and
+ * assign it). fallback_delay is the engine's RadLevelDelay. */
+void yr_ext_radsite_decrease(void *site, void *cell, double amount, int level_steps,
+                             int rad_time_left, int fallback_delay);
 
 /* One damage application from a cell's radiation, per RadType: each hit is
  * passed to apply(context, type, damage, warhead) in Phobos's order. Returns 1

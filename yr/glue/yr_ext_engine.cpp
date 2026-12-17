@@ -339,6 +339,12 @@ void YR_Ext_RadSite_Update(RadSiteClass *site, CellClass *cell, int phase, int l
 	yr_ext_radsite_update(site, cell, phase, level);
 }
 
+void YR_Ext_RadSite_Decrease(RadSiteClass *site, CellClass *cell, double amount,
+                             int level_steps, int rad_time_left, int fallback_delay)
+{
+	yr_ext_radsite_decrease(site, cell, amount, level_steps, rad_time_left, fallback_delay);
+}
+
 namespace {
 
 // Applies one distributed hit to the foot, the engine's own Take_Damage call.

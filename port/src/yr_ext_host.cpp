@@ -850,6 +850,24 @@ void yr_ext_radsite_update(void *site, void *cell, int phase, int level)
     if (entries.empty()) rad_cells().erase(cell);
 }
 
+void yr_ext_radsite_decrease(void *site, void *cell, double amount, int level_steps,
+                             int rad_time_left, int fallback_delay)
+{
+    if (!ext_enabled() || !site || !cell || level_steps <= 0) return;
+    auto found = rad_sites().find(site);
+    if (found == rad_sites().end() || found->second.type < 0) return;
+    yr_ext::Enumerable<yr_ext::RadType> &types = yr_ext::registries().rad_types;
+    if ((size_t)found->second.type >= types.size()) return;
+    yr_ext::RadType const &type = types.at((size_t)found->second.type);
+    int delay = type.level_delay > 0 ? type.level_delay : fallback_delay;
+    int step_count = delay > 0 ? rad_time_left / delay : 0;
+    int level = (int)(amount / level_steps * step_count);
+    std::vector<yr_ext::RadSiteLevel> &entries = rad_cells()[cell];
+    yr_ext::rad_update_levels(entries, (std::uintptr_t)site, found->second.type,
+                              yr_ext::RadPhase::Decrease, level, type.level_max);
+    if (entries.empty()) rad_cells().erase(cell);
+}
+
 int yr_ext_radsite_damage(void *cell, int frame, yr_ext_rad_apply_fn apply, void *context)
 {
     if (!ext_enabled() || !cell) return 0;
