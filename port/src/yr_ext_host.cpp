@@ -26,6 +26,7 @@
 #include "yr_radsite.hpp"
 #include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
+#include "yr_weapon.hpp"
 
 namespace {
 
