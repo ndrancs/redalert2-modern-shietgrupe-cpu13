@@ -858,21 +858,27 @@ Changes:
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
    batched B1-B7 (docs/MOD-PORT-ROADMAP.md, PHOBOS-PORT-PLAN.md), with real
-   device validation.
-2. Branch: android-port; last pushed `19fff38` (the M2 DLL detection; the
-   previous run 49753948402 for c729ade was all four jobs green, including the
-   Ares+Phobos lane with the shared seam).
-3. Phone: POCO 2412DPC0AG, Android 17, arm64. Latest installed APK
-   4E2214B51660066D9398A72DCA202BD6FC78D255F1FEBFD519FAA6D765B0F232 (d4c18bf);
-   64b083b (24C661A5...F740, the Mods section + layer switches) is in the
-   private nightly and installs at the next adb connection - the phone was
-   off the wireless link at install time.
-   Settings: controls=mobile, twofinger=rightclick, zoomgestures=on, game=yr.
-4. Next step: M2 catalog/launcher conformance (UI states, import progress and
-   cancel, removal with confirmation), M3 (streaming importer, asset
-   inheritance) and M4 feature work; device installs wait for the agreed
-   smoke tests (the phone was off the adb link).
-5. Rules: one CI run and one quiet watcher; extension state only in side
+   device validation. The Ares extension is a separate BSD-4-Clause tree,
+   pinned at `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (1,368 fixup rows;
+   12 owned by our shared seams).
+2. Branch: android-port; last pushed `ee93725` (run 50026080235, four jobs
+   green). The recovery baseline before the extension waves was `48acdc1`
+   (run 49815617671). Every APK is private (RA2ModernFiles); the Ares+Phobos
+   APK lane is `assembleAresDebug` + `packaging/private/ares-private.yml`.
+3. Phone: POCO 2412DPC0AG, Android 17, arm64 - not on the adb link at the
+   last check (`adb devices` empty), so the physical campaign is the blocked
+   final gate, not a code task.
+4. Extension state (all pushed and CI-green unless noted): the capability
+   contract, the shared seams, the mod catalog/launcher, the streaming
+   importer, the extension tracker (2,099 Phobos hook sites; 2 with per-hook
+   evidence; features tracked separately), AttachEffect/shields/versus models
+   wired into the engine, the save/load block for that state, and the mod
+   `[Renames]` resolver. Queued integrations (not yet wired): trajectory
+   flight, RadSite, `[Sources]`, CSF strings, speed multiplier, shield pips.
+5. Next steps: the private Ares workflow dispatch (needs RA2ModernFiles and
+   its token), the queued engine integrations above, then the device
+   campaign once the phone is reachable.
+6. Rules: one CI run and one quiet watcher; extension state only in side
    tables or parallel registries (never new members on saved engine classes);
    Phobos is GPL and reusable, Ares/ra2yr-ares are BSD-4-Clause (never
    combined into a distributed build), YRpp is reference-only.
