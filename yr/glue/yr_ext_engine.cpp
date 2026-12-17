@@ -186,6 +186,46 @@ int YR_Ext_Weapon_BurstDelay(WeaponTypeClass const *weapon, int burst_index)
 	return weapon ? yr_ext_weapon_burst_delay(weapon, burst_index) : -1;
 }
 
+int YR_Ext_Weapon_ExtraWarhead(WeaponTypeClass const *weapon, int weapon_damage, int *damage, int *full);
+char const *YR_Ext_Weapon_ExtraWarheadName(WeaponTypeClass const *weapon, int index);
+
+// One ExtraWarheads decision and the engine's application of it at Detonate's
+// end (Phobos BulletExt::DetonateExtras): the warhead is resolved by name in the
+// engine's own array, the damage is the override or the weapon's, and
+// MapClass::DamageArea applies it like the main hit.
+void YR_Ext_Bullet_Extra_Warheads(BulletClass *bullet, Coord const &coord)
+{
+	if (!bullet || !bullet->WeaponType) return;
+	int damage = 0, full = 1;
+	int extra = YR_Ext_Weapon_ExtraWarhead(bullet->WeaponType, bullet->WeaponType->Damage, &damage, &full);
+	if (extra < 0) return;
+	char const *name = YR_Ext_Weapon_ExtraWarheadName(bullet->WeaponType, extra);
+	WarheadTypeClass *warhead = NULL;
+	for (int i = 0; name && *name && i < Warheads.Count(); ++i)
+		if (Warheads[i] && !stricmp(Warheads[i]->Name(), name)) { warhead = Warheads[i]; break; }
+	if (!warhead) {
+		fprintf(stderr, "ext: extra warhead %s not found\n", name ? name : "");
+		return;
+	}
+	// FullDetonation=no has no exact equivalent here (the reconstruction has no
+	// WarheadTypeClass::DetonateAt): DamageArea is the first cut for both.
+	Map.DamageArea(coord, damage, bullet->Payback, warhead, true,
+	               bullet->Payback ? bullet->Payback->House : NULL);
+}
+
+int YR_Ext_Weapon_ExtraWarhead(WeaponTypeClass const *weapon, int weapon_damage, int *damage, int *full)
+{
+	if (!weapon) return -1;
+	double dice0 = Random_Pick(0, 9999) / 10000.0;
+	double dice1 = Random_Pick(0, 9999) / 10000.0;
+	return yr_ext_weapon_extra_warhead(weapon, weapon_damage, dice0, dice1, damage, full);
+}
+
+char const *YR_Ext_Weapon_ExtraWarheadName(WeaponTypeClass const *weapon, int index)
+{
+	return weapon ? yr_ext_weapon_extra_warhead_name(weapon, index) : "";
+}
+
 int YR_Ext_Techno_ROF(TechnoClass const *techno, int rof)
 {
 	return techno ? yr_ext_techno_rof(const_cast<TechnoClass *>(techno), rof) : rof;

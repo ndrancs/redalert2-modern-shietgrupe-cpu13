@@ -2394,6 +2394,12 @@
    "old": "\t\t\tif (length > 64 && depth < 8) {",
    "new": "\t\t\textern int YR_Ext_EBolt_Arcs(EBolt *, int);\n\t\t\tif (length > 64 && depth < YR_Ext_EBolt_Arcs(this, 8)) {",
    "why": "Bolt.Arcs bounds the draw loop (Phobos EBolt_DrawArcs); the host clamps it to the eight-segment stack. No Ares row is on this line."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\tBulletClass * bullet = Create_Bullet(btype, cell, Payback, weapon->Attack, weapon->WarheadPtr, 50, false);\n\t\tif (bullet != NULL) {\n\t\t\tTVelocity3D<double> velocity(DirType((Dir256)Random_Pick(DIR_MIN, DIR_NE)), DirType(DIR_S), weapon->MaxSpeed / 10);\n\t\t\tbullet->Unlimbo(PositionCoord, velocity);\n\t\t}\n\t}\n}",
+   "new": "\t\tBulletClass * bullet = Create_Bullet(btype, cell, Payback, weapon->Attack, weapon->WarheadPtr, 50, false);\n\t\tif (bullet != NULL) {\n\t\t\tTVelocity3D<double> velocity(DirType((Dir256)Random_Pick(DIR_MIN, DIR_NE)), DirType(DIR_S), weapon->MaxSpeed / 10);\n\t\t\tbullet->Unlimbo(PositionCoord, velocity);\n\t\t}\n\t}\n\t{ extern void YR_Ext_Bullet_Extra_Warheads(BulletClass *, Coord const &); YR_Ext_Bullet_Extra_Warheads(this, coord); }\n}",
+   "why": "ExtraWarheads at Detonate's exit (Phobos BulletClass_Logics_Extras 0x469AA4), where coord, Payback, WeaponType and Warhead are all still in scope: the host picks the listed warhead with the engine's own random draws and the glue applies it through MapClass::DamageArea. No Ares row matches this tail (its rows are earlier in the function)."
   }
  ]
 }
