@@ -237,6 +237,13 @@ std::map<void const *, int> &weapon_rad_types()
     return all;
 }
 
+// Each weapon type's extension data (LaserThickness, Burst.Delays, ...).
+std::map<void const *, yr_ext::WeaponExtData> &weapon_ext()
+{
+    static std::map<void const *, yr_ext::WeaponExtData> all;
+    return all;
+}
+
 // Each warhead type's pointer by name, so a RadType's RadSiteWarhead resolves
 // after the engine re-created its warheads ([WH] pointer -> name at the load).
 std::map<std::string, void *> &warhead_pointers()
@@ -330,6 +337,7 @@ void ext_reset()
     rad_cells().clear();
     rad_sites().clear();
     weapon_rad_types().clear();
+    weapon_ext().clear();
     warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
@@ -366,6 +374,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     warhead_ext().clear();
     bullet_trajectory_types().clear();
     weapon_rad_types().clear();
+    weapon_ext().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
     warhead_pointers().clear();
     engine_armor_count() = armor_count;
@@ -725,6 +734,52 @@ void yr_ext_versus_flags(double value, int *force_fire, int *retaliate, int *pas
     if (passive_acquire) *passive_acquire = flags.passive_acquire ? 1 : 0;
 }
 
+// ---- weapon extensions (yr/glue/yr_weapon.hpp) ------------------------------------
+
+int yr_ext_weapon_laser_thickness(void const *type_key, int fallback)
+{
+    auto found = weapon_ext().find(type_key);
+    return found != weapon_ext().end() && found->second.laser_thickness > 0
+        ? found->second.laser_thickness
+        : fallback;
+}
+
+int yr_ext_weapon_single_color(void const *type_key)
+{
+    auto found = weapon_ext().find(type_key);
+    return found != weapon_ext().end() && found->second.single_color ? 1 : 0;
+}
+
+int yr_ext_weapon_burst_delay(void const *type_key, int burst_index)
+{
+    auto found = weapon_ext().find(type_key);
+    return found == weapon_ext().end() ? -1 : yr_ext::burst_delay(found->second.burst_delays, burst_index);
+}
+
+int yr_ext_weapon_omni_turn(void const *type_key)
+{
+    auto found = weapon_ext().find(type_key);
+    return found != weapon_ext().end() && found->second.omni_turn ? 1 : 0;
+}
+
+int yr_ext_weapon_extra_warhead(void const *type_key, int weapon_damage, double dice0, double dice1,
+                               int *damage, int *full)
+{
+    auto found = weapon_ext().find(type_key);
+    if (found == weapon_ext().end()) return -1;
+    yr_ext::ExtraWarhead pick = yr_ext::pick_extra_warhead(found->second, weapon_damage, {dice0, dice1});
+    if (damage) *damage = pick.damage;
+    if (full) *full = pick.full ? 1 : 0;
+    return pick.index;
+}
+
+char const *yr_ext_weapon_extra_warhead_name(void const *type_key, int index)
+{
+    auto found = weapon_ext().find(type_key);
+    if (found == weapon_ext().end() || index < 0 || index >= (int)found->second.extra_warheads.size()) return "";
+    return found->second.extra_warheads[(size_t)index].c_str();
+}
+
 // ---- extension state in the save stream (docs/PHOBOS-PERSISTENCE.md) ---------------
 
 namespace {
@@ -947,6 +1002,10 @@ void yr_ext_rad_defaults(int level_max, int level_delay, int light_delay, int ap
 void yr_ext_cache_weapon_type(void const *type_key, char const *type_name)
 {
     if (!type_key || !type_name || !rules_source()) return;
+    // The weapon's own extensions (yr/glue/yr_weapon.hpp): read here, in the
+    // post-load pass, so no WeaponTypeClass::Read_INI row is edited (Ares owns
+    // those).
+    yr_ext::load_weapon_ext(*rules_source(), type_name, weapon_ext()[type_key]);
     std::string name = rules_source()->read(type_name, "RadType");
     if (name.empty() || name == "<none>" || name == "none") return;
     yr_ext::Enumerable<yr_ext::RadType> &types = yr_ext::registries().rad_types;

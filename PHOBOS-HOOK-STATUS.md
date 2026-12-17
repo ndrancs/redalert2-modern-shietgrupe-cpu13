@@ -624,8 +624,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 13 |
-| remaining (not ported) | 1355 |
+| rows owned by our shared seams | 14 |
+| remaining (not ported) | 1354 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -633,7 +633,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 
 | Ares source file | rows | owned by our seams |
 |---|---:|---:|
-| src/techno.cpp | 173 | 10 |
+| src/techno.cpp | 173 | 11 |
 | src/building.cpp | 142 | 0 |
 | src/house.cpp | 82 | 0 |
 | src/unit.cpp | 79 | 0 |
@@ -748,6 +748,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | YR_Ext_Warhead_Retaliate | 1 | src/techno.cpp (1) |
 | the port's unconditional DSurface::Lock guard | 1 | src/xsurface.cpp (1) |
 | YR_Ext_RadSite_Foot (the foot radiation seam) | 1 | src/foot.cpp (1) |
+| YR_Ext_Laser_Created (the laser tail seam) | 1 | src/techno.cpp (1) |
 
 Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree's
 row is dropped and ours applies instead. Owning a row is integration, not test:

@@ -10,6 +10,7 @@
 // RA2_HAVE_ARES and ares::enabled. No Ares implementation is merged here.
 #include "always.h"
 #include "globals.h"
+#include "laser.h"
 #include "techno.h"
 #include "warhead.h"
 #include "_warhead.h"
@@ -25,6 +26,9 @@
 
 // The unit side of the Phobos host (yr/glue/yr_ext_engine.cpp).
 void YR_Ext_Techno_AI(TechnoClass *techno);
+// The weapon extension reads (yr/glue/yr_ext_engine.cpp).
+int YR_Ext_Weapon_LaserThickness(WeaponTypeClass *weapon, int fallback);
+int YR_Ext_Weapon_SingleColor(WeaponTypeClass *weapon);
 
 namespace {
 // The targeting flags that follow from a versus value when the layer has no
@@ -142,6 +146,21 @@ bool YR_Ext_Ares_Armor_Index(char const *name, int *index)
     (void)name;
     (void)index;
     return false;
+}
+
+// The one owner of TechnoClass::CreateLaser's tail: our LaserThickness and
+// IsSingleColor, then Ares's own laser hook (the extension edits the same lines,
+// so a build with both applies both here instead of one overwriting the other).
+void YR_Ext_Laser_Created(LaserDrawClass *laser, WeaponTypeClass *weapon)
+{
+	if (!laser) return;
+	int thickness = YR_Ext_Weapon_LaserThickness(weapon, laser->Thickness);
+	laser->Thickness = thickness;
+	if (!laser->IsHouseColor && YR_Ext_Weapon_SingleColor(weapon)) laser->IsHouseColor = true;
+	if (thickness > 3) laser->IsSupported = true;
+#ifdef RA2_HAVE_ARES
+	if (ares_on()) ares::laser_created(laser, weapon);
+#endif
 }
 
 // One receipt for the combined rules load: the Phobos host and Antares build

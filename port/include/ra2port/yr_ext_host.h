@@ -64,6 +64,25 @@ char const *yr_ext_armor_name(int index);
  * explicit flags of its own (the game's thresholds; yr/glue/yr_warhead.hpp). */
 void yr_ext_versus_flags(double value, int *force_fire, int *retaliate, int *passive_acquire);
 
+/* ---- weapon extensions ([Weapon] LaserThickness, IsSingleColor, Burst.Delays,
+ * OmniFire.TurnToTarget, ExtraWarheads; yr/glue/yr_weapon.hpp) - read in the post-load
+ * pass by yr_ext_cache_weapon_type, so no WeaponTypeClass::Read_INI row is edited. */
+
+/* The weapon's laser thickness (the engine's fallback when it names none). */
+int yr_ext_weapon_laser_thickness(void const *type_key, int fallback);
+/* IsSingleColor: draw the beam like a house-colour one, with its inner colour. */
+int yr_ext_weapon_single_color(void const *type_key);
+/* Burst.Delays for one shot: -1 means the engine's own logic. */
+int yr_ext_weapon_burst_delay(void const *type_key, int burst_index);
+/* OmniFire.TurnToTarget for a weapon that already has OmniFire=yes. */
+int yr_ext_weapon_omni_turn(void const *type_key);
+/* One ExtraWarheads decision: the listed index (-1 none), its damage and whether a
+ * full detonation was asked for. The two dice values are in [0,1). */
+int yr_ext_weapon_extra_warhead(void const *type_key, int weapon_damage, double dice0, double dice1,
+                               int *damage, int *full);
+/* The warhead name of an ExtraWarheads index ("" when out of range). */
+char const *yr_ext_weapon_extra_warhead_name(void const *type_key, int index);
+
 /* Drops the rules source: after this the caching functions are no-ops (the
  * engine's INI is not kept beyond the load pass). */
 void yr_ext_source_release(void);

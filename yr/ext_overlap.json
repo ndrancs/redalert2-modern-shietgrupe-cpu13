@@ -79,6 +79,14 @@
    "file": "src/foot.cpp",
    "owner": "YR_Ext_RadSite_Foot (the foot radiation seam)",
    "why": "Antares adds its per-type radiation immunity to the engine's radiation condition. Our rad seam owns that condition (per RadType damage distribution, the engine's Frame gate kept for the vanilla path), so its generated row carries the same immunity - ares::enabled && ares::rtechno_rad_immune(this) under RA2_HAVE_ARES - instead of dropping the Ares behaviour."
+  },
+  {
+   "indices": [
+    280
+   ],
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Laser_Created (the laser tail seam)",
+   "why": "Antares calls ares::laser_created at the end of TechnoClass::CreateLaser. Our laser extension (LaserThickness, IsSingleColor, the IsSupported rule) edits the same lines, so one seam applies ours and then Ares's under RA2_HAVE_ARES - neither overwrites the other."
   }
  ]
 }

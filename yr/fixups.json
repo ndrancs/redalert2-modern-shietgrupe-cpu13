@@ -2352,6 +2352,18 @@
    "old": "\tif (source != NULL) {\n\t\tHouse->Add_Anger((int)(Techno_Type_Class()->Raw_Cost() * ((double)damage / Techno_Type_Class()->MaxStrength)), source->House);\n\t}",
    "new": "\tif (source != NULL) {\n\t\textern int YR_Ext_Warhead_Post_Damage(TechnoClass *, WarheadTypeClass const *);\n\t\tif (!YR_Ext_Warhead_Post_Damage(source, warhead)) {\n\t\t\tHouse->Add_Anger((int)(Techno_Type_Class()->Raw_Cost() * ((double)damage / Techno_Type_Class()->MaxStrength)), source->House);\n\t\t}\n\t}",
    "why": "Warhead TransactMoney (credit/debit attacker house) and Nonprovocative (skip House::Add_Anger; Phobos TechnoClass_ReceiveDamage_Nonprovocative 0x007027E6)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tLaserDrawClass * laser = new LaserDrawClass(source, dest, zadjust, true, *inner, *outer, *spread, duration, false, true, 1.0f, 0.0f);\n\tif (laser != NULL && weapon->IsHouseColor) {\n\t\tlaser->IsHouseColor = true;\n\t}\n\treturn(laser);",
+   "new": "\tLaserDrawClass * laser = new LaserDrawClass(source, dest, zadjust, true, *inner, *outer, *spread, duration, false, true, 1.0f, 0.0f);\n\tif (laser != NULL && weapon->IsHouseColor) {\n\t\tlaser->IsHouseColor = true;\n\t}\n\t{ extern void YR_Ext_Laser_Created(LaserDrawClass *, WeaponTypeClass *); YR_Ext_Laser_Created(laser, weapon); }\n\treturn(laser);",
+   "why": "One owner of CreateLaser's tail (yr/glue/yr_ext_seam.cpp): the weapon's LaserThickness and IsSingleColor, the IsSupported thickness rule, and Ares's own ares::laser_created under RA2_HAVE_ARES. Ares edits the same lines (row 280 of the pinned tree, owned in yr/ext_overlap.json), so neither layer overwrites the other."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (BurstIndex < weapon->Burst) {\n\t\tint delay = -1;\n\t\tif (BurstIndex > 0 && BurstIndex <= 4 && unit != NULL) {\n\t\t\tdelay = unit->Class->BurstDelay[BurstIndex - 1];\n\t\t}\n\t\treturn((delay != -1) ? delay : Random_Pick(3, 5));\n\t}",
+   "new": "\tif (BurstIndex < weapon->Burst) {\n\t\t{ extern int YR_Ext_Weapon_BurstDelay(WeaponTypeClass *, int); int burst = YR_Ext_Weapon_BurstDelay(weapon, BurstIndex); if (burst >= 0) return(burst); }\n\t\tint delay = -1;\n\t\tif (BurstIndex > 0 && BurstIndex <= 4 && unit != NULL) {\n\t\t\tdelay = unit->Class->BurstDelay[BurstIndex - 1];\n\t\t}\n\t\treturn((delay != -1) ? delay : Random_Pick(3, 5));\n\t}",
+   "why": "Burst.Delays: the weapon's own delay list for this shot index (the last value repeats, -1 keeps the engine's logic) before the VehicleType BurstDelayX and the 3-5 random fallback (Phobos TechnoClass_RearmDelay_BurstDelays). No Ares row is in this function."
   }
  ]
 }

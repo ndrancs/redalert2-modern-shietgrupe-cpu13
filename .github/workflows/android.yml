@@ -137,6 +137,8 @@ jobs:
           "$RUNNER_TEMP/yr_ext_map_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_save_test" tests/yr_ext_save_test.cpp
           "$RUNNER_TEMP/yr_ext_save_test"
+          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_weapon_test" tests/yr_weapon_test.cpp
+          "$RUNNER_TEMP/yr_weapon_test"
 
       # The launcher's mod list has its own reader (ModsCatalog.java, a mirror of
       # platform/sdl/mod_catalog.hpp): the same rules, checked here with javac/java.
@@ -154,7 +156,7 @@ jobs:
         run: |
           set -euo pipefail
           for t in yr_ext_test yr_ext_registry_test yr_warhead_test yr_attacheffect_test \
-                   yr_shield_test yr_ext_map_test yr_ext_save_test yr_ini_inherit_test yr_trajectory_test; do
+                   yr_shield_test yr_ext_map_test yr_ext_save_test yr_weapon_test yr_ini_inherit_test yr_trajectory_test; do
             g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -o "$RUNNER_TEMP/${t}_san" "tests/$t.cpp"
             "$RUNNER_TEMP/${t}_san"
           done
