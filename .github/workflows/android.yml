@@ -156,8 +156,11 @@ jobs:
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
           # The environment override survives the cache restore (a restored
-          # ccache.conf would otherwise set its own limit again).
+          # ccache.conf would otherwise set its own limit again). The compiler
+          # is checked by content, not mtime: the NDK is reinstalled on every
+          # runner, and an mtime check would invalidate every cached object.
           echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
           ccache --max-size=2G
       - name: Cache ccache
         uses: actions/cache@v4
@@ -276,8 +279,11 @@ jobs:
           # 2 GB each keeps three namespaces plus the toolchains and Gradle
           # under the 10 GB repository quota; 5 GB each would not fit.
           # The environment override survives the cache restore (a restored
-          # ccache.conf would otherwise set its own limit again).
+          # ccache.conf would otherwise set its own limit again). The compiler
+          # is checked by content, not mtime: the NDK is reinstalled on every
+          # runner, and an mtime check would invalidate every cached object.
           echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
           ccache --max-size=2G
       - name: Cache ccache
         id: ccache
@@ -545,8 +551,11 @@ jobs:
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
           # The environment override survives the cache restore (a restored
-          # ccache.conf would otherwise set its own limit again).
+          # ccache.conf would otherwise set its own limit again). The compiler
+          # is checked by content, not mtime: the NDK is reinstalled on every
+          # runner, and an mtime check would invalidate every cached object.
           echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
           ccache --max-size=2G
       - name: Cache ccache
         uses: actions/cache@v4

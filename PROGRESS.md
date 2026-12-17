@@ -834,11 +834,23 @@ Changes:
 - Gradle: dependency and build caching stays on (`org.gradle.caching=true`,
   setup-gradle restores/saves the caches) with `gradle-home-cache-cleanup` so
   it cannot grow unbounded, and the build runs with `--build-cache`.
-- Every native lane prints `ccache --show-stats` after its build. Measured so
-  far: cold seed 0 hits / 510 misses; the first warm run 41 hits / 1,521
-  misses (2.6%) in arm64 and 83 / 2,021 (3.9%) in apk with the shared cache -
-  the reason for the per-configuration split, whose first warm run is the
-  next measurement.
+- Every native lane prints `ccache --show-stats` after its build. Measured:
+  cold seed 0 hits / 510 misses; a shared-cache warm run 2.6% (arm64) and
+  3.9% (apk); the first per-configuration warm run 0% (arm64), 4.08%
+  (combined), 3.99% (apk), because the per-configuration entries had just
+  been created. The cache ledger showed why growth stalled: two legacy
+  shared entries held 7.3 GiB of the 10 GiB quota. They were deleted (usage
+  1.06 GiB), so the per-configuration caches can grow to their limits; the
+  next runs are the real warm measurement.
+- A restored `ccache.conf` was resetting the limit to the earlier 5 GB after
+  the setup step, so the limit is now also set as `CCACHE_MAXSIZE=2G` in the
+  environment (which wins over the config file).
+- The hit rates stayed flat (0%, 4.08%, 3.99%) even after the quota was
+  freed, with identical percentages: the cause is ccache's default
+  `compiler_check=mtime`. The NDK is reinstalled on every runner, so its
+  mtime changes each run and every cached object is invalidated.
+  `CCACHE_COMPILERCHECK=content` is now set, which is the fix the next run
+  measures.
 - The Ares lane keeps no ccache in the public workflow; the private Ares
   workflow with a private ccache is in `packaging/private/ares-private.yml`.
 
