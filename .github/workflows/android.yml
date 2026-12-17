@@ -783,10 +783,14 @@ jobs:
           fi
 
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
-          certs=$("$apksigner" verify --print-certs "$apk")
-          signer=$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-F' 'a-f' | head -n 1)
+          certs=$("$apksigner" verify --print-certs "$apk" 2>&1)
+          signer=$(printf '%s\n' "$certs" | sed -n 's/.*SHA-256 digest:[[:space:]]*//Ip' | tr -d ':\r ' | tr 'A-F' 'a-f' | head -n 1)
           echo "signer: $signer"
-          test -n "$signer"
+          if [ -z "$signer" ]; then
+            echo "apksigner output:"
+            printf '%s\n' "$certs"
+            exit 1
+          fi
           if [ "$signer" != "$EXPECTED_SIGNER_SHA256" ]; then
             echo "::error::APK signer mismatch ($signer != $EXPECTED_SIGNER_SHA256)"
             exit 1
