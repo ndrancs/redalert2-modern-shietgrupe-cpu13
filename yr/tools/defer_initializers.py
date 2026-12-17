@@ -47,6 +47,10 @@ def defer_elf(path, data, section, objcopy):
     shoff = struct.unpack_from('<Q', data, 0x28)[0]
     shentsize = struct.unpack_from('<H', data, 0x3A)[0]
     shnum = struct.unpack_from('<H', data, 0x3C)[0]
+    if shnum == 0 and shoff != 0:
+        # ELF64 extended section numbering (>= 0xFF00 sections, e.g. RelWithDebInfo
+        # -ffunction-sections/-fdata-sections with Ares): real count is shdr[0].sh_size.
+        shnum = struct.unpack_from('<Q', data, shoff + 0x20)[0]
     if not any(struct.unpack_from('<I', data, shoff + i * shentsize + 4)[0] == SHT_INIT_ARRAY for i in range(shnum)):
         return 0
     tmp = path.with_name(path.name + '.ra2tmp')
