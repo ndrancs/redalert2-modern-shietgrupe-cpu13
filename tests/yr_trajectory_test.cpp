@@ -6,9 +6,13 @@
 // CI compiles it with g++.
 #include "../yr/glue/yr_trajectory.hpp"
 #include "../yr/glue/yr_trajectory_core.hpp"
+#include "../yr/glue/yr_trajectory_engine.hpp"
 
 #include <cmath>
 #include <cstdio>
+#include <map>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -320,6 +324,140 @@ void test_warhead_hooks()
     CHECK(profile.flags(5).passive_acquire);
 }
 
+// ---- the per-bullet engine layer --------------------------------------------------
+// An INI section as the host reads it: "Section.Key" -> value.
+struct MapIni : IniSource {
+    std::map<std::string, std::string> values;
+    std::string read(std::string const &section, std::string const &key) const override
+    {
+        auto found = values.find(section + "." + key);
+        return found == values.end() ? std::string() : found->second;
+    }
+    std::vector<std::string> entries(std::string const &) const override { return {}; }
+};
+
+void test_trajectory_type()
+{
+    MapIni ini;
+    CHECK(!read_trajectory_type(ini, "120MM").enabled);   // no Trajectory= at all
+
+    ini.values["120MM.Trajectory"] = "Bombard";           // not ported in the first cut
+    CHECK(!read_trajectory_type(ini, "120MM").enabled);
+
+    ini.values["120MM.Trajectory"] = "straight";          // case-insensitive, as Phobos
+    TrajectoryType plain = read_trajectory_type(ini, "120MM");
+    CHECK(plain.enabled);
+    CHECK_NEAR(plain.speed, 100.0, 1e-12);
+    CHECK_NEAR(plain.detonation_distance, 102.0, 1e-12);
+    CHECK(!plain.lead);
+    CHECK(!plain.pass_through);
+
+    ini.values["120MM.Trajectory.Speed"] = "0";           // clamped to >= 0.001
+    CHECK_NEAR(read_trajectory_type(ini, "120MM").speed, 0.001, 1e-12);
+    ini.values["120MM.Trajectory.Speed"] = "250";
+    ini.values["120MM.Trajectory.Straight.DetonationDistance"] = "40";
+    ini.values["120MM.Trajectory.Straight.LeadTimeCalculate"] = "yes";
+    ini.values["120MM.Trajectory.Straight.PassThrough"] = "true";
+    TrajectoryType read = read_trajectory_type(ini, "120MM");
+    CHECK_NEAR(read.speed, 250.0, 1e-12);
+    CHECK_NEAR(read.detonation_distance, 40.0, 1e-12);
+    CHECK(read.lead);
+    CHECK(read.pass_through);
+}
+
+void test_trajectory_launch()
+{
+    TrajectoryState state;
+    state.type.enabled = true;
+    state.type.speed = 50;
+    Vec3 velocity;
+    trajectory_launch(state, Vec3{0, 0, 0}, Vec3{100, 0, 0}, false, velocity);
+    CHECK_NEAR(velocity.x, 50.0, 1e-12);
+    CHECK_NEAR(velocity.y, 0.0, 1e-12);
+    CHECK_NEAR(velocity.z, 0.0, 1e-12);
+    CHECK_NEAR(state.remaining_distance, 150.0, 1e-12);   // distance + speed
+    CHECK(!state.lead_pending);
+
+    // The direction is the full 3D source->target, normalized to the speed.
+    trajectory_launch(state, Vec3{0, 0, 0}, Vec3{0, 0, 100}, false, velocity);
+    CHECK_NEAR(velocity.z, 50.0, 1e-12);
+    CHECK_NEAR(velocity.magnitude(), 50.0, 1e-12);
+
+    // Leading needs a moving (foot) target to estimate from; a static one does not.
+    state.type.lead = true;
+    trajectory_launch(state, Vec3{0, 0, 0}, Vec3{100, 0, 0}, true, velocity);
+    CHECK(state.lead_pending);
+    trajectory_launch(state, Vec3{0, 0, 0}, Vec3{100, 0, 0}, false, velocity);
+    CHECK(!state.lead_pending);
+}
+
+void test_trajectory_update()
+{
+    TrajectoryState state;
+    state.type.enabled = true;
+    state.type.speed = 50;
+    Vec3 velocity;
+    trajectory_launch(state, Vec3{0, 0, 0}, Vec3{1000, 0, 0}, false, velocity);
+
+    // Gravity is added back for the engine's own subtraction: the move nets the
+    // same straight line every frame (and the committed velocity is the base one).
+    TrajectoryStep step = trajectory_update(state, Vec3{0, 0, 0}, Vec3{1000, 0, 0}, velocity, 6);
+    CHECK(!step.detonate);
+    CHECK(!step.reaimed);
+    CHECK_NEAR(step.velocity.z, 6.0, 1e-12);
+    CHECK_NEAR(state.remaining_distance, 1000.0, 1e-12);
+    step = trajectory_update(state, Vec3{50, 0, 0}, Vec3{1000, 0, 0}, Vec3{50, 0, 0}, 6);
+    CHECK_NEAR(step.velocity.z, 6.0, 1e-12);   // never accumulates
+
+    // Arrival by distance, before the remaining distance runs out.
+    TrajectoryState near;
+    near.type.enabled = true;
+    near.type.speed = 50;
+    near.type.detonation_distance = 50;
+    trajectory_launch(near, Vec3{0, 0, 0}, Vec3{100, 0, 0}, false, velocity);
+    CHECK(!trajectory_update(near, Vec3{0, 0, 0}, Vec3{100, 0, 0}, velocity, 0).detonate);
+    CHECK(!trajectory_update(near, Vec3{50, 0, 0}, Vec3{100, 0, 0}, velocity, 0).detonate); // exactly 50
+    CHECK(trajectory_update(near, Vec3{60, 0, 0}, Vec3{100, 0, 0}, velocity, 0).detonate);  // 40 < 50
+
+    // The remaining-distance fuse detonates even when the target is never reached
+    // (pass-through skips the distance check).
+    TrajectoryState fuse;
+    fuse.type.enabled = true;
+    fuse.type.speed = 100;
+    fuse.type.detonation_distance = 0;
+    fuse.type.pass_through = true;
+    trajectory_launch(fuse, Vec3{0, 0, 0}, Vec3{10, 0, 0}, false, velocity);
+    CHECK(!trajectory_update(fuse, Vec3{0, 0, 0}, Vec3{10, 0, 0}, velocity, 0).detonate); // remaining 10
+    CHECK(trajectory_update(fuse, Vec3{100, 0, 0}, Vec3{10, 0, 0}, velocity, 0).detonate); // remaining -90
+
+    // The one-shot lead: the target moved 10 leptons in the frame since Unlimbo,
+    // so the meet point is 137.5 (110 + 10t = 50t at t = 2.75), not the current 110.
+    TrajectoryState lead;
+    lead.type.enabled = true;
+    lead.type.speed = 50;
+    lead.type.lead = true;
+    trajectory_launch(lead, Vec3{0, 0, 0}, Vec3{100, 0, 0}, true, velocity);
+    TrajectoryStep aimed = trajectory_update(lead, Vec3{0, 0, 0}, Vec3{110, 0, 0}, velocity, 0);
+    CHECK(aimed.reaimed);
+    CHECK_NEAR(aimed.aim.x, 137.5, 1e-9);
+    CHECK_NEAR(aimed.velocity.x, 50.0, 1e-9);
+    CHECK_NEAR(aimed.velocity.magnitude(), 50.0, 1e-9);
+    CHECK_NEAR(lead.target.x, 137.5, 1e-9);
+    // Later frames do not re-aim at the moving target again.
+    CHECK(!trajectory_update(lead, Vec3{50, 0, 0}, Vec3{120, 0, 0}, aimed.velocity, 0).reaimed);
+
+    // A restore after a save load restarts the fuse from the saved fields and
+    // never re-aims.
+    TrajectoryType type;
+    type.enabled = true;
+    type.speed = 50;
+    TrajectoryState restored = trajectory_restore(type, Vec3{10, 0, 0}, Vec3{1000, 0, 0});
+    CHECK_NEAR(restored.remaining_distance, 990.0 + 50.0, 1e-9);
+    CHECK(!restored.lead_pending);
+    Vec3 restored_velocity{50, 0, 0};
+    CHECK(!trajectory_update(restored, Vec3{10, 0, 0}, Vec3{1000, 0, 0}, restored_velocity, 0).reaimed);
+}
+
 }  // namespace
 
 int main()
@@ -333,6 +471,9 @@ int main()
     test_bombard();
     test_early_detonation();
     test_warhead_hooks();
+    test_trajectory_type();
+    test_trajectory_launch();
+    test_trajectory_update();
 
     if (failures) {
         std::fprintf(stderr, "trajectory: %d check(s) failed\n", failures);
