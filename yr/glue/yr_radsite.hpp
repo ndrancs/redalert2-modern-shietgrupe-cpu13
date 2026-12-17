@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <string>
 #include <vector>
 
 namespace yr_ext {
@@ -23,7 +25,44 @@ struct RadContribution {
     int level = 0;
 };
 
-// What one RadType says about its radiation ([RadTypes] in Phobos).
+// What one RadType says about its radiation ([RadiationTypes] in Phobos). A
+// field the INI does not set keeps the engine's own value (the defaults the
+// rules load passes in), so the default "Radiation" type is the original's.
+struct RadType {
+    std::string name;
+    int level_max = 0;          // RadLevelMax
+    int level_delay = 0;        // RadLevelDelay
+    int light_delay = 0;        // RadLightDelay
+    int application_delay = 0;  // RadApplicationDelay
+    int duration_multiple = 0;  // RadDurationMultiple
+    double level_factor = 0;    // RadLevelFactor (level -> damage)
+    double light_factor = 0;    // RadLightFactor
+    double tint_factor = 0;     // RadTintFactor
+    int red = 0;                // RadColor, split
+    int green = 0;
+    int blue = 0;
+    std::string warhead;        // RadSiteWarhead's type name (resolved by the host)
+};
+
+// The engine's own values for the fields above, read from [Radiation] before
+// the type registry loads: a type's absent key falls back to these.
+struct RadDefaults {
+    int level_max = 0;
+    int level_delay = 0;
+    int light_delay = 0;
+    int application_delay = 0;
+    int duration_multiple = 0;
+    double level_factor = 0;
+    double light_factor = 0;
+    double tint_factor = 0;
+    int red = 0;
+    int green = 0;
+    int blue = 0;
+    bool use_global_application_delay = true;
+    std::string warhead;
+};
+
+// What one RadType says about its radiation, reduced to what damage needs.
 struct RadTypeLimit {
     int level_max = 0;      // the most one type can put on a cell
     double level_factor = 0;  // level -> damage
@@ -81,6 +120,51 @@ inline int rad_apply(RadPhase phase, int stored, int step, int level_max)
         return std::max(step, 0);
     }
     return stored;
+}
+
+// One cell's stored level for one site (Phobos keeps a (site, level) list per
+// cell; `site` is the host's opaque pointer key, `type` its RadType index).
+struct RadSiteLevel {
+    std::uintptr_t site = 0;   // the host's opaque key (a RadSiteClass pointer)
+    int type = 0;
+    int level = 0;
+};
+
+// Applies one engine update to a cell's per-site entries, as Phobos's three
+// RadSiteClass_UpdateLevel hooks do: Radiate adds (a new entry is capped at the
+// type's LevelMax too), Deactivate subtracts, Decrease assigns. An entry whose
+// level reaches 0 is removed. Returns whether any entry is left.
+inline bool rad_update_levels(std::vector<RadSiteLevel> &entries, std::uintptr_t site, int type,
+                              RadPhase phase, int level, int level_max)
+{
+    std::vector<RadSiteLevel>::iterator it = std::find_if(
+        entries.begin(), entries.end(), [site](RadSiteLevel const &item) { return item.site == site; });
+
+    if (phase == RadPhase::Radiate) {
+        if (it == entries.end()) {
+            int capped = std::max(std::min(level, level_max), 0);
+            if (capped > 0) entries.push_back(RadSiteLevel{site, type, capped});
+        } else {
+            it->type = type;
+            it->level = rad_apply(phase, it->level, level, level_max);
+        }
+    } else if (it != entries.end()) {
+        it->level = rad_apply(phase, it->level, level, level_max);
+    }
+
+    entries.erase(std::remove_if(entries.begin(), entries.end(),
+                                 [](RadSiteLevel const &item) { return item.level <= 0; }),
+                  entries.end());
+    return !entries.empty();
+}
+
+// The cell's entries as the damage distribution reads them.
+inline std::vector<RadContribution> rad_contributions(std::vector<RadSiteLevel> const &entries)
+{
+    std::vector<RadContribution> list;
+    list.reserve(entries.size());
+    for (RadSiteLevel const &item : entries) list.push_back(RadContribution{item.type, item.level});
+    return list;
 }
 
 // One damage application produced from a cell's radiation.

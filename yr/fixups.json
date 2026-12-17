@@ -2237,6 +2237,91 @@
    "old": "\t\tSwizzle_Pointer(&NextAnim);",
    "new": "\t\tSwizzle_Pointer(&NextAnim);\n\t\t{ extern void YR_Ext_Bullet_Load_End(BulletClass *); YR_Ext_Bullet_Load_End(this); }",
    "why": "After every pointer is swizzled, the trajectory is re-created from the saved Class, TargetCoords and Location: guidance restarts deterministically (the first-cut persistence choice in docs/TRAJECTORY-INTEGRATION.md), keyed by the new object identity."
+   },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(coord.As_Cell(), (int)WeaponType->WarheadPtr->SpreadFactor, WeaponType->RadLevel);\n\t}",
+   "new": "\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\t{ extern void YR_Ext_Radiation_Detonate(BulletClass *, Cell, int, int); YR_Ext_Radiation_Detonate(this, coord.As_Cell(), (int)WeaponType->WarheadPtr->SpreadFactor, WeaponType->RadLevel); }\n\t}",
+   "why": "The RadSite first cut (docs/RADSITE-INTEGRATION.md): the wrapper keeps the engine's own ApplyRadiationToCell call and remembers the detonating weapon, so the site it creates takes that weapon's RadType before Activate's first Radiate. No-op when the weapon names no RadType."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\tsite->SetSpread(radius);\n\t\tsite->SetRadLevel(amount);",
+   "new": "\t\tsite->SetSpread(radius);\n\t\t{ extern void YR_Ext_RadSite_InitType(RadSiteClass *); YR_Ext_RadSite_InitType(site); }\n\t\tsite->SetRadLevel(amount);",
+   "why": "A newly created RadSite takes the pending weapon's RadType before SetRadLevel/Activate; an existing site keeps the type it has (the engine has one site per base cell, a limit of this first cut). No-op when there is no pending type."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\tRadSites.Delete(this);",
+   "new": "\t{ extern void YR_Ext_RadSite_Destroy(RadSiteClass *); YR_Ext_RadSite_Destroy(this); }\n\tRadSites.Delete(this);",
+   "why": "The RadSite side table is keyed by the site's pointer: on destruction its entry and every per-cell entry it made are erased, so a reused address inherits nothing (the same reason as the techno and bullet side tables)."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\tint leveldelay = Rule->RadLevelDelay;\n\tint lightdelay = Rule->RadLightDelay;",
+   "new": "\tint leveldelay = Rule->RadLevelDelay;\n\tint lightdelay = Rule->RadLightDelay;\n\t{ extern void YR_Ext_RadSite_Delays(RadSiteClass *, int *, int *); YR_Ext_RadSite_Delays(this, &leveldelay, &lightdelay); }",
+   "why": "Activate's timers and LevelSteps take the site's RadType RadLevelDelay/RadLightDelay; the engine's values remain when the site has no type (Phobos's commented-out Activate hooks do the same)."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\tint green = Rule->RadColor.Get_Green();\n\tint blue = Rule->RadColor.Get_Blue();\n\tint red = Rule->RadColor.Get_Red();\n\tif (Scen->Theater == THEATER_SNOW) {\n\t\tred = blue = -128;\n\t}",
+   "new": "\tint green = Rule->RadColor.Get_Green();\n\tint blue = Rule->RadColor.Get_Blue();\n\tint red = Rule->RadColor.Get_Red();\n\tif (Scen->Theater == THEATER_SNOW) {\n\t\tred = blue = -128;\n\t}\n\tdouble lightfactor = Rule->RadLightFactor;\n\tdouble tintfactor = Rule->RadTintFactor;\n\t{ extern void YR_Ext_RadSite_Activate_Color(RadSiteClass *, int *, int *, int *, double *, double *); YR_Ext_RadSite_Activate_Color(this, &red, &green, &blue, &lightfactor, &tintfactor); }",
+   "why": "The site's light colour and its light/tint factors come from its RadType ([RadiationTypes] RadColor/RadLightFactor/RadTintFactor), after the snow override; with no type they stay the engine's (Phobos's RadSiteExt::CreateLight)."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\tlight *= Rule->RadLightFactor;",
+   "new": "\tlight *= lightfactor;",
+   "why": "The RadType's light factor, or the engine's when no type applies (the row above)."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "regex": true,
+   "old": "([a-z]) \\* Rule->RadTintFactor",
+   "new": "\\1 * tintfactor",
+   "why": "The RadType's tint factor for the three tint components, or the engine's when no type applies."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\t\tDecreaseRadiation();\n\t\tRadLevelTimer = Rule->RadLevelDelay;",
+   "new": "\t\tDecreaseRadiation();\n\t\t{ extern int YR_Ext_RadSite_LevelDelay(RadSiteClass *, int); RadLevelTimer = YR_Ext_RadSite_LevelDelay(this, Rule->RadLevelDelay); }",
+   "why": "The site's RadType RadLevelDelay replaces the rules value for its next decay step (Phobos RadSiteClass_AI_LevelDelay)."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\t\tDecreaseLight();\n\t\tRadLightTimer = Rule->RadLightDelay;",
+   "new": "\t\tDecreaseLight();\n\t\t{ extern int YR_Ext_RadSite_LightDelay(RadSiteClass *, int); RadLightTimer = YR_Ext_RadSite_LightDelay(this, Rule->RadLightDelay); }",
+   "why": "The same for the light decay step (Phobos RadSiteClass_AI_LightDelay)."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "void RadSiteClass::Deactivate(void)\n{\n\tint steps = RadTimeLeft / Rule->RadLevelDelay + 1;",
+   "new": "void RadSiteClass::Deactivate(void)\n{\n\textern int YR_Ext_RadSite_LevelDelay(RadSiteClass *, int);\n\tint steps = RadTimeLeft / YR_Ext_RadSite_LevelDelay(this, Rule->RadLevelDelay) + 1;",
+   "why": "Deactivate's step count divides by the site's RadType LevelDelay (Phobos RadSite_Deactivate); a zero or missing delay keeps the engine's value."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\t\t\tdouble level = amount;\n\t\t\ttarget.RadLevel_Increase(level);",
+   "new": "\t\t\tdouble level = amount;\n\t\t\t{ extern void YR_Ext_RadSite_Update(RadSiteClass *, CellClass *, int, int); YR_Ext_RadSite_Update(this, &target, 0, (int)level); }\n\t\t\ttarget.RadLevel_Increase(level);",
+   "why": "Radiate records this site's contribution to the cell in the host side table, capped at its RadType LevelMax (Phobos RadSiteClass_UpdateLevel); the engine's own RadLevel update stays."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\t\t\tlevel = level / LevelSteps * steps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\ttarget.RadLevel_Decrease(level);",
+   "new": "\t\t\tlevel = level / LevelSteps * steps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\t{ extern void YR_Ext_RadSite_Update(RadSiteClass *, CellClass *, int, int); YR_Ext_RadSite_Update(this, &target, 1, (int)level); }\n\t\t\ttarget.RadLevel_Decrease(level);",
+   "why": "Deactivate subtracts the site's contribution from the cell's table (Phobos RadSiteClass_UpdateLevel)."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\t\t\tlevel /= LevelSteps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\ttarget.RadLevel_Decrease(level);",
+   "new": "\t\t\tlevel /= LevelSteps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\t{ extern void YR_Ext_RadSite_Update(RadSiteClass *, CellClass *, int, int); YR_Ext_RadSite_Update(this, &target, 2, (int)level); }\n\t\t\ttarget.RadLevel_Decrease(level);",
+   "why": "DecreaseRadiation assigns the recomputed level to the site's table entry (Phobos assigns, it does not subtract)."
+  },
+  {
+   "file": "src/foot.cpp",
+   "old": "\t\tif (Frame % Rule->RadApplicationDelay == 0 && !Techno_Type_Class()->ImmuneToRadiation && !In_Air() && !IsInLimbo) {\n\t\t\tCell cell = Center_Coord();\n\t\t\tint rad = Map[cell].GetRadLevel();\n\t\t\tif (rad > 0) {\n\t\t\t\tint damage = (int)(rad * Rule->RadLevelFactor);\n\t\t\t\tTake_Damage(damage, 0, Rule->RadSiteWarhead, NULL, false, true, NULL);\n\t\t\t\tif (!IsActive) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t}\n\t\t}",
+   "new": "\t\t{\n\t\t\textern int YR_Ext_Foot_Radiation(FootClass *, int);\n\t\t\tint yr_rad_handled = 0;\n\t\t\tif (!Techno_Type_Class()->ImmuneToRadiation && !In_Air() && !IsInLimbo) {\n\t\t\t\tyr_rad_handled = YR_Ext_Foot_Radiation(this, Frame);\n\t\t\t}\n\t\t\tif (yr_rad_handled) {\n\t\t\t\tif (!IsActive) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t} else if (Frame % Rule->RadApplicationDelay == 0 && !Techno_Type_Class()->ImmuneToRadiation && !In_Air() && !IsInLimbo) {\n\t\t\t\tCell cell = Center_Coord();\n\t\t\t\tint rad = Map[cell].GetRadLevel();\n\t\t\t\tif (rad > 0) {\n\t\t\t\t\tint damage = (int)(rad * Rule->RadLevelFactor);\n\t\t\t\t\tTake_Damage(damage, 0, Rule->RadSiteWarhead, NULL, false, true, NULL);\n\t\t\t\t\tif (!IsActive) {\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}",
+   "why": "Foot radiation damage becomes per RadType when the cell has typed radiation: the host distributes the cell's site levels by type (LevelMax caps, LevelFactor, each type's warhead and RadApplicationDelay) and the wrapper applies each hit with Take_Damage (Phobos FootClass_AI_Radiation). With no typed radiation the engine's own block runs unchanged, so the original path (and its Frame gate) is kept."
   }
  ]
 }

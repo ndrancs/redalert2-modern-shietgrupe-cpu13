@@ -10,6 +10,7 @@
 
 #include "yr_attacheffect.hpp"
 #include "yr_ext.hpp"
+#include "yr_radsite.hpp"
 #include "yr_shield.hpp"
 
 namespace yr_ext {
@@ -28,6 +29,8 @@ struct Registries {
     Enumerable<ArmorType> armor_types;
     Enumerable<AttachEffectType> attach_effects;
     Enumerable<ShieldType> shield_types;
+    Enumerable<RadType> rad_types;
+    RadDefaults rad_defaults;
 };
 
 inline Registries &registries()
@@ -107,6 +110,48 @@ inline void load_shield_types(IniSource const &ini)
         type.respawn = parse_int(field(name, "Respawn"), type.respawn);
         type.self_heal = parse_bool(field(name, "SelfHeal"), type.self_heal);
     }
+}
+
+// Reads [RadiationTypes] (Phobos's main section; [RadTypes] is accepted too,
+// the spelling the port's plan documents use): each entry's value names a type
+// ("0=Radiation"), whose fields are in its own section ([Radiation]
+// RadLevelMax=...). The default "Radiation" type is always present and reads the
+// engine's own [Radiation] section, so a mod that names no type keeps the
+// original's values. [Radiation]'s UseGlobalRadApplicationDelay is the global
+// switch Phobos adds.
+inline void load_rad_types(IniSource const &ini)
+{
+    RadDefaults &defaults = registries().rad_defaults;
+    defaults.use_global_application_delay = parse_bool(
+        ini.read("Radiation", "UseGlobalRadApplicationDelay"), defaults.use_global_application_delay);
+
+    Enumerable<RadType> &registry = registries().rad_types;
+    registry.find_or_create("Radiation");
+    auto load_one = [&](std::string const &name) {
+        if (name.empty() || name == "none") return;
+        RadType &type = registry.find_or_create(name);
+        type.name = name;
+        type.level_max = parse_int(ini.read(name, "RadLevelMax"), defaults.level_max);
+        type.level_delay = parse_int(ini.read(name, "RadLevelDelay"), defaults.level_delay);
+        type.light_delay = parse_int(ini.read(name, "RadLightDelay"), defaults.light_delay);
+        type.application_delay = parse_int(ini.read(name, "RadApplicationDelay"), defaults.application_delay);
+        type.duration_multiple = parse_int(ini.read(name, "RadDurationMultiple"), defaults.duration_multiple);
+        type.level_factor = parse_double(ini.read(name, "RadLevelFactor"), defaults.level_factor);
+        type.light_factor = parse_double(ini.read(name, "RadLightFactor"), defaults.light_factor);
+        type.tint_factor = parse_double(ini.read(name, "RadTintFactor"), defaults.tint_factor);
+        type.red = defaults.red;
+        type.green = defaults.green;
+        type.blue = defaults.blue;
+        parse_rgb(ini.read(name, "RadColor"), &type.red, &type.green, &type.blue);
+        std::string warhead = ini.read(name, "RadSiteWarhead");
+        type.warhead = warhead.empty() ? defaults.warhead : warhead;
+    };
+    auto load_list = [&](char const *section) {
+        for (std::string const &key : ini.entries(section)) load_one(ini.read(section, key));
+    };
+    load_one("Radiation");
+    load_list("RadiationTypes");
+    load_list("RadTypes");
 }
 
 }  // namespace yr_ext

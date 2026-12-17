@@ -25,7 +25,15 @@
 #include "bullet.h"
 #include "bullettype.h"
 #include "combat.h"
+#include "cell.h"
+#include "map.h"
+#include "radsite.h"
+#include "vector.h"
+#include "weapon.h"
 #include "ra2port/yr_ext_host.h"
+
+// The engine's weapon type list (src/_weapon.cpp): the RadType= cache walks it.
+extern DynamicVectorClass<WeaponTypeClass *> Weapons;
 
 // The Ares-authority armor lookup (yr/glue/yr_ext_seam.cpp): true when Ares
 // answered, i.e. it is enabled this run.
@@ -64,6 +72,12 @@ char const *engine_armor_name(int index)
 
 void YR_Ext_Load_Rules(CCINIClass &ini)
 {
+	// The engine's [Radiation] values are the defaults a RadType's absent field
+	// keeps (Phobos's RadTypeClass falls back to RulesClass the same way).
+	yr_ext_rad_defaults(Rule->RadLevelMax, Rule->RadLevelDelay, Rule->RadLightDelay, Rule->RadApplicationDelay,
+	                    Rule->RadDurationMultiple, Rule->RadLevelFactor, Rule->RadLightFactor, Rule->RadTintFactor,
+	                    Rule->RadColor.Get_Red(), Rule->RadColor.Get_Green(), Rule->RadColor.Get_Blue(),
+	                    1, Rule->RadSiteWarhead ? Rule->RadSiteWarhead->Name() : "");
 	yr_ext_load_rules(engine_read, engine_entries, engine_armor_name, ARMOR_COUNT, &ini);
 	for (int i = 0; i < InfantryTypes.Count(); ++i) if (InfantryTypes[i]) yr_ext_cache_type(InfantryTypes[i], InfantryTypes[i]->Name());
 	for (int i = 0; i < UnitTypes.Count(); ++i) if (UnitTypes[i]) yr_ext_cache_type(UnitTypes[i], UnitTypes[i]->Name());
@@ -71,6 +85,7 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	for (int i = 0; i < BuildingTypes.Count(); ++i) if (BuildingTypes[i]) yr_ext_cache_type(BuildingTypes[i], BuildingTypes[i]->Name());
 	for (int i = 0; i < Warheads.Count(); ++i) if (Warheads[i]) yr_ext_cache_warhead(Warheads[i], Warheads[i]->Name());
 	for (int i = 0; i < BulletTypes.Count(); ++i) if (BulletTypes[i]) yr_ext_cache_bullet_type(BulletTypes[i], BulletTypes[i]->Name());
+	for (int i = 0; i < Weapons.Count(); ++i) if (Weapons[i]) yr_ext_cache_weapon_type(Weapons[i], Weapons[i]->Name());
 	yr_ext_source_release();
 	// The combined build's one armor-identity receipt (yr/glue/yr_ext_seam.cpp).
 	{ extern void YR_Ext_Check_Armor_Registry(void); YR_Ext_Check_Armor_Registry(); }
@@ -246,4 +261,101 @@ int YR_Ext_Save_Read(void *stream)
 void YR_Ext_Save_Begin(void)
 {
 	yr_ext_save_begin();
+}
+
+// ---- multi-type radiation fields (Phobos RadSite, first cut) -----------------------
+// The engine keeps one RadSiteClass per base cell and one double RadLevel per
+// cell; the host side keeps the per-site type and per-cell (site, level) lists
+// (yr/glue/yr_radsite.hpp, port/src/yr_ext_host.cpp). These wrappers are the
+// fixups' seams. Every one is a no-op when the layer is off or the site has no
+// RadType, so the original radiation path is unchanged then.
+
+namespace {
+
+// The weapon whose detonation is being applied: the site it creates takes that
+// weapon's RadType before its first Radiate.
+WeaponTypeClass *pending_rad_weapon = NULL;
+
+}  // namespace
+
+void YR_Ext_Radiation_Detonate(BulletClass *bullet, Cell cell, int radius, int amount)
+{
+	pending_rad_weapon = bullet ? bullet->WeaponType : NULL;
+	if (bullet) bullet->ApplyRadiationToCell(cell, radius, amount);
+	pending_rad_weapon = NULL;
+}
+
+void YR_Ext_RadSite_InitType(RadSiteClass *site)
+{
+	if (site) yr_ext_radsite_set_type(site, pending_rad_weapon);
+}
+
+void YR_Ext_RadSite_Destroy(RadSiteClass *site)
+{
+	if (site) yr_ext_radsite_forget(site);
+}
+
+namespace {
+
+// A RadType delay, kept inside the engine's own arithmetic: a delay larger than
+// the site's duration would make LevelSteps/IntensitySteps 0 and divide by zero
+// in Deactivate/DecreaseRadiance and Activate's decrement (the original's
+// values never do; a mod's type could).
+int capped_delay(RadSiteClass *site, int fallback, bool light)
+{
+    int delay = light ? yr_ext_radsite_light_delay(site, fallback)
+                      : yr_ext_radsite_level_delay(site, fallback);
+    if (delay <= 0) return fallback;
+    if (site && site->RadDuration > 0 && delay > site->RadDuration) delay = site->RadDuration;
+    return delay;
+}
+
+}  // namespace
+
+void YR_Ext_RadSite_Delays(RadSiteClass *site, int *level_delay, int *light_delay)
+{
+	if (level_delay) *level_delay = capped_delay(site, *level_delay, false);
+	if (light_delay) *light_delay = capped_delay(site, *light_delay, true);
+}
+
+int YR_Ext_RadSite_LevelDelay(RadSiteClass *site, int fallback)
+{
+	return capped_delay(site, fallback, false);
+}
+
+int YR_Ext_RadSite_LightDelay(RadSiteClass *site, int fallback)
+{
+	return capped_delay(site, fallback, true);
+}
+
+void YR_Ext_RadSite_Activate_Color(RadSiteClass *site, int *red, int *green, int *blue,
+                                   double *light_factor, double *tint_factor)
+{
+	yr_ext_radsite_activate_color(site, red, green, blue, light_factor, tint_factor);
+}
+
+void YR_Ext_RadSite_Update(RadSiteClass *site, CellClass *cell, int phase, int level)
+{
+	yr_ext_radsite_update(site, cell, phase, level);
+}
+
+namespace {
+
+// Applies one distributed hit to the foot, the engine's own Take_Damage call.
+void apply_rad_hit(void *context, int, int damage, void *warhead)
+{
+	FootClass *foot = (FootClass *)context;
+	if (!foot || !foot->IsActive || !warhead || damage <= 0) return;
+	foot->Take_Damage(damage, 0, (WarheadTypeClass *)warhead, NULL, false, true, NULL);
+}
+
+}  // namespace
+
+// One damage application from the foot's cell, per RadType. Returns 0 to let the
+// engine's own damage block run (no typed radiation on the cell).
+int YR_Ext_Foot_Radiation(FootClass *foot, int frame)
+{
+	if (!foot) return 0;
+	Cell cell = foot->Center_Coord();
+	return yr_ext_radsite_damage(&Map[cell], frame, apply_rad_hit, foot);
 }

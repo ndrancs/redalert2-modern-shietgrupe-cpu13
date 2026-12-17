@@ -93,6 +93,29 @@ int main()
     CHECK(hits.size() == 1);
     CHECK(hits[0].type == 1 && hits[0].damage == 4);
 
+    // Per-site cell entries, as the host keeps them: Radiate adds (a new entry
+    // is capped too), Deactivate subtracts, Decrease assigns, and an entry that
+    // reaches 0 goes.
+    std::vector<RadSiteLevel> levels;
+    CHECK(rad_update_levels(levels, 7, 0, RadPhase::Radiate, 50, 10));
+    CHECK(levels.size() == 1 && levels[0].site == 7 && levels[0].level == 10);
+    CHECK(rad_update_levels(levels, 8, 1, RadPhase::Radiate, 9, 10));
+    CHECK(levels.size() == 2 && levels[1].type == 1 && levels[1].level == 9);
+    CHECK(rad_update_levels(levels, 7, 0, RadPhase::Radiate, 5, 10));
+    CHECK(levels[0].level == 10);   // 10 + 5 capped at 10
+    CHECK(rad_update_levels(levels, 7, 0, RadPhase::Deactivate, 4, 10));
+    CHECK(levels[0].level == 6);
+    CHECK(rad_update_levels(levels, 7, 0, RadPhase::Decrease, 3, 10));
+    CHECK(levels[0].level == 3);    // assigned, not subtracted
+    std::vector<RadContribution> from_levels = rad_contributions(levels);
+    CHECK(from_levels.size() == 2 && from_levels[0].type == 0 && from_levels[0].level == 3);
+    // Site 7's entry goes; site 8's stays.
+    CHECK(rad_update_levels(levels, 7, 0, RadPhase::Deactivate, 99, 10));
+    CHECK(levels.size() == 1 && levels[0].site == 8);
+    // An update for a site that has no entry is a no-op (Deactivate/Decrease).
+    CHECK(rad_update_levels(levels, 9, 0, RadPhase::Deactivate, 4, 10));
+    CHECK(levels.size() == 1 && levels[0].level == 9);
+
     if (failures) {
         std::fprintf(stderr, "radsite: %d check(s) failed\n", failures);
         return 1;

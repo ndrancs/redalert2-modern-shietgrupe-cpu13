@@ -169,6 +169,26 @@ inline unsigned parse_color(std::string const &text, unsigned fallback)
     return hex.size() == 6 ? (unsigned)(0xFF000000u | value) : (unsigned)value;
 }
 
+// A colour written as the game writes RadColor: "R,G,B" (also spaces). False
+// when fewer than three numbers are there (the caller keeps its default).
+inline bool parse_rgb(std::string const &text, int *red, int *green, int *blue)
+{
+    int values[3] = {0, 0, 0};
+    int count = 0;
+    for (size_t at = 0; at < text.size() && count < 3;) {
+        while (at < text.size() && (text[at] == ',' || text[at] == ' ' || text[at] == '\t')) ++at;
+        size_t end = at;
+        while (end < text.size() && text[end] != ',' && text[end] != ' ' && text[end] != '\t') ++end;
+        if (end > at) values[count++] = parse_int(text.substr(at, end - at), 0);
+        at = end;
+    }
+    if (count < 3) return false;
+    if (red) *red = values[0];
+    if (green) *green = values[1];
+    if (blue) *blue = values[2];
+    return true;
+}
+
 // A "1,2,3" style list of names: commas and/or spaces, empty entries dropped.
 inline std::vector<std::string> split_names(std::string const &text)
 {

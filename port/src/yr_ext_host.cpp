@@ -4,6 +4,8 @@
 // engine pointers. The units reach it through ra2port/yr_ext_host.h (C); it is
 // compiled in the host environment because the YR units define _WIN32 for the
 // VC6 headers and libc++ does not compile in that configuration against bionic.
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -20,6 +22,7 @@
 #include "yr_ext_map.hpp"
 #include "yr_ext_registry.hpp"
 #include "yr_ext_save.hpp"
+#include "yr_radsite.hpp"
 #include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
 
@@ -185,6 +188,58 @@ yr_ext::ExtMap<void *, yr_ext::TrajectoryState> &bullet_trajectories()
     return all;
 }
 
+// ---- multi-type radiation fields (Phobos RadSite, first cut) -----------------------
+// The type of each live RadSite, the per-cell (site, type, level) lists its
+// three update phases maintain, and the weapon/RadType and warhead-name lookups
+// the detonation and damage paths need. All keyed by engine pointers.
+struct RadSiteState {
+    int type = -1;
+};
+
+std::map<void *, RadSiteState> &rad_sites()
+{
+    static std::map<void *, RadSiteState> all;
+    return all;
+}
+
+std::map<void *, std::vector<yr_ext::RadSiteLevel>> &rad_cells()
+{
+    static std::map<void *, std::vector<yr_ext::RadSiteLevel>> all;
+    return all;
+}
+
+// Each weapon type's RadType index ([120MM] RadType=...).
+std::map<void const *, int> &weapon_rad_types()
+{
+    static std::map<void const *, int> all;
+    return all;
+}
+
+// Each warhead type's pointer by name, so a RadType's RadSiteWarhead resolves
+// after the engine re-created its warheads ([WH] pointer -> name at the load).
+std::map<std::string, void *> &warhead_pointers()
+{
+    static std::map<std::string, void *> all;
+    return all;
+}
+
+// The RadType of a site, or null.
+yr_ext::RadType const *site_rad_type(void *site)
+{
+    if (!site) return nullptr;
+    auto found = rad_sites().find(site);
+    if (found == rad_sites().end() || found->second.type < 0) return nullptr;
+    yr_ext::Enumerable<yr_ext::RadType> const &types = yr_ext::registries().rad_types;
+    return (size_t)found->second.type < types.size() ? &types.at((size_t)found->second.type) : nullptr;
+}
+
+void *find_warhead(std::string const &name)
+{
+    for (auto const &item : warhead_pointers())
+        if (yr_ext::same_name(item.first, name)) return item.second;
+    return nullptr;
+}
+
 // Applies a type's AttachEffect list and shield to the techno: used at creation
 // and again after a conversion. An already-matching shield keeps its points; a
 // different one starts full; a type with no shield has none.
@@ -247,11 +302,17 @@ void ext_reset()
     // before the types they point at (a dangling Shield::type would be read on
     // the next damage or AI tick).
     techno_shields().clear();
+    rad_cells().clear();
+    rad_sites().clear();
+    weapon_rad_types().clear();
+    warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
     yr_ext::registries().armor_types.clear();
     yr_ext::registries().attach_effects.clear();
     yr_ext::registries().shield_types.clear();
+    yr_ext::registries().rad_types.clear();
+    yr_ext::registries().rad_defaults = yr_ext::RadDefaults{};
 }
 
 bool ext_configured()
@@ -276,6 +337,9 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     type_shields().clear();
     warhead_versus().clear();
     bullet_trajectory_types().clear();
+    weapon_rad_types().clear();
+    // The engine re-creates its warheads for every load: the old pointers go.
+    warhead_pointers().clear();
     engine_armor_count() = armor_count;
     overlay().clear();
     if (char const *path = std::getenv("RA2_NATIVE_EXT_INI")) {
@@ -293,6 +357,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     int added = yr_ext::load_armor_types(ini, engine_names);
     yr_ext::load_attach_effects(ini);
     yr_ext::load_shield_types(ini);
+    yr_ext::load_rad_types(ini);
 
     // The registries as loaded: the counts and what the INI added (the device
     // test reads these lines).
@@ -310,6 +375,13 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     }
     std::fprintf(stderr, ")\n");
     std::fprintf(stderr, "ext: shield types %d\n", (int)yr_ext::registries().shield_types.size());
+    std::fprintf(stderr, "ext: radiation types %d", (int)yr_ext::registries().rad_types.size());
+    for (size_t i = 0; i < yr_ext::registries().rad_types.size(); ++i) {
+        yr_ext::RadType const &type = yr_ext::registries().rad_types.at(i);
+        std::fprintf(stderr, "%s%s(max %d, factor %.2f)", i ? ", " : " (", type.name.c_str(),
+                     type.level_max, type.level_factor);
+    }
+    std::fprintf(stderr, ")\n");
 }
 
 void yr_ext_cache_type(void const *type_key, char const *type_name)
@@ -334,6 +406,8 @@ void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
 {
     if (!warhead_key || !warhead_name || !rules_source()) return;
     yr_ext::load_versus(*rules_source(), warhead_name, warhead_versus()[warhead_key]);
+    // A RadType names its site warhead by name; the engine may re-create it.
+    warhead_pointers()[warhead_name] = const_cast<void *>(warhead_key);
 }
 
 int yr_ext_armor_index(char const *name)
@@ -569,6 +643,10 @@ void yr_ext_save_begin(void)
     techno_shields().clear();
     techno_types().clear();
     bullet_trajectories().clear();
+    // Radiation state is not in the save stream: the loaded sites start
+    // untyped, so stale entries keyed by reused addresses must go.
+    rad_cells().clear();
+    rad_sites().clear();
 }
 
 // ---- projectile trajectories (Phobos Straight, first cut) -------------------------
@@ -657,4 +735,151 @@ void yr_ext_bullet_load_end(void *bullet, void const *type_key,
 void yr_ext_bullet_destroy(void *bullet)
 {
     if (bullet) bullet_trajectories().erase(bullet);
+}
+
+// ---- multi-type radiation fields (Phobos RadSite, first cut) -----------------------
+// Every function is a no-op when the layer is off or the site has no RadType, so
+// the engine's own radiation path is unchanged then. The state is keyed by the
+// RadSiteClass and CellClass pointers only: no member is added to the engine's
+// classes (and none of it is in the save stream; see docs/RADSITE-INTEGRATION.md).
+
+void yr_ext_rad_defaults(int level_max, int level_delay, int light_delay, int application_delay,
+                         int duration_multiple, double level_factor, double light_factor,
+                         double tint_factor, int red, int green, int blue,
+                         int use_global_application_delay, char const *warhead_name)
+{
+    if (!ext_enabled()) return;
+    yr_ext::RadDefaults &defaults = yr_ext::registries().rad_defaults;
+    defaults.level_max = level_max;
+    defaults.level_delay = level_delay;
+    defaults.light_delay = light_delay;
+    defaults.application_delay = application_delay;
+    defaults.duration_multiple = duration_multiple;
+    defaults.level_factor = level_factor;
+    defaults.light_factor = light_factor;
+    defaults.tint_factor = tint_factor;
+    defaults.red = red;
+    defaults.green = green;
+    defaults.blue = blue;
+    defaults.use_global_application_delay = use_global_application_delay != 0;
+    defaults.warhead = warhead_name ? warhead_name : "";
+}
+
+void yr_ext_cache_weapon_type(void const *type_key, char const *type_name)
+{
+    if (!type_key || !type_name || !rules_source()) return;
+    std::string name = rules_source()->read(type_name, "RadType");
+    if (name.empty() || name == "<none>" || name == "none") return;
+    yr_ext::Enumerable<yr_ext::RadType> &types = yr_ext::registries().rad_types;
+    yr_ext::RadType *type = types.find(name);
+    if (!type) {
+        std::fprintf(stderr, "ext: weapon %s names unknown radiation type %s\n", type_name, name.c_str());
+        return;
+    }
+    for (size_t i = 0; i < types.size(); ++i)
+        if (&types.at(i) == type) {
+            weapon_rad_types()[type_key] = (int)i;
+            break;
+        }
+}
+
+void yr_ext_radsite_set_type(void *site, void const *weapon_type)
+{
+    if (!ext_enabled() || !site || !weapon_type) return;
+    auto found = weapon_rad_types().find(weapon_type);
+    if (found == weapon_rad_types().end()) return;
+    RadSiteState &state = rad_sites()[site];
+    if (state.type < 0) state.type = found->second;
+}
+
+void yr_ext_radsite_forget(void *site)
+{
+    if (!site) return;
+    rad_sites().erase(site);
+    std::uintptr_t key = (std::uintptr_t)site;
+    for (auto it = rad_cells().begin(); it != rad_cells().end();) {
+        std::vector<yr_ext::RadSiteLevel> &entries = it->second;
+        entries.erase(std::remove_if(entries.begin(), entries.end(),
+                                     [key](yr_ext::RadSiteLevel const &item) { return item.site == key; }),
+                      entries.end());
+        if (entries.empty()) it = rad_cells().erase(it);
+        else ++it;
+    }
+}
+
+int yr_ext_radsite_level_delay(void *site, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    yr_ext::RadType const *type = site_rad_type(site);
+    return type && type->level_delay > 0 ? type->level_delay : fallback;
+}
+
+int yr_ext_radsite_light_delay(void *site, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    yr_ext::RadType const *type = site_rad_type(site);
+    return type && type->light_delay > 0 ? type->light_delay : fallback;
+}
+
+void yr_ext_radsite_activate_color(void *site, int *red, int *green, int *blue,
+                                   double *light_factor, double *tint_factor)
+{
+    if (!ext_enabled()) return;
+    yr_ext::RadType const *type = site_rad_type(site);
+    if (!type) return;
+    if (red) *red = type->red;
+    if (green) *green = type->green;
+    if (blue) *blue = type->blue;
+    if (light_factor) *light_factor = type->light_factor;
+    if (tint_factor) *tint_factor = type->tint_factor;
+}
+
+void yr_ext_radsite_update(void *site, void *cell, int phase, int level)
+{
+    if (!ext_enabled() || !site || !cell) return;
+    auto found = rad_sites().find(site);
+    if (found == rad_sites().end() || found->second.type < 0) return;
+    yr_ext::Enumerable<yr_ext::RadType> &types = yr_ext::registries().rad_types;
+    if ((size_t)found->second.type >= types.size()) return;
+    yr_ext::RadType const &type = types.at((size_t)found->second.type);
+    yr_ext::RadPhase which = phase == 0 ? yr_ext::RadPhase::Radiate
+                            : phase == 1 ? yr_ext::RadPhase::Deactivate
+                                         : yr_ext::RadPhase::Decrease;
+    std::vector<yr_ext::RadSiteLevel> &entries = rad_cells()[cell];
+    yr_ext::rad_update_levels(entries, (std::uintptr_t)site, found->second.type, which, level, type.level_max);
+    if (entries.empty()) rad_cells().erase(cell);
+}
+
+int yr_ext_radsite_damage(void *cell, int frame, yr_ext_rad_apply_fn apply, void *context)
+{
+    if (!ext_enabled() || !cell) return 0;
+    auto found = rad_cells().find(cell);
+    if (found == rad_cells().end() || found->second.empty()) return 0;
+
+    yr_ext::RadDefaults const &defaults = yr_ext::registries().rad_defaults;
+    yr_ext::Enumerable<yr_ext::RadType> &types = yr_ext::registries().rad_types;
+    std::vector<yr_ext::RadContribution> contributions;
+    for (yr_ext::RadSiteLevel const &entry : found->second) {
+        if ((size_t)entry.type >= types.size()) continue;
+        yr_ext::RadType const &type = types.at((size_t)entry.type);
+        if (!find_warhead(type.warhead)) continue;
+        int delay = defaults.use_global_application_delay ? defaults.application_delay : type.application_delay;
+        if (delay == 0 || frame % delay) continue;
+        contributions.push_back(yr_ext::RadContribution{entry.type, entry.level});
+    }
+    if (contributions.empty()) return 1;   // typed radiation here: the engine's damage is skipped
+
+    std::vector<yr_ext::RadTypeLimit> limits;
+    limits.reserve(types.size());
+    for (size_t i = 0; i < types.size(); ++i)
+        limits.push_back(yr_ext::RadTypeLimit{types.at(i).level_max, types.at(i).level_factor});
+
+    std::vector<yr_ext::RadDamageHit> distributed = yr_ext::rad_distribute(contributions, limits);
+    for (yr_ext::RadDamageHit const &hit : distributed) {
+        if ((size_t)hit.type >= types.size()) continue;
+        void *warhead = find_warhead(types.at((size_t)hit.type).warhead);
+        if (!warhead) continue;
+        if (apply) apply(context, hit.type, hit.damage, warhead);
+    }
+    return 1;
 }

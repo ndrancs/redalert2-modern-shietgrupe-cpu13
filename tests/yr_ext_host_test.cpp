@@ -61,6 +61,8 @@ char const *test_armor_name(int index)
 int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_key = 5;
 // Stands in for a BulletTypeClass pointer.
 int bullet_key = 0;
+// Stand in for WeaponTypeClass and WarheadTypeClass pointers.
+int rad_weapon_key = 10, rad_weapon2_key = 11, rad_warhead_key = 20;
 
 void one_attach_effect()
 {
@@ -269,6 +271,93 @@ void warhead_versus()
     CHECK(yr_ext_warhead_versus((void *)123, 11) == 1.0);    // an unknown warhead
 }
 
+// The hits a radiation damage call produces, for the checks.
+struct RadHits {
+    int count = 0;
+    int types[8] = {};
+    int damage[8] = {};
+    void *warheads[8] = {};
+};
+
+void collect_rad_hit(void *context, int type, int damage, void *warhead)
+{
+    RadHits *hits = (RadHits *)context;
+    if (hits->count >= 8) return;
+    hits->types[hits->count] = type;
+    hits->damage[hits->count] = damage;
+    hits->warheads[hits->count] = warhead;
+    ++hits->count;
+}
+
+// Multi-type radiation fields: a site takes its weapon's RadType; its delays,
+// colour and damage follow that type, and the cell keeps one entry per site.
+void radiation()
+{
+    void *site = (void *)101, *site2 = (void *)102, *cell = (void *)201;
+    RadHits hits;
+    // No type yet: every seam is the engine's value.
+    CHECK(yr_ext_radsite_level_delay(site, 5) == 5);
+    int red = 1, green = 2, blue = 3;
+    double light = 1.0, tint = 1.0;
+    yr_ext_radsite_activate_color(site, &red, &green, &blue, &light, &tint);
+    CHECK(red == 1 && green == 2 && blue == 3 && light == 1.0 && tint == 1.0);
+    CHECK(yr_ext_radsite_damage(cell, 0, collect_rad_hit, &hits) == 0);
+    CHECK(hits.count == 0);
+
+    // [RADW] RadType=Hot.
+    yr_ext_radsite_set_type(site, &rad_weapon_key);
+    yr_ext_radsite_set_type(site2, &rad_weapon_key);
+    CHECK(yr_ext_radsite_level_delay(site, 5) == 7);
+    CHECK(yr_ext_radsite_light_delay(site, 5) == 9);
+    yr_ext_radsite_activate_color(site, &red, &green, &blue, &light, &tint);
+    CHECK(red == 255 && green == 128 && blue == 0);
+    CHECK(light == 1.0 && tint == 1.0);   // the defaults this test passed
+
+    // Two sites radiate the cell; each entry is capped at LevelMax (20).
+    yr_ext_radsite_update(site, cell, 0, 15);
+    yr_ext_radsite_update(site2, cell, 0, 5);
+    // Frame 5 is due for RadApplicationDelay=5: 15*0.5 and (20-15 capped) 5*0.5.
+    hits = RadHits{};
+    CHECK(yr_ext_radsite_damage(cell, 5, collect_rad_hit, &hits) == 1);
+    CHECK(hits.count == 2);
+    CHECK(hits.damage[0] == 7 && hits.damage[1] == 2);
+    CHECK(hits.warheads[0] == &rad_warhead_key && hits.warheads[1] == &rad_warhead_key);
+    // Another frame is not due: typed radiation here, nothing applies, but the
+    // engine's own damage is still replaced (1).
+    hits = RadHits{};
+    CHECK(yr_ext_radsite_damage(cell, 1, collect_rad_hit, &hits) == 1);
+    CHECK(hits.count == 0);
+
+    // Deactivate subtracts from the site's entry; Decrease assigns.
+    yr_ext_radsite_update(site, cell, 1, 5);
+    hits = RadHits{};
+    CHECK(yr_ext_radsite_damage(cell, 5, collect_rad_hit, &hits) == 1);
+    CHECK(hits.count == 2 && hits.damage[0] == 5 && hits.damage[1] == 2);
+    yr_ext_radsite_update(site, cell, 2, 3);
+    hits = RadHits{};
+    CHECK(yr_ext_radsite_damage(cell, 5, collect_rad_hit, &hits) == 1);
+    CHECK(hits.count == 2 && hits.damage[0] == 2 && hits.damage[1] == 1);   // highest level first; 3 * 0.5 truncated
+
+    // Forgetting a site erases every cell entry it made, and then the cell's
+    // last entry: the engine's own damage path is back (0).
+    yr_ext_radsite_forget(site);
+    hits = RadHits{};
+    CHECK(yr_ext_radsite_damage(cell, 5, collect_rad_hit, &hits) == 1);
+    CHECK(hits.count == 1);
+    yr_ext_radsite_forget(site2);
+    CHECK(yr_ext_radsite_damage(cell, 5, collect_rad_hit, &hits) == 0);
+
+    // A weapon without RadType gives the site no type: no-op again.
+    void *site3 = (void *)103;
+    yr_ext_radsite_set_type(site3, &plain_key);
+    CHECK(yr_ext_radsite_level_delay(site3, 5) == 5);
+    // The default "Radiation" type reads the engine's own [Radiation] values,
+    // which are the defaults passed in (level delay 4 here).
+    yr_ext_radsite_set_type(site3, &rad_weapon2_key);
+    CHECK(yr_ext_radsite_level_delay(site3, 5) == 4);
+    yr_ext_radsite_forget(site3);
+}
+
 // The attacker's firepower multiplier applies before the target's shield and armor.
 void firepower_then_target()
 {
@@ -298,6 +387,16 @@ int main(int argc, char **argv)
         double vx = 7, vy = 8, vz = 9;
         yr_ext_bullet_unlimbo((void *)1, &bullet_key, 0, 0, 0, 100, 0, 0, 0, &vx, &vy, &vz);
         CHECK(vx == 7 && vy == 8 && vz == 9);
+        // The radiation bridge: no defaults, no type, no state.
+        int red = 1, green = 2, blue = 3;
+        double light = 1.0, tint = 1.0;
+        yr_ext_radsite_set_type((void *)1, &rad_weapon_key);
+        CHECK(yr_ext_radsite_level_delay((void *)1, 5) == 5);
+        yr_ext_radsite_activate_color((void *)1, &red, &green, &blue, &light, &tint);
+        CHECK(red == 1 && green == 2 && blue == 3 && light == 1.0 && tint == 1.0);
+        RadHits off_hits;
+        CHECK(yr_ext_radsite_damage((void *)1, 0, collect_rad_hit, &off_hits) == 0);
+        CHECK(off_hits.count == 0);
 
         // Explicit activation (PLANTOMODS M0.2): the host's configuration wins over
         // the legacy variable, and reset forgets it.
@@ -359,6 +458,24 @@ int main(int argc, char **argv)
     put("120MM", "Trajectory", "Straight");
     put("120MM", "Trajectory.Speed", "50");
     put("120MM", "Trajectory.Straight.DetonationDistance", "10");
+    // Radiation: the default type, and a custom one with its own fields.
+    put("RadiationTypes", "0", "Radiation");
+    put("RadiationTypes", "1", "Hot");
+    // Per-type application delays, not the one global delay (Phobos's switch).
+    put("Radiation", "UseGlobalRadApplicationDelay", "no");
+    put("Hot", "RadLevelMax", "20");
+    put("Hot", "RadLevelFactor", "0.5");
+    put("Hot", "RadLevelDelay", "7");
+    put("Hot", "RadLightDelay", "9");
+    put("Hot", "RadApplicationDelay", "5");
+    put("Hot", "RadColor", "255,128,0");
+    put("Hot", "RadSiteWarhead", "RadWH");
+    put("RADW", "RadType", "Hot");
+    put("RADW2", "RadType", "Radiation");
+
+    // The engine's [Radiation] values: level max 10, delays 4, application 3,
+    // factor 1, red. The overlay file is not in play in this test.
+    yr_ext_rad_defaults(10, 4, 4, 3, 100, 1.0, 1.0, 1.0, 255, 0, 0, 1, "RadWH");
 
     // The rules load pass, then each techno type the units enumerate.
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
@@ -369,6 +486,9 @@ int main(int argc, char **argv)
     yr_ext_cache_type(&conv_key, "CONV");
     yr_ext_cache_type(&spd_key, "SPD");
     yr_ext_cache_bullet_type(&bullet_key, "120MM");
+    yr_ext_cache_weapon_type(&rad_weapon_key, "RADW");
+    yr_ext_cache_weapon_type(&rad_weapon2_key, "RADW2");
+    yr_ext_cache_warhead(&rad_warhead_key, "RadWH");
 
     one_attach_effect();
     one_shield();
@@ -379,6 +499,7 @@ int main(int argc, char **argv)
     type_conversion();
     warhead_versus();
     bullet_trajectory();
+    radiation();
 
     // A type that attaches nothing, and an unknown type, are no-ops.
     void *plain = (void *)3;

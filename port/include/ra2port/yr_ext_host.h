@@ -149,6 +149,56 @@ void yr_ext_bullet_load_end(void *bullet, void const *type_key,
 /* The bullet is gone: its entry is erased so a reused address inherits nothing. */
 void yr_ext_bullet_destroy(void *bullet);
 
+/* ---- multi-type radiation fields (Phobos RadSite, first cut) ----
+ * The per-site and per-cell state is a host side table keyed by the RadSiteClass
+ * and CellClass pointers (yr/glue/yr_radsite.hpp is the pure model): nothing is
+ * added to the engine's saved classes, and every call is a no-op when the layer
+ * is off or the site has no RadType. A site gets a RadType from the weapon that
+ * created it (WeaponType RadType=), cached by yr_ext_cache_weapon_type. */
+
+/* The engine's [Radiation] values, read before yr_ext_load_rules: a RadType's
+ * absent field falls back to them. warhead_name may be null. */
+void yr_ext_rad_defaults(int level_max, int level_delay, int light_delay, int application_delay,
+                         int duration_multiple, double level_factor, double light_factor,
+                         double tint_factor, int red, int green, int blue,
+                         int use_global_application_delay, char const *warhead_name);
+
+/* Caches one weapon type's RadType= name, keyed by the WeaponTypeClass pointer
+ * (call for every weapon after yr_ext_load_rules). A weapon without the key
+ * gets no type: the radiation stays the engine's own. */
+void yr_ext_cache_weapon_type(void const *type_key, char const *type_name);
+
+/* The site the weapon created (or added to) takes the weapon's RadType; the
+ * first type a site has stays. No-op without one. */
+void yr_ext_radsite_set_type(void *site, void const *weapon_type);
+
+/* The site is gone: its entry and every cell entry it made are erased. */
+void yr_ext_radsite_forget(void *site);
+
+/* The site's RadType delays, or the engine's fallback when it has no type. */
+int yr_ext_radsite_level_delay(void *site, int fallback);
+int yr_ext_radsite_light_delay(void *site, int fallback);
+
+/* The site's RadType colour and factors, written over the engine's when it has
+ * a type (never touched otherwise). */
+void yr_ext_radsite_activate_color(void *site, int *red, int *green, int *blue,
+                                   double *light_factor, double *tint_factor);
+
+/* One engine update of one cell: phase 0 = Radiate, 1 = Deactivate,
+ * 2 = Decrease. The per-site level is kept in the cell's list (capped at the
+ * type's LevelMax on Radiate). */
+void yr_ext_radsite_update(void *site, void *cell, int phase, int level);
+
+/* One damage application from a cell's radiation, per RadType: each hit is
+ * passed to apply(context, type, damage, warhead) in Phobos's order. Returns 1
+ * when the cell has typed radiation (the engine's own damage is then skipped,
+ * even if nothing applies this frame), 0 when it has none (the engine's path
+ * runs). `frame` is the game's CurrentFrame, for the per-type
+ * RadApplicationDelay. */
+typedef void (*yr_ext_rad_apply_fn)(void *context, int type, int damage, void *warhead);
+
+int yr_ext_radsite_damage(void *cell, int frame, yr_ext_rad_apply_fn apply, void *context);
+
 #ifdef __cplusplus
 }
 #endif
