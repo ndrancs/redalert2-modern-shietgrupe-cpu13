@@ -749,10 +749,12 @@ jobs:
           apk=$(ls android/app/build/outputs/apk/aresDebug/*.apk | head -1)
           test -n "$apk"
           expected="RA2Native-ares-phobos-${GITHUB_SHA:0:12}.apk"
+          echo "checking APK: $(basename "$apk") (expected $expected)"
           test "$(basename "$apk")" = "$expected"
           echo "APK_PATH=$apk" >> "$GITHUB_ENV"
 
           bc=$(find android/app/build/generated/source/buildConfig/aresDebug -name BuildConfig.java | head -1)
+          echo "checking BuildConfig: $bc"
           grep -q 'public static final boolean RA2_ARES = true;' "$bc"
           grep -q 'public static final boolean RA2_PHOBOS = true;' "$bc"
           grep -q 'public static final String RA2_BUILD_MODE = "ares_phobos";' "$bc"
@@ -760,9 +762,13 @@ jobs:
 
           unzip -p "$apk" lib/arm64-v8a/libmain.so > "$RUNNER_TEMP/libmain.so"
           test -s "$RUNNER_TEMP/libmain.so"
-          strings "$RUNNER_TEMP/libmain.so" | grep -q "Yuri's Revenge"
-          strings "$RUNNER_TEMP/libmain.so" | grep -q "Red Alert 2"
+          strings "$RUNNER_TEMP/libmain.so" > "$RUNNER_TEMP/libmain.strings"
+          grep -q "Yuri's Revenge" "$RUNNER_TEMP/libmain.strings"
+          grep -q "Red Alert 2" "$RUNNER_TEMP/libmain.strings"
+          rm -f "$RUNNER_TEMP/libmain.strings"
+
           ninja=$(find android/app/.cxx -name build.ninja | head -1)
+          echo "checking ninja: $ninja"
           grep -q 'RA2_CAP_ARES=1' "$ninja"
           grep -q 'RA2_CAP_PHOBOS=1' "$ninja"
 
@@ -770,12 +776,11 @@ jobs:
           "$zipalign" -c -P 16 4 "$apk"
 
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
-          signer=$("$apksigner" verify --print-certs "$apk" \
-            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 \
-            | tr -d ':' | tr 'A-F' 'a-f')
+          certs=$("$apksigner" verify --print-certs "$apk")
+          signer=$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-F' 'a-f' | head -n 1)
           test -n "$signer"
           if [ "$signer" != "$EXPECTED_SIGNER_SHA256" ]; then
-            echo "::error::APK signer mismatch"
+            echo "::error::APK signer mismatch ($signer != $EXPECTED_SIGNER_SHA256)"
             exit 1
           fi
           echo "SIGNER_SHA256=$signer" >> "$GITHUB_ENV"
