@@ -20,6 +20,7 @@
 #include "yr_ext_map.hpp"
 #include "yr_ext_registry.hpp"
 #include "yr_ext_save.hpp"
+#include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
 
 namespace {
@@ -167,6 +168,23 @@ std::map<void *, void const *> &techno_types()
     return all;
 }
 
+// Each bullet type's parsed trajectory data ([120MM] Trajectory=...), keyed by
+// the BulletTypeClass pointer (yr_trajectory_engine.hpp).
+std::map<void const *, yr_ext::TrajectoryType> &bullet_trajectory_types()
+{
+    static std::map<void const *, yr_ext::TrajectoryType> all;
+    return all;
+}
+
+// Each live bullet's guidance state, keyed by the BulletClass pointer. Erased
+// with the bullet, before an in-place save load, and when the trajectory
+// detonates: a reused address never inherits stale guidance.
+yr_ext::ExtMap<void *, yr_ext::TrajectoryState> &bullet_trajectories()
+{
+    static yr_ext::ExtMap<void *, yr_ext::TrajectoryState> all;
+    return all;
+}
+
 // Applies a type's AttachEffect list and shield to the techno: used at creation
 // and again after a conversion. An already-matching shield keeps its points; a
 // different one starts full; a type with no shield has none.
@@ -223,6 +241,8 @@ void ext_reset()
     warhead_versus().clear();
     techno_types().clear();
     techno_effects().clear();
+    bullet_trajectory_types().clear();
+    bullet_trajectories().clear();
     // Every live techno's shield points into this registry: clear the objects
     // before the types they point at (a dangling Shield::type would be read on
     // the next damage or AI tick).
@@ -255,6 +275,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     type_effects().clear();
     type_shields().clear();
     warhead_versus().clear();
+    bullet_trajectory_types().clear();
     engine_armor_count() = armor_count;
     overlay().clear();
     if (char const *path = std::getenv("RA2_NATIVE_EXT_INI")) {
@@ -547,4 +568,93 @@ void yr_ext_save_begin(void)
     techno_effects().clear();
     techno_shields().clear();
     techno_types().clear();
+    bullet_trajectories().clear();
+}
+
+// ---- projectile trajectories (Phobos Straight, first cut) -------------------------
+// Every function is a no-op when the layer is off or the bullet's type has no
+// trajectory, so the vanilla bullet path is unchanged then. The state is keyed
+// by the BulletClass pointer only: no member is added to the engine's classes.
+
+void yr_ext_cache_bullet_type(void const *type_key, char const *type_name)
+{
+    if (!type_key || !type_name || !rules_source()) return;
+    yr_ext::TrajectoryType type = yr_ext::read_trajectory_type(*rules_source(), type_name);
+    if (type.enabled) bullet_trajectory_types()[type_key] = type;
+}
+
+void yr_ext_bullet_unlimbo(void *bullet, void const *type_key,
+                           int source_x, int source_y, int source_z,
+                           int target_x, int target_y, int target_z,
+                           int can_lead,
+                           double *velocity_x, double *velocity_y, double *velocity_z)
+{
+    if (!bullet) return;
+    bullet_trajectories().erase(bullet);
+    auto found = bullet_trajectory_types().find(type_key);
+    if (found == bullet_trajectory_types().end() || !found->second.enabled) return;
+
+    yr_ext::TrajectoryState state;
+    state.type = found->second;
+    yr_ext::Vec3 velocity{velocity_x ? *velocity_x : 0.0, velocity_y ? *velocity_y : 0.0,
+                          velocity_z ? *velocity_z : 0.0};
+    yr_ext::trajectory_launch(state, yr_ext::Vec3{(double)source_x, (double)source_y, (double)source_z},
+                              yr_ext::Vec3{(double)target_x, (double)target_y, (double)target_z},
+                              can_lead != 0, velocity);
+    if (velocity_x) *velocity_x = velocity.x;
+    if (velocity_y) *velocity_y = velocity.y;
+    if (velocity_z) *velocity_z = velocity.z;
+    bullet_trajectories().find_or_make(bullet) = state;
+}
+
+int yr_ext_bullet_ai(void *bullet,
+                     int position_x, int position_y, int position_z,
+                     int target_x, int target_y, int target_z,
+                     double gravity,
+                     int *target_out_x, int *target_out_y, int *target_out_z,
+                     double *velocity_x, double *velocity_y, double *velocity_z)
+{
+    if (!bullet) return 0;
+    yr_ext::TrajectoryState *state = bullet_trajectories().find(bullet);
+    if (!state) return 0;
+
+    yr_ext::Vec3 position{(double)position_x, (double)position_y, (double)position_z};
+    yr_ext::Vec3 current_target{(double)target_x, (double)target_y, (double)target_z};
+    yr_ext::Vec3 velocity{velocity_x ? *velocity_x : 0.0, velocity_y ? *velocity_y : 0.0,
+                          velocity_z ? *velocity_z : 0.0};
+    yr_ext::TrajectoryStep step = yr_ext::trajectory_update(*state, position, current_target, velocity, gravity);
+
+    if (step.reaimed) {
+        if (target_out_x) *target_out_x = (int)step.aim.x;
+        if (target_out_y) *target_out_y = (int)step.aim.y;
+        if (target_out_z) *target_out_z = (int)step.aim.z;
+    }
+    if (velocity_x) *velocity_x = step.velocity.x;
+    if (velocity_y) *velocity_y = step.velocity.y;
+    if (velocity_z) *velocity_z = step.velocity.z;
+
+    if (step.detonate) bullet_trajectories().erase(bullet);
+    return step.detonate ? 1 : 0;
+}
+
+void yr_ext_bullet_load_begin(void *bullet)
+{
+    if (bullet) bullet_trajectories().erase(bullet);
+}
+
+void yr_ext_bullet_load_end(void *bullet, void const *type_key,
+                            int position_x, int position_y, int position_z,
+                            int target_x, int target_y, int target_z)
+{
+    if (!bullet) return;
+    auto found = bullet_trajectory_types().find(type_key);
+    if (found == bullet_trajectory_types().end() || !found->second.enabled) return;
+    bullet_trajectories().find_or_make(bullet) =
+        yr_ext::trajectory_restore(found->second, yr_ext::Vec3{(double)position_x, (double)position_y, (double)position_z},
+                                  yr_ext::Vec3{(double)target_x, (double)target_y, (double)target_z});
+}
+
+void yr_ext_bullet_destroy(void *bullet)
+{
+    if (bullet) bullet_trajectories().erase(bullet);
 }

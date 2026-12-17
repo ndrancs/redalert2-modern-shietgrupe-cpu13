@@ -5,6 +5,7 @@
 #include "ra2port/yr_ext_host.h"
 #include "ra2port/ext_activation.hpp"
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <map>
@@ -58,6 +59,8 @@ char const *test_armor_name(int index)
 
 // Stands in for a TechnoTypeClass pointer.
 int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_key = 5;
+// Stands in for a BulletTypeClass pointer.
+int bullet_key = 0;
 
 void one_attach_effect()
 {
@@ -148,6 +151,51 @@ void save_and_load()
     std::string third = block;
     CHECK(yr_ext_save_read(no_object, type_of, read, &third) == 0);
     yr_ext_techno_destroy(techno);
+}
+
+// A bullet type with Trajectory=Straight drives the per-bullet table: Unlimbo
+// aims the launch velocity, AI counts the fuse and adds gravity back, and the
+// entry is erased on detonation, before a load's in-place reconstruction, and on
+// destruction (a reused address inherits nothing).
+void bullet_trajectory()
+{
+    void *bullet = (void *)51;
+    double vx = 1, vy = 2, vz = 3;
+    // A type without Trajectory= leaves the velocity alone.
+    yr_ext_bullet_unlimbo(bullet, &plain_key, 0, 0, 0, 100, 0, 0, 0, &vx, &vy, &vz);
+    CHECK(vx == 1 && vy == 2 && vz == 3);
+    // [120MM]: Trajectory=Straight, Speed=50, DetonationDistance=10.
+    yr_ext_bullet_unlimbo(bullet, &bullet_key, 0, 0, 0, 100, 0, 0, 0, &vx, &vy, &vz);
+    CHECK(std::fabs(vx - 50.0) < 1e-9 && vy == 0 && vz == 0);
+
+    int tx = 100, ty = 0, tz = 0;
+    vx = 50; vy = 0; vz = 0;
+    CHECK(yr_ext_bullet_ai(bullet, 0, 0, 0, 100, 0, 0, 6.0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+    CHECK(std::fabs(vz - 6.0) < 1e-9);   // the engine's gravity added back
+    CHECK(tx == 100 && ty == 0 && tz == 0);
+    // 10 leptons away is not inside the arrival distance; 5 is.
+    vx = 50; vz = 0;
+    CHECK(yr_ext_bullet_ai(bullet, 90, 0, 0, 100, 0, 0, 0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+    vx = 50; vz = 0;
+    CHECK(yr_ext_bullet_ai(bullet, 95, 0, 0, 100, 0, 0, 0, &tx, &ty, &tz, &vx, &vy, &vz) == 1);
+    // Erased on detonation.
+    vx = 7; vy = 8; vz = 9;
+    CHECK(yr_ext_bullet_ai(bullet, 95, 0, 0, 100, 0, 0, 0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+    CHECK(vx == 7 && vy == 8 && vz == 9);
+
+    // A load erases before the in-place reconstruction and re-creates after it.
+    yr_ext_bullet_load_begin(bullet);
+    vx = 50; vy = 0; vz = 0;
+    CHECK(yr_ext_bullet_ai(bullet, 0, 0, 0, 100, 0, 0, 0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+    yr_ext_bullet_load_end(bullet, &bullet_key, 0, 0, 0, 100, 0, 0);
+    vx = 50; vy = 0; vz = 0;
+    CHECK(yr_ext_bullet_ai(bullet, 0, 0, 0, 100, 0, 0, 0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+
+    // Destroyed: the table has no entry for the address any more.
+    yr_ext_bullet_destroy(bullet);
+    vx = 7; vy = 8; vz = 9;
+    CHECK(yr_ext_bullet_ai(bullet, 0, 0, 0, 100, 0, 0, 0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+    CHECK(vx == 7 && vy == 8 && vz == 9);
 }
 
 // The AttachEffect speed multiplier is applied to the engine's own final speed.
@@ -246,6 +294,10 @@ int main(int argc, char **argv)
         CHECK(yr_ext_armor_index("alpha") == -1);
         CHECK(yr_ext_warhead_versus((void *)1, 11) == 1.0);
         CHECK(yr_ext_techno_damage((void *)1, nullptr, 100) == 100);
+        // The trajectory bridge is inert too: no type data, no state.
+        double vx = 7, vy = 8, vz = 9;
+        yr_ext_bullet_unlimbo((void *)1, &bullet_key, 0, 0, 0, 100, 0, 0, 0, &vx, &vy, &vz);
+        CHECK(vx == 7 && vy == 8 && vz == 9);
 
         // Explicit activation (PLANTOMODS M0.2): the host's configuration wins over
         // the legacy variable, and reset forgets it.
@@ -303,6 +355,10 @@ int main(int argc, char **argv)
     put("Fast", "Duration", "100");
     put("Fast", "SpeedMultiplier", "2");
     put("SPD", "AttachEffect.AttachTypes", "Fast");
+    // A bullet type with a straight trajectory (the first cut).
+    put("120MM", "Trajectory", "Straight");
+    put("120MM", "Trajectory.Speed", "50");
+    put("120MM", "Trajectory.Straight.DetonationDistance", "10");
 
     // The rules load pass, then each techno type the units enumerate.
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
@@ -312,6 +368,7 @@ int main(int argc, char **argv)
     yr_ext_cache_type(&plain_key, "GAPOWR");
     yr_ext_cache_type(&conv_key, "CONV");
     yr_ext_cache_type(&spd_key, "SPD");
+    yr_ext_cache_bullet_type(&bullet_key, "120MM");
 
     one_attach_effect();
     one_shield();
@@ -321,6 +378,7 @@ int main(int argc, char **argv)
     firepower_then_target();
     type_conversion();
     warhead_versus();
+    bullet_trajectory();
 
     // A type that attaches nothing, and an unknown type, are no-ops.
     void *plain = (void *)3;

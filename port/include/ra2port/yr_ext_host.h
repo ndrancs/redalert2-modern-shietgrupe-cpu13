@@ -106,6 +106,49 @@ int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
  * rules are reloaded during the same load). */
 void yr_ext_save_begin(void);
 
+/* ---- projectile trajectories (Phobos Straight, first cut) ----
+ * The per-bullet guidance state is a host side table keyed by the BulletClass
+ * pointer (yr/glue/yr_trajectory_engine.hpp): nothing is added to the engine's
+ * saved classes, and every call is a no-op when the layer is off or the bullet's
+ * type has no trajectory, so the vanilla path is unchanged then. Coordinates are
+ * leptons; velocity is leptons per frame. */
+
+/* Caches one bullet type's trajectory data ([120MM] Trajectory=..., Trajectory.Speed,
+ * Trajectory.Straight.*), keyed by the BulletTypeClass pointer (call for every bullet
+ * type after yr_ext_load_rules). */
+void yr_ext_cache_bullet_type(void const *type_key, char const *type_name);
+
+/* Unlimbo: creates the bullet's state and aims the launch velocity (adjusted in
+ * place). can_lead says the target is a foot object (the target's velocity can be
+ * estimated from its position one frame later). */
+void yr_ext_bullet_unlimbo(void *bullet, void const *type_key,
+                           int source_x, int source_y, int source_z,
+                           int target_x, int target_y, int target_z,
+                           int can_lead,
+                           double *velocity_x, double *velocity_y, double *velocity_z);
+
+/* One update before the engine moves the bullet (position is the current Location,
+ * target the target's current coordinate, gravity the value the engine's move will
+ * subtract). Returns 1 when the bullet should detonate this frame. The lead, when
+ * it is solved here, writes the new aim to target_out and the velocity in place.
+ * Returns 0 without touching anything when the bullet has no trajectory state. */
+int yr_ext_bullet_ai(void *bullet,
+                     int position_x, int position_y, int position_z,
+                     int target_x, int target_y, int target_z,
+                     double gravity,
+                     int *target_out_x, int *target_out_y, int *target_out_z,
+                     double *velocity_x, double *velocity_y, double *velocity_z);
+
+/* The in-place BulletClass::Load: erase before the placement new, re-create the
+ * guidance from the saved fields after it (nothing of ours is in the stream). */
+void yr_ext_bullet_load_begin(void *bullet);
+void yr_ext_bullet_load_end(void *bullet, void const *type_key,
+                            int position_x, int position_y, int position_z,
+                            int target_x, int target_y, int target_z);
+
+/* The bullet is gone: its entry is erased so a reused address inherits nothing. */
+void yr_ext_bullet_destroy(void *bullet);
+
 #ifdef __cplusplus
 }
 #endif
