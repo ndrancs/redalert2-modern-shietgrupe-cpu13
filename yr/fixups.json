@@ -2201,6 +2201,42 @@
    "old": "\tMap.Flag_To_Redraw(GS_REDRAW_ALL);\n\n\tif (Session.Type == GAME_NORMAL) {",
    "new": "\t{ extern int YR_Ext_Save_Read(void *); YR_Ext_Save_Read(stream); }\n\n\tMap.Flag_To_Redraw(GS_REDRAW_ALL);\n\n\tif (Session.Type == GAME_NORMAL) {",
    "why": "The extension block is read once every object exists and its id is restored, before Post_Load_Game creates or destroys objects; a missing or foreign block leaves the state the engine rebuilt."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "BulletClass::~BulletClass(void)\n{\n\tDetach_This_From_All(this, true);",
+   "new": "BulletClass::~BulletClass(void)\n{\n\t{ extern void YR_Ext_Bullet_Destroy(BulletClass *); YR_Ext_Bullet_Destroy(this); }\n\tDetach_This_From_All(this, true);",
+   "why": "The trajectory side table is keyed by the bullet's pointer: the entry is erased with the object, so a reused address never inherits stale guidance (yr/glue/yr_trajectory_engine.hpp; the same reason as the techno side tables)."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\tFuse.Arm_Fuse(PositionCoord, tcoord, As_Aircraft(TarCom) != NULL ? 0 : Class->Arming);",
+   "new": "\t\t{ extern void YR_Ext_Bullet_Unlimbo(BulletClass *); YR_Ext_Bullet_Unlimbo(this); }\n\t\tFuse.Arm_Fuse(PositionCoord, tcoord, As_Aircraft(TarCom) != NULL ? 0 : Class->Arming);",
+   "why": "Velocity, SourceCoords and TargetCoords are final here: the bullet's trajectory instance is created and aims the launch velocity along source->target at Trajectory.Speed (Phobos StraightTrajectory::OnUnlimbo, bullet.cpp's own fuse keeps arming after it). No-op when the layer is off or the type has no Trajectory=."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\tcoord = PositionCoord;\n\tif (Class->Trailer != NULL) {",
+   "new": "\tcoord = PositionCoord;\n\tint yr_traj_detonate = 0;\n\t{ extern int YR_Ext_Bullet_AI(BulletClass *); yr_traj_detonate = YR_Ext_Bullet_AI(this); }\n\tif (Class->Trailer != NULL) {",
+   "why": "The trajectory's per-frame entry, once per BulletClass::AI before the engine's movement branches (Phobos's BulletClass_AI_Trajectories hook): it solves the one-shot target lead, adds this frame's gravity back so the move stays straight, counts the remaining-distance fuse and decides arrival. Returns 0 without touching anything when the layer is off or the type has no trajectory."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\tswitch (impact) {",
+   "new": "\tif (yr_traj_detonate) forced = true;\n\tswitch (impact) {",
+   "why": "A trajectory that decides the shell has arrived forces the engine's own detonation path (the forced branch runs Bullet_Explodes and Delete_Me), instead of waiting for the vanilla collision or fuse."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\tnew (this) BulletClass(NoInitClass());",
+   "new": "\t{ extern void YR_Ext_Bullet_Load_Begin(BulletClass *); YR_Ext_Bullet_Load_Begin(this); }\n\tnew (this) BulletClass(NoInitClass());",
+   "why": "BulletClass::Load reconstructs the object in place: the side table entry is erased first, so the reconstructed bullet never reads the old object's guidance (nothing of ours is in the save stream)."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\tSwizzle_Pointer(&NextAnim);",
+   "new": "\t\tSwizzle_Pointer(&NextAnim);\n\t\t{ extern void YR_Ext_Bullet_Load_End(BulletClass *); YR_Ext_Bullet_Load_End(this); }",
+   "why": "After every pointer is swizzled, the trajectory is re-created from the saved Class, TargetCoords and Location: guidance restarts deterministically (the first-cut persistence choice in docs/TRAJECTORY-INTEGRATION.md), keyed by the new object identity."
   }
  ]
 }

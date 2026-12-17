@@ -11,6 +11,8 @@
 #include "techno.h"
 #include "warhead.h"
 #include "_warhead.h"
+#include "_rules.h"
+#include "rules.h"
 #include "infatype.h"
 #include "unittype.h"
 #include "airctype.h"
@@ -20,6 +22,9 @@
 #include "building.h"
 #include "aircraft.h"
 #include "foot.h"
+#include "bullet.h"
+#include "bullettype.h"
+#include "combat.h"
 #include "ra2port/yr_ext_host.h"
 
 // The Ares-authority armor lookup (yr/glue/yr_ext_seam.cpp): true when Ares
@@ -65,6 +70,7 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	for (int i = 0; i < AircraftTypes.Count(); ++i) if (AircraftTypes[i]) yr_ext_cache_type(AircraftTypes[i], AircraftTypes[i]->Name());
 	for (int i = 0; i < BuildingTypes.Count(); ++i) if (BuildingTypes[i]) yr_ext_cache_type(BuildingTypes[i], BuildingTypes[i]->Name());
 	for (int i = 0; i < Warheads.Count(); ++i) if (Warheads[i]) yr_ext_cache_warhead(Warheads[i], Warheads[i]->Name());
+	for (int i = 0; i < BulletTypes.Count(); ++i) if (BulletTypes[i]) yr_ext_cache_bullet_type(BulletTypes[i], BulletTypes[i]->Name());
 	yr_ext_source_release();
 	// The combined build's one armor-identity receipt (yr/glue/yr_ext_seam.cpp).
 	{ extern void YR_Ext_Check_Armor_Registry(void); YR_Ext_Check_Armor_Registry(); }
@@ -104,6 +110,76 @@ int YR_Ext_Techno_Speed(FootClass *foot, int speed)
 void YR_Ext_Techno_Destroy(TechnoClass *techno)
 {
 	if (techno) yr_ext_techno_destroy(techno);
+}
+
+// ---- projectile trajectories (Phobos Straight, first cut) ------------------------
+// The bullet's fields cross to the host as plain numbers; the host owns the side
+// table and the guidance (yr/glue/yr_trajectory_engine.hpp). Only plain ballistic
+// bullets take a trajectory in the first cut: a homing (ROT > 0) or vertical
+// bullet keeps the engine's own movement.
+namespace {
+
+bool bullet_takes_trajectory(BulletClass *bullet)
+{
+	return bullet && bullet->Class && bullet->Class->ROT == 0 && !bullet->Class->Vertical;
+}
+
+}
+
+void YR_Ext_Bullet_Unlimbo(BulletClass *bullet)
+{
+	if (!bullet_takes_trajectory(bullet)) return;
+	double vx = bullet->Velocity.X, vy = bullet->Velocity.Y, vz = bullet->Velocity.Z;
+	int can_lead = bullet->TarCom && (bullet->TarCom->AbstractFlags & 4) ? 1 : 0;
+	Coord target = bullet->TargetCoords;
+	yr_ext_bullet_unlimbo(bullet, bullet->Class,
+	                      bullet->SourceCoords.X, bullet->SourceCoords.Y, bullet->SourceCoords.Z,
+	                      target.X, target.Y, target.Z, can_lead,
+	                      &vx, &vy, &vz);
+	bullet->Velocity.X = vx;
+	bullet->Velocity.Y = vy;
+	bullet->Velocity.Z = vz;
+}
+
+int YR_Ext_Bullet_AI(BulletClass *bullet)
+{
+	if (!bullet || !bullet->Class) return 0;
+	double gravity = bullet->Class->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity;
+	Coord position = bullet->PositionCoord;
+	Coord current = bullet->TarCom ? bullet->TarCom->As_Coord() : bullet->TargetCoords;
+	int tx = bullet->TargetCoords.X, ty = bullet->TargetCoords.Y, tz = bullet->TargetCoords.Z;
+	double vx = bullet->Velocity.X, vy = bullet->Velocity.Y, vz = bullet->Velocity.Z;
+	int detonate = yr_ext_bullet_ai(bullet,
+	                                position.X, position.Y, position.Z,
+	                                current.X, current.Y, current.Z,
+	                                gravity, &tx, &ty, &tz, &vx, &vy, &vz);
+	bullet->TargetCoords.X = tx;
+	bullet->TargetCoords.Y = ty;
+	bullet->TargetCoords.Z = tz;
+	bullet->Velocity.X = vx;
+	bullet->Velocity.Y = vy;
+	bullet->Velocity.Z = vz;
+	return detonate;
+}
+
+void YR_Ext_Bullet_Load_Begin(BulletClass *bullet)
+{
+	if (bullet) yr_ext_bullet_load_begin(bullet);
+}
+
+void YR_Ext_Bullet_Load_End(BulletClass *bullet)
+{
+	if (!bullet || !bullet->Class) return;
+	Coord position = bullet->PositionCoord;
+	Coord target = bullet->TargetCoords;
+	yr_ext_bullet_load_end(bullet, bullet->Class,
+	                       position.X, position.Y, position.Z,
+	                       target.X, target.Y, target.Z);
+}
+
+void YR_Ext_Bullet_Destroy(BulletClass *bullet)
+{
+	if (bullet) yr_ext_bullet_destroy(bullet);
 }
 
 // ---- the extension's save block (docs/PHOBOS-PERSISTENCE.md) ----------------------
