@@ -217,6 +217,8 @@ void yr_ext_radsite_forget(void *site);
 /* The site's RadType delays, or the engine's fallback when it has no type. */
 int yr_ext_radsite_level_delay(void *site, int fallback);
 int yr_ext_radsite_light_delay(void *site, int fallback);
+/* The site's RadType RadDurationMultiple, or the engine's fallback. */
+int yr_ext_radsite_duration_multiple(void *site, int fallback);
 
 /* The site's RadType colour and factors, written over the engine's when it has
  * a type (never touched otherwise). */

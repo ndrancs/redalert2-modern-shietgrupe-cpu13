@@ -373,6 +373,11 @@ void YR_Ext_RadSite_Destroy(RadSiteClass *site)
 	if (site) yr_ext_radsite_forget(site);
 }
 
+int YR_Ext_RadSite_DurationMultiple(RadSiteClass *site, int fallback)
+{
+	return site ? yr_ext_radsite_duration_multiple(site, fallback) : fallback;
+}
+
 namespace {
 
 // A RadType delay, kept inside the engine's own arithmetic: a delay larger than

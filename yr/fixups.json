@@ -2364,6 +2364,18 @@
    "old": "\tif (BurstIndex < weapon->Burst) {\n\t\tint delay = -1;\n\t\tif (BurstIndex > 0 && BurstIndex <= 4 && unit != NULL) {\n\t\t\tdelay = unit->Class->BurstDelay[BurstIndex - 1];\n\t\t}\n\t\treturn((delay != -1) ? delay : Random_Pick(3, 5));\n\t}",
    "new": "\tif (BurstIndex < weapon->Burst) {\n\t\t{ extern int YR_Ext_Weapon_BurstDelay(WeaponTypeClass *, int); int burst = YR_Ext_Weapon_BurstDelay(weapon, BurstIndex); if (burst >= 0) return(burst); }\n\t\tint delay = -1;\n\t\tif (BurstIndex > 0 && BurstIndex <= 4 && unit != NULL) {\n\t\t\tdelay = unit->Class->BurstDelay[BurstIndex - 1];\n\t\t}\n\t\treturn((delay != -1) ? delay : Random_Pick(3, 5));\n\t}",
    "why": "Burst.Delays: the weapon's own delay list for this shot index (the last value repeats, -1 keeps the engine's logic) before the VehicleType BurstDelayX and the 3-5 random fallback (Phobos TechnoClass_RearmDelay_BurstDelays). No Ares row is in this function."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\tRadDuration = Rule->RadDurationMultiple * level;",
+   "new": "\t{ extern int YR_Ext_RadSite_DurationMultiple(RadSiteClass *, int); RadDuration = YR_Ext_RadSite_DurationMultiple(this, Rule->RadDurationMultiple) * level; }",
+   "why": "A RadType's RadDurationMultiple replaces the rules value for the site's duration (Phobos RadSiteExt::SetRadLevel): the site already has its type when ApplyRadiationToCell calls this. No Ares row is here; a non-positive type value keeps the engine's."
+  },
+  {
+   "file": "src/ramfile.cpp",
+   "old": "\tRadDuration = Rule->RadDurationMultiple * RadLevel;",
+   "new": "\t{ extern int YR_Ext_RadSite_DurationMultiple(RadSiteClass *, int); RadDuration = YR_Ext_RadSite_DurationMultiple(this, Rule->RadDurationMultiple) * RadLevel; }",
+   "why": "The same for a site that adds level to an existing one (Phobos RadSiteExt::Add)."
   }
  ]
 }

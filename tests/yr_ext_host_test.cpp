@@ -326,6 +326,8 @@ void radiation()
     yr_ext_radsite_set_type(site2, &rad_weapon_key);
     CHECK(yr_ext_radsite_level_delay(site, 5) == 7);
     CHECK(yr_ext_radsite_light_delay(site, 5) == 9);
+    CHECK(yr_ext_radsite_duration_multiple(site, 100) == 50);   // the type's own
+    CHECK(yr_ext_radsite_duration_multiple(cell, 100) == 100);  // no site: the engine's
     yr_ext_radsite_activate_color(site, &red, &green, &blue, &light, &tint);
     CHECK(red == 255 && green == 128 && blue == 0);
     CHECK(light == 1.0 && tint == 1.0);   // the defaults this test passed
@@ -498,6 +500,7 @@ int main(int argc, char **argv)
     put("Hot", "RadApplicationDelay", "5");
     put("Hot", "RadColor", "255,128,0");
     put("Hot", "RadSiteWarhead", "RadWH");
+    put("Hot", "RadDurationMultiple", "50");
     put("RADW", "RadType", "Hot");
     put("RADW2", "RadType", "Radiation");
 

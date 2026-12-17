@@ -1059,6 +1059,13 @@ int yr_ext_radsite_light_delay(void *site, int fallback)
     return type && type->light_delay > 0 ? type->light_delay : fallback;
 }
 
+int yr_ext_radsite_duration_multiple(void *site, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    yr_ext::RadType const *type = site_rad_type(site);
+    return type && type->duration_multiple > 0 ? type->duration_multiple : fallback;
+}
+
 void yr_ext_radsite_activate_color(void *site, int *red, int *green, int *blue,
                                    double *light_factor, double *tint_factor)
 {
