@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -145,6 +146,13 @@ std::map<void const *, yr_ext::ShieldType const *> &type_shields()
 std::map<void const *, int> &type_initial_strength()
 {
     static std::map<void const *, int> all;
+    return all;
+}
+
+// The techno types whose ImmuneToCrit= is on.
+std::set<void const *> &type_crit_immune()
+{
+    static std::set<void const *> all;
     return all;
 }
 
@@ -308,6 +316,7 @@ void ext_reset()
     type_effects().clear();
     type_shields().clear();
     type_initial_strength().clear();
+    type_crit_immune().clear();
     warhead_versus().clear();
     warhead_ext().clear();
     techno_types().clear();
@@ -352,6 +361,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     type_effects().clear();
     type_shields().clear();
     type_initial_strength().clear();
+    type_crit_immune().clear();
     warhead_versus().clear();
     warhead_ext().clear();
     bullet_trajectory_types().clear();
@@ -420,6 +430,8 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
     }
     int init_hp = yr_ext::parse_int(rules_source()->read(type_name, "InitialStrength"), 0);
     if (init_hp > 0) type_initial_strength()[type_key] = init_hp;
+    if (yr_ext::parse_bool(rules_source()->read(type_name, "ImmuneToCrit"), false))
+        type_crit_immune().insert(type_key);
 }
 
 void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
@@ -577,11 +589,15 @@ int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int
         }
     }
 
-    // 2. Warhead critical hit (unless blocked by an active ImmuneToCrit shield).
+    // 2. Warhead critical hit (unless blocked by an active ImmuneToCrit shield
+    // or the target type's own ImmuneToCrit).
     yr_ext::Shield *shield = techno_shields().find(techno);
     bool shield_active = shield && shield->active();
+    bool crit_immune = false;
+    if (auto type = techno_types().find(techno); type != techno_types().end())
+        crit_immune = type_crit_immune().count(type->second) != 0;
     if (wh && wh->crit_chance > 0.0 && wh->crit_extra_damage != 0) {
-        bool blocked = shield_active && shield->type && shield->type->immune_to_crit;
+        bool blocked = crit_immune || (shield_active && shield->type && shield->type->immune_to_crit);
         int threshold = (int)(wh->crit_chance * 10000.0 + 0.5);
         if (!blocked && crit_roll >= 0 && crit_roll < threshold) {
             damage += wh->crit_extra_damage;

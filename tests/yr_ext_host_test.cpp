@@ -58,7 +58,7 @@ char const *test_armor_name(int index)
 }
 
 // Stands in for a TechnoTypeClass pointer.
-int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_key = 5;
+int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_key = 5, crit_key = 6;
 // Stands in for a BulletTypeClass pointer.
 int bullet_key = 0;
 // Stand in for WeaponTypeClass and WarheadTypeClass pointers.
@@ -212,6 +212,20 @@ void speed_multiplier()
     CHECK(yr_ext_techno_speed(techno, 0) == 0);
     yr_ext_techno_destroy(techno);
     CHECK(yr_ext_techno_speed(techno, 100) == 100);
+}
+
+// A target type's own ImmuneToCrit blocks the warhead's crit bonus, like a
+// shield's does.
+void type_immune_to_crit()
+{
+    void *ordinary = (void *)61;
+    yr_ext_techno_init(ordinary, &plain_key, "GAPOWR");
+    CHECK(yr_ext_techno_damage_ex(ordinary, nullptr, &crit_wh_key, 100, 0) == 140);   // CritWH: +40
+    yr_ext_techno_destroy(ordinary);
+    void *immune = (void *)62;
+    yr_ext_techno_init(immune, &crit_key, "CRITIMM");
+    CHECK(yr_ext_techno_damage_ex(immune, nullptr, &crit_wh_key, 100, 0) == 100);
+    yr_ext_techno_destroy(immune);
 }
 
 void shield_then_armor()
@@ -467,6 +481,7 @@ int main(int argc, char **argv)
     put("Fast", "Duration", "100");
     put("Fast", "SpeedMultiplier", "2");
     put("SPD", "AttachEffect.AttachTypes", "Fast");
+    put("CRITIMM", "ImmuneToCrit", "yes");
     // A bullet type with a straight trajectory (the first cut).
     put("120MM", "Trajectory", "Straight");
     put("120MM", "Trajectory.Speed", "50");
@@ -551,6 +566,7 @@ int main(int argc, char **argv)
     yr_ext_cache_type(&plain_key, "GAPOWR");
     yr_ext_cache_type(&conv_key, "CONV");
     yr_ext_cache_type(&spd_key, "SPD");
+    yr_ext_cache_type(&crit_key, "CRITIMM");
     yr_ext_cache_bullet_type(&bullet_key, "120MM");
     yr_ext_cache_weapon_type(&rad_weapon_key, "RADW");
     yr_ext_cache_weapon_type(&rad_weapon2_key, "RADW2");
@@ -692,6 +708,8 @@ int main(int argc, char **argv)
     CHECK(yr_ext_techno_damage(plain, nullptr, 100) == 100);
     yr_ext_techno_init(plain, (void const *)999, "UNKNOWN");
     CHECK(yr_ext_techno_damage(plain, nullptr, 100) == 100);
+
+    type_immune_to_crit();
 
     // Last: a reset tears the shared state down, so nothing after it may
     // depend on the registries loaded above.
