@@ -361,6 +361,62 @@
     "tests/yr_ext_host_test.cpp"
    ],
    "limitations": "Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported."
+  },
+  {
+   "layer": "phobos",
+   "name": "Weapon laser thickness and single colour",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/WeaponType"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_weapon.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_weapon_test.cpp"
+   ],
+   "limitations": "The beam colour falloff rewrite is not ported; the value applies to every laser CreateLaser builds (Phobos only to simulated bullet lasers). One shared seam owns Ares row 280."
+  },
+  {
+   "layer": "phobos",
+   "name": "Weapon burst delays",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/WeaponType"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_weapon.hpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_weapon_test.cpp"
+   ],
+   "limitations": "Only Burst.Delays is read; Burst.FireWithinSequence is not."
+  },
+  {
+   "layer": "phobos",
+   "name": "EBolt arc bound and per-bolt lifetime",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/EBolt"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_ebolt.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ebolt_test.cpp"
+   ],
+   "limitations": "Bolt.Arcs bounds the draw loop and the side table is created/erased with the bolt; the strand colour drawing (Ares row 199) and particle system are not wired."
   }
  ]
 }

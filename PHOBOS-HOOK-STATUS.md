@@ -327,7 +327,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/TerrainType | 28 | 28 | 0 | 0 | 0 | 0 | 0 | 0 | 28 | - |
 | src/Ext/Foot | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 26 | - |
 | src/Ext/Tiberium | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 24 | - |
-| src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | - |
+| src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 1 integrated |
 | src/Ext/Rules | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
 | src/Ext/RadSite | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 0 | 13 | 1 integrated |
@@ -337,7 +337,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
 | src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | - |
-| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 remaining |
+| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 remaining, 2 integrated |
 | src/Ext/Cell | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/PhobosToolTip.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 5 |
+| integrated | 8 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -408,6 +408,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | AttachEffect, shield and timer persistence in saves | integrated | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | `yr/glue/yr_ext_save.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_save_test.cpp` `tests/yr_ext_host_test.cpp` | The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation. |
 | phobos | Custom armor types (ArmorTypes) and warhead Versus | host_tested | - | YR_Ext_Warhead_Multiplier | `src/Utilities` `src/New/Type` `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_warhead.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_warhead_test.cpp` `tests/yr_ext_registry_test.cpp` | Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported. |
 | phobos | Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) | host_tested | - | - | `src/Ext/Techno` `src/Ext/WarheadType` | `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested. |
+| phobos | EBolt arc bound and per-bolt lifetime | integrated | - | - | `src/Ext/EBolt` | `yr/glue/yr_ebolt.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ebolt_test.cpp` | Bolt.Arcs bounds the draw loop and the side table is created/erased with the bolt; the strand colour drawing (Ares row 199) and particle system are not wired. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
 | phobos | Projectile trajectories (B4) | host_tested | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` `yr/glue/yr_trajectory_core.hpp` `yr/glue/yr_trajectory_engine.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_trajectory_test.cpp` `tests/yr_ext_host_test.cpp` | Straight, Parabola (all 6 OpenFireModes, DetonationAngle, DetonationHeight) and Bombard (Height, FallPercent, FallSpeed) are wired and host-tested for ROT=0 non-vertical bullets; Meteor/Vertical/obstacle bounces and gameplay validation remain. |
@@ -417,6 +418,8 @@ site at that address and a site entry overrides it field by field.
 | phobos | TechnoClass::AI integration (effect tick and shield update once per update) | host_tested | - | YR_Ext_Techno_AI_Tick | `src/Ext/Techno` | `yr/glue/yr_ext_engine.cpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated. |
 | phobos | Type conversion replaces the old type's effects and shield | host_tested | - | - | `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Tested at the host table level; a real Convert.Water/Land scenario is not validated. |
 | phobos | Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) | host_tested | - | - | `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_warhead.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported. |
+| phobos | Weapon burst delays | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | Only Burst.Delays is read; Burst.FireWithinSequence is not. |
+| phobos | Weapon laser thickness and single colour | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | The beam colour falloff rewrite is not ported; the value applies to every laser CreateLaser builds (Phobos only to simulated bullet lasers). One shared seam owns Ares row 280. |
 | phobos | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes | remaining | - | - | `src/Misc/Hooks.LaserDraw.cpp` `src/Ext/Anim` `src/Ext/WeaponType` `src/Ext/SWType` `src/Ext/House` `src/Ext/Sidebar` `src/Misc/Hooks.UI.cpp` `src/Misc/Hooks.BugFixes.cpp` | - | - | Most of the 2,099 hook sites. The mapped addresses are a location inventory, not progress. |
 
 A feature state is not a hook count: it says what a subsystem can do, while the hook
@@ -455,7 +458,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/TerrainType | 28 | remaining | - | - |
 | src/Ext/Foot | 26 | remaining | - | - |
 | src/Ext/Tiberium | 24 | remaining | - | - |
-| src/Ext/EBolt | 21 | remaining | - | - |
+| src/Ext/EBolt | 21 | integrated | - | EBolt arc bound and per-bolt lifetime (integrated) |
 | src/Ext/Rules | 20 | remaining | - | - |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | remaining | - | - |
 | src/Ext/RadSite | 19 | integrated | - | Radiation types (multi-type fields, per-type level, delay, colour, damage) (integrated) |
@@ -465,7 +468,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Side | 12 | remaining | - | - |
 | src/Ext/Script | 11 | remaining | - | - |
-| src/Ext/WeaponType | 11 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/WeaponType | 11 | remaining | - | Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Cell | 10 | remaining | - | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | remaining | - | - |
 | src/Misc/PhobosToolTip.cpp | 10 | remaining | - | - |
