@@ -67,15 +67,7 @@ inline void load_versus(IniSource const &ini, std::string const &section, Versus
     }
 }
 
-// Parses a fraction that may be written as "50%" or "0.5".
-inline double parse_fraction(std::string text, double fallback)
-{
-    if (text.empty()) return fallback;
-    bool percent = text.back() == '%';
-    if (percent) text.pop_back();
-    double value = parse_double(text, fallback);
-    return percent ? value / 100.0 : value;
-}
+// Parses a fraction that may be written as "50%" or "0.5" (moved to yr_ext.hpp).
 
 // Phobos WarheadType combat extensions (batch B5): critical hits, shield
 // penetration/break, house targeting, nonprovocative, transact money, and

@@ -149,12 +149,21 @@ inline int parse_int(std::string const &text, int fallback)
     long value = strtol(text.c_str(), &end, 0);
     return end && *end == 0 ? (int)value : fallback;
 }
-inline double parse_double(std::string const &text, double fallback)
-{
+inline double parse_double(std::string const &text, double fallback){
     if (text.empty()) return fallback;
     char *end = nullptr;
     double value = strtod(text.c_str(), &end);
     return end && *end == 0 ? value : fallback;
+}
+// Parses a fraction that may be written as "50%" or "0.5" (one rule for the
+// warhead and weapon extensions).
+inline double parse_fraction(std::string text, double fallback)
+{
+    if (text.empty()) return fallback;
+    bool percent = text.back() == '%';
+    if (percent) text.pop_back();
+    double value = parse_double(text, fallback);
+    return percent ? value / 100.0 : value;
 }
 // A colour as the game writes it: six hex digits (RRGGBB) or eight with alpha
 // (AARRGGBB), with or without 0x; -1 / <none> is the fallback.
