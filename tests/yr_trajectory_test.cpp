@@ -341,8 +341,16 @@ void test_trajectory_type()
     MapIni ini;
     CHECK(!read_trajectory_type(ini, "120MM").enabled);   // no Trajectory= at all
 
-    ini.values["120MM.Trajectory"] = "Bombard";           // not ported in the first cut
+    ini.values["120MM.Trajectory"] = "Meteor";            // unknown / unsupported trajectory stays disabled
     CHECK(!read_trajectory_type(ini, "120MM").enabled);
+
+    ini.values["120MM.Trajectory"] = "Bombard";           // now supported
+    TrajectoryType bomb = read_trajectory_type(ini, "120MM");
+    CHECK(bomb.enabled && bomb.kind == TrajectoryKind::Bombard);
+
+    ini.values["120MM.Trajectory"] = "Parabola";          // now supported
+    TrajectoryType para = read_trajectory_type(ini, "120MM");
+    CHECK(para.enabled && para.kind == TrajectoryKind::Parabola);
 
     ini.values["120MM.Trajectory"] = "straight";          // case-insensitive, as Phobos
     TrajectoryType plain = read_trajectory_type(ini, "120MM");

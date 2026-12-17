@@ -22,6 +22,7 @@
 #include "building.h"
 #include "aircraft.h"
 #include "foot.h"
+#include "house.h"
 #include "bullet.h"
 #include "bullettype.h"
 #include "combat.h"
@@ -104,7 +105,15 @@ int YR_Ext_Armor_Index(char const *name)
 void YR_Ext_Techno_Init(TechnoClass *techno)
 {
 	if (!techno) return;
-	yr_ext_techno_init(techno, techno->Techno_Type_Class(), techno->Techno_Type_Class()->Name());
+	TechnoTypeClass const *type = techno->Techno_Type_Class();
+	yr_ext_techno_init(techno, type, type ? type->Name() : "");
+	if (type) {
+		int init_hp = yr_ext_type_initial_strength(type);
+		if (init_hp > 0) {
+			if (type->MaxStrength > 0 && init_hp > type->MaxStrength) init_hp = type->MaxStrength;
+			techno->Strength = init_hp;
+		}
+	}
 }
 
 void YR_Ext_Techno_AI(TechnoClass *techno)
@@ -125,7 +134,35 @@ int YR_Ext_Warhead_Has_Crit(WarheadTypeClass const *warhead)
 int YR_Ext_Techno_Damage_Warhead(TechnoClass *techno, TechnoClass *source,
                                  WarheadTypeClass const *warhead, int damage, int crit_roll)
 {
-	return techno ? yr_ext_techno_damage_ex(techno, source, warhead, damage, crit_roll) : damage;
+	if (!techno) return damage;
+	if (warhead && source && source->House && techno->House) {
+		int is_owner = (source->House == techno->House) ? 1 : 0;
+		int is_ally = (is_owner || source->House->Is_Ally(techno->House)) ? 1 : 0;
+		if (!yr_ext_warhead_affects_house(warhead, is_owner, is_ally)) return 0;
+	}
+	if (warhead && crit_roll < 10000) {
+		int kind = -1;
+		switch (techno->Fetch_RTTI()) {
+		case RTTI_INFANTRY: kind = 0; break;
+		case RTTI_UNIT: kind = 1; break;
+		case RTTI_BUILDING: kind = 2; break;
+		case RTTI_AIRCRAFT: kind = 3; break;
+		default: break;
+		}
+		if (kind >= 0 && !yr_ext_warhead_crit_affects(warhead, kind)) crit_roll = 10000;
+	}
+	return yr_ext_techno_damage_ex(techno, source, warhead, damage, crit_roll);
+}
+
+int YR_Ext_Warhead_Post_Damage(TechnoClass *source, WarheadTypeClass const *warhead)
+{
+	if (!warhead) return 0;
+	if (source && source->House) {
+		int money = yr_ext_warhead_transact_money(warhead);
+		if (money > 0) source->House->Refund_Money(money);
+		else if (money < 0) source->House->Spend_Money(-money);
+	}
+	return yr_ext_warhead_nonprovocative(warhead);
 }
 
 int YR_Ext_Techno_Speed(FootClass *foot, int speed)
@@ -165,13 +202,14 @@ bool bullet_takes_trajectory(BulletClass *bullet)
 void YR_Ext_Bullet_Unlimbo(BulletClass *bullet)
 {
 	if (!bullet_takes_trajectory(bullet)) return;
+	double gravity = bullet->Class->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity;
 	double vx = bullet->Velocity.X, vy = bullet->Velocity.Y, vz = bullet->Velocity.Z;
 	int can_lead = bullet->TarCom && (bullet->TarCom->AbstractFlags & 4) ? 1 : 0;
 	Coord target = bullet->TargetCoords;
-	yr_ext_bullet_unlimbo(bullet, bullet->Class,
-	                      bullet->SourceCoords.X, bullet->SourceCoords.Y, bullet->SourceCoords.Z,
-	                      target.X, target.Y, target.Z, can_lead,
-	                      &vx, &vy, &vz);
+	yr_ext_bullet_unlimbo_ex(bullet, bullet->Class,
+	                         bullet->SourceCoords.X, bullet->SourceCoords.Y, bullet->SourceCoords.Z,
+	                         target.X, target.Y, target.Z, can_lead, gravity,
+	                         &vx, &vy, &vz);
 	bullet->Velocity.X = vx;
 	bullet->Velocity.Y = vy;
 	bullet->Velocity.Z = vz;

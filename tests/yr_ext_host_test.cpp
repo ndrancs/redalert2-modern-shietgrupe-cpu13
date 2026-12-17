@@ -63,8 +63,9 @@ int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_k
 int bullet_key = 0;
 // Stand in for WeaponTypeClass and WarheadTypeClass pointers.
 int rad_weapon_key = 10, rad_weapon2_key = 11, rad_warhead_key = 20;
-int rof_type_key = 30, disarm_type_key = 31, adv_shield_type_key = 32;
-int crit_wh_key = 40, pen_wh_key = 41, brk_wh_key = 42, ae_wh_key = 43, rm_wh_key = 44;
+int rof_type_key = 30, disarm_type_key = 31, adv_shield_type_key = 32, init_hp_type_key = 33;
+int crit_wh_key = 40, pen_wh_key = 41, brk_wh_key = 42, ae_wh_key = 43, rm_wh_key = 44, house_wh_key = 45;
+int parabola_bullet_key = 50, bombard_bullet_key = 51;
 
 void one_attach_effect()
 {
@@ -391,6 +392,10 @@ int main(int argc, char **argv)
         CHECK(yr_ext_warhead_has_crit(&crit_wh_key) == 0);
         CHECK(yr_ext_techno_rof((void *)1, 60) == 60);
         CHECK(yr_ext_techno_weapons_disabled((void *)1) == 0);
+        CHECK(yr_ext_warhead_affects_house(&house_wh_key, 1, 1) == 1);
+        CHECK(yr_ext_warhead_nonprovocative(&house_wh_key) == 0);
+        CHECK(yr_ext_warhead_transact_money(&house_wh_key) == 0);
+        CHECK(yr_ext_type_initial_strength(&init_hp_type_key) == 0);
         // The trajectory bridge is inert too: no type data, no state.
         double vx = 7, vy = 8, vz = 9;
         yr_ext_bullet_unlimbo((void *)1, &bullet_key, 0, 0, 0, 100, 0, 0, 0, &vx, &vy, &vz);
@@ -512,6 +517,28 @@ int main(int argc, char **argv)
     put("RemoveWH", "AttachEffect.RemoveTypes", "Disarm");
     put("RemoveWH", "AttachEffect.RemoveGroups", "7");
 
+    put("HouseWH", "AffectsEnemies", "no");
+    put("HouseWH", "AffectsOwner", "no");
+    put("HouseWH", "Nonprovocative", "yes");
+    put("HouseWH", "TransactMoney", "250");
+    put("HouseWH", "Crit.Chance", "100%");
+    put("HouseWH", "Crit.ExtraDamage", "50");
+    put("HouseWH", "Crit.Affects", "infantry,units");
+    put("INITHP", "InitialStrength", "150");
+
+    put("PARA", "Trajectory", "Parabola");
+    put("PARA", "Trajectory.Speed", "50");
+    put("PARA", "Trajectory.Parabola.OpenFireMode", "Speed");
+    put("PARA", "Trajectory.Parabola.DetonationAngle", "0");
+    put("PARA", "Trajectory.Parabola.DetonationDistance", "20");
+
+    put("BOMB", "Trajectory", "Bombard");
+    put("BOMB", "Trajectory.Speed", "100");
+    put("BOMB", "Trajectory.Bombard.Height", "200");
+    put("BOMB", "Trajectory.Bombard.FallPercent", "0.5");
+    put("BOMB", "Trajectory.Bombard.FallSpeed", "100");
+    put("BOMB", "Trajectory.Bombard.DetonationDistance", "30");
+
     // The engine's [Radiation] values: level max 10, delays 4, application 3,
     // factor 1, red. The overlay file is not in play in this test.
     yr_ext_rad_defaults(10, 4, 4, 3, 100, 1.0, 1.0, 1.0, 255, 0, 0, 1, "RadWH");
@@ -536,6 +563,10 @@ int main(int argc, char **argv)
     yr_ext_cache_warhead(&brk_wh_key, "BrkWH");
     yr_ext_cache_warhead(&ae_wh_key, "AttachWH");
     yr_ext_cache_warhead(&rm_wh_key, "RemoveWH");
+    yr_ext_cache_warhead(&house_wh_key, "HouseWH");
+    yr_ext_cache_type(&init_hp_type_key, "INITHP");
+    yr_ext_cache_bullet_type(&parabola_bullet_key, "PARA");
+    yr_ext_cache_bullet_type(&bombard_bullet_key, "BOMB");
 
     one_attach_effect();
     one_shield();
@@ -612,6 +643,47 @@ int main(int argc, char **argv)
         // Shield is now broken, so next hit goes straight through too.
         CHECK(yr_ext_techno_damage_ex(brk, nullptr, nullptr, 15, 10000) == 15);
         yr_ext_techno_destroy(brk);
+
+        // Warhead AffectsEnemies/AffectsOwner, Nonprovocative, TransactMoney, Crit.Affects, InitialStrength.
+        CHECK(yr_ext_warhead_affects_house(&house_wh_key, 1, 1) == 0);   // owner blocked
+        CHECK(yr_ext_warhead_affects_house(&house_wh_key, 0, 1) == 1);   // ally allowed
+        CHECK(yr_ext_warhead_affects_house(&house_wh_key, 0, 0) == 0);   // enemy blocked
+        CHECK(yr_ext_warhead_nonprovocative(&house_wh_key) == 1);
+        CHECK(yr_ext_warhead_transact_money(&house_wh_key) == 250);
+        CHECK(yr_ext_warhead_crit_affects(&house_wh_key, 0) == 1);       // infantry
+        CHECK(yr_ext_warhead_crit_affects(&house_wh_key, 1) == 1);       // units
+        CHECK(yr_ext_warhead_crit_affects(&house_wh_key, 2) == 0);       // buildings excluded
+        CHECK(yr_ext_warhead_crit_affects(&house_wh_key, 3) == 0);       // aircraft excluded
+        CHECK(yr_ext_type_initial_strength(&init_hp_type_key) == 150);
+    }
+
+    // Parabola and Bombard trajectories via the bullet C bridge.
+    {
+        void *pb = (void *)90;
+        double vx = 0, vy = 0, vz = 0;
+        yr_ext_bullet_unlimbo_ex(pb, &parabola_bullet_key, 0, 0, 0, 500, 0, 0, 0, 6.0, &vx, &vy, &vz);
+        CHECK(vx > 49.0 && vx < 51.0);
+        CHECK(vz > 30.0);  // launched upward into a ballistic arc
+        int tx = 500, ty = 0, tz = 0;
+        // While climbing (vz > 0), DetonationAngle=0 does not detonate and gravity is NOT cancelled.
+        double vz_before = vz;
+        CHECK(yr_ext_bullet_ai(pb, 50, 0, 30, 500, 0, 0, 6.0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+        CHECK(std::abs(vz - vz_before) < 1e-6);
+        // Once falling (vz < 0), DetonationAngle=0 triggers detonation.
+        vz = -1.0;
+        CHECK(yr_ext_bullet_ai(pb, 250, 0, 100, 500, 0, 0, 6.0, &tx, &ty, &tz, &vx, &vy, &vz) == 1);
+        yr_ext_bullet_destroy(pb);
+
+        void *bb = (void *)91;
+        vx = vy = vz = 0;
+        yr_ext_bullet_unlimbo_ex(bb, &bombard_bullet_key, 0, 0, 0, 400, 0, 0, 0, 6.0, &vx, &vy, &vz);
+        CHECK(vx > 0.0 && vz > 0.0);  // climbing toward middle (200, 0, 200)
+        // Reach middle -> switches to falling leg toward (400, 0, 0).
+        CHECK(yr_ext_bullet_ai(bb, 200, 0, 200, 400, 0, 0, 6.0, &tx, &ty, &tz, &vx, &vy, &vz) == 0);
+        CHECK(vx > 0.0 && vz < 0.0);  // now diving toward target
+        // Arrive near target -> detonates.
+        CHECK(yr_ext_bullet_ai(bb, 390, 0, 10, 400, 0, 0, 6.0, &tx, &ty, &tz, &vx, &vy, &vz) == 1);
+        yr_ext_bullet_destroy(bb);
     }
 
     // A type that attaches nothing, and an unknown type, are no-ops.

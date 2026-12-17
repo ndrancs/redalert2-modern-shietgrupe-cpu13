@@ -173,7 +173,7 @@
    "modules": [
     "src/Ext/Bullet"
    ],
-   "status": "integrated",
+   "status": "host_tested",
    "inherited": "",
    "seam_owner": "",
    "evidence": [
@@ -188,7 +188,7 @@
     "tests/yr_trajectory_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Straight only, for ROT=0 non-vertical bullets; other trajectory types and fields run vanilla. The model and the side table are host-tested; the six bullet seams compile in the Ares+Phobos build but no gameplay run has validated them."
+   "limitations": "Straight, Parabola (all 6 OpenFireModes, DetonationAngle, DetonationHeight) and Bombard (Height, FallPercent, FallSpeed) are wired and host-tested for ROT=0 non-vertical bullets; Meteor/Vertical/obstacle bounces and gameplay validation remain."
   },
   {
    "layer": "phobos",
@@ -343,7 +343,7 @@
   },
   {
    "layer": "phobos",
-   "name": "Warhead combat extensions (Crit.Chance/ExtraDamage, Shield.Penetrate/Break, AttachEffect attach/remove)",
+   "name": "Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove)",
    "modules": [
     "src/Ext/WarheadType",
     "src/Ext/Techno"
@@ -360,7 +360,7 @@
    "tests": [
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Deterministic lazy Random_Pick crit roll, shield penetrate/break, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Affects/AffectsHouses, Crit.Warhead and remaining warhead hooks are not yet ported."
+   "limitations": "Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported."
   }
  ]
 }

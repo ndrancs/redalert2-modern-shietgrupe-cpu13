@@ -267,12 +267,12 @@
    "note": "wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json)"
   },
   "0x004666F7|src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp|436|hook|BulletClass_AI_Trajectories": {
-   "status": "integrated",
-   "note": "Straight trajectory first cut wired via YR_Ext_Bullet_AI (yr/fixups.json, yr/glue/yr_trajectory_engine.hpp)"
+   "status": "host_tested",
+   "note": "Straight, Parabola (6 OpenFireModes, DetonationAngle/Height) and Bombard (two-leg climb/fall) wired via YR_Ext_Bullet_AI (yr/glue/yr_trajectory_engine.hpp, tests/yr_ext_host_test.cpp)"
   },
   "0x00468B72|src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp|592|hook|BulletClass_Unlimbo_Trajectories": {
-   "status": "integrated",
-   "note": "Straight trajectory first cut wired via YR_Ext_Bullet_Unlimbo (yr/fixups.json, yr/glue/yr_trajectory_engine.hpp)"
+   "status": "host_tested",
+   "note": "Straight, Parabola (with real gravity) and Bombard launch wired via YR_Ext_Bullet_Unlimbo (yr/glue/yr_trajectory_engine.hpp, tests/yr_ext_host_test.cpp)"
   },
   "0x006FC0C5|src/Ext/Techno/Hooks.Firing.cpp|445|hook|TechnoClass_CanFire_DisableWeapons": {
    "status": "host_tested",
@@ -285,6 +285,10 @@
   "0x00701966|src/Ext/Techno/Hooks.cpp|598|hook|TechnoClass_ReceiveDamage_ArmorMultiplier": {
    "status": "host_tested",
    "note": "AttachEffect armor/firepower multipliers and warhead crit/attach-effect wired via YR_Ext_Techno_Damage_Warhead (yr/fixups.json, tests/yr_ext_host_test.cpp)"
+  },
+  "0x007027E6|src/Ext/WarheadType/Hooks.cpp|531|hook|TechnoClass_ReceiveDamage_Nonprovocative": {
+   "status": "host_tested",
+   "note": "Nonprovocative and TransactMoney wired via YR_Ext_Warhead_Post_Damage in TechnoClass::Take_Damage (yr/fixups.json, tests/yr_ext_host_test.cpp)"
   }
  },
  "phobos_revision": "6878a4949cc54e19cf998b7b7656091779485d0f"

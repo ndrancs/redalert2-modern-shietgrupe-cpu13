@@ -78,12 +78,21 @@ inline double parse_fraction(std::string text, double fallback)
 }
 
 // Phobos WarheadType combat extensions (batch B5): critical hits, shield
-// penetration/break, and on-hit AttachEffect attach/remove lists.
+// penetration/break, house targeting, nonprovocative, transact money, and
+// on-hit AttachEffect attach/remove lists.
 struct WarheadExtData {
     double crit_chance = 0.0;        // Crit.Chance (0.0..1.0)
     int crit_extra_damage = 0;       // Crit.ExtraDamage
+    bool crit_affects_infantry = true;
+    bool crit_affects_unit = true;
+    bool crit_affects_building = true;
+    bool crit_affects_aircraft = true;
     bool shield_penetrate = false;   // Shield.Penetrate
     bool shield_break = false;       // Shield.Break
+    bool affects_enemies = true;     // AffectsEnemies (default yes)
+    bool affects_owner = true;       // AffectsOwner (default yes)
+    bool nonprovocative = false;     // Nonprovocative (skip House::Add_Anger)
+    int transact_money = 0;          // TransactMoney (credit/debit attacker house)
     int attach_duration = 0;         // AttachEffect.Duration (0 = type default)
     std::vector<std::string> attach_effects;  // AttachEffect.AttachTypes
     std::vector<std::string> remove_effects;  // AttachEffect.RemoveTypes
@@ -92,6 +101,7 @@ struct WarheadExtData {
     bool has_any() const
     {
         return crit_chance > 0.0 || crit_extra_damage != 0 || shield_penetrate || shield_break ||
+               !affects_enemies || !affects_owner || nonprovocative || transact_money != 0 ||
                !attach_effects.empty() || !remove_effects.empty() || !remove_groups.empty();
     }
 };
@@ -103,8 +113,32 @@ inline void load_warhead_ext(IniSource const &ini, std::string const &section, W
     if (out.crit_chance < 0.0) out.crit_chance = 0.0;
     if (out.crit_chance > 1.0) out.crit_chance = 1.0;
     out.crit_extra_damage = parse_int(ini.read(section, "Crit.ExtraDamage"), 0);
+    std::vector<std::string> crit_targets = split_names(ini.read(section, "Crit.Affects"));
+    if (!crit_targets.empty()) {
+        out.crit_affects_infantry = false;
+        out.crit_affects_unit = false;
+        out.crit_affects_building = false;
+        out.crit_affects_aircraft = false;
+        for (std::string const &t : crit_targets) {
+            if (same_name(t, "all")) {
+                out.crit_affects_infantry = out.crit_affects_unit = out.crit_affects_building = out.crit_affects_aircraft = true;
+            } else if (same_name(t, "infantry")) {
+                out.crit_affects_infantry = true;
+            } else if (same_name(t, "units") || same_name(t, "unit")) {
+                out.crit_affects_unit = true;
+            } else if (same_name(t, "buildings") || same_name(t, "building")) {
+                out.crit_affects_building = true;
+            } else if (same_name(t, "aircraft")) {
+                out.crit_affects_aircraft = true;
+            }
+        }
+    }
     out.shield_penetrate = parse_bool(ini.read(section, "Shield.Penetrate"), false);
     out.shield_break = parse_bool(ini.read(section, "Shield.Break"), false);
+    out.affects_enemies = parse_bool(ini.read(section, "AffectsEnemies"), true);
+    out.affects_owner = parse_bool(ini.read(section, "AffectsOwner"), true);
+    out.nonprovocative = parse_bool(ini.read(section, "Nonprovocative"), false);
+    out.transact_money = parse_int(ini.read(section, "TransactMoney"), 0);
     out.attach_duration = parse_int(ini.read(section, "AttachEffect.Duration"), 0);
     out.attach_effects = split_names(ini.read(section, "AttachEffect.AttachTypes"));
     out.remove_effects = split_names(ini.read(section, "AttachEffect.RemoveTypes"));

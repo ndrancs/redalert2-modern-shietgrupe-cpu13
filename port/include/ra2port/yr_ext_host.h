@@ -81,6 +81,11 @@ int yr_ext_techno_damage(void *techno, void *source, int damage);
  * AttachEffect.AttachTypes/RemoveTypes/RemoveGroups). crit_roll is a deterministic
  * value in [0, 9999] (only queried when yr_ext_warhead_has_crit(warhead) != 0). */
 int yr_ext_warhead_has_crit(void const *warhead);
+int yr_ext_warhead_crit_affects(void const *warhead, int rtti_kind);
+int yr_ext_warhead_affects_house(void const *warhead, int is_owner, int is_ally);
+int yr_ext_warhead_nonprovocative(void const *warhead);
+int yr_ext_warhead_transact_money(void const *warhead);
+int yr_ext_type_initial_strength(void const *type_key);
 int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int damage, int crit_roll);
 void yr_ext_techno_destroy(void *techno);
 /* A techno's speed after its AttachEffect speed multipliers (the engine's
@@ -136,6 +141,11 @@ void yr_ext_bullet_unlimbo(void *bullet, void const *type_key,
                            int target_x, int target_y, int target_z,
                            int can_lead,
                            double *velocity_x, double *velocity_y, double *velocity_z);
+void yr_ext_bullet_unlimbo_ex(void *bullet, void const *type_key,
+                              int source_x, int source_y, int source_z,
+                              int target_x, int target_y, int target_z,
+                              int can_lead, double gravity,
+                              double *velocity_x, double *velocity_y, double *velocity_z);
 
 /* One update before the engine moves the bullet (position is the current Location,
  * target the target's current coordinate, gravity the value the engine's move will

@@ -141,6 +141,13 @@ std::map<void const *, yr_ext::ShieldType const *> &type_shields()
     return all;
 }
 
+// Each techno type's Phobos InitialStrength= override (>0 when set).
+std::map<void const *, int> &type_initial_strength()
+{
+    static std::map<void const *, int> all;
+    return all;
+}
+
 // Each warhead type's Versus values beyond the engine's armor types.
 std::map<void const *, yr_ext::VersusTable> &warhead_versus()
 {
@@ -300,6 +307,7 @@ void ext_reset()
     rules_source().reset();
     type_effects().clear();
     type_shields().clear();
+    type_initial_strength().clear();
     warhead_versus().clear();
     warhead_ext().clear();
     techno_types().clear();
@@ -343,6 +351,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     // engine, so their cached tables go.
     type_effects().clear();
     type_shields().clear();
+    type_initial_strength().clear();
     warhead_versus().clear();
     warhead_ext().clear();
     bullet_trajectory_types().clear();
@@ -409,6 +418,8 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
     if (yr_ext::ShieldType const *shield = yr_ext::registries().shield_types.find(shield_name)) {
         type_shields()[type_key] = shield;
     }
+    int init_hp = yr_ext::parse_int(rules_source()->read(type_name, "InitialStrength"), 0);
+    if (init_hp > 0) type_initial_strength()[type_key] = init_hp;
 }
 
 void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
@@ -497,6 +508,51 @@ int yr_ext_warhead_has_crit(void const *warhead)
     if (!ext_enabled() || !warhead) return 0;
     auto found = warhead_ext().find(warhead);
     return (found != warhead_ext().end() && found->second.crit_chance > 0.0 && found->second.crit_extra_damage != 0) ? 1 : 0;
+}
+
+int yr_ext_warhead_crit_affects(void const *warhead, int rtti_kind)
+{
+    if (!ext_enabled() || !warhead) return 1;
+    auto found = warhead_ext().find(warhead);
+    if (found == warhead_ext().end()) return 1;
+    switch (rtti_kind) {
+    case 0: return found->second.crit_affects_infantry ? 1 : 0;
+    case 1: return found->second.crit_affects_unit ? 1 : 0;
+    case 2: return found->second.crit_affects_building ? 1 : 0;
+    case 3: return found->second.crit_affects_aircraft ? 1 : 0;
+    default: return 1;
+    }
+}
+
+int yr_ext_warhead_affects_house(void const *warhead, int is_owner, int is_ally)
+{
+    if (!ext_enabled() || !warhead) return 1;
+    auto found = warhead_ext().find(warhead);
+    if (found == warhead_ext().end()) return 1;
+    if (is_owner && !found->second.affects_owner) return 0;
+    if (!is_ally && !found->second.affects_enemies) return 0;
+    return 1;
+}
+
+int yr_ext_warhead_nonprovocative(void const *warhead)
+{
+    if (!ext_enabled() || !warhead) return 0;
+    auto found = warhead_ext().find(warhead);
+    return (found != warhead_ext().end() && found->second.nonprovocative) ? 1 : 0;
+}
+
+int yr_ext_warhead_transact_money(void const *warhead)
+{
+    if (!ext_enabled() || !warhead) return 0;
+    auto found = warhead_ext().find(warhead);
+    return found != warhead_ext().end() ? found->second.transact_money : 0;
+}
+
+int yr_ext_type_initial_strength(void const *type_key)
+{
+    if (!ext_enabled() || !type_key) return 0;
+    auto found = type_initial_strength().find(type_key);
+    return found != type_initial_strength().end() ? found->second : 0;
 }
 
 int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int damage, int crit_roll)
@@ -757,11 +813,11 @@ void yr_ext_cache_bullet_type(void const *type_key, char const *type_name)
     if (type.enabled) bullet_trajectory_types()[type_key] = type;
 }
 
-void yr_ext_bullet_unlimbo(void *bullet, void const *type_key,
-                           int source_x, int source_y, int source_z,
-                           int target_x, int target_y, int target_z,
-                           int can_lead,
-                           double *velocity_x, double *velocity_y, double *velocity_z)
+void yr_ext_bullet_unlimbo_ex(void *bullet, void const *type_key,
+                              int source_x, int source_y, int source_z,
+                              int target_x, int target_y, int target_z,
+                              int can_lead, double gravity,
+                              double *velocity_x, double *velocity_y, double *velocity_z)
 {
     if (!bullet) return;
     bullet_trajectories().erase(bullet);
@@ -774,11 +830,22 @@ void yr_ext_bullet_unlimbo(void *bullet, void const *type_key,
                           velocity_z ? *velocity_z : 0.0};
     yr_ext::trajectory_launch(state, yr_ext::Vec3{(double)source_x, (double)source_y, (double)source_z},
                               yr_ext::Vec3{(double)target_x, (double)target_y, (double)target_z},
-                              can_lead != 0, velocity);
+                              can_lead != 0, velocity, gravity);
     if (velocity_x) *velocity_x = velocity.x;
     if (velocity_y) *velocity_y = velocity.y;
     if (velocity_z) *velocity_z = velocity.z;
     bullet_trajectories().find_or_make(bullet) = state;
+}
+
+void yr_ext_bullet_unlimbo(void *bullet, void const *type_key,
+                           int source_x, int source_y, int source_z,
+                           int target_x, int target_y, int target_z,
+                           int can_lead,
+                           double *velocity_x, double *velocity_y, double *velocity_z)
+{
+    yr_ext_bullet_unlimbo_ex(bullet, type_key, source_x, source_y, source_z,
+                             target_x, target_y, target_z, can_lead, 6.0,
+                             velocity_x, velocity_y, velocity_z);
 }
 
 int yr_ext_bullet_ai(void *bullet,

@@ -2346,6 +2346,12 @@
    "old": "void BuildingClass::AI(void)\n{\n\tbool powered;",
    "new": "void BuildingClass::AI(void)\n{\n\t{ extern void YR_Ext_Building_Radiation(BuildingClass *, int); YR_Ext_Building_Radiation(this, Frame); if (!IsActive) return; }\n\tbool powered;",
    "why": "Apply typed RadSite radiation damage to buildings in BuildingClass::AI (Phobos BuildingClass_AI_Radiation)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (source != NULL) {\n\t\tHouse->Add_Anger((int)(Techno_Type_Class()->Raw_Cost() * ((double)damage / Techno_Type_Class()->MaxStrength)), source->House);\n\t}",
+   "new": "\tif (source != NULL) {\n\t\textern int YR_Ext_Warhead_Post_Damage(TechnoClass *, WarheadTypeClass const *);\n\t\tif (!YR_Ext_Warhead_Post_Damage(source, warhead)) {\n\t\t\tHouse->Add_Anger((int)(Techno_Type_Class()->Raw_Cost() * ((double)damage / Techno_Type_Class()->MaxStrength)), source->House);\n\t\t}\n\t}",
+   "why": "Warhead TransactMoney (credit/debit attacker house) and Nonprovocative (skip House::Add_Anger; Phobos TechnoClass_ReceiveDamage_Nonprovocative 0x007027E6)."
   }
  ]
 }
