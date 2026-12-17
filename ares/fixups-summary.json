@@ -112,6 +112,7 @@
  },
  "seam_owned": {
   "src/combat.cpp": 1,
+  "src/foot.cpp": 1,
   "src/techno.cpp": 10,
   "src/xsurface.cpp": 1
  }

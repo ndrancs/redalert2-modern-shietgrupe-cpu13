@@ -227,9 +227,8 @@
   },
   {
    "layer": "phobos",
-   "name": "Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes",
+   "name": "laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes",
    "modules": [
-    "src/Ext/RadSite",
     "src/Misc/Hooks.LaserDraw.cpp",
     "src/Ext/Anim",
     "src/Ext/WeaponType",
@@ -321,6 +320,26 @@
    "evidence": [],
    "tests": [],
    "limitations": "Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported."
+  },
+  {
+   "layer": "phobos",
+   "name": "Radiation types (multi-type fields, per-type level, delay, colour, damage)",
+   "modules": [
+    "src/Ext/RadSite"
+   ],
+   "status": "integrated",
+   "evidence": [
+    "yr/glue/yr_radsite.hpp",
+    "yr/glue/yr_ext_registry.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_radsite_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "First cut: per-type fields, delays, colour and foot damage; building damage, per-type duration, ownership/invoker, warhead detonation flags, multiple sites per cell and save/load of radiation state are not wired. The model is host-tested and the seams compile (13 shared Ares rows are owned by our seams, the foot immunity included); no gameplay run validates it."
   }
  ]
 }

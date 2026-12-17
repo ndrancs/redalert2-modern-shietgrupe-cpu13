@@ -2240,9 +2240,15 @@
    },
   {
    "file": "src/bullet.cpp",
-   "old": "\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(coord.As_Cell(), (int)WeaponType->WarheadPtr->SpreadFactor, WeaponType->RadLevel);\n\t}",
-   "new": "\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\t{ extern void YR_Ext_Radiation_Detonate(BulletClass *, Cell, int, int); YR_Ext_Radiation_Detonate(this, coord.As_Cell(), (int)WeaponType->WarheadPtr->SpreadFactor, WeaponType->RadLevel); }\n\t}",
-   "why": "The RadSite first cut (docs/RADSITE-INTEGRATION.md): the wrapper keeps the engine's own ApplyRadiationToCell call and remembers the detonating weapon, so the site it creates takes that weapon's RadType before Activate's first Radiate. No-op when the weapon names no RadType."
+   "old": "\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(",
+   "new": "\t{ extern void YR_Ext_Radiation_Note(BulletClass *); YR_Ext_Radiation_Note(this); }\n\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(",
+   "why": "The RadSite first cut (docs/RADSITE-INTEGRATION.md): an insertion before the engine's own radiation block remembers the detonating weapon, so the site it creates takes that weapon's RadType before Activate's first Radiate. It does not replace the block, so the Ares rows chained on those lines keep matching (PLANTOMODS M1: no location has two owners). No-op when the weapon names no RadType."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\tif (Warhead->MindControl) {\n\t\tif (Payback != NULL && Payback->CaptureManager != NULL) {",
+   "new": "\t{ extern void YR_Ext_Radiation_Note_End(void); YR_Ext_Radiation_Note_End(); }\n\tif (Warhead->MindControl) {\n\t\tif (Payback != NULL && Payback->CaptureManager != NULL) {",
+   "why": "Ends the RadSite note after the radiation block (and after the Ares line the extension appends there): a site made by anything else never takes a stale weapon."
   },
   {
    "file": "src/bullet.cpp",
@@ -2320,7 +2326,7 @@
   {
    "file": "src/foot.cpp",
    "old": "\t\tif (Frame % Rule->RadApplicationDelay == 0 && !Techno_Type_Class()->ImmuneToRadiation && !In_Air() && !IsInLimbo) {\n\t\t\tCell cell = Center_Coord();\n\t\t\tint rad = Map[cell].GetRadLevel();\n\t\t\tif (rad > 0) {\n\t\t\t\tint damage = (int)(rad * Rule->RadLevelFactor);\n\t\t\t\tTake_Damage(damage, 0, Rule->RadSiteWarhead, NULL, false, true, NULL);\n\t\t\t\tif (!IsActive) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t}\n\t\t}",
-   "new": "\t\t{\n\t\t\textern int YR_Ext_Foot_Radiation(FootClass *, int);\n\t\t\tint yr_rad_handled = 0;\n\t\t\tif (!Techno_Type_Class()->ImmuneToRadiation && !In_Air() && !IsInLimbo) {\n\t\t\t\tyr_rad_handled = YR_Ext_Foot_Radiation(this, Frame);\n\t\t\t}\n\t\t\tif (yr_rad_handled) {\n\t\t\t\tif (!IsActive) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t} else if (Frame % Rule->RadApplicationDelay == 0 && !Techno_Type_Class()->ImmuneToRadiation && !In_Air() && !IsInLimbo) {\n\t\t\t\tCell cell = Center_Coord();\n\t\t\t\tint rad = Map[cell].GetRadLevel();\n\t\t\t\tif (rad > 0) {\n\t\t\t\t\tint damage = (int)(rad * Rule->RadLevelFactor);\n\t\t\t\t\tTake_Damage(damage, 0, Rule->RadSiteWarhead, NULL, false, true, NULL);\n\t\t\t\t\tif (!IsActive) {\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}",
+   "new": "\t\t{\n\t\t\textern int YR_Ext_Foot_Radiation(FootClass *, int);\n\t\t\tint yr_rad_handled = 0;\n\t\t\tbool yr_rad_immune = Techno_Type_Class()->ImmuneToRadiation;\n#ifdef RA2_HAVE_ARES\n\t\t\tyr_rad_immune = yr_rad_immune || (ares::enabled && ares::rtechno_rad_immune(this));\n#endif\n\t\t\tif (!yr_rad_immune && !In_Air() && !IsInLimbo) {\n\t\t\t\tyr_rad_handled = YR_Ext_Foot_Radiation(this, Frame);\n\t\t\t}\n\t\t\tif (yr_rad_handled) {\n\t\t\t\tif (!IsActive) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t} else if (Frame % Rule->RadApplicationDelay == 0 && !yr_rad_immune && !In_Air() && !IsInLimbo) {\n\t\t\t\tCell cell = Center_Coord();\n\t\t\t\tint rad = Map[cell].GetRadLevel();\n\t\t\t\tif (rad > 0) {\n\t\t\t\t\tint damage = (int)(rad * Rule->RadLevelFactor);\n\t\t\t\t\tTake_Damage(damage, 0, Rule->RadSiteWarhead, NULL, false, true, NULL);\n\t\t\t\t\tif (!IsActive) {\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}",
    "why": "Foot radiation damage becomes per RadType when the cell has typed radiation: the host distributes the cell's site levels by type (LevelMax caps, LevelFactor, each type's warhead and RadApplicationDelay) and the wrapper applies each hit with Take_Damage (Phobos FootClass_AI_Radiation). With no typed radiation the engine's own block runs unchanged, so the original path (and its Frame gate) is kept."
   }
  ]

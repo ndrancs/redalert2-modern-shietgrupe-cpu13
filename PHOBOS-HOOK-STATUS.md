@@ -330,7 +330,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | - |
 | src/Ext/Rules | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
-| src/Ext/RadSite | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 1 remaining |
+| src/Ext/RadSite | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 1 integrated |
 | src/Ext/SWType | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 remaining |
 | src/Ext/Sidebar | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 remaining |
 | src/Misc/SyncLogging.cpp | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | - |
@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 5 |
+| integrated | 6 |
 | host_tested | 8 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -411,11 +411,12 @@ site at that address and a site entry overrides it field by field.
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
 | phobos | Projectile trajectories (B4) | integrated | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` `yr/glue/yr_trajectory_core.hpp` `yr/glue/yr_trajectory_engine.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_trajectory_test.cpp` `tests/yr_ext_host_test.cpp` | Straight only, for ROT=0 non-vertical bullets; other trajectory types and fields run vanilla. The model and the side table are host-tested; the six bullet seams compile in the Ares+Phobos build but no gameplay run has validated them. |
-| phobos | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes | remaining | - | - | `src/Ext/RadSite` `src/Misc/Hooks.LaserDraw.cpp` `src/Ext/Anim` `src/Ext/WeaponType` `src/Ext/SWType` `src/Ext/House` `src/Ext/Sidebar` `src/Misc/Hooks.UI.cpp` `src/Misc/Hooks.BugFixes.cpp` | - | - | Most of the 2,099 hook sites. The mapped addresses are a location inventory, not progress. |
+| phobos | Radiation types (multi-type fields, per-type level, delay, colour, damage) | integrated | - | - | `src/Ext/RadSite` | `yr/glue/yr_radsite.hpp` `yr/glue/yr_ext_registry.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_radsite_test.cpp` `tests/yr_ext_host_test.cpp` | First cut: per-type fields, delays, colour and foot damage; building damage, per-type duration, ownership/invoker, warhead detonation flags, multiple sites per cell and save/load of radiation state are not wired. The model is host-tested and the seams compile (13 shared Ares rows are owned by our seams, the foot immunity included); no gameplay run validates it. |
 | phobos | Shield and AttachEffect UI (pips, tooltips, animation) | remaining | - | - | `src/Ext/Techno` | - | - | - |
 | phobos | Shields (absorb before armor, armor scale, respawn, self-heal) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_shield.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_shield_test.cpp` `tests/yr_ext_host_test.cpp` | No shield pips/UI, no shield-specific verses beyond its armor scale, and the state is not saved. |
 | phobos | TechnoClass::AI integration (effect tick and shield update once per update) | host_tested | - | YR_Ext_Techno_AI_Tick | `src/Ext/Techno` | `yr/glue/yr_ext_engine.cpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated. |
 | phobos | Type conversion replaces the old type's effects and shield | host_tested | - | - | `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Tested at the host table level; a real Convert.Water/Land scenario is not validated. |
+| phobos | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes | remaining | - | - | `src/Misc/Hooks.LaserDraw.cpp` `src/Ext/Anim` `src/Ext/WeaponType` `src/Ext/SWType` `src/Ext/House` `src/Ext/Sidebar` `src/Misc/Hooks.UI.cpp` `src/Misc/Hooks.BugFixes.cpp` | - | - | Most of the 2,099 hook sites. The mapped addresses are a location inventory, not progress. |
 
 A feature state is not a hook count: it says what a subsystem can do, while the hook
 table below says what is known about each individual site. No feature is
@@ -435,19 +436,19 @@ feature row; it is never a claim that the whole family is implemented.
 | family | hooks | status | inherited | feature |
 |---|---:|---|---|---|
 | src/Ext/Techno | 467 | remaining | - | AttachEffect (duration, stacking, groups, firepower/armor/speed multipliers, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Extension state teardown at session boundaries (host_tested); Shield and AttachEffect UI (pips, tooltips, animation) (remaining); Shields (absorb before armor, armor scale, respawn, self-heal) (host_tested); TechnoClass::AI integration (effect tick and shield update once per update) (host_tested); Type conversion replaces the old type's effects and shield (host_tested) |
-| src/Misc/Hooks.BugFixes.cpp | 296 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Misc/Hooks.BugFixes.cpp | 296 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Building | 117 | remaining | - | - |
 | src/Ext/Unit | 92 | remaining | - | - |
 | src/Ext/Aircraft | 85 | remaining | - | - |
 | src/Ext/BuildingType | 81 | remaining | - | - |
-| src/Ext/House | 68 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/House | 68 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Bullet | 64 | integrated | - | Projectile trajectories (B4) (integrated) |
 | src/Ext/TechnoType | 49 | remaining | - | - |
 | src/Ext/Event | 48 | remaining | - | - |
-| src/Ext/Anim | 45 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/Anim | 45 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Scenario | 45 | remaining | - | - |
 | src/Ext/WarheadType | 41 | host_tested | - | Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested) |
-| src/Misc/Hooks.UI.cpp | 40 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Misc/Hooks.UI.cpp | 40 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Phobos.cpp | 38 | remaining | - | - |
 | src/Ext/Infantry | 29 | remaining | - | - |
 | src/Ext/TerrainType | 28 | remaining | - | - |
@@ -456,14 +457,14 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/EBolt | 21 | remaining | - | - |
 | src/Ext/Rules | 20 | remaining | - | - |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | remaining | - | - |
-| src/Ext/RadSite | 19 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
-| src/Ext/SWType | 18 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
-| src/Ext/Sidebar | 18 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/RadSite | 19 | integrated | - | Radiation types (multi-type fields, per-type level, delay, colour, damage) (integrated) |
+| src/Ext/SWType | 18 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/Sidebar | 18 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Misc/SyncLogging.cpp | 17 | remaining | - | - |
-| src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Side | 12 | remaining | - | - |
 | src/Ext/Script | 11 | remaining | - | - |
-| src/Ext/WeaponType | 11 | remaining | - | Radiation, laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/WeaponType | 11 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Cell | 10 | remaining | - | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | remaining | - | - |
 | src/Misc/PhobosToolTip.cpp | 10 | remaining | - | - |
@@ -622,8 +623,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 12 |
-| remaining (not ported) | 1356 |
+| rows owned by our shared seams | 13 |
+| remaining (not ported) | 1355 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -641,7 +642,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | src/init.cpp | 34 | 0 |
 | src/aircraft.cpp | 30 | 0 |
 | src/ownrdraw.cpp | 27 | 0 |
-| src/foot.cpp | 23 | 0 |
+| src/foot.cpp | 23 | 1 |
 | src/mapgen.cpp | 22 | 0 |
 | src/sidebar.cpp | 21 | 0 |
 | src/combat.cpp | 17 | 1 |
@@ -745,6 +746,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | YR_Ext_Warhead_ForceFire | 1 | src/techno.cpp (1) |
 | YR_Ext_Warhead_Retaliate | 1 | src/techno.cpp (1) |
 | the port's unconditional DSurface::Lock guard | 1 | src/xsurface.cpp (1) |
+| YR_Ext_RadSite_Foot (the foot radiation seam) | 1 | src/foot.cpp (1) |
 
 Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree's
 row is dropped and ours applies instead. Owning a row is integration, not test:

@@ -278,10 +278,13 @@ WeaponTypeClass *pending_rad_weapon = NULL;
 
 }  // namespace
 
-void YR_Ext_Radiation_Detonate(BulletClass *bullet, Cell cell, int radius, int amount)
+void YR_Ext_Radiation_Note(BulletClass *bullet)
 {
 	pending_rad_weapon = bullet ? bullet->WeaponType : NULL;
-	if (bullet) bullet->ApplyRadiationToCell(cell, radius, amount);
+}
+
+void YR_Ext_Radiation_Note_End(void)
+{
 	pending_rad_weapon = NULL;
 }
 

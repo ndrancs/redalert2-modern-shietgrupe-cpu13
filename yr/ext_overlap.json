@@ -71,6 +71,14 @@
    "file": "src/xsurface.cpp",
    "owner": "the port's unconditional DSurface::Lock guard",
    "why": "The port guards Draw_Ellipse's lock unconditionally because the Android window can lose focus while the menu still draws; Antares's guard only when Ares is enabled. The port's guard is the stronger one and applies in every configuration, including an Ares build with Ares off."
+  },
+  {
+   "indices": [
+    1140
+   ],
+   "file": "src/foot.cpp",
+   "owner": "YR_Ext_RadSite_Foot (the foot radiation seam)",
+   "why": "Antares adds its per-type radiation immunity to the engine's radiation condition. Our rad seam owns that condition (per RadType damage distribution, the engine's Frame gate kept for the vanilla path), so its generated row carries the same immunity - ares::enabled && ares::rtechno_rad_immune(this) under RA2_HAVE_ARES - instead of dropping the Ares behaviour."
   }
  ]
 }
