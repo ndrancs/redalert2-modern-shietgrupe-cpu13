@@ -507,3 +507,26 @@ void YR_Ext_Building_Radiation(BuildingClass *building, int frame)
 	Cell cell = building->Center_Coord();
 	yr_ext_radsite_damage(&Map[cell], frame, apply_rad_hit_building, building);
 }
+
+int YR_Ext_Weapon_OmniTurn(WeaponTypeClass const *weapon)
+{
+	return weapon ? yr_ext_weapon_omni_turn(weapon) : 0;
+}
+
+// OmniFire.TurnToTarget (Phobos UnitClass_UpdateFiring_OmniFireTurnToTarget):
+// a turretless, non-spinning unit that can fire turns its body toward the
+// target. may_turn is (ok == FIRE_OK || ok == FIRE_REARM), decided in the unit
+// where the FireError enum lives (fire.hh).
+void YR_Ext_Unit_Omni_Turn(UnitClass *unit, int weapon_index, int may_turn)
+{
+	if (!unit || !may_turn) return;
+	WeaponDataStruct const *data = unit->Get_Class_Weapon_Data(weapon_index);
+	WeaponTypeClass *weapon = data ? data->Weapon : NULL;
+	if (!weapon || !weapon->OmniFire || !YR_Ext_Weapon_OmniTurn(weapon)) return;
+	if (!unit->Locomotion || unit->Locomotion->Is_Moving()) return;
+	UnitTypeClass const *type = unit->Class;
+	if (type->HasTurret || type->TurretSpins) return;
+	if ((type->DeployFire || type->DeployFireWeapon == weapon_index) && unit->CurrentMission == MISSION_UNLOAD) return;
+	DirType dir = unit->GetTargetDirection(unit->TarCom);
+	if (unit->PrimaryFacing.Current() != dir) unit->PrimaryFacing.Set_Desired(dir);
+}
