@@ -359,7 +359,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.Gamespeed.cpp | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | - |
 | src/Misc/Hooks.LightEffects.cpp | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | - |
 | src/Phobos.INI.cpp | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | - |
-| src/Phobos.Save.cpp | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 remaining |
+| src/Phobos.Save.cpp | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 integrated |
 | src/Commands/FrameByFrame.cpp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | - |
 | src/Ext/AircraftType | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | - |
 | src/Ext/InfantryType | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | - |
@@ -390,10 +390,10 @@ site at that address and a site entry overrides it field by field.
 
 | feature state | features |
 |---|---:|
-| remaining | 4 |
+| remaining | 3 |
 | mapped | 0 |
 | implemented | 1 |
-| integrated | 3 |
+| integrated | 4 |
 | host_tested | 8 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -405,7 +405,7 @@ site at that address and a site entry overrides it field by field.
 | ares | The rest of the Ares extension (superweapons, prerequisites, AI, UI, saves, ...) | remaining | ares | - | - | - | - | Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported. |
 | ares | Versus table and the ForceFire/Retaliate/PassiveAcquire flags | integrated | ares | YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire) | `src/combat.cpp` `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/glue/yr_warhead.hpp` | `tests/yr_warhead_test.cpp` | The shared accessor is compiled and owned by the seam (CI builds it), but the host test covers the derived Phobos flags, not a run against Ares's registry; no gameplay validation. |
 | phobos | AttachEffect (duration, stacking, groups, firepower/armor/speed multipliers, expiry) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_attacheffect.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | The model has no per-effect versus/penalty timers, animation, pips, cloak or invulnerability, and the state is not saved (see the persistence row). |
-| phobos | AttachEffect, shield and timer persistence in saves | remaining | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | - | - | Side-table state is keyed by live object pointers and is not serialized; a loaded game starts with no extension state. |
+| phobos | AttachEffect, shield and timer persistence in saves | integrated | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | `yr/glue/yr_ext_save.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_save_test.cpp` `tests/yr_ext_host_test.cpp` | The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation. |
 | phobos | Custom armor types (ArmorTypes) and warhead Versus | host_tested | - | YR_Ext_Warhead_Multiplier | `src/Utilities` `src/New/Type` `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_warhead.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_warhead_test.cpp` `tests/yr_ext_registry_test.cpp` | Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported. |
 | phobos | Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) | host_tested | - | - | `src/Ext/Techno` `src/Ext/WarheadType` | `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
@@ -485,7 +485,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.Gamespeed.cpp | 5 | remaining | - | - |
 | src/Misc/Hooks.LightEffects.cpp | 5 | remaining | - | - |
 | src/Phobos.INI.cpp | 5 | remaining | - | - |
-| src/Phobos.Save.cpp | 5 | remaining | - | AttachEffect, shield and timer persistence in saves (remaining) |
+| src/Phobos.Save.cpp | 5 | integrated | - | AttachEffect, shield and timer persistence in saves (integrated) |
 | src/Commands/FrameByFrame.cpp | 4 | remaining | - | - |
 | src/Ext/AircraftType | 4 | remaining | - | - |
 | src/Ext/InfantryType | 4 | remaining | - | - |

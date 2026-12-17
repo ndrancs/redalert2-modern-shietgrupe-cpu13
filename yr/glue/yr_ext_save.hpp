@@ -444,7 +444,10 @@ inline SaveError snapshot(SideTables const &tables, SaveContext const &context, 
     auto note = [&](void *object) {
         if (error != SaveError::none) return;
         std::uint64_t id = context.id_of ? context.id_of(object) : 0;
-        if (!objects.emplace(id, object).second) error = SaveError::duplicate_id;
+        // One object may hold both effects and a shield: it is one record.
+        // Only two different objects sharing an id are an error.
+        auto inserted = objects.emplace(id, object);
+        if (!inserted.second && inserted.first->second != object) error = SaveError::duplicate_id;
     };
     tables.effects.each([&](void *object, AttachEffectList const &list) {
         if (list.count()) note(object);

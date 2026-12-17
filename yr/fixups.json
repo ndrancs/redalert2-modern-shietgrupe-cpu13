@@ -2177,6 +2177,24 @@
    "old": "\tif (!Game::EnableMPSyncDebug) {",
    "new": "\tif (!DAT_00B04880) {",
    "why": "Same storage as the declaration above."
+  },
+  {
+   "file": "src/saveload.cpp",
+   "old": "\tif (FAILED(Theme.Save(stream))) {\n\t\treturn(false);\n\t}\n\n\treturn(true);\n}",
+   "new": "\tif (FAILED(Theme.Save(stream))) {\n\t\treturn(false);\n\t}\n\n\t{ extern int YR_Ext_Save_Write(void *); YR_Ext_Save_Write(stream); }\n\n\treturn(true);\n}",
+   "why": "The extension state is one length-prefixed block after every engine field, at the end of Put_All: an unmodified reader stops before it (a vanilla save has none), and nothing is written when the layer is off (yr/glue/yr_ext_engine.cpp; docs/PHOBOS-PERSISTENCE.md). The block holds no pointers: stable ids and type names only."
+  },
+  {
+   "file": "src/saveload.cpp",
+   "old": "\tClear_Scenario();\n\tScen->Load(stream);",
+   "new": "\tClear_Scenario();\n\t{ extern void YR_Ext_Save_Begin(void); YR_Ext_Save_Begin(); }\n\tScen->Load(stream);",
+   "why": "Clear_Scenario destroyed the previous objects, whose addresses the new ones reuse: the extension's per-object tables are cleared before a new object can take an old address. The type registries stay - the rules are reloaded during this load."
+  },
+  {
+   "file": "src/saveload.cpp",
+   "old": "\tMap.Flag_To_Redraw(GS_REDRAW_ALL);\n\n\tif (Session.Type == GAME_NORMAL) {",
+   "new": "\t{ extern int YR_Ext_Save_Read(void *); YR_Ext_Save_Read(stream); }\n\n\tMap.Flag_To_Redraw(GS_REDRAW_ALL);\n\n\tif (Session.Type == GAME_NORMAL) {",
+   "why": "The extension block is read once every object exists and its id is restored, before Post_Load_Game creates or destroys objects; a missing or foreign block leaves the state the engine rebuilt."
   }
  ]
 }

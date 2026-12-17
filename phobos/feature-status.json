@@ -191,12 +191,20 @@
     "src/Phobos.Save.cpp",
     "src/New/Entity"
    ],
-   "status": "remaining",
+   "status": "integrated",
    "inherited": "",
    "seam_owner": "",
-   "evidence": [],
-   "tests": [],
-   "limitations": "Side-table state is keyed by live object pointers and is not serialized; a loaded game starts with no extension state."
+   "evidence": [
+    "yr/glue/yr_ext_save.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_ext_save_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation."
   },
   {
    "layer": "phobos",

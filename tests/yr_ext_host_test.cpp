@@ -5,6 +5,7 @@
 #include "ra2port/yr_ext_host.h"
 #include "ra2port/ext_activation.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <map>
 #include <string>
@@ -101,6 +102,52 @@ void reset_releases_state()
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
     // The old pointer has no shield any more: the damage passes untouched.
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
+}
+
+// The extension state lives in the game's save stream as one length-prefixed
+// block (docs/PHOBOS-PERSISTENCE.md): written from the live tables by stable
+// id and type name, read back into them after the engine re-created the objects.
+void save_and_load()
+{
+    void *techno = (void *)21;
+    yr_ext_techno_init(techno, &htnk_key, "HTNK");   // the Test shield + Power effect
+    CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);
+
+    auto id_of = [](void *object, void *) -> unsigned long long { return (unsigned long long)(uintptr_t)object; };
+    auto find = [](unsigned long long id, void *) -> void * { return (void *)(uintptr_t)id; };
+    auto type_of = [](void *, void *) -> char const * { return "HTNK"; };
+    auto write = [](void *context, void const *data, int size) -> int {
+        ((std::string *)context)->append((char const *)data, size);
+        return 1;
+    };
+    auto read = [](void *context, void *data, int size) -> int {
+        std::string &in = *(std::string *)context;
+        if ((int)in.size() < size) return 0;
+        in.copy((char *)data, size);
+        in.erase(0, size);
+        return 1;
+    };
+
+    std::string block;
+    CHECK(yr_ext_save_write(id_of, type_of, write, &block) > 4);
+    // A load begins: the per-object tables are empty, as after Clear_Scenario.
+    yr_ext_save_begin();
+    CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
+    std::string remaining = block;
+    CHECK(yr_ext_save_read(find, type_of, read, &remaining) > 0);
+    // The saved shield (70 hp left) is back and absorbs again.
+    CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);
+    // A saved block whose owner type no longer matches is refused as a whole.
+    yr_ext_save_begin();
+    std::string again = block;
+    auto other_type = [](void *, void *) -> char const * { return "MTNK"; };
+    CHECK(yr_ext_save_read(find, other_type, read, &again) == 0);
+    CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
+    // An object the save names but that no longer exists: refused, nothing changed.
+    auto no_object = [](unsigned long long, void *) -> void * { return nullptr; };
+    std::string third = block;
+    CHECK(yr_ext_save_read(no_object, type_of, read, &third) == 0);
+    yr_ext_techno_destroy(techno);
 }
 
 void shield_then_armor()
@@ -252,6 +299,7 @@ int main(int argc, char **argv)
 
     one_attach_effect();
     one_shield();
+    save_and_load();
     shield_then_armor();
     firepower_then_target();
     type_conversion();

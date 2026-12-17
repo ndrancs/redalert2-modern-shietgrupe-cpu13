@@ -79,6 +79,30 @@ void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
 int yr_ext_techno_damage(void *techno, void *source, int damage);
 void yr_ext_techno_destroy(void *techno);
 
+/* Extension state in the game's save stream (PLANTOMODS M1, docs/PHOBOS-PERSISTENCE.md).
+ * The state is one length-prefixed block after the engine's own data, keyed by stable
+ * object ids and type names, never pointers. */
+
+typedef unsigned long long (*yr_ext_object_id_fn)(void *object, void *context);
+typedef char const *(*yr_ext_object_type_fn)(void *object, void *context);
+typedef int (*yr_ext_write_fn)(void *context, void const *data, int size);
+typedef int (*yr_ext_save_read_fn)(void *context, void *data, int size);
+typedef void *(*yr_ext_find_fn)(unsigned long long id, void *context);
+
+/* Writes the u32 length and the encoded state of the live technos. Returns the bytes
+ * written (0 when the layer is off or the state cannot be represented - the reason is
+ * logged - after writing a 0 length in the error case, so the save stays valid). */
+int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
+                      yr_ext_write_fn write, void *context);
+/* Reads the u32 length and that many bytes, and applies them if they validate. find(id)
+ * names the live object (null when it no longer exists). Returns the bytes read (0 when
+ * there is no block, it is over the limit, or it does not apply - the reason is logged). */
+int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
+                     yr_ext_save_read_fn read, void *context);
+/* Clears the per-object tables at the start of a load (never the type registries: the
+ * rules are reloaded during the same load). */
+void yr_ext_save_begin(void);
+
 #ifdef __cplusplus
 }
 #endif

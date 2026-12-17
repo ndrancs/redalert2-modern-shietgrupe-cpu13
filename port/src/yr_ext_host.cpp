@@ -19,6 +19,7 @@
 #include "yr_ext_ini_file.hpp"
 #include "yr_ext_map.hpp"
 #include "yr_ext_registry.hpp"
+#include "yr_ext_save.hpp"
 #include "yr_warhead.hpp"
 
 namespace {
@@ -446,4 +447,91 @@ void yr_ext_versus_flags(double value, int *force_fire, int *retaliate, int *pas
     if (force_fire) *force_fire = flags.force_fire ? 1 : 0;
     if (retaliate) *retaliate = flags.retaliate ? 1 : 0;
     if (passive_acquire) *passive_acquire = flags.passive_acquire ? 1 : 0;
+}
+
+// ---- extension state in the save stream (docs/PHOBOS-PERSISTENCE.md) ---------------
+
+namespace {
+yr_ext::SideTables live_tables()
+{
+    return yr_ext::SideTables{techno_effects(), techno_shields(), techno_types()};
+}
+
+void report_save_error(char const *what, yr_ext::SaveError error)
+{
+    std::fprintf(stderr, "ext: %s: %s\n", what, yr_ext::save_error_text(error));
+}
+}  // namespace
+
+int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
+                      yr_ext_write_fn write, void *context)
+{
+    if (!ext_enabled() || !id_of || !write) return 0;
+    yr_ext::SaveContext save;
+    save.id_of = [&](void *object) -> std::uint64_t { return (std::uint64_t)id_of(object, context); };
+    save.type_name_of = [&](void *object) -> std::string {
+        char const *name = type_of ? type_of(object, context) : nullptr;
+        return std::string(name ? name : "");
+    };
+    yr_ext::SavedState state;
+    std::vector<std::uint8_t> bytes;
+    yr_ext::SaveError error = yr_ext::snapshot(live_tables(), save, state);
+    if (error == yr_ext::SaveError::none) error = yr_ext::encode(state, bytes);
+    if (error != yr_ext::SaveError::none) {
+        // The save itself must not fail: a zero length is "no extension block".
+        report_save_error("state not saved", error);
+        std::uint32_t zero = 0;
+        write(context, &zero, (int)sizeof zero);
+        return 0;
+    }
+    std::uint32_t length = (std::uint32_t)bytes.size();
+    std::vector<std::uint8_t> block(4 + bytes.size());
+    block[0] = (std::uint8_t)(length & 0xFF);
+    block[1] = (std::uint8_t)((length >> 8) & 0xFF);
+    block[2] = (std::uint8_t)((length >> 16) & 0xFF);
+    block[3] = (std::uint8_t)((length >> 24) & 0xFF);
+    for (size_t i = 0; i < bytes.size(); ++i) block[4 + i] = bytes[i];
+    if (!write(context, block.data(), (int)block.size())) return 0;
+    return (int)block.size();
+}
+
+int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
+                     yr_ext_save_read_fn read, void *context)
+{
+    if (!ext_enabled() || !read) return 0;
+    std::uint32_t length = 0;
+    if (!read(context, &length, (int)sizeof length) || length == 0) return 0;
+    yr_ext::SaveLimits limits;
+    if (length > limits.max_stream) {
+        report_save_error("saved state refused", yr_ext::SaveError::stream_limit);
+        return 0;
+    }
+    std::vector<std::uint8_t> bytes(length);
+    if (!read(context, bytes.data(), (int)length)) {
+        report_save_error("saved state refused", yr_ext::SaveError::truncated);
+        return 0;
+    }
+    yr_ext::LoadContext load_context;
+    load_context.object_of = [&](std::uint64_t id) -> void * {
+        return find ? find((unsigned long long)id, context) : nullptr;
+    };
+    load_context.type_name_of = [&](void *object) -> std::string {
+        char const *name = type_of ? type_of(object, context) : nullptr;
+        return std::string(name ? name : "");
+    };
+    yr_ext::LoadResult result = yr_ext::load(bytes, live_tables(), load_context);
+    if (result.error != yr_ext::SaveError::none) {
+        report_save_error("saved state not applied", result.error);
+        return 0;
+    }
+    std::fprintf(stderr, "ext: saved state applied: %u object(s), %u effect(s)\n",
+                 result.objects, result.effects);
+    return (int)length;
+}
+
+void yr_ext_save_begin(void)
+{
+    techno_effects().clear();
+    techno_shields().clear();
+    techno_types().clear();
 }

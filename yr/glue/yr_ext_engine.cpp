@@ -15,6 +15,10 @@
 #include "unittype.h"
 #include "airctype.h"
 #include "builtype.h"
+#include "unit.h"
+#include "infantry.h"
+#include "building.h"
+#include "aircraft.h"
 #include "ra2port/yr_ext_host.h"
 
 // The Ares-authority armor lookup (yr/glue/yr_ext_seam.cpp): true when Ares
@@ -94,4 +98,70 @@ int YR_Ext_Techno_Damage(TechnoClass *techno, TechnoClass *source, int damage)
 void YR_Ext_Techno_Destroy(TechnoClass *techno)
 {
 	if (techno) yr_ext_techno_destroy(techno);
+}
+
+// ---- the extension's save block (docs/PHOBOS-PERSISTENCE.md) ----------------------
+// The engine's save stream is an IStream; the state itself is the host side's
+// (yr_ext_save.hpp). Objects cross this bridge by pointer only; their stable ids
+// and type names are the save format's.
+namespace {
+
+int save_write_stream(void *context, void const *data, int size)
+{
+	IStream *stream = (IStream *)context;
+	return stream && SUCCEEDED(stream->Write(data, size, NULL));
+}
+
+int save_read_stream(void *context, void *data, int size)
+{
+	IStream *stream = (IStream *)context;
+	return stream && SUCCEEDED(stream->Read(data, size, NULL));
+}
+
+unsigned long long save_object_id(void *object, void *)
+{
+	if (!object) return 0;
+	int id = ((TechnoClass *)object)->Fetch_ID();
+	return id > 0 ? (unsigned long long)(unsigned int)id : 0;
+}
+
+char const *save_object_type(void *object, void *)
+{
+	if (!object) return "";
+	TechnoTypeClass const *type = ((TechnoClass *)object)->Techno_Type_Class();
+	return type ? type->Name() : "";
+}
+
+void *save_find_object(unsigned long long id, void *)
+{
+	for (int i = 0; i < Units.Count(); ++i)
+		if (Units[i] && (unsigned long long)(unsigned int)Units[i]->Fetch_ID() == id) return Units[i];
+	for (int i = 0; i < Infantry.Count(); ++i)
+		if (Infantry[i] && (unsigned long long)(unsigned int)Infantry[i]->Fetch_ID() == id) return Infantry[i];
+	for (int i = 0; i < Buildings.Count(); ++i)
+		if (Buildings[i] && (unsigned long long)(unsigned int)Buildings[i]->Fetch_ID() == id) return Buildings[i];
+	for (int i = 0; i < Aircraft.Count(); ++i)
+		if (Aircraft[i] && (unsigned long long)(unsigned int)Aircraft[i]->Fetch_ID() == id) return Aircraft[i];
+	return NULL;
+}
+
+}  // namespace
+
+// Writes the length-prefixed block after the engine's own data (0 bytes when the
+// layer is off: nothing is written and an old reader never sees it).
+int YR_Ext_Save_Write(void *stream)
+{
+	return yr_ext_save_write(save_object_id, save_object_type, save_write_stream, stream);
+}
+
+// Loads it if it is there, after every object exists; a vanilla save has none.
+int YR_Ext_Save_Read(void *stream)
+{
+	return yr_ext_save_read(save_find_object, save_object_type, save_read_stream, stream);
+}
+
+// Load begin: the previous scenario's object tables go before reused addresses.
+void YR_Ext_Save_Begin(void)
+{
+	yr_ext_save_begin();
 }

@@ -197,6 +197,15 @@ void test_round_trip()
     CHECK(state.objects[1].effects.empty());
     CHECK(state.objects[1].shield.present && state.objects[1].shield.current == 40);
 
+    // One object holding both an AttachEffect and a shield is one record, not a
+    // duplicate id (the two tables are merged by object).
+    source.shields.find_or_make(first).type = &test;
+    source.shields.find_or_make(first).current = 10;
+    SavedState both;
+    CHECK(snapshot(source.view(), objects.save_context(), both) == SaveError::none);
+    CHECK(both.objects.size() == 2);
+    CHECK(both.objects[0].shield.present && !both.objects[0].effects.empty());
+
     std::vector<std::uint8_t> bytes;
     CHECK(encode(state, bytes) == SaveError::none);
     CHECK(bytes.size() > kSaveHeaderSize);
