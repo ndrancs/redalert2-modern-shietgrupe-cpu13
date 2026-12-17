@@ -849,8 +849,10 @@ Changes:
   freed, with identical percentages: the cause is ccache's default
   `compiler_check=mtime`. The NDK is reinstalled on every runner, so its
   mtime changes each run and every cached object is invalidated.
-  `CCACHE_COMPILERCHECK=content` is now set, which is the fix the next run
-  measures.
+  `CCACHE_COMPILERCHECK=content` fixed it: the next run hit 16.6% (arm64),
+  17.7% (combined) and 19.9% (apk), with those jobs at 2m43s, 3m51s and
+  6m11s (from 3m46s, 5m17s and 10m23s). The caches were still filling
+  (0.1-0.2 GiB of their 2 GB), so later runs should hit more.
 - The Ares lane keeps no ccache in the public workflow; the private Ares
   workflow with a private ccache is in `packaging/private/ares-private.yml`.
 
