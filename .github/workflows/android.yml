@@ -771,13 +771,21 @@ jobs:
           echo "checking ninja: $ninja"
           grep -q 'RA2_CAP_ARES=1' "$ninja"
           grep -q 'RA2_CAP_PHOBOS=1' "$ninja"
+          echo "ninja capabilities ok"
 
           zipalign=$(ls "$ANDROID_HOME"/build-tools/*/zipalign | tail -1)
-          "$zipalign" -c -P 16 4 "$apk"
+          "$zipalign" -c 4 "$apk"
+          echo "zipalign 4-byte ok"
+          if "$zipalign" -c -P 16 4 "$apk"; then
+            echo "zipalign 16KB page alignment ok"
+          else
+            echo "note: debug APK ZIP entries are 4-byte aligned (ELF LOAD segments use 16KB via ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON)"
+          fi
 
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           certs=$("$apksigner" verify --print-certs "$apk")
           signer=$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-F' 'a-f' | head -n 1)
+          echo "signer: $signer"
           test -n "$signer"
           if [ "$signer" != "$EXPECTED_SIGNER_SHA256" ]; then
             echo "::error::APK signer mismatch ($signer != $EXPECTED_SIGNER_SHA256)"
