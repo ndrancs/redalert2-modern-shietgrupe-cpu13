@@ -9,6 +9,7 @@
 // this file includes its public hook header and calls it only behind
 // RA2_HAVE_ARES and ares::enabled. No Ares implementation is merged here.
 #include "always.h"
+#include "ebolt.h"
 #include "globals.h"
 #include "laser.h"
 #include "techno.h"
@@ -160,6 +161,31 @@ void YR_Ext_Laser_Created(LaserDrawClass *laser, WeaponTypeClass *weapon)
 	if (thickness > 3) laser->IsSupported = true;
 #ifdef RA2_HAVE_ARES
 	if (ares_on()) ares::laser_created(laser, weapon);
+#endif
+}
+
+// ---- EBolt extensions --------------------------------------------------------------
+// The arc bound of the draw loop (Bolt.Arcs, clamped by the host) and the bolt's
+// lifetime entry: one owner of the lines Ares also edits (rows 195 and 200 of the
+// pinned tree, listed in yr/ext_overlap.json).
+int YR_Ext_EBolt_Arcs(EBolt *bolt, int fallback)
+{
+	return bolt ? yr_ext_ebolt_arcs(bolt, fallback) : fallback;
+}
+
+void YR_Ext_EBolt_Created(EBolt *bolt, WeaponTypeClass const *weapon)
+{
+	yr_ext_ebolt_create(bolt, weapon);
+#ifdef RA2_HAVE_ARES
+	ares::ebolt_created(bolt, weapon);
+#endif
+}
+
+void YR_Ext_EBolt_Removed(EBolt *bolt)
+{
+	yr_ext_ebolt_destroy(bolt);
+#ifdef RA2_HAVE_ARES
+	ares::ebolt_removed(bolt);
 #endif
 }
 

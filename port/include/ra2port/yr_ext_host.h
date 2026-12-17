@@ -83,6 +83,23 @@ int yr_ext_weapon_extra_warhead(void const *type_key, int weapon_damage, double 
 /* The warhead name of an ExtraWarheads index ("" when out of range). */
 char const *yr_ext_weapon_extra_warhead_name(void const *type_key, int index);
 
+/* ---- EBolt extensions ([Weapon] Bolt.Color1-3, Bolt.Disable1-3, Bolt.Arcs;
+ * yr/glue/yr_ebolt.hpp) - a host side table keyed by the EBolt pointer, filled when
+ * the engine creates the bolt from its weapon and erased with it. */
+
+/* The bolt was created for this weapon: takes its strand colours, the disabled
+ * strands and the arc count. */
+void yr_ext_ebolt_create(void *bolt, void const *weapon_key);
+/* The bolt is gone: a reused address inherits nothing. */
+void yr_ext_ebolt_destroy(void *bolt);
+/* The arc bound the draw loop uses (the engine's fallback when unnamed). */
+int yr_ext_ebolt_arcs(void *bolt, int fallback);
+/* Whether one strand (0-2) is drawn. */
+int yr_ext_ebolt_drawn(void *bolt, int strand);
+/* One strand's colour components: 1 when the weapon names them, 0 for the
+ * engine's own palette colour. */
+int yr_ext_ebolt_color(void *bolt, int strand, int *red, int *green, int *blue);
+
 /* Drops the rules source: after this the caching functions are no-ops (the
  * engine's INI is not kept beyond the load pass). */
 void yr_ext_source_release(void);

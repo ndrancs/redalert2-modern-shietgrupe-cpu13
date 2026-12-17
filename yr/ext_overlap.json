@@ -87,6 +87,22 @@
    "file": "src/techno.cpp",
    "owner": "YR_Ext_Laser_Created (the laser tail seam)",
    "why": "Antares calls ares::laser_created at the end of TechnoClass::CreateLaser. Our laser extension (LaserThickness, IsSingleColor, the IsSupported rule) edits the same lines, so one seam applies ours and then Ares's under RA2_HAVE_ARES - neither overwrites the other."
+  },
+  {
+   "indices": [
+    195
+   ],
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_EBolt_Created (the EBolt lifetime seam)",
+   "why": "Antares calls ares::ebolt_created after setting the bolt's alternate colour. Our bolt side table is created at the same point, so the seam does both."
+  },
+  {
+   "indices": [
+    200
+   ],
+   "file": "src/ebolt.cpp",
+   "owner": "YR_Ext_EBolt_Removed (the EBolt lifetime seam)",
+   "why": "Antares calls ares::ebolt_removed in the bolt's destructor. Our side table is erased there too, in the same seam."
   }
  ]
 }

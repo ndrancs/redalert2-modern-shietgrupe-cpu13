@@ -624,8 +624,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 14 |
-| remaining (not ported) | 1354 |
+| rows owned by our shared seams | 16 |
+| remaining (not ported) | 1352 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -633,7 +633,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 
 | Ares source file | rows | owned by our seams |
 |---|---:|---:|
-| src/techno.cpp | 173 | 11 |
+| src/techno.cpp | 173 | 12 |
 | src/building.cpp | 142 | 0 |
 | src/house.cpp | 82 | 0 |
 | src/unit.cpp | 79 | 0 |
@@ -695,7 +695,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | src/droppod.cpp | 5 | 0 |
 | src/factory.cpp | 5 | 0 |
 | src/capturemanager.cpp | 4 | 0 |
-| src/ebolt.cpp | 4 | 0 |
+| src/ebolt.cpp | 4 | 1 |
 | src/event.cpp | 4 | 0 |
 | src/findpath2.cpp | 4 | 0 |
 | src/infatype.cpp | 4 | 0 |
@@ -749,6 +749,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | the port's unconditional DSurface::Lock guard | 1 | src/xsurface.cpp (1) |
 | YR_Ext_RadSite_Foot (the foot radiation seam) | 1 | src/foot.cpp (1) |
 | YR_Ext_Laser_Created (the laser tail seam) | 1 | src/techno.cpp (1) |
+| YR_Ext_EBolt_Created (the EBolt lifetime seam) | 1 | src/techno.cpp (1) |
+| YR_Ext_EBolt_Removed (the EBolt lifetime seam) | 1 | src/ebolt.cpp (1) |
 
 Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree's
 row is dropped and ours applies instead. Owning a row is integration, not test:

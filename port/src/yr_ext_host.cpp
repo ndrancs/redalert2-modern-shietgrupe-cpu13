@@ -27,6 +27,7 @@
 #include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
 #include "yr_weapon.hpp"
+#include "yr_ebolt.hpp"
 
 namespace {
 
@@ -245,6 +246,19 @@ std::map<void const *, yr_ext::WeaponExtData> &weapon_ext()
     return all;
 }
 
+// Each weapon type's EBolt data, and the live bolts' (keyed by the EBolt pointer).
+std::map<void const *, yr_ext::EBoltExtData> &weapon_ebolt_ext()
+{
+    static std::map<void const *, yr_ext::EBoltExtData> all;
+    return all;
+}
+
+std::map<void const *, yr_ext::EBoltExtData> &ebolt_ext()
+{
+    static std::map<void const *, yr_ext::EBoltExtData> all;
+    return all;
+}
+
 // Each warhead type's pointer by name, so a RadType's RadSiteWarhead resolves
 // after the engine re-created its warheads ([WH] pointer -> name at the load).
 std::map<std::string, void *> &warhead_pointers()
@@ -339,6 +353,8 @@ void ext_reset()
     rad_sites().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
+    weapon_ebolt_ext().clear();
+    ebolt_ext().clear();
     warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
@@ -376,6 +392,8 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     bullet_trajectory_types().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
+    weapon_ebolt_ext().clear();
+    ebolt_ext().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
     warhead_pointers().clear();
     engine_armor_count() = armor_count;
@@ -781,6 +799,37 @@ char const *yr_ext_weapon_extra_warhead_name(void const *type_key, int index)
     return found->second.extra_warheads[(size_t)index].c_str();
 }
 
+void yr_ext_ebolt_create(void *bolt, void const *weapon_key)
+{
+    if (!bolt) return;
+    auto found = weapon_ebolt_ext().find(weapon_key);
+    if (found == weapon_ebolt_ext().end()) ebolt_ext().erase(bolt);
+    else ebolt_ext()[bolt] = found->second;
+}
+
+void yr_ext_ebolt_destroy(void *bolt)
+{
+    if (bolt) ebolt_ext().erase(bolt);
+}
+
+int yr_ext_ebolt_arcs(void *bolt, int fallback)
+{
+    auto found = ebolt_ext().find(bolt);
+    return found == ebolt_ext().end() ? fallback : found->second.arcs;
+}
+
+int yr_ext_ebolt_drawn(void *bolt, int strand)
+{
+    auto found = ebolt_ext().find(bolt);
+    return found != ebolt_ext().end() && yr_ext::ebolt_drawn(found->second, strand) ? 1 : 0;
+}
+
+int yr_ext_ebolt_color(void *bolt, int strand, int *red, int *green, int *blue)
+{
+    auto found = ebolt_ext().find(bolt);
+    return found != ebolt_ext().end() && yr_ext::ebolt_color(found->second, strand, red, green, blue) ? 1 : 0;
+}
+
 // ---- extension state in the save stream (docs/PHOBOS-PERSISTENCE.md) ---------------
 
 namespace {
@@ -1007,6 +1056,7 @@ void yr_ext_cache_weapon_type(void const *type_key, char const *type_name)
     // post-load pass, so no WeaponTypeClass::Read_INI row is edited (Ares owns
     // those).
     yr_ext::load_weapon_ext(*rules_source(), type_name, weapon_ext()[type_key]);
+    yr_ext::load_ebolt_ext(*rules_source(), type_name, weapon_ebolt_ext()[type_key]);
     std::string name = rules_source()->read(type_name, "RadType");
     if (name.empty() || name == "<none>" || name == "none") return;
     yr_ext::Enumerable<yr_ext::RadType> &types = yr_ext::registries().rad_types;

@@ -2376,6 +2376,24 @@
    "old": "\tRadDuration = Rule->RadDurationMultiple * RadLevel;",
    "new": "\t{ extern int YR_Ext_RadSite_DurationMultiple(RadSiteClass *, int); RadDuration = YR_Ext_RadSite_DurationMultiple(this, Rule->RadDurationMultiple) * RadLevel; }",
    "why": "The same for a site that adds level to an existing one (Phobos RadSiteExt::Add)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (weapon != NULL) {\n\t\tebolt->AlternateColor = weapon->IsAlternateColor;\n\t}\n",
+   "new": "\tif (weapon != NULL) {\n\t\tebolt->AlternateColor = weapon->IsAlternateColor;\n\t}\n\n\t{ extern void YR_Ext_EBolt_Created(EBolt *, WeaponTypeClass const *); YR_Ext_EBolt_Created(ebolt, weapon); }\n",
+   "why": "One owner of the line Ares edits (row 195): our per-bolt colour/arc data is created from the weapon, and ares::ebolt_created still runs under RA2_HAVE_ARES (yr/glue/yr_ext_seam.cpp)."
+  },
+  {
+   "file": "src/ebolt.cpp",
+   "old": "EBolt::~EBolt(void)\n{\n\tClearOwner();\n",
+   "new": "EBolt::~EBolt(void)\n{\n\t{ extern void YR_Ext_EBolt_Removed(EBolt *); YR_Ext_EBolt_Removed(this); }\n\tClearOwner();\n",
+   "why": "The per-bolt side table is keyed by the bolt's pointer: erase it on destruction (a reused address inherits nothing) and keep Ares's ebolt_removed (row 200) in the same seam."
+  },
+  {
+   "file": "src/ebolt.cpp",
+   "old": "\t\t\tif (length > 64 && depth < 8) {",
+   "new": "\t\t\textern int YR_Ext_EBolt_Arcs(EBolt *, int);\n\t\t\tif (length > 64 && depth < YR_Ext_EBolt_Arcs(this, 8)) {",
+   "why": "Bolt.Arcs bounds the draw loop (Phobos EBolt_DrawArcs); the host clamps it to the eight-segment stack. No Ares row is on this line."
   }
  ]
 }
