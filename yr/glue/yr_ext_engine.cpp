@@ -31,6 +31,7 @@
 #include "radsite.h"
 #include "vector.h"
 #include "weapon.h"
+#include "ccrand.h"
 #include "ra2port/yr_ext_host.h"
 
 // The engine's weapon type list (src/_weapon.cpp): the RadType= cache walks it.
@@ -193,11 +194,11 @@ char const *YR_Ext_Weapon_ExtraWarheadName(WeaponTypeClass const *weapon, int in
 // end (Phobos BulletExt::DetonateExtras): the warhead is resolved by name in the
 // engine's own array, the damage is the override or the weapon's, and
 // MapClass::DamageArea applies it like the main hit.
-void YR_Ext_Bullet_Extra_Warheads(BulletClass *bullet, Coord const &coord)
+void YR_Ext_Bullet_Extra_Warheads(BulletClass *bullet, Coord const &coord, TechnoClass *firer)
 {
 	if (!bullet || !bullet->WeaponType) return;
 	int damage = 0, full = 1;
-	int extra = YR_Ext_Weapon_ExtraWarhead(bullet->WeaponType, bullet->WeaponType->Damage, &damage, &full);
+	int extra = YR_Ext_Weapon_ExtraWarhead(bullet->WeaponType, bullet->WeaponType->Attack, &damage, &full);
 	if (extra < 0) return;
 	char const *name = YR_Ext_Weapon_ExtraWarheadName(bullet->WeaponType, extra);
 	WarheadTypeClass *warhead = NULL;
@@ -209,8 +210,8 @@ void YR_Ext_Bullet_Extra_Warheads(BulletClass *bullet, Coord const &coord)
 	}
 	// FullDetonation=no has no exact equivalent here (the reconstruction has no
 	// WarheadTypeClass::DetonateAt): DamageArea is the first cut for both.
-	Map.DamageArea(coord, damage, bullet->Payback, warhead, true,
-	               bullet->Payback ? bullet->Payback->House : NULL);
+	Map.DamageArea(coord, damage, firer, warhead, true,
+	               firer ? firer->House : NULL);
 }
 
 int YR_Ext_Weapon_ExtraWarhead(WeaponTypeClass const *weapon, int weapon_damage, int *damage, int *full)
