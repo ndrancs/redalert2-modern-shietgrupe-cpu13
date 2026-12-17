@@ -128,6 +128,37 @@ bool plain_name(const std::string &name)
     return true;
 }
 
+// A rename pattern's '#' stands for one digit of the name, copied into the
+// replacement's '#' in order (Lastowl's [Renames]: Mental Omega maps its
+// EXPANDMD##.MIX to EXPANDMO##.MIX). Other characters match in any case.
+bool pattern_digits(std::string const &pattern, std::string const &name, std::string *digits)
+{
+    if (pattern.size() != name.size()) return false;
+    std::string captured;
+    for (size_t i = 0; i < pattern.size(); ++i) {
+        unsigned char p = (unsigned char)pattern[i], n = (unsigned char)name[i];
+        if (p == '#') {
+            if (n < '0' || n > '9') return false;
+            captured += (char)n;
+        } else if (std::tolower(p) != std::tolower(n)) {
+            return false;
+        }
+    }
+    if (digits) *digits = captured;
+    return true;
+}
+
+std::string with_digits(std::string target, std::string const &digits)
+{
+    size_t used = 0;
+    for (char &c : target) {
+        if (c != '#') continue;
+        if (used >= digits.size()) break;   // no digit left: the '#' stays
+        c = digits[used++];
+    }
+    return target;
+}
+
 // ---------------------------------------------------------------------------
 // [Renames]
 // ---------------------------------------------------------------------------
@@ -156,17 +187,23 @@ std::string RenameTable::apply(const std::string &name) const
 {
     if (!plain_name(name)) return name;   // a path is never renamed
     std::string current = name;
+    std::vector<std::string> seen{name};
     for (size_t hop = 0; hop <= kMaxRenameHops; ++hop) {
-        const std::string *to = nullptr;
-        for (const Rename &e : entries_)
-            if (folded(e.from) == folded(current)) {
-                to = &e.to;
-                break;
-            }
-        if (!to) return current;
-        if (hop == kMaxRenameHops) return name;   // a chain too long: no rename at all
-        current = *to;
-        if (folded(current) == folded(name)) return name;   // a cycle: no rename at all
+        std::string next;
+        bool found = false;
+        for (const Rename &e : entries_) {
+            std::string digits;
+            if (!pattern_digits(e.from, current, &digits)) continue;
+            next = with_digits(e.to, digits);
+            found = true;
+            break;
+        }
+        if (!found) return current;
+        for (const std::string &s : seen)
+            if (folded(s) == folded(next)) return name;   // a cycle: no rename at all
+        if (hop == kMaxRenameHops) return name;           // a chain too long: no rename at all
+        seen.push_back(next);
+        current = next;
     }
     return name;
 }

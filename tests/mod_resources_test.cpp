@@ -57,8 +57,30 @@ void test_renames()
     CHECK_STR(table.apply("C:\\RA2\\RULESMD.INI"), "C:\\RA2\\RULESMD.INI");
 }
 
-void test_rename_chains_and_cycles()
+// '#' is one digit of the name, copied into the target (Mental Omega's
+// EXPANDMD##.MIX=EXPANDMO##.MIX): an exact-name table would never match.
+void test_rename_patterns()
 {
+    RenameTable table;
+    CHECK(table.add("EXPANDMD##.MIX", "EXPANDMO##.MIX"));
+    CHECK_STR(table.apply("EXPANDMD00.MIX"), "EXPANDMO00.MIX");
+    CHECK_STR(table.apply("expandmd97.mix"), "EXPANDMO97.MIX");
+    CHECK_STR(table.apply("EXPANDMD7.MIX"), "EXPANDMD7.MIX");     // the pattern needs two digits
+    CHECK_STR(table.apply("EXPANDMDXY.MIX"), "EXPANDMDXY.MIX");   // not digits
+    CHECK_STR(table.apply("EXPANDMD11.INI"), "EXPANDMD11.INI");   // the whole name matches
+    // Patterns chain, the digits following the name.
+    RenameTable chain;
+    CHECK(chain.add("A#.TXT", "B#.TXT"));
+    CHECK(chain.add("B#.TXT", "C#.TXT"));
+    CHECK_STR(chain.apply("A5.TXT"), "C5.TXT");
+    // A pattern cycle is not applied.
+    RenameTable cycle;
+    CHECK(cycle.add("X#.DAT", "Y#.DAT"));
+    CHECK(cycle.add("Y#.DAT", "X#.DAT"));
+    CHECK_STR(cycle.apply("X1.DAT"), "X1.DAT");
+}
+
+void test_rename_chains_and_cycles(){
     RenameTable chain;
     CHECK(chain.add("A.INI", "B.INI"));
     CHECK(chain.add("b.ini", "C.INI"));
@@ -343,6 +365,7 @@ void test_string_bounds()
 int main()
 {
     test_renames();
+    test_rename_patterns();
     test_rename_chains_and_cycles();
     test_rename_precedence();
     test_rename_hostile();

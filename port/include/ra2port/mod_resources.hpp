@@ -54,11 +54,13 @@ class RenameTable {
 public:
     // Adds from->to. False (with a reason) for a hostile or empty name, or a
     // full table. A from-name already present keeps its first mapping: the
-    // mod root's mod.ini is read before the game root's.
+    // mod root's mod.ini is read before the game root's. '#' in either name
+    // stands for one digit of the file name (EXPANDMD##.MIX=EXPANDMO##.MIX).
     bool add(const std::string &from, const std::string &to, std::string *why = nullptr);
-    // The name the engine should ask for, matching in any case and following
-    // chains up to kMaxRenameHops. A name with a separator, an empty name, or
-    // a chain that repeats (a cycle) or is too long is returned unchanged.
+    // The name the engine should ask for, matching in any case ('#' matches a
+    // digit, copied into the target's '#') and following chains up to
+    // kMaxRenameHops. A name with a separator, an empty name, or a chain that
+    // repeats (a cycle) or is too long is returned unchanged.
     std::string apply(const std::string &name) const;
     bool empty() const { return entries_.empty(); }
     size_t size() const { return entries_.size(); }
