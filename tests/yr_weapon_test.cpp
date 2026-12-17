@@ -57,10 +57,14 @@ void test_extra_warheads()
     data.extra_full = {false};
     ExtraWarhead first = pick_extra_warhead(data, 100, {0.2, 0.9});
     CHECK(first.index == 0 && first.damage == 50 && !first.full);
-    // 0.7 > A's 0.5: B is tried; its chance is the last listed (1.0); its damage
-    // is the last listed too and full defaults to true past the list.
+    // 0.7 > A's 0.5: B is tried; its chance is the last listed (1.0) and its
+    // damage and full flag are the last listed too (one damage, one flag).
     ExtraWarhead second = pick_extra_warhead(data, 100, {0.7, 0.9});
-    CHECK(second.index == 1 && second.damage == 50 && second.full);
+    CHECK(second.index == 1 && second.damage == 50 && !second.full);
+    // Past a list, the fallback is used only when nothing is listed at all.
+    WeaponExtData no_full = data;
+    no_full.extra_full.clear();
+    CHECK(pick_extra_warhead(no_full, 100, {0.7, 0.9}).full);
     // A miss everywhere: nothing.
     data.extra_chances = {0.1};
     CHECK(pick_extra_warhead(data, 100, {0.5, 0.5}).index == -1);

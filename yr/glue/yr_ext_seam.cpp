@@ -27,8 +27,8 @@
 // The unit side of the Phobos host (yr/glue/yr_ext_engine.cpp).
 void YR_Ext_Techno_AI(TechnoClass *techno);
 // The weapon extension reads (yr/glue/yr_ext_engine.cpp).
-int YR_Ext_Weapon_LaserThickness(WeaponTypeClass *weapon, int fallback);
-int YR_Ext_Weapon_SingleColor(WeaponTypeClass *weapon);
+int YR_Ext_Weapon_LaserThickness(WeaponTypeClass const *weapon, int fallback);
+int YR_Ext_Weapon_SingleColor(WeaponTypeClass const *weapon);
 
 namespace {
 // The targeting flags that follow from a versus value when the layer has no

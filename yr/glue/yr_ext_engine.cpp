@@ -171,17 +171,17 @@ int YR_Ext_Techno_Speed(FootClass *foot, int speed)
 }
 
 // ---- weapon extensions (yr/glue/yr_weapon.hpp) ------------------------------------
-int YR_Ext_Weapon_LaserThickness(WeaponTypeClass *weapon, int fallback)
+int YR_Ext_Weapon_LaserThickness(WeaponTypeClass const *weapon, int fallback)
 {
 	return weapon ? yr_ext_weapon_laser_thickness(weapon, fallback) : fallback;
 }
 
-int YR_Ext_Weapon_SingleColor(WeaponTypeClass *weapon)
+int YR_Ext_Weapon_SingleColor(WeaponTypeClass const *weapon)
 {
 	return weapon ? yr_ext_weapon_single_color(weapon) : 0;
 }
 
-int YR_Ext_Weapon_BurstDelay(WeaponTypeClass *weapon, int burst_index)
+int YR_Ext_Weapon_BurstDelay(WeaponTypeClass const *weapon, int burst_index)
 {
 	return weapon ? yr_ext_weapon_burst_delay(weapon, burst_index) : -1;
 }
