@@ -78,6 +78,9 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name);
 int yr_ext_techno_damage(void *techno, void *source, int damage);
 void yr_ext_techno_destroy(void *techno);
+/* A techno's speed after its AttachEffect speed multipliers (the engine's
+ * FootClass::Current_Speed). */
+int yr_ext_techno_speed(void *techno, int speed);
 
 /* Extension state in the game's save stream (PLANTOMODS M1, docs/PHOBOS-PERSISTENCE.md).
  * The state is one length-prefixed block after the engine's own data, keyed by stable

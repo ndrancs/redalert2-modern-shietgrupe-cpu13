@@ -19,6 +19,7 @@
 #include "infantry.h"
 #include "building.h"
 #include "aircraft.h"
+#include "foot.h"
 #include "ra2port/yr_ext_host.h"
 
 // The Ares-authority armor lookup (yr/glue/yr_ext_seam.cpp): true when Ares
@@ -93,6 +94,11 @@ void YR_Ext_Techno_AI(TechnoClass *techno)
 int YR_Ext_Techno_Damage(TechnoClass *techno, TechnoClass *source, int damage)
 {
 	return techno ? yr_ext_techno_damage(techno, source, damage) : damage;
+}
+
+int YR_Ext_Techno_Speed(FootClass *foot, int speed)
+{
+	return foot ? yr_ext_techno_speed(foot, speed) : speed;
 }
 
 void YR_Ext_Techno_Destroy(TechnoClass *techno)

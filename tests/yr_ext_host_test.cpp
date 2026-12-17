@@ -57,7 +57,7 @@ char const *test_armor_name(int index)
 }
 
 // Stands in for a TechnoTypeClass pointer.
-int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4;
+int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_key = 5;
 
 void one_attach_effect()
 {
@@ -148,6 +148,17 @@ void save_and_load()
     std::string third = block;
     CHECK(yr_ext_save_read(no_object, type_of, read, &third) == 0);
     yr_ext_techno_destroy(techno);
+}
+
+// The AttachEffect speed multiplier is applied to the engine's own final speed.
+void speed_multiplier()
+{
+    void *techno = (void *)31;
+    yr_ext_techno_init(techno, &spd_key, "SPD");
+    CHECK(yr_ext_techno_speed(techno, 100) == 200);
+    CHECK(yr_ext_techno_speed(techno, 0) == 0);
+    yr_ext_techno_destroy(techno);
+    CHECK(yr_ext_techno_speed(techno, 100) == 100);
 }
 
 void shield_then_armor()
@@ -288,6 +299,10 @@ int main(int argc, char **argv)
     put("ConvBuff", "FirepowerMultiplier", "3");
     put("CONV", "AttachEffect.AttachTypes", "ConvBuff");
     put("VersusWH", "Versus.alpha", "25%");
+    put("AttachEffectTypes", "3", "Fast");
+    put("Fast", "Duration", "100");
+    put("Fast", "SpeedMultiplier", "2");
+    put("SPD", "AttachEffect.AttachTypes", "Fast");
 
     // The rules load pass, then each techno type the units enumerate.
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
@@ -296,10 +311,12 @@ int main(int argc, char **argv)
     yr_ext_cache_type(&apoc_key, "APOC");
     yr_ext_cache_type(&plain_key, "GAPOWR");
     yr_ext_cache_type(&conv_key, "CONV");
+    yr_ext_cache_type(&spd_key, "SPD");
 
     one_attach_effect();
     one_shield();
     save_and_load();
+    speed_multiplier();
     shield_then_armor();
     firepower_then_target();
     type_conversion();

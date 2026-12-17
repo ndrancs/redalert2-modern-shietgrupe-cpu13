@@ -430,6 +430,19 @@ void yr_ext_techno_destroy(void *techno)
     techno_types().erase(techno);
 }
 
+int yr_ext_techno_speed(void *techno, int speed)
+{
+    if (!ext_enabled() || !techno) return speed;
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    if (!list) return speed;
+    double factor = list->speed();
+    if (factor == 1.0) return speed;
+    int scaled = (int)(speed * factor);
+    if (scaled < 0) scaled = 0;
+    if (ext_log_enabled()) std::fprintf(stderr, "ext: speed x%.2f: %d -> %d\n", factor, speed, scaled);
+    return scaled;
+}
+
 int yr_ext_armor_count(void)
 {
     return (int)yr_ext::registries().armor_types.size();

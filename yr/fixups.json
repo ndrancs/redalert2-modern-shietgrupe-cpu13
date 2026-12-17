@@ -2179,6 +2179,12 @@
    "why": "Same storage as the declaration above."
   },
   {
+   "file": "src/foot.cpp",
+   "old": "\tspeed /= 2;\n\t}\n\treturn(speed);\n}",
+   "new": "\tspeed /= 2;\n\t}\n\t{ extern int YR_Ext_Techno_Speed(FootClass *, int); speed = YR_Ext_Techno_Speed(this, speed); }\n\treturn(speed);\n}",
+   "why": "The AttachEffect speed multipliers on the techno (yr/glue/yr_ext_engine.cpp; the model in yr_attacheffect.hpp): the final speed the locomotor uses, after the engine's own multipliers. One call per read, so an effect applies once."
+  },
+  {
    "file": "src/saveload.cpp",
    "old": "\tif (FAILED(Theme.Save(stream))) {\n\t\treturn(false);\n\t}\n\n\treturn(true);\n}",
    "new": "\tif (FAILED(Theme.Save(stream))) {\n\t\treturn(false);\n\t}\n\n\t{ extern int YR_Ext_Save_Write(void *); YR_Ext_Save_Write(stream); }\n\n\treturn(true);\n}",
