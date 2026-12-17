@@ -2,6 +2,7 @@
 // ra2_port core: logging, last-error, the handle table, DOS path mapping and
 // the host hooks shared by the Win32 seam files.
 #include "ra2port/win32_port.hpp"
+#include "ra2port/mod_resources.hpp"
 #include "os.hpp"
 
 #include <ctype.h>
@@ -58,6 +59,11 @@ std::string &write_root() { static std::string d; return d; }
 // below it as below the installation) is the one the game reads: loose rules.ini, art.ini,
 // string tables and shapes, expand##.mix (Init_Bootstrap_Mixfiles lists them through
 // FindFirstFileA, which lists the layers merged). The mod folder is never written.
+// The mod's file renames ([Renames] in its mod.ini; set by the app): a lookup
+// of a name the mod maps goes to the mapped name (Mental Omega's EXPANDMD##.MIX
+// is EXPANDMO##.MIX). Writes resolve through the same path (host_path_write),
+// so they follow the mod's name too, as the reference does.
+modres::RenameTable &mod_renames() { static modres::RenameTable t; return t; }
 std::string &mod_root() { static std::string d; return d; }
 const Host *current_host = nullptr;
 const uintptr_t HANDLE_BASE = 0x100;
@@ -312,6 +318,16 @@ std::vector<std::string> layer_dirs(const std::string &host_dir)
 }
 
 void set_mod_dir(const char *dir) { mod_root() = dir ? dir : ""; }
+void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &renames)
+{
+    mod_renames() = modres::RenameTable{};
+    for (const auto &rename : renames) {
+        std::string why;
+        if (!mod_renames().add(rename.first, rename.second, &why))
+            fprintf(stderr, "mod: rename %s=%s not used: %s\n", rename.first.c_str(),
+                    rename.second.c_str(), why.c_str());
+    }
+}
 const char *mod_dir() { return mod_root().empty() ? nullptr : mod_root().c_str(); }
 
 int host_path_missing() { return last_lookup; }
@@ -321,6 +337,15 @@ char *host_path(const char *game_path, char *out, size_t n)
     last_lookup = 0;
     std::string p = game_path ? game_path : "";
     for (auto &c : p) if (c == '\\') c = '/';
+    // The mod may name its files differently ([Renames], e.g. Mental Omega's
+    // EXPANDMD##.MIX as EXPANDMO##.MIX): the read goes to the mapped name.
+    if (!mod_renames().empty()) {
+        size_t slash = p.find_last_of('/');
+        std::string name = slash == std::string::npos ? p : p.substr(slash + 1);
+        std::string mapped = mod_renames().apply(name);
+        if (mapped != name)
+            p = (slash == std::string::npos ? std::string() : p.substr(0, slash + 1)) + mapped;
+    }
     // A drive-qualified path ("C:/...") is taken relative to the data root:
     // the game only names its own installation and save folders.
     bool drive = p.size() >= 2 && p[1] == ':';

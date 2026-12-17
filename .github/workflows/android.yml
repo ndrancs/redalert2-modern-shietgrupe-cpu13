@@ -84,7 +84,7 @@ jobs:
             tests/mod_import_fs_test.cpp platform/sdl/mod_import.cpp platform/sdl/mod_extract.cpp -DRA2_MODS_ZLIB=1 -lz
           "$RUNNER_TEMP/mod_import_fs_test"
           g++ -std=c++17 -Wall -Wextra -I port/include -I port/src -o "$RUNNER_TEMP/mod_asset_precedence_test" \
-            tests/mod_asset_precedence_test.cpp port/src/port_core.cpp
+            tests/mod_asset_precedence_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp
           "$RUNNER_TEMP/mod_asset_precedence_test"
           g++ -std=c++17 -Wall -Wextra -I port/include -o "$RUNNER_TEMP/mod_resources_test" \
             tests/mod_resources_test.cpp port/src/mod_resources.cpp
@@ -155,6 +155,9 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          # The environment override survives the cache restore (a restored
+          # ccache.conf would otherwise set its own limit again).
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
           ccache --max-size=2G
       - name: Cache ccache
         uses: actions/cache@v4
@@ -272,6 +275,9 @@ jobs:
           # hits, since each configuration compiles a different object set).
           # 2 GB each keeps three namespaces plus the toolchains and Gradle
           # under the 10 GB repository quota; 5 GB each would not fit.
+          # The environment override survives the cache restore (a restored
+          # ccache.conf would otherwise set its own limit again).
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
           ccache --max-size=2G
       - name: Cache ccache
         id: ccache
@@ -538,6 +544,9 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          # The environment override survives the cache restore (a restored
+          # ccache.conf would otherwise set its own limit again).
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
           ccache --max-size=2G
       - name: Cache ccache
         uses: actions/cache@v4

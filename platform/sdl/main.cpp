@@ -595,6 +595,7 @@ int main(int argc, char **argv)
         refused_names.clear();
         static std::string mod_error;   // why an explicitly chosen mod does not start
         mod_error.clear();
+        ra2port::set_mod_renames({});   // no mod: no renames (a swapped engine keeps nothing)
         if (mod && *mod) {
             mod_found = find_mod(mod, data);
             if (mod_found.empty()) {
@@ -621,6 +622,15 @@ int main(int argc, char **argv)
                                               available, prefs, state);
                 if (mod_error.empty()) {
                     ra2port::set_mod_dir(mod_found.c_str());
+                    // The mod's own file names ([Renames]): the resolver reads
+                    // EXPANDMO##.MIX when the engine asks for EXPANDMD##.MIX.
+                    std::vector<std::pair<std::string, std::string>> renames;
+                    if (mods::mod_renames(mod_found, renames)) {
+                        ra2port::set_mod_renames(renames);
+                        for (const auto &rename : renames)
+                            fprintf(stderr, "mod: file %s read as %s\n", rename.first.c_str(),
+                                    rename.second.c_str());
+                    }
                     fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
                 } else {
                     refused_name = mod_name;
@@ -764,6 +774,7 @@ int main(int argc, char **argv)
     }
 #endif
     if (data) ra2port::set_data_dir(data);
+    ra2port::set_mod_renames({});   // no mod: no renames (a swapped engine keeps nothing)
     if (mod && *mod) {
         // A mod (lane C16): a folder given as it is, else Mods/<name> beside the app's settings
         // (the app) or in the installation (any case for the folder names).
@@ -802,6 +813,12 @@ int main(int argc, char **argv)
                 return 1;
             }
             ra2port::set_mod_dir(found.c_str());
+            std::vector<std::pair<std::string, std::string>> renames;
+            if (mods::mod_renames(found, renames)) {
+                ra2port::set_mod_renames(renames);
+                for (const auto &rename : renames)
+                    fprintf(stderr, "mod: file %s read as %s\n", rename.first.c_str(), rename.second.c_str());
+            }
             fprintf(stderr, "mod: %s from %s\n", mod, found.c_str());
         }
     }

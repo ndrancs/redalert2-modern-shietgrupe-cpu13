@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "mod_catalog.hpp"
 
@@ -29,6 +31,12 @@ bool manifest(const std::string &mod_dir, std::string *name, std::string *descri
 // plus the layers its shipped ares.dll/phobos.dll name; whether the folder says anything
 // about itself (a readable mod.ini or a layer DLL).
 bool mod_info(const std::string &mod_dir, Info &info);
+
+// The mod's mod.ini text (any case of the file name); false when there is none.
+bool mod_ini_text(const std::string &mod_dir, std::string &text);
+// The mod's [Renames] as from/to pairs (patterns kept: '#' is a digit), for the
+// file resolver (ra2port::set_mod_renames). False when the mod renames nothing.
+bool mod_renames(const std::string &mod_dir, std::vector<std::pair<std::string, std::string>> &out);
 
 // The real root of an unpacked mod folder (mod_catalog.hpp's mod_root, repeated
 // up to three levels: an archive may hold a folder inside a folder).

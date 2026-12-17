@@ -12,6 +12,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <utility>
 #include <vector>
 #include <string>
 
@@ -80,6 +81,10 @@ void set_write_dir(const char *dir);
 // the installation; null without one. layer_dirs: a host folder's twins in the mod, the write
 // folder and the installation that exist, in reading order (FindFirstFileA lists them merged).
 void set_mod_dir(const char *dir);
+// The mod's file renames ([Renames] in its mod.ini): a read of a mapped name
+// resolves to the mapped name (the mod's own archive names); writes keep their
+// own name. Cleared by an empty list.
+void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &renames);
 const char *mod_dir();
 std::vector<std::string> layer_dirs(const std::string &host_dir);
 const char *write_dir();

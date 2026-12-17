@@ -422,6 +422,30 @@ void test_write_overlay(const Tree &t)
 
 }  // namespace
 
+// The mod's [Renames] (Mental Omega's EXPANDMD##.MIX=EXPANDMO##.MIX): a read of
+// a mapped name goes to the mapped name in the same layers. The write overlay
+// follows it too (host_path_write resolves through host_path), which is the
+// reference's semantics: a mod that renames a file it writes owns that choice.
+void test_renames(const Tree &t)
+{
+    ra2port::set_data_dir(t.install.c_str());
+    ra2port::set_mod_dir(t.mod.c_str());
+    ra2port::set_write_dir(t.write.c_str());
+    // A fresh mod folder: the resolver caches directory listings, and a file
+    // made behind its back is not in a cached one.
+    std::string mod = t.mod + "-renames";
+    write_file(mod + "/EXPANDMO00.MIX", "mo archive");
+    ra2port::set_mod_dir(mod.c_str());
+    ra2port::set_mod_renames({});
+    CHECK_PATH(host("EXPANDMD00.MIX"), t.install + "/EXPANDMD00.MIX");
+    ra2port::set_mod_renames({{"EXPANDMD##.MIX", "EXPANDMO##.MIX"}});
+    CHECK_PATH(host("EXPANDMD00.MIX"), mod + "/EXPANDMO00.MIX");
+    CHECK(read_file(host("EXPANDMD00.MIX")) == "mo archive");
+    CHECK_PATH(host_write("EXPANDMD00.MIX"), t.write + "/EXPANDMO00.MIX");
+    ra2port::set_mod_renames({});
+    ra2port::set_mod_dir(t.mod.c_str());
+}
+
 int main()
 {
     Tree t;
@@ -436,6 +460,7 @@ int main()
     test_layer_dirs(t);
     test_merged_listing(t);
     test_write_overlay(t);
+    test_renames(t);
     remove_tree(t.root);
     if (failures) {
         std::fprintf(stderr, "mod asset precedence: %d check(s) failed\n", failures);

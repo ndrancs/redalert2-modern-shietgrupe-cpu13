@@ -33,6 +33,7 @@
 #include "mod_archive.hpp"
 #include "mod_catalog.hpp"
 #include "mod_extract.hpp"
+#include "ra2port/mod_resources.hpp"
 
 namespace {
 
@@ -242,6 +243,18 @@ void retire_archive(int root, const std::string &zip)
     }
 }
 
+// The mod.ini of a mod folder (any case), or empty.
+std::string mod_ini_path(std::string const &mod_dir)
+{
+    std::string path;
+    if (DIR *d = opendir(mod_dir.c_str())) {
+        while (struct dirent *e = readdir(d))
+            if (!strcasecmp(e->d_name, "mod.ini")) path = mod_dir + "/" + e->d_name;
+        closedir(d);
+    }
+    return path;
+}
+
 }  // namespace
 
 namespace mods {
@@ -322,12 +335,11 @@ bool manifest(const std::string &mod_dir, std::string *name, std::string *descri
 
 bool mod_info(const std::string &mod_dir, Info &info)
 {
-    std::string path;
+    std::string path = mod_ini_path(mod_dir);
     bool has_ares = false, has_phobos = false;
     if (DIR *d = opendir(mod_dir.c_str())) {
         while (struct dirent *e = readdir(d)) {
-            if (!strcasecmp(e->d_name, "mod.ini")) path = mod_dir + "/" + e->d_name;
-            else if (!strcasecmp(e->d_name, "ares.dll")) has_ares = true;
+            if (!strcasecmp(e->d_name, "ares.dll")) has_ares = true;
             else if (!strcasecmp(e->d_name, "phobos.dll")) has_phobos = true;
         }
         closedir(d);
@@ -354,9 +366,33 @@ bool mod_info(const std::string &mod_dir, Info &info)
     return f != nullptr || has_ares || has_phobos;
 }
 
-std::string mod_root_of(const std::string &folder)
+bool mod_ini_text(const std::string &mod_dir, std::string &text)
 {
-    std::string root = folder;
+    std::string path = mod_ini_path(mod_dir);
+    FILE *f = path.empty() ? nullptr : fopen(path.c_str(), "rb");
+    if (!f) return false;
+    text.clear();
+    char chunk[4096];
+    size_t n;
+    while ((n = fread(chunk, 1, sizeof chunk, f)) > 0) text.append(chunk, n);
+    fclose(f);
+    return true;
+}
+
+bool mod_renames(const std::string &mod_dir, std::vector<std::pair<std::string, std::string>> &out)
+{
+    std::string text;
+    if (!mod_ini_text(mod_dir, text)) return false;
+    ra2port::modres::RenameTable table;
+    std::string why;
+    ra2port::modres::add_renames_ini(text, table, &why);
+    if (!why.empty()) fprintf(stderr, "mods: %s: %s\n", mod_dir.c_str(), why.c_str());
+    for (ra2port::modres::Rename const &rename : table.entries()) out.push_back({rename.from, rename.to});
+    return !out.empty();
+}
+
+std::string mod_root_of(const std::string &folder)
+{    std::string root = folder;
     for (int level = 0; level < 3; ++level) {
         std::vector<std::string> children;
         if (DIR *d = opendir(root.c_str())) {
