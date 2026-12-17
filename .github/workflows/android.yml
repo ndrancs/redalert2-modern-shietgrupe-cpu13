@@ -80,8 +80,8 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -I platform/sdl -I tests -o "$RUNNER_TEMP/mod_extract_test" \
             tests/mod_extract_test.cpp platform/sdl/mod_extract.cpp -DRA2_MODS_ZLIB=1 -lz
           "$RUNNER_TEMP/mod_extract_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -I tests -o "$RUNNER_TEMP/mod_import_fs_test" \
-            tests/mod_import_fs_test.cpp platform/sdl/mod_import.cpp platform/sdl/mod_extract.cpp -DRA2_MODS_ZLIB=1 -lz
+          g++ -std=c++17 -Wall -Wextra -I platform/sdl -I tests -I port/include -o "$RUNNER_TEMP/mod_import_fs_test" \
+            tests/mod_import_fs_test.cpp platform/sdl/mod_import.cpp platform/sdl/mod_extract.cpp port/src/mod_resources.cpp -DRA2_MODS_ZLIB=1 -lz
           "$RUNNER_TEMP/mod_import_fs_test"
           g++ -std=c++17 -Wall -Wextra -I port/include -I port/src -o "$RUNNER_TEMP/mod_asset_precedence_test" \
             tests/mod_asset_precedence_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp
