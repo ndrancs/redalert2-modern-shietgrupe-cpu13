@@ -70,6 +70,10 @@ jobs:
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
 
+      # The fast preflight: fixups, tracker and matrix consistency before
+      # anything expensive (tools/preflight.py).
+      - name: Preflight (fixups, tracker, matrix)
+        run: python3 -B tools/preflight.py --python
       - name: Host regression tests (importer, touch gestures, control schemes, command rail)
         run: |
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/import_support_test" tests/import_support_test.cpp
@@ -501,6 +505,9 @@ jobs:
           if [ ! -d "$LLVM_MINGW" ]; then
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
+      # The same fast preflight, with the pinned Ares tree for the overlap check.
+      - name: Preflight (fixups, Ares overlap, tracker, matrix)
+        run: python3 -B tools/preflight.py --python --ares-fixups "$RUNNER_TEMP/ra2yr-ares/fixups.json"
       - name: Configure (Ares+Phobos, combined, arm64-v8a)
         run: |
           set -euo pipefail
@@ -602,6 +609,9 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}-combined
           restore-keys: ccache-combined-${{ env.NDK_VERSION }}-
+      # The fast preflight before the expensive combined build.
+      - name: Preflight (fixups, tracker, matrix)
+        run: python3 -B tools/preflight.py --python
       - name: Configure (YR + combined + one executable, arm64-v8a)
         run: |
           set -euo pipefail
