@@ -104,3 +104,20 @@ From `E:\Temp\ra2yr-ares-2bbe99d\fixups.json`:
 
 Every new fixup must be pinned in `yr/ext_overlap.json` if it owns one of
 these rows, and `check_fixup_overlap` must pass against the pinned tree.
+
+## 5. Shield pips - anchor notes (read-only check, 2026-12-18)
+
+- `TechnoClass::Draw_Pips` (techno.cpp:7415) is edited by Ares at rows 469-471
+  (cargo pips), 835 and 1246. The function's tail (the Group-number box) has no
+  Ares row, so a shield-pip seam appended there cannot collide.
+- The engine already has what the draw needs in that scope: `LogicalSurface`,
+  `NormalDrawer`, `Class_Of()->PipShapes`/`Pip2Shapes`, `Draw_Shape`,
+  `House->RemapColorRGB` and `DSurface::Build_Hicolor_Pixel`.
+- Phobos fields: `Pips`/`Pips.Building` are `Vector3D<int>` (offset and count),
+  plus `Pips.Background`, `Pips.Building.Empty`, `Pips.HideIfNoStrength`,
+  `BracketDelta`; the colour thresholds are `ConditionYellow`/`ConditionRed`
+  (defaults from the engine's `[Radiation]`-style rules globals, falling back to
+  `RulesClass::ConditionYellow/ConditionRed`).
+- Host side already stores the shield's current points, type and max; it needs
+  the five pip fields and one query returning count/filled/colour/background.
+
