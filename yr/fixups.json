@@ -2436,6 +2436,42 @@
    "old": "\t\tint index = 0; for(; index < n; index++) {\n\t\t\tDraw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::PipShapes, shapenum, xpoint + offset + Point2D(2 * index, 0), cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));\n\t\t}\n",
    "new": "\t\tint index = 0; for(; index < n; index++) {\n\t\t\tDraw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::PipShapes, shapenum, xpoint + offset + Point2D(2 * index, 0), cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));\n\t\t}\n\t\t{ extern void YR_Ext_Shield_Pips(TechnoClass *, Point2D const &, int, int, int, int, Rect const &); YR_Ext_Shield_Pips((TechnoClass *)this, xpoint + offset, health_bar_count, 2, 0, 0, cliprect); }\n",
    "why": "The shield bar of a unit or infantry (Phobos DrawShieldBar_Other): the same row as the health pips, with the shield type frames, the fill count from the shield and BracketDelta. No Ares row is on these lines."
+  },
+  {
+   "file": "src/animtype.cpp",
+   "old": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\n\t\treturn(true);\n",
+   "new": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\t\t{ extern void YR_Ext_Anim_Type_Loaded(AnimTypeClass *, char const *); char xdraw[64]; ini.Get_String(Name(), \"XDrawOffset\", \"\", xdraw, sizeof(xdraw)); YR_Ext_Anim_Type_Loaded(this, xdraw); }\n#ifdef RA2_HAVE_ARES\n\t\tif (ares::enabled) ares::anim_type_read_ini(*this, ini);\n\t\tif (ares::enabled) ares::weapons_read_anim(*this, ini);\n#endif\n\n\t\treturn(true);\n",
+   "why": "One owner of the AnimType read tail Ares edits (rows 117 and 277, owned in yr/ext_overlap.json): our XDrawOffset cache runs here, then Ares's own two calls under RA2_HAVE_ARES, so neither layer overwrites the other."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const\n{\n",
+   "new": "void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const\n{\n\textern int YR_Ext_Anim_X_Offset(AnimTypeClass *);\n",
+   "why": "The AnimType XDrawOffset query, declared once for the draw sites below (the engine has YDrawOffset only). No Ares row is on the function head."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "point + Point2D(0, Type->YDrawOffset + TacticalMap->Z_Lepton_To_Pixel(height))",
+   "new": "point + Point2D(YR_Ext_Anim_X_Offset(Type), Type->YDrawOffset + TacticalMap->Z_Lepton_To_Pixel(height))",
+   "why": "AnimType XDrawOffset (Phobos AnimTypeExt::XDrawOffset) applied to this draw position; YDrawOffset stays the engine's. No Ares row is on this text."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "Point2D(origin.X, drawpoint.Y + Type->YDrawOffset)",
+   "new": "Point2D(origin.X + YR_Ext_Anim_X_Offset(Type), drawpoint.Y + Type->YDrawOffset)",
+   "why": "AnimType XDrawOffset (Phobos AnimTypeExt::XDrawOffset) applied to this draw position; YDrawOffset stays the engine's. No Ares row is on this text."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "point + Point2D(0, Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 3",
+   "new": "point + Point2D(YR_Ext_Anim_X_Offset(Type), Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 3",
+   "why": "AnimType XDrawOffset (Phobos AnimTypeExt::XDrawOffset) applied to this draw position; YDrawOffset stays the engine's. No Ares row is on this text."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "point + Point2D(0, Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 2",
+   "new": "point + Point2D(YR_Ext_Anim_X_Offset(Type), Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 2",
+   "why": "AnimType XDrawOffset (Phobos AnimTypeExt::XDrawOffset) applied to this draw position; YDrawOffset stays the engine's. No Ares row is on this text."
   }
  ]
 }

@@ -754,6 +754,17 @@ int main(int argc, char **argv)
         CHECK(yr_ext_type_initial_strength(&init_hp_type_key) == 150);
     }
 
+    // AnimType XDrawOffset cache: a named value is kept, an empty one clears it.
+    {
+        int anim_key = 1;
+        yr_ext_cache_anim_type(&anim_key, "12");
+        CHECK(yr_ext_anim_x_offset(&anim_key, 0) == 12);
+        yr_ext_cache_anim_type(&anim_key, "-3");
+        CHECK(yr_ext_anim_x_offset(&anim_key, 0) == -3);
+        yr_ext_cache_anim_type(&anim_key, "");
+        CHECK(yr_ext_anim_x_offset(&anim_key, 0) == 0);   // back to the engine's
+    }
+
     // Parabola and Bombard trajectories via the bullet C bridge.
     {
         void *pb = (void *)90;

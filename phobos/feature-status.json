@@ -443,6 +443,26 @@
   },
   {
    "layer": "phobos",
+   "name": "AnimType XDrawOffset",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/AnimType"
+   ],
+   "inherited": "",
+   "seam_owner": "YR_Ext_Anim_Type_Loaded (the AnimType read seam)",
+   "evidence": [
+    "yr/glue/yr_anim.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Only XDrawOffset is wired (the engine already has YDrawOffset) at the four draw positions; the bracket-width variants and the rest of AnimType's extension fields are not ported. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
    "name": "AttachEffect animations",
    "status": "integrated",
    "modules": [

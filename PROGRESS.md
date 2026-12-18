@@ -903,6 +903,11 @@ CI-verified at these commits (all four jobs green unless noted):
   concurrency policy when the newer push superseded it, so the full receipt
   (including the APK) is run `50259348433` at `61e9853`. Recorded as
   CI-verified only once that run reports.
+- `50259348433` (`61e9853`) failed to compile: `LogicalSurface` and
+  `NormalDrawer` were not declared in `yr_ext_engine.cpp`. Fixed by including
+  `_surface.h` and `_convert.h` in the next batch, which also adds the
+  AnimType `XDrawOffset` extension (its read seam owns Ares rows 117 and 277
+  in `src/animtype.cpp`, pinned in `yr/ext_overlap.json`: 19 rows, 14 seams).
 
 ## Session state (for a context compaction, 2026-12-16)
 

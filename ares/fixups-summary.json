@@ -111,6 +111,7 @@
   "src/xsurface.cpp": 2
  },
  "seam_owned": {
+  "src/animtype.cpp": 2,
   "src/combat.cpp": 1,
   "src/ebolt.cpp": 2,
   "src/foot.cpp": 1,

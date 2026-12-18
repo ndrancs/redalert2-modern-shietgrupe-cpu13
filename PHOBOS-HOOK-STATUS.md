@@ -370,7 +370,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.MessageList.cpp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | - |
 | src/Misc/Hooks.PCX.cpp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | - |
 | src/Commands/Commands.cpp | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | - |
-| src/Ext/AnimType | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | - |
+| src/Ext/AnimType | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 1 integrated |
 | src/Ext/BulletType | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | - |
 | src/Ext/ParticleSystemType | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | - |
 | src/Misc/Hooks.AlphaImage.cpp | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | - |
@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 11 |
+| integrated | 12 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -404,6 +404,7 @@ site at that address and a site entry overrides it field by field.
 | ares | TechnoClass::AI hooks (amphibious conversion, passenger turret, techno art, attach update) | integrated | ares | YR_Ext_Techno_AI_Tick | `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | - | The seam calls them in upstream order only when Ares is enabled; no runtime test. |
 | ares | The rest of the Ares extension (superweapons, prerequisites, AI, UI, saves, ...) | remaining | ares | - | - | - | - | Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported. |
 | ares | Versus table and the ForceFire/Retaliate/PassiveAcquire flags | integrated | ares | YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire) | `src/combat.cpp` `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/glue/yr_warhead.hpp` | `tests/yr_warhead_test.cpp` | The shared accessor is compiled and owned by the seam (CI builds it), but the host test covers the derived Phobos flags, not a run against Ares's registry; no gameplay validation. |
+| phobos | AnimType XDrawOffset | integrated | - | YR_Ext_Anim_Type_Loaded (the AnimType read seam) | `src/Ext/AnimType` | `yr/glue/yr_anim.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Only XDrawOffset is wired (the engine already has YDrawOffset) at the four draw positions; the bracket-width variants and the rest of AnimType's extension fields are not ported. No gameplay validation. |
 | phobos | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_attacheffect.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | ROFMultiplier and DisableWeapons are now wired (Rearm_Delay, Can_Fire) and host-tested; per-effect versus/penalty timers, animation, pips, cloak and invulnerability remain. |
 | phobos | AttachEffect animations | integrated | - | - | `src/New/Entity/AttachEffectClass` `src/New/Type/AttachEffectTypeClass` | `yr/glue/yr_attacheffect.hpp` `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | Only Animation= is ported: one anim per name while the effect is on, created/removed through the host queue drained by the glue. CumulativeAnimations, RestartOnChange, CountIncrement and the idle/damaged anim variants are not ported; the anims are not saved (they are recreated on the next update after a load). No gameplay validation. |
 | phobos | AttachEffect, shield and timer persistence in saves | integrated | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | `yr/glue/yr_ext_save.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_save_test.cpp` `tests/yr_ext_host_test.cpp` | The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation. |
@@ -504,7 +505,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.MessageList.cpp | 4 | remaining | - | - |
 | src/Misc/Hooks.PCX.cpp | 4 | remaining | - | - |
 | src/Commands/Commands.cpp | 3 | remaining | - | - |
-| src/Ext/AnimType | 3 | remaining | - | - |
+| src/Ext/AnimType | 3 | integrated | - | AnimType XDrawOffset (integrated) |
 | src/Ext/BulletType | 3 | remaining | - | - |
 | src/Ext/ParticleSystemType | 3 | remaining | - | - |
 | src/Misc/Hooks.AlphaImage.cpp | 3 | remaining | - | - |
@@ -630,8 +631,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 17 |
-| remaining (not ported) | 1351 |
+| rows owned by our shared seams | 19 |
+| remaining (not ported) | 1349 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -697,7 +698,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | src/scenario.cpp | 6 | 0 |
 | src/slavemanager.cpp | 6 | 0 |
 | src/tunnel.cpp | 6 | 0 |
-| src/animtype.cpp | 5 | 0 |
+| src/animtype.cpp | 5 | 2 |
 | src/droppod.cpp | 5 | 0 |
 | src/factory.cpp | 5 | 0 |
 | src/capturemanager.cpp | 4 | 0 |
@@ -747,6 +748,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 
 | seam owner | rows | files |
 |---|---:|---|
+| YR_Ext_Anim_Type_Loaded (the AnimType read seam) | 2 | src/animtype.cpp (2) |
 | YR_Ext_Techno_AI_Tick | 4 | src/techno.cpp (4) |
 | YR_Ext_Warhead_Multiplier | 4 | src/techno.cpp (3), src/combat.cpp (1) |
 | YR_Ext_Warhead_PassiveAcquire | 1 | src/techno.cpp (1) |

@@ -26,6 +26,7 @@
 #include "yr_radsite.hpp"
 #include "yr_radsite_save.hpp"
 #include "yr_lasertrail.hpp"
+#include "yr_anim.hpp"
 #include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
 #include "yr_weapon.hpp"
@@ -259,6 +260,13 @@ std::map<void const *, yr_ext::WeaponExtData> &weapon_ext()
     return all;
 }
 
+// Each AnimType's extension data (XDrawOffset), keyed by AnimTypeClass.
+std::map<void const *, yr_ext::AnimTypeExtData> &anim_type_ext()
+{
+    static std::map<void const *, yr_ext::AnimTypeExtData> all;
+    return all;
+}
+
 // Each weapon type's EBolt data, and the live bolts' (keyed by the EBolt pointer).
 std::map<void const *, yr_ext::EBoltExtData> &weapon_ebolt_ext()
 {
@@ -401,6 +409,7 @@ void ext_reset()
     weapon_ext().clear();
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
+    anim_type_ext().clear();
     warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
@@ -439,6 +448,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     bullet_trajectory_types().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
+    anim_type_ext().clear();
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
@@ -1437,6 +1447,21 @@ void yr_ext_cache_weapon_type(void const *type_key, char const *type_name)
 int yr_ext_weapon_has_rad_type(void const *weapon_type)
 {
     return weapon_type && weapon_rad_types().find(weapon_type) != weapon_rad_types().end() ? 1 : 0;
+}
+
+void yr_ext_cache_anim_type(void const *type_key, char const *x_offset)
+{
+    if (!ext_enabled() || !type_key) return;
+    yr_ext::AnimTypeExtData data = yr_ext::anim_ext_from_strings(x_offset ? x_offset : "");
+    if (data.has_x_offset) anim_type_ext()[type_key] = data;
+    else anim_type_ext().erase(type_key);
+}
+
+int yr_ext_anim_x_offset(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = anim_type_ext().find(type_key);
+    return found != anim_type_ext().end() ? found->second.x_offset : fallback;
 }
 
 void yr_ext_radsite_set_type(void *site, void const *weapon_type, void *house, void *invoker)

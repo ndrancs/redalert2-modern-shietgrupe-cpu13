@@ -6,6 +6,15 @@
  "rows": [
   {
    "indices": [
+    117,
+    277
+   ],
+   "file": "src/animtype.cpp",
+   "owner": "YR_Ext_Anim_Type_Loaded (the AnimType read seam)",
+   "why": "Antares reads its anim type extensions at the end of AnimTypeClass::Read_INI (row 117) and chains a weapon read onto that line (row 277). Our XDrawOffset cache is read at the same point, so one seam runs ours and then both Ares calls under RA2_HAVE_ARES."
+  },
+  {
+   "indices": [
     160,
     210,
     472,
