@@ -42,6 +42,12 @@ READ = re.compile(r'this->(\w+)\.Read(?:<([^>]*)>)?\(\s*exINI\s*,\s*pSection\s*,
 # Valueable<int> FieldName;  Nullable<bool> Field;  Valueable<Vector3D<int>> F;
 FIELD_DECL = re.compile(r'\b(Valueable|Nullable|ValueableIdx)\s*<\s*([^;>]+(?:<[^;>]*>)?)\s*>\s*(\w+)\s*;')
 
+# Anchors the generic seam cannot serve: the reason is reported instead of a
+# row (found by the NDK compile: ScenarioClass has no Name()).
+UNSUPPORTED_ANCHORS = {
+    ('vendor/ra2-decomp/src/scenario.cpp', 'Read_INI'): 'ScenarioClass has no Name(): its INI is not one type section',
+}
+
 
 def enclosing_hook(text, line):
     """The DEFINE_HOOK block containing `line` (1-based), or None."""
@@ -207,7 +213,9 @@ def convert(ares_rows):
             entry['anchor'] = {'file': anchor[0], 'function': anchor[1]}
             entry['ares_collisions'] = ares_collisions(anchor[0], anchor[1], ares_rows)
             key = (anchor[0], anchor[1])
-            if key in proposed_anchors:
+            if key in UNSUPPORTED_ANCHORS:
+                entry['masked'].append(UNSUPPORTED_ANCHORS[key])
+            elif key in proposed_anchors:
                 # One seam dumps the whole INI section: a second row at the same
                 # function would be redundant (the first hook already covers it).
                 entry['masked'].append('the anchor %s %s is already proposed by %s'

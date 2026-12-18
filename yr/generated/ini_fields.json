@@ -739,14 +739,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "ScenarioClass has no Name(): its INI is not one type section"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/scenario.cpp",
-    "old": "bool ScenarioClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool ScenarioClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "SuperWeaponTypeClass_LoadFromINI",
