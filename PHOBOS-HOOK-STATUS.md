@@ -311,7 +311,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 3 | 0 | 0 | 462 | 1 remaining, 8 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 0 | 0 | 0 | 296 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
-| src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | - |
+| src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 0 | 0 | 0 | 81 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
@@ -337,7 +337,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
 | src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | - |
-| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 remaining, 2 integrated |
+| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 remaining, 3 integrated |
 | src/Ext/Cell | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/PhobosToolTip.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 8 |
+| integrated | 9 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -411,6 +411,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | EBolt arc bound and per-bolt lifetime | integrated | - | - | `src/Ext/EBolt` | `yr/glue/yr_ebolt.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ebolt_test.cpp` | Bolt.Arcs bounds the draw loop and the side table is created/erased with the bolt; the strand colour drawing (Ares row 199) and particle system are not wired. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
+| phobos | OmniFire.TurnToTarget | integrated | - | - | `src/Ext/WeaponType` `src/Ext/Unit` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_weapon_test.cpp` | First cut: turretless, non-spinning, non-moving units; the NoTurret_TrackTarget REARM option, warping check and jumpjet locomotion facing are not ported. No Ares row is in the anchor. |
 | phobos | Projectile trajectories (B4) | host_tested | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` `yr/glue/yr_trajectory_core.hpp` `yr/glue/yr_trajectory_engine.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_trajectory_test.cpp` `tests/yr_ext_host_test.cpp` | Straight, Parabola (all 6 OpenFireModes, DetonationAngle, DetonationHeight) and Bombard (Height, FallPercent, FallSpeed) are wired and host-tested for ROT=0 non-vertical bullets; Meteor/Vertical/obstacle bounces and gameplay validation remain. |
 | phobos | Radiation types (multi-type fields, per-type level, delay, colour, damage) | integrated | - | - | `src/Ext/RadSite` | `yr/glue/yr_radsite.hpp` `yr/glue/yr_ext_registry.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_radsite_test.cpp` `tests/yr_ext_host_test.cpp` | Per-type fields, delays, colour, foot damage and building damage (BuildingClass::AI) are wired; per-type duration, ownership/invoker, warhead detonation flags, multiple sites per cell and save/load of radiation state remain. No gameplay validation. |
 | phobos | Shield and AttachEffect UI (pips, tooltips, animation) | remaining | - | - | `src/Ext/Techno` | - | - | - |
@@ -442,7 +443,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/Techno | 467 | remaining | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Extension state teardown at session boundaries (host_tested); Shield and AttachEffect UI (pips, tooltips, animation) (remaining); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested); TechnoClass::AI integration (effect tick and shield update once per update) (host_tested); Type conversion replaces the old type's effects and shield (host_tested); Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested) |
 | src/Misc/Hooks.BugFixes.cpp | 296 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Building | 117 | remaining | - | - |
-| src/Ext/Unit | 92 | remaining | - | - |
+| src/Ext/Unit | 92 | integrated | - | OmniFire.TurnToTarget (integrated) |
 | src/Ext/Aircraft | 85 | remaining | - | - |
 | src/Ext/BuildingType | 81 | remaining | - | - |
 | src/Ext/House | 68 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
@@ -468,7 +469,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Side | 12 | remaining | - | - |
 | src/Ext/Script | 11 | remaining | - | - |
-| src/Ext/WeaponType | 11 | remaining | - | Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Cell | 10 | remaining | - | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | remaining | - | - |
 | src/Misc/PhobosToolTip.cpp | 10 | remaining | - | - |

@@ -417,6 +417,26 @@
     "tests/yr_ebolt_test.cpp"
    ],
    "limitations": "Bolt.Arcs bounds the draw loop and the side table is created/erased with the bolt; the strand colour drawing (Ares row 199) and particle system are not wired."
+  },
+  {
+   "layer": "phobos",
+   "name": "OmniFire.TurnToTarget",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/WeaponType",
+    "src/Ext/Unit"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_weapon.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_weapon_test.cpp"
+   ],
+   "limitations": "First cut: turretless, non-spinning, non-moving units; the NoTurret_TrackTarget REARM option, warping check and jumpjet locomotion facing are not ported. No Ares row is in the anchor."
   }
  ]
 }
