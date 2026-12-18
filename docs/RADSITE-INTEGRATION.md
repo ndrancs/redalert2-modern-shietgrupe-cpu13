@@ -92,11 +92,16 @@ unless it holds a type for that site:
 
 ### Persistence
 
-The radiation side tables are not in the save stream. `yr_ext_save_begin` clears
-them with the techno and bullet tables, so a loaded game starts with untyped
-sites and the engine's own aggregate radiation; a site created after the load
-gets its type again. Persisting it needs a save chunk keyed by a stable site id
-(see section 5).
+The radiation state is saved with the extension block (wired, awaiting CI):
+after the techno section, a second self-describing section
+(`yr/glue/yr_radsite_save.hpp`, profile 2/1) holds each typed site's RadType
+name and its per-cell levels, keyed by the site's stable `AbstractClass` id
+and the cell's coordinates - never a pointer. On load the section is applied
+after `Scen->Load` (every restored site is found by id through `RadSites`)
+and before `Post_Load_Game`. A block written before the section existed (it
+starts with the techno section's magic) is still read as the techno part
+only. A saved site that no longer exists, or a type name the rules dropped,
+is skipped. The site's house/invoker are not persisted.
 
 ## 2. What is NOT wired
 

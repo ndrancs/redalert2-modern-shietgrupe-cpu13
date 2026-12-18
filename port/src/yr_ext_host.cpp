@@ -24,6 +24,7 @@
 #include "yr_ext_registry.hpp"
 #include "yr_ext_save.hpp"
 #include "yr_radsite.hpp"
+#include "yr_radsite_save.hpp"
 #include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
 #include "yr_weapon.hpp"
@@ -862,6 +863,7 @@ void report_save_error(char const *what, yr_ext::SaveError error)
 }  // namespace
 
 int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
+                      yr_ext_site_id_fn site_id_of, yr_ext_cell_xy_fn cell_xy_of,
                       yr_ext_write_fn write, void *context)
 {
     if (!ext_enabled() || !id_of || !write) return 0;
@@ -882,18 +884,95 @@ int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
         write(context, &zero, (int)sizeof zero);
         return 0;
     }
-    std::uint32_t length = (std::uint32_t)bytes.size();
-    std::vector<std::uint8_t> block(4 + bytes.size());
+
+    // The RadSite section: each typed site's type and its per-cell levels, keyed
+    // by the site's stable id and the cell's coordinates (never a pointer).
+    yr_ext::SavedRadSites rad;
+    if (site_id_of && cell_xy_of) {
+        for (auto const &entry : rad_sites()) {
+            if (entry.second.type < 0) continue;
+            if ((size_t)entry.second.type >= yr_ext::registries().rad_types.size()) continue;
+            unsigned long long raw = site_id_of(entry.first, context);
+            if (raw == 0 || raw > 0xFFFFFFFFull) continue;
+            yr_ext::SavedRadSite saved;
+            saved.id = (std::uint32_t)raw;
+            saved.type = yr_ext::registries().rad_types.at((size_t)entry.second.type).name;
+            for (auto const &cell : rad_cells()) {
+                for (yr_ext::RadSiteLevel const &level : cell.second) {
+                    if (level.site != (std::uintptr_t)entry.first) continue;
+                    int x = 0, y = 0;
+                    if (!cell_xy_of(cell.first, &x, &y, context)) continue;
+                    saved.cells.push_back(yr_ext::SavedRadCell{x, y, level.level});
+                }
+            }
+            rad.sites.push_back(std::move(saved));
+        }
+    }
+    std::vector<std::uint8_t> rad_bytes;
+    if (!rad.sites.empty() && yr_ext::encode_radsites(rad, rad_bytes) != yr_ext::SaveError::none) rad_bytes.clear();
+
+    // The outer block: the techno section's length and bytes, then the RadSite
+    // section's. An older block (just the techno section, starting with its
+    // magic) is still read.
+    std::vector<std::uint8_t> payload;
+    auto put_u32 = [&payload](std::uint32_t value) {
+        payload.push_back((std::uint8_t)(value & 0xFF));
+        payload.push_back((std::uint8_t)((value >> 8) & 0xFF));
+        payload.push_back((std::uint8_t)((value >> 16) & 0xFF));
+        payload.push_back((std::uint8_t)((value >> 24) & 0xFF));
+    };
+    put_u32((std::uint32_t)bytes.size());
+    payload.insert(payload.end(), bytes.begin(), bytes.end());
+    put_u32((std::uint32_t)rad_bytes.size());
+    payload.insert(payload.end(), rad_bytes.begin(), rad_bytes.end());
+
+    std::uint32_t length = (std::uint32_t)payload.size();
+    std::vector<std::uint8_t> block(4 + payload.size());
     block[0] = (std::uint8_t)(length & 0xFF);
     block[1] = (std::uint8_t)((length >> 8) & 0xFF);
     block[2] = (std::uint8_t)((length >> 16) & 0xFF);
     block[3] = (std::uint8_t)((length >> 24) & 0xFF);
-    for (size_t i = 0; i < bytes.size(); ++i) block[4 + i] = bytes[i];
+    for (size_t i = 0; i < payload.size(); ++i) block[4 + i] = payload[i];
     if (!write(context, block.data(), (int)block.size())) return 0;
     return (int)block.size();
 }
 
+namespace {
+
+// Restores the RadSite section: each saved site's type and its per-cell levels,
+// by stable id and cell coordinates. A site or cell that no longer exists is
+// skipped (its entries cannot belong to anything).
+void apply_radsites(yr_ext::SavedRadSites const &state, yr_ext_site_find_fn site_of,
+                    yr_ext_cell_at_fn cell_at, void *context)
+{
+    yr_ext::Enumerable<yr_ext::RadType> &types = yr_ext::registries().rad_types;
+    for (yr_ext::SavedRadSite const &saved : state.sites) {
+        void *site = site_of ? site_of(saved.id, context) : nullptr;
+        if (!site) continue;
+        int index = -1;
+        for (size_t i = 0; i < types.size(); ++i)
+            if (types.at(i).name == saved.type) {
+                index = (int)i;
+                break;
+            }
+        if (index < 0) continue;
+        yr_ext::RadType const &type = types.at((size_t)index);
+        rad_sites()[site].type = index;
+        for (yr_ext::SavedRadCell const &cell : saved.cells) {
+            void *target = cell_at ? cell_at(cell.x, cell.y, context) : nullptr;
+            if (!target) continue;
+            std::vector<yr_ext::RadSiteLevel> &entries = rad_cells()[target];
+            yr_ext::rad_update_levels(entries, (std::uintptr_t)site, index,
+                                      yr_ext::RadPhase::Radiate, cell.level, type.level_max);
+            if (entries.empty()) rad_cells().erase(target);
+        }
+    }
+}
+
+}  // namespace
+
 int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
+                     yr_ext_site_find_fn site_of, yr_ext_cell_at_fn cell_at,
                      yr_ext_save_read_fn read, void *context)
 {
     if (!ext_enabled() || !read) return 0;
@@ -909,6 +988,37 @@ int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
         report_save_error("saved state refused", yr_ext::SaveError::truncated);
         return 0;
     }
+
+    // The outer block: the techno section, then the RadSite section. An older
+    // block is the techno section alone and starts with its own magic.
+    std::vector<std::uint8_t> techno_bytes;
+    std::vector<std::uint8_t> rad_bytes;
+    std::uint32_t first = 0;
+    if (bytes.size() >= 4) first = (std::uint32_t)bytes[0] | ((std::uint32_t)bytes[1] << 8) |
+                                  ((std::uint32_t)bytes[2] << 16) | ((std::uint32_t)bytes[3] << 24);
+    if (first == yr_ext::kSaveMagic) {
+        techno_bytes = bytes;
+    } else {
+        size_t at = 0;
+        auto take_u32 = [&bytes, &at](std::uint32_t &value) {
+            if (at + 4 > bytes.size()) return false;
+            value = (std::uint32_t)bytes[at] | ((std::uint32_t)bytes[at + 1] << 8) |
+                    ((std::uint32_t)bytes[at + 2] << 16) | ((std::uint32_t)bytes[at + 3] << 24);
+            at += 4;
+            return true;
+        };
+        std::uint32_t techno_len = 0;
+        if (!take_u32(techno_len) || techno_len > bytes.size() - at) {
+            report_save_error("saved state refused", yr_ext::SaveError::truncated);
+            return 0;
+        }
+        techno_bytes.assign(bytes.begin() + at, bytes.begin() + at + techno_len);
+        at += techno_len;
+        std::uint32_t rad_len = 0;
+        if (take_u32(rad_len) && rad_len <= bytes.size() - at)
+            rad_bytes.assign(bytes.begin() + at, bytes.begin() + at + rad_len);
+    }
+
     yr_ext::LoadContext load_context;
     load_context.object_of = [&](std::uint64_t id) -> void * {
         return find ? find((unsigned long long)id, context) : nullptr;
@@ -917,13 +1027,19 @@ int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
         char const *name = type_of ? type_of(object, context) : nullptr;
         return std::string(name ? name : "");
     };
-    yr_ext::LoadResult result = yr_ext::load(bytes, live_tables(), load_context);
+    yr_ext::LoadResult result = yr_ext::load(techno_bytes, live_tables(), load_context);
     if (result.error != yr_ext::SaveError::none) {
         report_save_error("saved state not applied", result.error);
         return 0;
     }
     std::fprintf(stderr, "ext: saved state applied: %u object(s), %u effect(s)\n",
                  result.objects, result.effects);
+    if (!rad_bytes.empty()) {
+        yr_ext::SavedRadSites state;
+        yr_ext::SaveError error = yr_ext::decode_radsites(rad_bytes, state);
+        if (error != yr_ext::SaveError::none) report_save_error("radiation state not applied", error);
+        else apply_radsites(state, site_of, cell_at, context);
+    }
     return (int)length;
 }
 

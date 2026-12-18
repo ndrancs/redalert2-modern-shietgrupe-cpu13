@@ -145,16 +145,27 @@ typedef char const *(*yr_ext_object_type_fn)(void *object, void *context);
 typedef int (*yr_ext_write_fn)(void *context, void const *data, int size);
 typedef int (*yr_ext_save_read_fn)(void *context, void *data, int size);
 typedef void *(*yr_ext_find_fn)(unsigned long long id, void *context);
+/* The RadSite section's identity: a live site's stable id, the site a saved id
+ * names (null when it no longer exists), and a cell's coordinates both ways. */
+typedef unsigned long long (*yr_ext_site_id_fn)(void *site, void *context);
+typedef void *(*yr_ext_site_find_fn)(unsigned long long id, void *context);
+typedef int (*yr_ext_cell_xy_fn)(void *cell, int *x, int *y, void *context);
+typedef void *(*yr_ext_cell_at_fn)(int x, int y, void *context);
 
-/* Writes the u32 length and the encoded state of the live technos. Returns the bytes
+/* Writes the u32 length and the encoded state of the live technos, then the RadSite
+ * section (per-site type and per-cell levels, keyed by stable ids). Returns the bytes
  * written (0 when the layer is off or the state cannot be represented - the reason is
  * logged - after writing a 0 length in the error case, so the save stays valid). */
 int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
+                      yr_ext_site_id_fn site_id_of, yr_ext_cell_xy_fn cell_xy_of,
                       yr_ext_write_fn write, void *context);
 /* Reads the u32 length and that many bytes, and applies them if they validate. find(id)
- * names the live object (null when it no longer exists). Returns the bytes read (0 when
- * there is no block, it is over the limit, or it does not apply - the reason is logged). */
+ * names the live object (null when it no longer exists), site_of(id) the live site and
+ * cell_at(x,y) the cell. A block written before the RadSite section existed has only the
+ * techno part. Returns the bytes read (0 when there is no block, it is over the limit, or
+ * it does not apply - the reason is logged). */
 int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
+                     yr_ext_site_find_fn site_of, yr_ext_cell_at_fn cell_at,
                      yr_ext_save_read_fn read, void *context);
 /* Clears the per-object tables at the start of a load (never the type registries: the
  * rules are reloaded during the same load). */

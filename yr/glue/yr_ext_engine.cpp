@@ -358,19 +358,51 @@ void *save_find_object(unsigned long long id, void *)
 	return NULL;
 }
 
+// The RadSite section's identities: a site's stable id, the site a saved id
+// names, and a cell's coordinates both ways.
+unsigned long long save_site_id(void *site, void *)
+{
+	if (!site) return 0;
+	int id = ((AbstractClass *)site)->Fetch_ID();
+	return id > 0 ? (unsigned long long)(unsigned int)id : 0;
+}
+
+void *save_find_site(unsigned long long id, void *)
+{
+	for (int i = 0; i < RadSites.Count(); ++i)
+		if (RadSites[i] && (unsigned long long)(unsigned int)RadSites[i]->Fetch_ID() == id) return RadSites[i];
+	return NULL;
+}
+
+int save_cell_xy(void *cell, int *x, int *y, void *)
+{
+	if (!cell || !x || !y) return 0;
+	Cell id = ((CellClass *)cell)->Fetch_CellID();
+	*x = id.X;
+	*y = id.Y;
+	return 1;
+}
+
+void *save_cell_at(int x, int y, void *)
+{
+	return &Map[Cell(x, y)];
+}
+
 }  // namespace
 
 // Writes the length-prefixed block after the engine's own data (0 bytes when the
 // layer is off: nothing is written and an old reader never sees it).
 int YR_Ext_Save_Write(void *stream)
 {
-	return yr_ext_save_write(save_object_id, save_object_type, save_write_stream, stream);
+	return yr_ext_save_write(save_object_id, save_object_type, save_site_id, save_cell_xy,
+	                         save_write_stream, stream);
 }
 
 // Loads it if it is there, after every object exists; a vanilla save has none.
 int YR_Ext_Save_Read(void *stream)
 {
-	return yr_ext_save_read(save_find_object, save_object_type, save_read_stream, stream);
+	return yr_ext_save_read(save_find_object, save_object_type, save_find_site, save_cell_at,
+	                        save_read_stream, stream);
 }
 
 // Load begin: the previous scenario's object tables go before reused addresses.

@@ -2,6 +2,7 @@
 // Host regression test for yr/glue/yr_radsite.hpp (multi-type radiation fields).
 // CI compiles it with g++.
 #include "../yr/glue/yr_radsite.hpp"
+#include "../yr/glue/yr_radsite_save.hpp"
 
 #include <cstdio>
 #include <vector>
@@ -115,6 +116,22 @@ int main()
     // An update for a site that has no entry is a no-op (Deactivate/Decrease).
     CHECK(rad_update_levels(levels, 9, 0, RadPhase::Deactivate, 4, 10));
     CHECK(levels.size() == 1 && levels[0].level == 9);
+
+    // RadSite persistence: the type name and per-cell levels round-trip, keyed
+    // by stable ids and coordinates; a damaged stream is refused.
+    SavedRadSites saved;
+    saved.sites.push_back(SavedRadSite{7, "Hot", {SavedRadCell{3, 4, 12}, SavedRadCell{5, 6, 8}}});
+    saved.sites.push_back(SavedRadSite{9, "Radiation", {}});
+    std::vector<std::uint8_t> rad_stream;
+    CHECK(encode_radsites(saved, rad_stream) == SaveError::none);
+    SavedRadSites back;
+    CHECK(decode_radsites(rad_stream, back) == SaveError::none);
+    CHECK(back.sites.size() == 2 && back.sites[0].id == 7 && back.sites[0].type == "Hot");
+    CHECK(back.sites[0].cells.size() == 2 && back.sites[0].cells[1].x == 5 && back.sites[0].cells[1].level == 8);
+    CHECK(back.sites[1].id == 9 && back.sites[1].cells.empty());
+    std::vector<std::uint8_t> corrupt = rad_stream;
+    corrupt[corrupt.size() - 1] ^= 0xFF;
+    CHECK(decode_radsites(corrupt, back) == SaveError::checksum);
 
     if (failures) {
         std::fprintf(stderr, "radsite: %d check(s) failed\n", failures);
