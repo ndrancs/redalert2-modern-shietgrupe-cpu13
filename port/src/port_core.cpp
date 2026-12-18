@@ -330,6 +330,32 @@ void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &ren
 }
 const char *mod_dir() { return mod_root().empty() ? nullptr : mod_root().c_str(); }
 
+// The mod's [Strings] (mod.ini): the Ares CSF merge enumerates them through
+// ra2port_mod_string (Ares's glue, csf_ares.inc). A malformed section is
+// refused with a reason and leaves an empty table.
+modres::StringTable &mod_strings() { static modres::StringTable t; return t; }
+
+void set_mod_strings(const std::string &ini_text)
+{
+    mod_strings() = modres::StringTable{};
+    if (ini_text.empty()) return;
+    std::string why;
+    if (!modres::add_strings_ini(ini_text, mod_strings(), &why))
+        fprintf(stderr, "mod: [Strings] not used: %s\n", why.c_str());
+}
+
+// The C symbol Ares's CSF glue calls: entry `index` of the mod's [Strings]
+// (the label and text pointers live in the table). False past the end.
+extern "C" bool ra2port_mod_string(int index, const char **label, const char **text)
+{
+    if (index < 0 || label == nullptr || text == nullptr) return false;
+    const std::vector<modres::StringEntry> &entries = mod_strings().entries();
+    if ((size_t)index >= entries.size()) return false;
+    *label = entries[(size_t)index].label.c_str();
+    *text = entries[(size_t)index].text.c_str();
+    return true;
+}
+
 int host_path_missing() { return last_lookup; }
 
 char *host_path(const char *game_path, char *out, size_t n)

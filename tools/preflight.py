@@ -48,6 +48,8 @@ TESTS = [
     dict(name='mod_asset_precedence_test', flags=['-I', 'port/include', '-I', 'port/src'],
          sources=['port/src/port_core.cpp', 'port/src/mod_resources.cpp'], platforms=['posix']),
     dict(name='mod_resources_test', flags=['-I', 'port/include'], sources=['port/src/mod_resources.cpp']),
+    dict(name='mod_strings_test', flags=['-I', 'port/include'],
+         sources=['port/src/port_core.cpp', 'port/src/mod_resources.cpp'], platforms=['posix']),
     dict(name='capabilities_test', flags=['-I', 'platform/sdl', '-I', 'port/include'],
          modes=['', '-DRA2_CAP_PHOBOS=1', '-DRA2_CAP_PHOBOS=1 -DRA2_CAP_ARES=1']),
     dict(name='zoom_steps_test'),

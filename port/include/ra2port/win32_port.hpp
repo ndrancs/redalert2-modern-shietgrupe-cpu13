@@ -85,6 +85,9 @@ void set_mod_dir(const char *dir);
 // resolves to the mapped name (the mod's own archive names); writes keep their
 // own name. Cleared by an empty list.
 void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &renames);
+// The mod's [Strings] (mod.ini), merged into the CSF table by Ares through
+// ra2port_mod_string. Cleared by an empty text.
+void set_mod_strings(const std::string &ini_text);
 const char *mod_dir();
 std::vector<std::string> layer_dirs(const std::string &host_dir);
 const char *write_dir();

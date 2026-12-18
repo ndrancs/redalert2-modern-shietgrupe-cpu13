@@ -105,6 +105,9 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -I port/include -o "$RUNNER_TEMP/mod_resources_test" \
             tests/mod_resources_test.cpp port/src/mod_resources.cpp
           "$RUNNER_TEMP/mod_resources_test"
+          g++ -std=c++17 -Wall -Wextra -I port/include -o "$RUNNER_TEMP/mod_strings_test" \
+            tests/mod_strings_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp
+          "$RUNNER_TEMP/mod_strings_test"
           # The extension hook tracker is generated: a batch that changes the
           # evidence must regenerate and commit it (phobos/feature-status.json,
           # phobos/hook-status.json, ares/fixups-summary.json).

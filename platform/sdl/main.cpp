@@ -596,6 +596,7 @@ int main(int argc, char **argv)
         static std::string mod_error;   // why an explicitly chosen mod does not start
         mod_error.clear();
         ra2port::set_mod_renames({});   // no mod: no renames (a swapped engine keeps nothing)
+        ra2port::set_mod_strings({});
         if (mod && *mod) {
             mod_found = find_mod(mod, data);
             if (mod_found.empty()) {
@@ -622,6 +623,10 @@ int main(int argc, char **argv)
                                               available, prefs, state);
                 if (mod_error.empty()) {
                     ra2port::set_mod_dir(mod_found.c_str());
+                    // The mod's [Strings]: Ares merges them into the CSF table.
+                    std::string mod_ini;
+                    mods::mod_ini_text(mod_found, mod_ini);
+                    ra2port::set_mod_strings(mod_ini);
                     // The mod's own file names ([Renames]): the resolver reads
                     // EXPANDMO##.MIX when the engine asks for EXPANDMD##.MIX.
                     std::vector<std::pair<std::string, std::string>> renames;
@@ -813,6 +818,9 @@ int main(int argc, char **argv)
                 return 1;
             }
             ra2port::set_mod_dir(found.c_str());
+            std::string mod_ini;
+            mods::mod_ini_text(found, mod_ini);
+            ra2port::set_mod_strings(mod_ini);
             std::vector<std::pair<std::string, std::string>> renames;
             if (mods::mod_renames(found, renames)) {
                 ra2port::set_mod_renames(renames);
