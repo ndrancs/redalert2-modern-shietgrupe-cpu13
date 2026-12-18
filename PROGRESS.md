@@ -966,25 +966,32 @@ CI-verified at these commits (all four jobs green unless noted):
 
 ## Session state (2026-12-18, for a context compaction)
 
-Verified head at this point: ee770f7 (run 50332989233, all four jobs green:
-arm64, combined, ares-phobos, apk). Before it: 99c8d5f (run 50327538035 green),
+Verified head at this point: b48e666. Green runs behind it: 50332989233 at
+ee770f7, 50337678167 at d337545 (Crater.DestroyTiberium), and 50340872960 at
+347eb84 (weapon gravity/AAOnly) - each with all four jobs green (arm64,
+combined, ares-phobos, apk). Before those: 99c8d5f (run 50327538035 green),
 then 86531e8 (launcher Share diagnostics), 0bd1ae3 (Java test in CI), e4a114f
 (the mod [Strings] fix; its first run 50331079148 failed in the host step
 because mod_strings_test did not supply the Linux stubs port_core needs -
 fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- Bullet Gravity at the remaining engine anchors (Barrel_Pitch, Fire_At,
+  In_Weapon_Range, the missile mission's speed and two pitch calls): b48e666.
+  Seven class-D sites over the one YR_Ext_Bullet_Gravity bridge. Caught a
+  wrong-tree mistake: rows first written against vendor/ra2-rebuild, but the
+  YR units come from vendor/ra2-decomp; the generator flagged them and they
+  were corrected. preflight --python (with the Ares fixups) green; techno and
+  building NDK objects green. CI run in flight.
 - Bullet Gravity at WeaponTypeClass::Init_Max_Speed/Get_Speed + AAOnly at
-  Allowed_Threats (three class-D hooks, one existing bullet bridge): 0d08533.
-  The bridge takes a const BulletTypeClass (the engine's Bullet is const in
-  these methods). Host test and the NDK objects (weapon, bullet,
-  yr_ext_engine, yr_ext_host) green locally; CI run in flight.
+  Allowed_Threats (three class-D hooks, one existing bullet bridge): 0d08533,
+  run 50340872960 green (via 347eb84). The bridge takes a const
+  BulletTypeClass (the engine's Bullet is const in these methods).
 - Crater.DestroyTiberium at AnimClass::Middle (class D, one hook plus the
-  [General] default): e476073. The AnimType read seam now caches the value,
-  yr_ext_host.cpp resolves type -> [General] AnimCraterDestroyTiberium -> on,
-  and the Middle crater branch gates Reduce_Tiberium(6). Host test and the NDK
-  objects (anim.cpp, animtype.cpp, yr_ext_engine.cpp, yr_ext_host.cpp) green
-  locally; CI run in flight.
+  [General] default): e476073, run 50337678167 green (via d337545). The
+  AnimType read seam now caches the value, yr_ext_host.cpp resolves type ->
+  [General] AnimCraterDestroyTiberium -> on, and the Middle crater branch
+  gates Reduce_Tiberium(6).
 - TEvent persistable seam (owns Ares row 609): 0a2c739, run 50273752897 green.
 - Wave-2 subsystem models + shared preflight + matrix: e749563, run 50277713753.
 - HarvesterDumpRate: 49a73dc, run 50321386777; HarvesterLoadRate: 4dfb027, run
