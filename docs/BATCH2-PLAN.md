@@ -5,6 +5,12 @@ Status: researched (read-only) on 2026-12-18 against Phobos
 This file is the spec for the next implementation session so the research is
 not repeated.
 
+Progress since: LaserTrail first cut (CI-green `2f1f19e`), AttachEffect
+`Animation=` (CI-green `38ae74b`), shield `HitAnim`/`BreakAnim` one-shot
+anims (`851c06d`, awaiting CI). Still open here: the shield pip bar, the
+rest of the Anim/AnimType extensions, and the AttachEffect idle/damaged
+anim variants.
+
 ## 1. Phobos sources and the INI surface
 
 ### Anim / AnimType (`src/Ext/Anim`, `src/Ext/AnimType`)
