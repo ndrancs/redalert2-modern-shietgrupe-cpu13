@@ -46,3 +46,14 @@ section. llvm-objcopy (NDK 27, LLVM 18) refuses that object.
   like runner flakiness and is a separate issue).
 - The section count of `yr-engine-one.o` (`readelf -S` in the ares lane), to
   confirm the >65,280 threshold rather than assuming it.
+
+## Measured locally (2026-12-18)
+
+`llvm-readelf -h` on a sample of 10 YR unit objects in
+`build/android-ares-2bbe99d`: section counts 533, 1836, 353, 970, 238, 864,
+1087, 168, 39, 93 (average 618). With ~435 units in the YR one-executable
+partial link that is on the order of 2.7e5 sections, far past the ELF16 limit,
+so the extended numbering and `.symtab_shndx` are certainly present. Whether
+llvm-objcopy rejects the object can then depend on the exact symbol-table
+contents, which fits "passed many runs, failed this one" - the rerun decides.
+
