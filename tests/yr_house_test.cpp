@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Host regression test for yr/glue/yr_house.hpp (the house / production /
+// tech-tree policy models). CI compiles it with g++.
+#include "../yr/glue/yr_house.hpp"
+
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace {
+
+int failures = 0;
+#define CHECK(condition)                                                                 \
+    do {                                                                                 \
+        if (!(condition)) {                                                              \
+            std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition);     \
+            ++failures;                                                                  \
+        }                                                                                \
+    } while (0)
+
+using namespace yr_ext;
+
+bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
+
+FactoryPlantEntry plant(int index, double bonus, int max = -1)
+{
+    FactoryPlantEntry entry;
+    entry.type_index = index;
+    entry.max_count = max;
+    for (double &value : entry.cost_bonus) value = bonus;
+    return entry;
+}
+
+// A plant's cost bonus is applied per category; MaxCount caps plants of one type.
+void test_factory_plant()
+{
+    CHECK(near(factory_plant_multiplier({}, ProductionCategory::Vehicle, "MTNK", 1.0), 1.0));
+
+    auto one = plant(1, 0.8);
+    CHECK(near(factory_plant_multiplier({one}, ProductionCategory::Vehicle, "MTNK", 1.0), 0.8));
+
+    // Two plants multiply: 0.8 * 0.5 = 0.4.
+    auto half = plant(2, 0.5);
+    CHECK(near(factory_plant_multiplier({one, half}, ProductionCategory::Infantry, "E1", 1.0), 0.4));
+
+    // MaxCount 1: only one of the two plants of the same type counts.
+    auto capped = plant(3, 0.5, 1);
+    auto capped2 = plant(3, 0.8, 1);
+    CHECK(near(factory_plant_multiplier({capped, capped2}, ProductionCategory::Vehicle, "MTNK", 1.0), 0.5));
+
+    // AllowTypes / DisallowTypes filter the produced type.
+    auto restricted = plant(4, 0.5);
+    restricted.allow_types = {"MTNK"};
+    CHECK(near(factory_plant_multiplier({restricted}, ProductionCategory::Vehicle, "MTNK", 1.0), 0.5));
+    CHECK(near(factory_plant_multiplier({restricted}, ProductionCategory::Vehicle, "FV", 1.0), 1.0));
+
+    auto blocked = plant(5, 0.5);
+    blocked.disallow_types = {"FV"};
+    CHECK(near(factory_plant_multiplier({blocked}, ProductionCategory::Vehicle, "FV", 1.0), 1.0));
+
+    // The type's own multiplier blends the bonus towards 1.
+    CHECK(near(factory_plant_multiplier({one}, ProductionCategory::Vehicle, "MTNK", 0.5), 0.9));
+}
+
+AcademyEntry academy(double infantry, double vehicle, double aircraft, double building)
+{
+    AcademyEntry entry;
+    entry.infantry_veterancy = infantry;
+    entry.vehicle_veterancy = vehicle;
+    entry.aircraft_veterancy = aircraft;
+    entry.building_veterancy = building;
+    return entry;
+}
+
+// The strongest matching academy wins, never lowers the origin, capped.
+void test_academy()
+{
+    auto basic = academy(0.25, 0.5, 0.75, 1.0);
+
+    // Country filter off: nothing changes.
+    CHECK(near(academy_veterancy({basic}, ProductionCategory::Infantry, "E1", 0.0, 2.0, false), 0.0));
+
+    CHECK(near(academy_veterancy({basic}, ProductionCategory::Infantry, "E1", 0.0, 2.0, true), 0.25));
+    CHECK(near(academy_veterancy({basic}, ProductionCategory::Vehicle, "MTNK", 0.0, 2.0, true), 0.5));
+    CHECK(near(academy_veterancy({basic}, ProductionCategory::Naval, "DEST", 0.0, 2.0, true), 0.5));
+    CHECK(near(academy_veterancy({basic}, ProductionCategory::Aircraft, "ORCA", 0.0, 2.0, true), 0.75));
+    CHECK(near(academy_veterancy({basic}, ProductionCategory::Defense, "GAPOWR", 0.0, 2.0, true), 1.0));
+
+    // The maximum across academies, not the sum.
+    auto elite = academy(0.0, 0.0, 0.0, 0.0);
+    elite.vehicle_veterancy = 2.0;
+    CHECK(near(academy_veterancy({basic, elite}, ProductionCategory::Vehicle, "MTNK", 0.0, 2.0, true), 2.0));
+    // Capped by VeteranCap.
+    CHECK(near(academy_veterancy({basic, elite}, ProductionCategory::Vehicle, "MTNK", 0.0, 1.5, true), 1.5));
+    // Never lowers an already higher origin.
+    CHECK(near(academy_veterancy({basic}, ProductionCategory::Infantry, "E1", 1.0, 2.0, true), 1.0));
+
+    // White list and black list.
+    auto listed = academy(0.5, 0.5, 0.5, 0.5);
+    listed.allow_types = {"E1"};
+    listed.ignore_types = {"E2"};
+    CHECK(near(academy_veterancy({listed}, ProductionCategory::Infantry, "E1", 0.0, 2.0, true), 0.5));
+    CHECK(near(academy_veterancy({listed}, ProductionCategory::Infantry, "E2", 0.0, 2.0, true), 0.0));
+    CHECK(near(academy_veterancy({listed}, ProductionCategory::Infantry, "E3", 0.0, 2.0, true), 0.0));
+}
+
+PowerEnhancerEntry enhancer(int index, double factor, int amount = 0, int max = -1)
+{
+    PowerEnhancerEntry entry;
+    entry.type_index = index;
+    entry.factor = factor;
+    entry.amount = amount;
+    entry.max_count = max;
+    entry.affect_types = {"GAPOWR"};
+    return entry;
+}
+
+// Output is scaled by the factors (rounded) and Amount is added separately.
+void test_power_enhancer()
+{
+    CHECK(enhance_power({}, "GAPOWR", 100).output == 100);
+    CHECK(enhance_power({}, "GAPOWR", 100).amount == 0);
+
+    auto double_it = enhancer(1, 2.0);
+    CHECK(enhance_power({double_it}, "GAPOWR", 100).output == 200);
+
+    auto add = enhancer(2, 1.0, 50);
+    auto result = enhance_power({double_it, add}, "GAPOWR", 100);
+    CHECK(result.output == 200);
+    CHECK(result.amount == 50);
+
+    // MaxCount caps the enhancers of one type.
+    auto capped = enhancer(3, 2.0, 0, 1);
+    CHECK(enhance_power({capped, capped}, "GAPOWR", 100).output == 200);
+
+    // AffectTypes filters.
+    auto other = enhancer(4, 2.0);
+    other.affect_types = {"GAPOWR2"};
+    CHECK(enhance_power({other}, "GAPOWR", 100).output == 100);
+
+    // Range: with a range set, an out-of-range or unknown distance skips it.
+    auto ranged = enhancer(5, 2.0);
+    ranged.range = 10;
+    ranged.distance = 11;
+    CHECK(enhance_power({ranged}, "GAPOWR", 100).output == 100);
+    ranged.distance = 10;
+    CHECK(enhance_power({ranged}, "GAPOWR", 100).output == 200);
+    ranged.distance = -1;
+    CHECK(enhance_power({ranged}, "GAPOWR", 100).output == 100);
+
+    // An inactive (offline) enhancer contributes nothing.
+    auto offline = enhancer(6, 2.0);
+    offline.active = false;
+    CHECK(enhance_power({offline}, "GAPOWR", 100).output == 100);
+}
+
+// Health scales the output; a custom damage factor blends it; never negative.
+void test_damage_scaled_power()
+{
+    CHECK(damage_scaled_power(100, 0.5, 1.0) == 50);
+    CHECK(damage_scaled_power(100, 1.0, 1.0) == 100);
+    // factor 0.5: scale = 0.5 + 0.5 * health
+    CHECK(damage_scaled_power(100, 0.5, 0.5) == 75);
+    // factor 0: no damage scaling at all
+    CHECK(damage_scaled_power(100, 0.0, 0.0) == 100);
+    // A negative scale floors at zero.
+    CHECK(damage_scaled_power(100, 0.0, 2.0) == 0);
+}
+
+// Excluded factories do not feed the multiple-factory bonus; the count never goes negative.
+void test_factory_counts()
+{
+    FactoryCounts counts;
+    counts.war_factories = 3;
+    counts.non_mfb_war_factories = 1;
+    CHECK(factory_count_without_non_mfb(counts, FactoryKind::WarFactory) == 2);
+
+    counts.non_mfb_war_factories = 5;
+    CHECK(factory_count_without_non_mfb(counts, FactoryKind::WarFactory) == 0);
+
+    counts.barracks = 2;
+    CHECK(factory_count_without_non_mfb(counts, FactoryKind::Barracks) == 2);
+
+    counts.shipyards = 2;
+    counts.non_mfb_shipyards = 2;
+    CHECK(factory_count_without_non_mfb(counts, FactoryKind::NavalShipyard) == 0);
+}
+
+// Owner / ally switches and the type lists gate grinding.
+void test_grinding()
+{
+    GrindingRules rules;
+    CHECK(can_grind(rules, "MTNK", true, false));
+    CHECK(can_grind(rules, "MTNK", false, false));  // enemies not gated by the switches
+
+    rules.allow_owner = false;
+    CHECK(!can_grind(rules, "MTNK", true, false));
+
+    rules.allow_owner = true;
+    rules.allow_allies = false;
+    CHECK(!can_grind(rules, "MTNK", false, true));
+    rules.allow_allies = true;
+    CHECK(can_grind(rules, "MTNK", false, true));
+
+    rules.allow_types = {"MTNK"};
+    CHECK(can_grind(rules, "MTNK", true, false));
+    CHECK(!can_grind(rules, "FV", true, false));
+
+    rules.disallow_types = {"MTNK"};
+    CHECK(!can_grind(rules, "MTNK", true, false));
+}
+
+// Allowed list filters, disallowed list skips or prohibits.
+void test_adjacent()
+{
+    AdjacentRules rules;
+    CHECK(classify_adjacent(rules, "GAPOWR", true) == Adjacency::Counts);
+
+    rules.allowed = {"GAPOWR"};
+    CHECK(classify_adjacent(rules, "GAPOWR", true) == Adjacency::Counts);
+    CHECK(classify_adjacent(rules, "GAREFN", true) == Adjacency::Ignored);
+
+    rules.allowed.clear();
+    rules.disallowed = {"GAREFN"};
+    CHECK(classify_adjacent(rules, "GAREFN", true) == Adjacency::Ignored);
+    CHECK(classify_adjacent(rules, "GAREFN", false) == Adjacency::Counts);  // other house
+
+    rules.prohibit = true;
+    CHECK(classify_adjacent(rules, "GAREFN", true) == Adjacency::Prohibited);
+}
+
+// ExtraLimit raises the limits; the single-limit and multi-limit decisions match Phobos.
+void test_build_limit()
+{
+    BuildLimitGroupRule rule;
+    rule.types = {"MTNK"};
+    rule.nums = {2};
+    rule.type_factors = {1};
+
+    auto owned = [](std::string const &type) { return type == "MTNK" ? 1 : 0; };
+    CHECK(build_limit_result(rule, "MTNK", owned, {}, false, false, false) == CanBuild::Buildable);
+
+    auto two_owned = [](std::string const &type) { return type == "MTNK" ? 2 : 0; };
+    CHECK(build_limit_result(rule, "MTNK", two_owned, {}, false, false, false) ==
+          CanBuild::TemporarilyUnbuildable);
+    // A queued group type allows it again.
+    CHECK(build_limit_result(rule, "MTNK", two_owned, {"MTNK"}, true, false, false) ==
+          CanBuild::Buildable);
+
+    // ExtraLimit: one owned "FACT" adds 2 to the limit.
+    rule.extra_limit_types = {"FACT"};
+    rule.extra_limit_nums = {2};
+    rule.extra_limit_max_count = {1};
+    auto owned_extra = [](std::string const &type) {
+        if (type == "MTNK") return 2;
+        if (type == "FACT") return 5;  // capped to 1 by ExtraLimit.MaxCount
+        return 0;
+    };
+    CHECK(effective_build_limits(rule, owned_extra) == std::vector<int>{4});
+    CHECK(build_limit_result(rule, "MTNK", owned_extra, {}, false, false, false) == CanBuild::Buildable);
+
+    // ExtraLimit.MaxNum caps the raised limit.
+    rule.extra_limit_max_num = 3;
+    CHECK(effective_build_limits(rule, owned_extra) == std::vector<int>{3});
+
+    // ContentIfAny: any group type at its limit blocks.
+    BuildLimitGroupRule any = rule;
+    any.extra_limit_types.clear();
+    any.extra_limit_nums.clear();
+    any.extra_limit_max_count.clear();
+    any.extra_limit_max_num = -1;
+    any.nums = {1, 1};
+    any.types = {"MTNK", "FV"};
+    any.type_factors = {1, 1};
+    auto any_owned = [](std::string const &type) { return type == "FV" ? 1 : 0; };
+    CHECK(build_limit_result(any, "MTNK", any_owned, {}, false, true, false) ==
+          CanBuild::TemporarilyUnbuildable);
+
+    // Multi-limit: one group entry under its limit keeps the item buildable
+    // (Phobos returns at the first entry below its limit).
+    BuildLimitGroupRule multi;
+    multi.types = {"MTNK", "FV"};
+    multi.nums = {1, 1};
+    multi.type_factors = {1, 1};
+    auto multi_owned = [](std::string const &type) { return type == "MTNK" ? 1 : 0; };
+    CHECK(build_limit_result(multi, "MTNK", multi_owned, {}, false, false, false) ==
+          CanBuild::Buildable);
+    CHECK(build_limit_result(multi, "FV", multi_owned, {}, false, false, false) ==
+          CanBuild::Buildable);
+    auto both_owned = [](std::string const &type) { return type.empty() ? 0 : 1; };
+    CHECK(build_limit_result(multi, "MTNK", both_owned, {}, false, false, false) ==
+          CanBuild::TemporarilyUnbuildable);
+}
+
+}  // namespace
+
+int main()
+{
+    test_factory_plant();
+    test_academy();
+    test_power_enhancer();
+    test_damage_scaled_power();
+    test_factory_counts();
+    test_grinding();
+    test_adjacent();
+    test_build_limit();
+
+    if (failures) {
+        std::fprintf(stderr, "house: %d check(s) failed\n", failures);
+        return 1;
+    }
+    std::printf("house: all checks passed\n");
+    return 0;
+}

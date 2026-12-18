@@ -1,0 +1,415 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// House / production / tech-tree policy models ported from Phobos:
+//   src/Ext/House (Body.cpp, Hooks.cpp), src/Ext/BuildingType (Body.cpp,
+//   Power.cpp, Hooks.cpp, Hooks.Placing.cpp), src/Ext/HouseType,
+//   src/Misc/Hooks.Crates.cpp.
+// These are the parts whose logic is independent of the engine classes: they
+// take plain counts, names and numbers and return the decision Phobos makes.
+// The engine adapter (host side table + glue) feeds them real
+// BuildingTypeClass/HouseClass data; nothing here touches game headers.
+// Pure C++ (no game headers), host-tested by tests/yr_house_test.cpp.
+//
+// Where a model deliberately mirrors Phobos, the upstream function is named.
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace yr_ext {
+
+// ---------------------------------------------------------------------------
+// Factory plants (BuildingType: FactoryPlant.AllowTypes / DisallowTypes /
+// MaxCount, TechnoType: FactoryPlant.Multiplier).
+// Phobos: BuildingTypeExt::LoadFromINIFile, HouseExt::GetRestrictedFactoryPlantMult.
+
+enum class ProductionCategory { Infantry, Vehicle, Aircraft, Naval, Building, Defense };
+
+// One building type that acts as a factory plant.
+struct FactoryPlantEntry {
+    int type_index = 0;            // BuildingTypeClass::ArrayIndex (identity for MaxCount)
+    int max_count = -1;           // FactoryPlant.MaxCount, -1: unlimited
+    std::vector<std::string> allow_types;    // empty: every type
+    std::vector<std::string> disallow_types;
+    // The engine's own cost bonus for this plant, one per category:
+    // InfantryCostBonus, UnitsCostBonus, AircraftCostBonus, BuildingsCostBonus,
+    // DefensesCostBonus (Naval uses the unit bonus).
+    double cost_bonus[6] = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
+};
+
+namespace detail {
+inline bool contains(std::vector<std::string> const &list, std::string const &value)
+{
+    return std::find(list.begin(), list.end(), value) != list.end();
+}
+}  // namespace detail
+
+inline int production_category_index(ProductionCategory category)
+{
+    switch (category) {
+    case ProductionCategory::Infantry: return 0;
+    case ProductionCategory::Vehicle: return 1;
+    case ProductionCategory::Aircraft: return 2;
+    case ProductionCategory::Building: return 3;
+    case ProductionCategory::Defense: return 4;
+    case ProductionCategory::Naval: return 1;
+    }
+    return 1;
+}
+
+// The effective cost multiplier of all applicable factory plants:
+// Phobos multiplies the plants' bonuses and then blends the result towards 1
+// by the produced type's own FactoryPlant.Multiplier:
+//   1 - (1 - product) * type_multiplier
+// A plant with AllowTypes set must list the type; one with DisallowTypes
+// must not. At most max_count plants of one building type count.
+inline double factory_plant_multiplier(std::vector<FactoryPlantEntry> const &plants,
+                                       ProductionCategory category,
+                                       std::string const &type,
+                                       double type_multiplier)
+{
+    double product = 1.0;
+    std::map<int, int> counted;
+    int const index = production_category_index(category);
+
+    for (FactoryPlantEntry const &plant : plants) {
+        int const max = plant.max_count;
+        if (max > -1 && counted[plant.type_index] >= max) continue;
+        if (!plant.allow_types.empty() && !detail::contains(plant.allow_types, type)) continue;
+        if (!plant.disallow_types.empty() && detail::contains(plant.disallow_types, type)) continue;
+
+        ++counted[plant.type_index];
+        product *= plant.cost_bonus[index];
+    }
+
+    return 1.0 - ((1.0 - product) * type_multiplier);
+}
+
+// ---------------------------------------------------------------------------
+// Academies (BuildingType: Academy.<Category>Veterancy, Academy.Country.Types.N,
+// Academy.Country.Ignore.N; HouseType: Academy.AllowCountryFilter).
+// Phobos: BuildingTypeExt::ApplyAcademy.
+
+struct AcademyEntry {
+    std::vector<std::string> allow_types;    // per-country white list, empty: all
+    std::vector<std::string> ignore_types;   // per-country black list
+    double infantry_veterancy = 0.0;
+    double vehicle_veterancy = 0.0;
+    double aircraft_veterancy = 0.0;
+    double building_veterancy = 0.0;
+};
+
+// The produced techno's veterancy after the academies: the strongest matching
+// academy bonus replaces the origin value, never lowers it, and is capped by
+// RulesClass::VeteranCap. Naval vehicles use the vehicle bonus; defenses the
+// building bonus. country_filter is HouseType's Academy.AllowCountryFilter.
+inline double academy_veterancy(std::vector<AcademyEntry> const &academies,
+                                ProductionCategory category,
+                                std::string const &type,
+                                double origin_veterancy,
+                                double veteran_cap,
+                                bool country_filter)
+{
+    if (!country_filter) return origin_veterancy;
+
+    double maximum = 0.0;
+
+    for (AcademyEntry const &academy : academies) {
+        bool const can_affect =
+            (academy.allow_types.empty() || detail::contains(academy.allow_types, type)) &&
+            !detail::contains(academy.ignore_types, type);
+        if (!can_affect) continue;
+
+        double bonus = 0.0;
+        switch (category) {
+        case ProductionCategory::Infantry: bonus = academy.infantry_veterancy; break;
+        case ProductionCategory::Vehicle:
+        case ProductionCategory::Naval: bonus = academy.vehicle_veterancy; break;
+        case ProductionCategory::Aircraft: bonus = academy.aircraft_veterancy; break;
+        case ProductionCategory::Building:
+        case ProductionCategory::Defense: bonus = academy.building_veterancy; break;
+        }
+
+        if (maximum < bonus) maximum = bonus;
+    }
+
+    double value = origin_veterancy;
+    if (maximum > value) value = std::min(maximum, veteran_cap);
+    return value;
+}
+
+// ---------------------------------------------------------------------------
+// Power plant enhancers (BuildingType: PowerPlantEnhancer.AffectTypes / Range /
+// Amount / Factor / MaxCount).
+// Phobos: ApplyPowerEnhancers in src/Ext/BuildingType/Power.cpp.
+
+struct PowerEnhancerEntry {
+    int type_index = 0;          // identity for MaxCount
+    bool active = true;          // TechnoExt::IsActive && HasPower
+    std::vector<std::string> affect_types;
+    int range = 0;               // leptons, 0: no range check
+    int distance = -1;           // distance from the enhancer to the plant
+    int amount = 0;
+    double factor = 1.0;
+    int max_count = -1;          // 0 or -1: unlimited in Phobos
+};
+
+struct PowerEnhancement {
+    long long output = 0;
+    long long amount = 0;
+};
+
+inline PowerEnhancement enhance_power(std::vector<PowerEnhancerEntry> const &enhancers,
+                                      std::string const &type,
+                                      long long output)
+{
+    long long amount = 0;
+    double factor = 1.0;
+    std::map<int, int> applied;
+
+    for (PowerEnhancerEntry const &enhancer : enhancers) {
+        if (!enhancer.active) continue;
+        if (!detail::contains(enhancer.affect_types, type)) continue;
+
+        int const range = enhancer.range;
+        if (range > 0 && (enhancer.distance < 0 || enhancer.distance > range)) continue;
+
+        int const max = enhancer.max_count;
+        if (max > 0 && applied[enhancer.type_index] >= max) continue;
+
+        factor *= enhancer.factor;
+        amount += enhancer.amount;
+        ++applied[enhancer.type_index];
+    }
+
+    return PowerEnhancement{
+        static_cast<long long>(std::llround(static_cast<double>(output) * factor)), amount};
+}
+
+// Power output scaled by a building's health (BuildingType:
+// PowerPlant.DamageFactor). Phobos CalculatePowerOutput in
+// src/Ext/BuildingType/Power.cpp: factor 1 keeps the vanilla linear scaling,
+// any other factor blends damage in, and a negative scale never returns
+// negative output. The enhancer Amount is added afterwards, unscaled.
+inline long long damage_scaled_power(long long power, double health, double factor)
+{
+    double result = static_cast<double>(power);
+
+    if (factor == 1.0) {
+        result = result * health;
+    } else if (factor != 0.0) {
+        double const scale = 1.0 - factor + factor * health;
+        result = result * scale;
+        if (scale < 0.0 && result < 0.0) result = 0.0;
+    }
+
+    return static_cast<long long>(result);
+}
+
+// ---------------------------------------------------------------------------
+// Multiple-factory bonus (BuildingType: ExcludeFromMultipleFactoryBonus).
+// Phobos: HouseExt::GetFactoryCountWithoutNonMFB / UpdateNonMFBFactoryCounts.
+
+enum class FactoryKind { Airpad, Barracks, WarFactory, NavalShipyard, ConstructionYard };
+
+struct FactoryCounts {
+    int airpads = 0;
+    int barracks = 0;
+    int war_factories = 0;
+    int shipyards = 0;
+    int con_yards = 0;
+    // The same buildings marked ExcludeFromMultipleFactoryBonus.
+    int non_mfb_airpads = 0;
+    int non_mfb_barracks = 0;
+    int non_mfb_war_factories = 0;
+    int non_mfb_shipyards = 0;
+    int non_mfb_con_yards = 0;
+};
+
+// The factory count the multiple-factory speed bonus uses: every factory of
+// the kind minus the excluded ones, never below zero.
+inline int factory_count_without_non_mfb(FactoryCounts const &counts, FactoryKind kind)
+{
+    int count = 0;
+    switch (kind) {
+    case FactoryKind::Airpad: count = counts.airpads - counts.non_mfb_airpads; break;
+    case FactoryKind::Barracks: count = counts.barracks - counts.non_mfb_barracks; break;
+    case FactoryKind::WarFactory: count = counts.war_factories - counts.non_mfb_war_factories; break;
+    case FactoryKind::NavalShipyard: count = counts.shipyards - counts.non_mfb_shipyards; break;
+    case FactoryKind::ConstructionYard: count = counts.con_yards - counts.non_mfb_con_yards; break;
+    }
+    return std::max(count, 0);
+}
+
+// ---------------------------------------------------------------------------
+// Grinding (BuildingType: Grinding.AllowOwner / AllowAllies / AllowTypes /
+// DisallowTypes).
+// Phobos: BuildingExt::CanGrindTechno (src/Ext/Building/Body.cpp).
+
+struct GrindingRules {
+    bool allow_owner = true;
+    bool allow_allies = false;
+    std::vector<std::string> allow_types;    // empty: every type
+    std::vector<std::string> disallow_types;
+};
+
+// Whether the grinder accepts the techno. same_owner: the grinder and the
+// techno have the same owner; allied: the grinder's owner is allied with the
+// techno.
+inline bool can_grind(GrindingRules const &rules,
+                      std::string const &type,
+                      bool same_owner,
+                      bool allied)
+{
+    if (same_owner && !rules.allow_owner) return false;
+    if (!same_owner && allied && !rules.allow_allies) return false;
+    if (!rules.allow_types.empty() && !detail::contains(rules.allow_types, type)) return false;
+    if (!rules.disallow_types.empty() && detail::contains(rules.disallow_types, type)) return false;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Adjacent placement (BuildingType: Adjacent.Allowed / Disallowed /
+// Disallowed.Prohibit / Disallowed.ProhibitDistance).
+// Phobos: DisplayClass_BuildingProximityCheck_BuildArea.
+
+struct AdjacentRules {
+    std::vector<std::string> allowed;
+    std::vector<std::string> disallowed;
+    bool prohibit = false;
+    int prohibit_distance = 0;
+};
+
+enum class Adjacency {
+    Counts,      // the building counts towards the adjacency check
+    Ignored,     // it is skipped (as if it were not there)
+    Prohibited,  // the placement is forbidden outright
+};
+
+inline Adjacency classify_adjacent(AdjacentRules const &rules,
+                                   std::string const &other_type,
+                                   bool same_house)
+{
+    if (!rules.allowed.empty() && !detail::contains(rules.allowed, other_type))
+        return Adjacency::Ignored;
+
+    if (same_house && !rules.disallowed.empty() &&
+        detail::contains(rules.disallowed, other_type))
+        return rules.prohibit ? Adjacency::Prohibited : Adjacency::Ignored;
+
+    return Adjacency::Counts;
+}
+
+// ---------------------------------------------------------------------------
+// Build limit groups (TechnoType: BuildLimitGroup.Types / Nums / Factor /
+// ContentIfAnyMatch / NotBuildableIfQueueMatch / ExtraLimit.*).
+// Phobos: HouseExt::BuildLimitGroupUpgradeCheck (the pure decision part).
+
+struct BuildLimitGroupRule {
+    std::vector<std::string> types;
+    std::vector<int> nums;             // one limit per group entry
+    std::vector<int> type_factors;     // each group type's BuildLimitGroup.Factor (default 1)
+    int factor = 1;                   // this item's own BuildLimitGroup.Factor
+    std::vector<std::string> extra_limit_types;
+    std::vector<int> extra_limit_nums;
+    std::vector<int> extra_limit_max_count;
+    int extra_limit_max_num = -1;
+};
+
+// The effective limits after ExtraLimit.*: each extra type's owned count
+// (capped by ExtraLimit.MaxCount) adds count * ExtraLimit.Nums to every limit,
+// and ExtraLimit.MaxNum caps the result.
+inline std::vector<int> effective_build_limits(
+    BuildLimitGroupRule const &rule,
+    std::function<int(std::string const &)> const &owned)
+{
+    std::vector<int> limits = rule.nums;
+
+    for (size_t i = 0; i < rule.extra_limit_types.size(); ++i) {
+        int count = owned(rule.extra_limit_types[i]);
+
+        if (i < rule.extra_limit_max_count.size() && rule.extra_limit_max_count[i] > 0)
+            count = std::min(count, rule.extra_limit_max_count[i]);
+
+        if (i >= rule.extra_limit_nums.size() || rule.extra_limit_nums[i] <= 0) continue;
+
+        for (int &limit : limits) {
+            limit += count * rule.extra_limit_nums[i];
+            if (rule.extra_limit_max_num > 0) limit = std::min(limit, rule.extra_limit_max_num);
+        }
+    }
+
+    return limits;
+}
+
+enum class CanBuild { Buildable, TemporarilyUnbuildable };
+
+// The final buildability decision of BuildLimitGroupUpgradeCheck. contributions
+// are the group types' owned counts times their factors; queued_types are the
+// group types with something in the production queue.
+inline CanBuild build_limit_result(BuildLimitGroupRule const &rule,
+                                   std::string const &item,
+                                   std::function<int(std::string const &)> const &owned,
+                                   std::vector<std::string> const &queued_types,
+                                   bool include_queued,
+                                   bool content_if_any,
+                                   bool not_buildable)
+{
+    if (rule.types.empty()) return CanBuild::Buildable;
+
+    std::vector<int> const limits = effective_build_limits(rule, owned);
+    std::vector<int> contributions;
+    contributions.reserve(rule.types.size());
+
+    for (size_t i = 0; i < rule.types.size(); ++i) {
+        int const factor = i < rule.type_factors.size() ? rule.type_factors[i] : 1;
+        contributions.push_back(owned(rule.types[i]) * factor);
+    }
+
+    auto queued = [&](std::string const &type) {
+        return include_queued && detail::contains(queued_types, type);
+    };
+
+    int const factor = rule.factor;
+
+    if (content_if_any) {
+        for (size_t i = 0; i < std::min(rule.types.size(), limits.size()); ++i) {
+            if (contributions[i] >= limits[i] + 1 - factor && !queued(rule.types[i]))
+                return CanBuild::TemporarilyUnbuildable;
+        }
+        return CanBuild::Buildable;
+    }
+
+    if (limits.size() == 1) {
+        int sum = 0;
+        for (int contribution : contributions) sum += contribution;
+
+        if (sum >= limits[0] + 1 - factor) {
+            bool any_queued = false;
+            for (std::string const &type : rule.types)
+                if (queued(type)) { any_queued = true; break; }
+            if (!any_queued) return CanBuild::TemporarilyUnbuildable;
+        }
+        return CanBuild::Buildable;
+    }
+
+    for (size_t i = 0; i < std::min(rule.types.size(), limits.size()); ++i) {
+        std::string const &type = rule.types[i];
+
+        if (item == type) {
+            if (contributions[i] < limits[i] + 1 - factor) return CanBuild::Buildable;
+            if (queued(type)) return CanBuild::Buildable;
+        } else {
+            if (contributions[i] < limits[i]) return CanBuild::Buildable;
+            if (queued(type)) return CanBuild::Buildable;
+        }
+    }
+
+    (void)not_buildable;  // only affects the queue-removal side effect
+    return CanBuild::TemporarilyUnbuildable;
+}
+
+}  // namespace yr_ext
