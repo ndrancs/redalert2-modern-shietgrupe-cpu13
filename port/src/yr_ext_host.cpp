@@ -279,6 +279,28 @@ std::map<void *, std::vector<yr_ext::LaserTrail>> &techno_trails()
     return all;
 }
 
+// The AttachEffect animations the engine was told to create, per techno and
+// type name, and the requests waiting for the glue to drain them (0 create,
+// 1 remove).
+std::map<void *, std::map<std::string, void *>> &anim_effects()
+{
+    static std::map<void *, std::map<std::string, void *>> all;
+    return all;
+}
+
+struct PendingAnim {
+    void *techno;
+    int remove;
+    std::string type;
+    void *anim;
+};
+
+std::vector<PendingAnim> &pending_anims()
+{
+    static std::vector<PendingAnim> all;
+    return all;
+}
+
 // Each warhead type's pointer by name, so a RadType's RadSiteWarhead resolves
 // after the engine re-created its warheads ([WH] pointer -> name at the load).
 std::map<std::string, void *> &warhead_pointers()
@@ -373,6 +395,8 @@ void ext_reset()
     rad_sites().clear();
     rad_cell_sites().clear();
     techno_trails().clear();
+    anim_effects().clear();
+    pending_anims().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
     weapon_ebolt_ext().clear();
@@ -526,6 +550,32 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
     attach_type_state(techno, type_key, type_name);
 }
 
+// The anims the AttachEffect list asks for, reconciled with what the engine was
+// told to create: a new name is a create request, a name the list no longer has
+// is a remove request. The glue drains the queue after the call.
+void sync_anim_effects(void *techno)
+{
+    std::map<std::string, int> present;
+    if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
+        for (std::string const &name : yr_ext::effect_animations(*list)) present[name] = 1;
+    }
+    std::map<std::string, void *> &tracked = anim_effects()[techno];
+    for (auto it = tracked.begin(); it != tracked.end();) {
+        if (present.find(it->first) == present.end()) {
+            pending_anims().push_back(PendingAnim{techno, 1, it->first, it->second});
+            it = tracked.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (auto const &entry : present)
+        if (tracked.find(entry.first) == tracked.end()) {
+            pending_anims().push_back(PendingAnim{techno, 0, entry.first, nullptr});
+            tracked[entry.first] = nullptr;
+        }
+    if (tracked.empty()) anim_effects().erase(techno);
+}
+
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
 {
     if (!ext_enabled() || !techno) return;
@@ -565,6 +615,7 @@ void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
                          type_name ? type_name : "?", shield->type ? shield->type->name.c_str() : "?", before, shield->current);
         }
     }
+    sync_anim_effects(techno);
 }
 
 int yr_ext_warhead_has_crit(void const *warhead)
@@ -724,6 +775,13 @@ void yr_ext_techno_destroy(void *techno)
     techno_shields().erase(techno);
     techno_types().erase(techno);
     techno_trails().erase(techno);
+    // The engine owns anims attached to a dying object (its pointer-expired
+    // notification), so only the bookkeeping goes; the queued requests for it
+    // are dropped rather than drained into a dead object.
+    anim_effects().erase(techno);
+    pending_anims().erase(std::remove_if(pending_anims().begin(), pending_anims().end(),
+                                        [techno](PendingAnim const &item) { return item.techno == techno; }),
+                          pending_anims().end());
 }
 
 int yr_ext_techno_speed(void *techno, int speed)
@@ -941,6 +999,35 @@ int yr_ext_techno_trail_point(void *techno, int index, int point, int *x, int *y
     return 1;
 }
 
+int yr_ext_pending_anim_count(void)
+{
+    return (int)pending_anims().size();
+}
+
+void *yr_ext_pending_anim_take(int *remove, char *type_name, int size, void **anim)
+{
+    if (pending_anims().empty()) return nullptr;
+    PendingAnim item = pending_anims().front();
+    pending_anims().erase(pending_anims().begin());
+    if (remove) *remove = item.remove;
+    if (anim) *anim = item.anim;
+    if (type_name && size > 0) {
+        size_t at = 0;
+        for (; at + 1 < (size_t)size && at < item.type.size(); ++at) type_name[at] = item.type[at];
+        type_name[at] = '\0';
+    }
+    return item.techno;
+}
+
+void yr_ext_pending_anim_created(void *techno, char const *type_name, void *anim)
+{
+    if (!techno || !type_name || !anim) return;
+    auto found = anim_effects().find(techno);
+    if (found == anim_effects().end()) return;
+    auto entry = found->second.find(type_name);
+    if (entry != found->second.end() && entry->second == nullptr) entry->second = anim;
+}
+
 // ---- extension state in the save stream (docs/PHOBOS-PERSISTENCE.md) ---------------
 
 namespace {
@@ -1148,6 +1235,8 @@ void yr_ext_save_begin(void)
     rad_sites().clear();
     rad_cell_sites().clear();
     techno_trails().clear();
+    anim_effects().clear();
+    pending_anims().clear();
 }
 
 // ---- projectile trajectories (Phobos Straight, first cut) -------------------------

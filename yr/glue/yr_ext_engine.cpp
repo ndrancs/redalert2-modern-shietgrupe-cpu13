@@ -32,6 +32,8 @@
 #include "dsurface.h"
 #include "tactical.h"
 #include "_tactica.h"
+#include "anim.h"
+#include "animtype.h"
 #include "vector.h"
 #include "weapon.h"
 #include "ccrand.h"
@@ -125,10 +127,37 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 	}
 }
 
+// The AttachEffect animations: the host queues create/remove requests when an
+// effect's Animation= name appears or goes; this drain makes and deletes the
+// engine's AnimClass objects. One anim per type name, attached to the techno,
+// its pointer remembered by the host for the later remove.
+void drain_pending_anims(void)
+{
+	while (yr_ext_pending_anim_count() > 0) {
+		int remove = 0;
+		char name[128];
+		void *anim = NULL;
+		void *techno = yr_ext_pending_anim_take(&remove, name, sizeof(name), &anim);
+		if (!techno) break;
+		if (remove) {
+			if (anim) delete (AnimClass *)anim;
+			continue;
+		}
+		int index = AnimTypeClass::From_Name(name);
+		if (index < 0 || index >= AnimTypes.Count()) continue;
+		AnimTypeClass *type = AnimTypes[index];
+		if (!type) continue;
+		AnimClass *made = new AnimClass(type, ((TechnoClass *)techno)->Center_Coord(), 0, 1, ShapeFlags_Type(0x600), 0, false);
+		made->Attach_To((ObjectClass *)techno);
+		yr_ext_pending_anim_created(techno, name, made);
+	}
+}
+
 void YR_Ext_Techno_AI(TechnoClass *techno)
 {
 	if (!techno) return;
 	yr_ext_techno_ai(techno, techno->Techno_Type_Class(), techno->Techno_Type_Class()->Name());
+	drain_pending_anims();
 	Coord here = techno->Center_Coord();
 	yr_ext_techno_trails_update(techno, here.X, here.Y, here.Z);
 }

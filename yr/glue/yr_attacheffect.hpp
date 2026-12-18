@@ -23,6 +23,7 @@ struct AttachEffectType {
     double speed = 1.0;
     double rof = 1.0;
     bool disable_weapons = false;
+    std::string animation;    // Animation: one anim shown while the effect is on
 };
 
 // One attached effect: its type and the frames left (negative: no limit).
@@ -112,5 +113,19 @@ private:
     }
     std::vector<AttachedEffect> effects_;
 };
+
+// The animation names the list's effects ask for, once each: the engine keeps
+// one anim per name and removes it when the last effect naming it goes
+// (Phobos AttachEffectClass::CreateAnim/RemoveAnim, one anim per type name).
+inline std::vector<std::string> effect_animations(AttachEffectList const &list)
+{
+    std::vector<std::string> names;
+    for (int i = 0; i < list.count(); ++i) {
+        AttachEffectType const *type = list.at(i).type;
+        if (!type || type->animation.empty()) continue;
+        if (std::find(names.begin(), names.end(), type->animation) == names.end()) names.push_back(type->animation);
+    }
+    return names;
+}
 
 }  // namespace yr_ext

@@ -443,6 +443,28 @@
   },
   {
    "layer": "phobos",
+   "name": "AttachEffect animations",
+   "status": "integrated",
+   "modules": [
+    "src/New/Entity/AttachEffectClass",
+    "src/New/Type/AttachEffectTypeClass"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_attacheffect.hpp",
+    "yr/glue/yr_ext_registry.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_attacheffect_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Only Animation= is ported: one anim per name while the effect is on, created/removed through the host queue drained by the glue. CumulativeAnimations, RestartOnChange, CountIncrement and the idle/damaged anim variants are not ported; the anims are not saved (they are recreated on the next update after a load). No gameplay validation."
+  },
+  {
+   "layer": "phobos",
    "name": "OmniFire.TurnToTarget",
    "status": "integrated",
    "modules": [

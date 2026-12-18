@@ -529,6 +529,7 @@ int main(int argc, char **argv)
     put("AttachEffectTypes", "5", "Disarm");
     put("Disarm", "Duration", "4");
     put("Disarm", "DisableWeapons", "yes");
+    put("Disarm", "Animation", "RING1");
     put("DISU", "AttachEffect.AttachTypes", "Disarm");
 
     put("ShieldTypes", "2", "Aegis");
@@ -624,8 +625,29 @@ int main(int argc, char **argv)
         void *d = (void *)81;
         yr_ext_techno_init(d, &disarm_type_key, "DISU");
         CHECK(yr_ext_techno_weapons_disabled(d) == 1);
-        for (int f = 0; f < 4; ++f) yr_ext_techno_ai(d, &disarm_type_key, "DISU");
+        for (int f = 0; f < 4; ++f) {
+            yr_ext_techno_ai(d, &disarm_type_key, "DISU");
+            if (f == 0) {
+                // The Animation= of the attached effect is queued once for the glue.
+                int remove = 0;
+                char anim_name[64];
+                void *anim = NULL;
+                CHECK(yr_ext_pending_anim_count() == 1);
+                CHECK(yr_ext_pending_anim_take(&remove, anim_name, sizeof(anim_name), &anim) == d);
+                CHECK(remove == 0 && std::string(anim_name) == "RING1" && anim == NULL);
+                yr_ext_pending_anim_created(d, "RING1", (void *)0x1234);
+            }
+        }
         CHECK(yr_ext_techno_weapons_disabled(d) == 0);
+        // The effect expired: the anim it made is queued for deletion.
+        {
+            int remove = 0;
+            char anim_name[64];
+            void *anim = NULL;
+            CHECK(yr_ext_pending_anim_count() == 1);
+            CHECK(yr_ext_pending_anim_take(&remove, anim_name, sizeof(anim_name), &anim) == d);
+            CHECK(remove == 1 && anim == (void *)0x1234);
+        }
         yr_ext_techno_destroy(d);
     }
 

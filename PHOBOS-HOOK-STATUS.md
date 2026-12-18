@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 10 |
+| integrated | 11 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -405,6 +405,7 @@ site at that address and a site entry overrides it field by field.
 | ares | The rest of the Ares extension (superweapons, prerequisites, AI, UI, saves, ...) | remaining | ares | - | - | - | - | Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported. |
 | ares | Versus table and the ForceFire/Retaliate/PassiveAcquire flags | integrated | ares | YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire) | `src/combat.cpp` `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/glue/yr_warhead.hpp` | `tests/yr_warhead_test.cpp` | The shared accessor is compiled and owned by the seam (CI builds it), but the host test covers the derived Phobos flags, not a run against Ares's registry; no gameplay validation. |
 | phobos | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_attacheffect.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | ROFMultiplier and DisableWeapons are now wired (Rearm_Delay, Can_Fire) and host-tested; per-effect versus/penalty timers, animation, pips, cloak and invulnerability remain. |
+| phobos | AttachEffect animations | integrated | - | - | `src/New/Entity/AttachEffectClass` `src/New/Type/AttachEffectTypeClass` | `yr/glue/yr_attacheffect.hpp` `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | Only Animation= is ported: one anim per name while the effect is on, created/removed through the host queue drained by the glue. CumulativeAnimations, RestartOnChange, CountIncrement and the idle/damaged anim variants are not ported; the anims are not saved (they are recreated on the next update after a load). No gameplay validation. |
 | phobos | AttachEffect, shield and timer persistence in saves | integrated | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | `yr/glue/yr_ext_save.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_save_test.cpp` `tests/yr_ext_host_test.cpp` | The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation. |
 | phobos | Custom armor types (ArmorTypes) and warhead Versus | host_tested | - | YR_Ext_Warhead_Multiplier | `src/Utilities` `src/New/Type` `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_warhead.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_warhead_test.cpp` `tests/yr_ext_registry_test.cpp` | Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported. |
 | phobos | Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) | host_tested | - | - | `src/Ext/Techno` `src/Ext/WarheadType` | `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested. |
@@ -509,7 +510,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.AlphaImage.cpp | 3 | remaining | - | - |
 | src/Misc/Hooks.Timers.cpp | 3 | remaining | - | - |
 | src/Misc/TextInput.cpp | 3 | remaining | - | - |
-| src/New/Type | 3 | integrated | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested); LaserTrail (integrated); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested) |
+| src/New/Type | 3 | integrated | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); AttachEffect animations (integrated); Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested); LaserTrail (integrated); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested) |
 | src/Utilities/Debug.cpp | 3 | host_tested | - | Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested) |
 | src/Ext/Beacon | 2 | remaining | - | - |
 | src/Misc/ExceptionHandler.cpp | 2 | remaining | - | - |

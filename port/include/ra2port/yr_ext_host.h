@@ -121,6 +121,20 @@ int yr_ext_techno_trail_info(void *techno, int index, int *house_color, int *red
 int yr_ext_techno_trail_points(void *techno, int index);
 int yr_ext_techno_trail_point(void *techno, int index, int point, int *x, int *y, int *z);
 
+/* ---- AttachEffect animations (AttachEffect Animation=) ----
+ * The host reconciles the effects' anim names once per techno update and queues
+ * create/remove requests; the glue drains them and owns the AnimClass objects
+ * (yr/glue/yr_attacheffect.hpp). */
+
+/* Requests waiting to be drained (0 create, 1 remove). */
+int yr_ext_pending_anim_count(void);
+/* Takes the oldest request: returns the techno, writes remove, the anim type
+ * name and, for a remove, the AnimClass pointer to delete (null for a create).
+ * Returns null when the queue is empty. */
+void *yr_ext_pending_anim_take(int *remove, char *type_name, int size, void **anim);
+/* The glue created the anim: remembers its pointer for the later remove. */
+void yr_ext_pending_anim_created(void *techno, char const *type_name, void *anim);
+
 /* Drops the rules source: after this the caching functions are no-ops (the
  * engine's INI is not kept beyond the load pass). */
 void yr_ext_source_release(void);

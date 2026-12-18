@@ -5,6 +5,8 @@
 
 #include <cmath>
 #include <cstdio>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -111,6 +113,24 @@ void test_multipliers()
     CHECK(std::fabs(list.speed() - 1.0) < 1e-9);
 }
 
+// The animation names an effect list asks for: once each, in stack order.
+void test_animations()
+{
+    AttachEffectType buff = make_type("Buff", 100, 2, -1);
+    buff.animation = "Ring";
+    AttachEffectType glow = make_type("Glow", 100, 1, -1);
+    glow.animation = "Ring";
+    AttachEffectType quiet = make_type("Quiet", 100, 1, -1);
+    AttachEffectList list;
+    CHECK(effect_animations(list).empty());
+    list.attach(&buff);
+    CHECK(effect_animations(list) == std::vector<std::string>{"Ring"});
+    list.attach(&glow);   // the same name: one anim
+    CHECK(effect_animations(list).size() == 1);
+    list.attach(&quiet);  // no Animation=
+    CHECK(effect_animations(list).size() == 1);
+}
+
 }  // namespace
 
 int main()
@@ -120,6 +140,7 @@ int main()
     test_update_expires();
     test_remove_type();
     test_multipliers();
+    test_animations();
     if (failures) {
         std::fprintf(stderr, "attach effect: %d check(s) failed\n", failures);
         return 1;

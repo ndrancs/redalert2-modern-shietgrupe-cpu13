@@ -92,6 +92,7 @@ inline void load_attach_effects(IniSource const &ini)
         type.speed = parse_double(field(name, "SpeedMultiplier"), type.speed);
         type.rof = parse_double(field(name, "ROFMultiplier"), type.rof);
         type.disable_weapons = parse_bool(field(name, "DisableWeapons"), type.disable_weapons);
+        type.animation = field(name, "Animation");
     }
 }
 
