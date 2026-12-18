@@ -892,6 +892,11 @@ CI-verified at these commits (all four jobs green unless noted):
   lines in type/house colour; Thickness, SegmentLength, Beam/Bolt shapes,
   FLH/turret, CloakVisible/DropPodOnly and persistence are not ported. No
   gameplay validation.
+- `38ae74b` (run 50255548528, all four jobs green): AttachEffect `Animation=`
+  through the host pending-anim bridge - the host reconciles the effect
+  stack's anim names after each update and the glue creates/deletes the
+  attached `AnimClass` objects. `CumulativeAnimations` and the idle/damaged
+  variants are not ported; anims are not saved. No gameplay validation.
 
 ## Session state (for a context compaction, 2026-12-16)
 
