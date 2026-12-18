@@ -27,6 +27,12 @@ when its prerequisite state exists; until then it stays `mapped`.
   anim needs the anim type, the placement hooks need building placement.
 
 ## bullet.cpp AI / Detonate (18 + 17 hooks)
+- Integrated: the ApplyGravity family (7 sites: `Barrel_Pitch`, `Fire_At`,
+  `In_Weapon_Range`, the missile mission's speed and two pitch calls,
+  `BulletClass::AI`) through `YR_Ext_Bullet_Gravity`, plus
+  `MissileSafetyAltitude` through `YR_Ext_Bullet_Safety_Altitude`. The
+  `WeaponTypeClass` speed/get-speed and `Allowed_Threats` (`AAOnly`) hooks are
+  the same bridge.
 - Blocked on the unreconstructed `MapClass::DamageArea` body and
   `WarheadTypeClass::Detonate` (the STOP list). The BulletType model already
   carries the data (`yr_bullet.hpp`).

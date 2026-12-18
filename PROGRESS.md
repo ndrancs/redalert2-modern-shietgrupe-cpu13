@@ -976,13 +976,17 @@ because mod_strings_test did not supply the Linux stubs port_core needs -
 fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- MissileSafetyAltitude at BulletClass::AI (class D, one hook): 5d4a4b6. The
+  bullet type's value overrides the rules altitude through
+  YR_Ext_Bullet_Safety_Altitude; the field was already modeled and parsed.
+  Host test (both modes), preflight --python with the Ares fixups, and the
+  bullet/yr_ext_engine/yr_ext_host NDK objects green. CI run in flight.
 - Bullet Gravity at the remaining engine anchors (Barrel_Pitch, Fire_At,
-  In_Weapon_Range, the missile mission's speed and two pitch calls): b48e666.
-  Seven class-D sites over the one YR_Ext_Bullet_Gravity bridge. Caught a
-  wrong-tree mistake: rows first written against vendor/ra2-rebuild, but the
-  YR units come from vendor/ra2-decomp; the generator flagged them and they
-  were corrected. preflight --python (with the Ares fixups) green; techno and
-  building NDK objects green. CI run in flight.
+  In_Weapon_Range, the missile mission's speed and two pitch calls): b48e666,
+  run 50343664936 green (via fc488a0). Seven class-D sites over the one
+  YR_Ext_Bullet_Gravity bridge. Caught a wrong-tree mistake: rows first
+  written against vendor/ra2-rebuild, but the YR units come from
+  vendor/ra2-decomp; the generator flagged them and they were corrected.
 - Bullet Gravity at WeaponTypeClass::Init_Max_Speed/Get_Speed + AAOnly at
   Allowed_Threats (three class-D hooks, one existing bullet bridge): 0d08533,
   run 50340872960 green (via 347eb84). The bridge takes a const
