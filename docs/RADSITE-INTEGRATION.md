@@ -106,12 +106,12 @@ From Phobos's RadSite extension, deliberately left out of the first cut:
   `RadApplicationDelay.Building` and `RadBuildingDamageMaxCount`.
 - **The desolator deployment fixes** (R6): matching site/type before firing, and
   firing while cloaked.
-- **Several RadSites on one cell.** The engine keeps one `RadSiteClass` per base
-  cell (`BulletClass::ApplyRadiationToCell`); a second weapon adds its level to
-  the first site, so the first type wins. Phobos creates a site per detonation
-  and keeps a list per cell.
-- **Per-type `RadDurationMultiple`**: `SetRadLevel`/`Add` still use
-  `Rule->RadDurationMultiple`, so a type's duration field is parsed but unused.
+- **Several RadSites on one cell** (wired, awaiting CI): a typed detonation on a
+  cell that already has a site now makes a second site of its own instead of
+  adding its level to the first (the engine keeps one `RadSiteClass` per base
+  cell; the host keeps the list and restores the cell's pointer when one dies).
+  `BulletClass::ApplyRadiationToCell` -> `YR_Ext_Radiation_MultiSite`.
+- **Per-type `RadDurationMultiple`**: wired (`SetRadLevel`/`Add`, section 1).
 - **`RadHasOwner`/`RadHasInvoker`**, the `RadSiteWarhead.Detonate` variants,
   and the per-house/per-invoker damage context.
 - **The deferred light update** (`LightDirty`): a level change after `Activate`

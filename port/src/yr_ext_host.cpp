@@ -232,6 +232,15 @@ std::map<void *, std::vector<yr_ext::RadSiteLevel>> &rad_cells()
     return all;
 }
 
+// The sites one base cell holds (Phobos's list per cell): the engine's own
+// site first, then the extra ones a typed detonation made. Keyed by the
+// CellClass pointer; the values are RadSiteClass pointers.
+std::map<void *, std::vector<void *>> &rad_cell_sites()
+{
+    static std::map<void *, std::vector<void *>> all;
+    return all;
+}
+
 // Each weapon type's RadType index ([120MM] RadType=...).
 std::map<void const *, int> &weapon_rad_types()
 {
@@ -351,6 +360,7 @@ void ext_reset()
     techno_shields().clear();
     rad_cells().clear();
     rad_sites().clear();
+    rad_cell_sites().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
     weapon_ebolt_ext().clear();
@@ -925,6 +935,7 @@ void yr_ext_save_begin(void)
     // untyped, so stale entries keyed by reused addresses must go.
     rad_cells().clear();
     rad_sites().clear();
+    rad_cell_sites().clear();
 }
 
 // ---- projectile trajectories (Phobos Straight, first cut) -------------------------
@@ -1077,6 +1088,11 @@ void yr_ext_cache_weapon_type(void const *type_key, char const *type_name)
         }
 }
 
+int yr_ext_weapon_has_rad_type(void const *weapon_type)
+{
+    return weapon_type && weapon_rad_types().find(weapon_type) != weapon_rad_types().end() ? 1 : 0;
+}
+
 void yr_ext_radsite_set_type(void *site, void const *weapon_type)
 {
     if (!ext_enabled() || !site || !weapon_type) return;
@@ -1099,6 +1115,31 @@ void yr_ext_radsite_forget(void *site)
         if (entries.empty()) it = rad_cells().erase(it);
         else ++it;
     }
+}
+
+void yr_ext_radsite_track_extra(void *site, void *cell, void *primary)
+{
+    if (!site || !cell) return;
+    std::vector<void *> &sites = rad_cell_sites()[cell];
+    if (sites.empty() && primary) sites.push_back(primary);
+    if (std::find(sites.begin(), sites.end(), site) == sites.end()) sites.push_back(site);
+}
+
+void *yr_ext_radsite_forget_extra(void *site, void **cell)
+{
+    if (cell) *cell = nullptr;
+    if (!site) return nullptr;
+    for (auto it = rad_cell_sites().begin(); it != rad_cell_sites().end(); ++it) {
+        std::vector<void *> &sites = it->second;
+        auto found = std::find(sites.begin(), sites.end(), site);
+        if (found == sites.end()) continue;
+        sites.erase(found);
+        if (cell) *cell = it->first;
+        void *front = sites.empty() ? nullptr : sites.front();
+        if (sites.empty()) rad_cell_sites().erase(it);
+        return front;
+    }
+    return nullptr;
 }
 
 int yr_ext_radsite_level_delay(void *site, int fallback)

@@ -865,12 +865,12 @@ CI-verified at these commits (all four jobs green unless noted):
   `RadDurationMultiple`, EBolt arc bound and per-bolt lifetime (shared rows
   195/200), ExtraWarheads.
 - `140aeb2` (run 50105727947): OmniFire.TurnToTarget after `Can_Fire`.
+- `00c9b99` (run 50235506082): the EBolt strand-colour draw, owning Ares
+  row 199 at the three `FUN_004C1E70` lines (`YR_Ext_EBolt_Draw`: Ares's
+  `ebolt_draw_arcs` first, else our side table - disabled strands
+  skipped, named colours as hicolor pixels, the engine's palette index
+  otherwise).
 - 17 Ares rows are owned by 13 shared seams (`yr/ext_overlap.json`).
-- Written after those runs (awaiting CI): the EBolt strand-colour draw,
-  owning Ares row 199 at the three `FUN_004C1E70` lines
-  (`YR_Ext_EBolt_Draw`: Ares's `ebolt_draw_arcs` first, else our side
-  table - disabled strands skipped, named colours as hicolor pixels,
-  the engine's palette index otherwise).
 - Still open: RadSite multi-site/owner/save-load, Batches 2-4, and the
   final Phobos + Ares+Phobos APK/SHA-256 verification at the candidate
   SHA.

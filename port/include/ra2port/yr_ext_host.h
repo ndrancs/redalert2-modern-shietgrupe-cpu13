@@ -226,6 +226,8 @@ void yr_ext_rad_defaults(int level_max, int level_delay, int light_delay, int ap
  * (call for every weapon after yr_ext_load_rules). A weapon without the key
  * gets no type: the radiation stays the engine's own. */
 void yr_ext_cache_weapon_type(void const *type_key, char const *type_name);
+/* Whether this weapon type has a RadType (so a second site may be made). */
+int yr_ext_weapon_has_rad_type(void const *weapon_type);
 
 /* The site the weapon created (or added to) takes the weapon's RadType; the
  * first type a site has stays. No-op without one. */
@@ -239,6 +241,14 @@ int yr_ext_radsite_level_delay(void *site, int fallback);
 int yr_ext_radsite_light_delay(void *site, int fallback);
 /* The site's RadType RadDurationMultiple, or the engine's fallback. */
 int yr_ext_radsite_duration_multiple(void *site, int fallback);
+
+/* Several sites on one base cell (Phobos keeps a list per cell; the engine keeps
+ * one pointer): a typed detonation on a cell that already has a site makes a
+ * second site, tracked here with the cell and the engine's first site. */
+void yr_ext_radsite_track_extra(void *site, void *cell, void *primary);
+/* Drops a dead site from its cell's list; writes the cell and returns the site
+ * the engine's cell pointer should hold now (null when none is left). */
+void *yr_ext_radsite_forget_extra(void *site, void **cell);
 
 /* The site's RadType colour and factors, written over the engine's when it has
  * a type (never touched otherwise). */

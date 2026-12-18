@@ -411,7 +411,33 @@ void YR_Ext_RadSite_InitType(RadSiteClass *site)
 
 void YR_Ext_RadSite_Destroy(RadSiteClass *site)
 {
-	if (site) yr_ext_radsite_forget(site);
+	if (!site) return;
+	yr_ext_radsite_forget(site);
+	// The engine's destructor cleared its cell's site pointer before this
+	// seam: an extra site hands it back to the first site still alive there.
+	void *cell = NULL;
+	void *replacement = yr_ext_radsite_forget_extra(site, &cell);
+	if (cell && replacement) ((CellClass *)cell)->Set_Rad_Site((RadSiteClass *)replacement);
+}
+
+// Several RadSites on one base cell (Phobos's list per cell; the engine reuses
+// its one site and adds the level to it, so the first type would win): a typed
+// detonation on a cell that already has a site makes another site of its own,
+// leaving the engine's pointer and level alone. Returns 1 when it did, so the
+// engine's Add is skipped.
+int YR_Ext_Radiation_MultiSite(CellClass *cell, RadSiteClass *existing, int spread, int amount)
+{
+	if (!cell || !existing || !pending_rad_weapon) return 0;
+	if (!yr_ext_weapon_has_rad_type(pending_rad_weapon)) return 0;
+	RadSiteClass *site = new RadSiteClass();
+	Cell base = cell->Fetch_CellID();
+	site->SetBaseCell(&base);
+	site->SetSpread(spread);
+	YR_Ext_RadSite_InitType(site);
+	site->SetRadLevel(amount);
+	site->Activate();
+	yr_ext_radsite_track_extra(site, cell, existing);
+	return 1;
 }
 
 int YR_Ext_RadSite_DurationMultiple(RadSiteClass *site, int fallback)

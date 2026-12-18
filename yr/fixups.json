@@ -2257,6 +2257,12 @@
    "why": "A newly created RadSite takes the pending weapon's RadType before SetRadLevel/Activate; an existing site keeps the type it has (the engine has one site per base cell, a limit of this first cut). No-op when there is no pending type."
   },
   {
+   "file": "src/bullet.cpp",
+   "old": "\tRadSiteClass * site = cptr->Get_Rad_Site();\n",
+   "new": "\tRadSiteClass * site = cptr->Get_Rad_Site();\n\t{ extern int YR_Ext_Radiation_MultiSite(CellClass *, RadSiteClass *, int, int); if (YR_Ext_Radiation_MultiSite(cptr, site, radius, amount)) return; }\n",
+   "why": "Several RadSites on one base cell (Phobos keeps a list per cell; the engine reuses its one site and adds the level to it, so the first type would win): a typed detonation on a cell that already has a site makes another one and skips the engine's Add. The extra site's destructor clears the cell pointer first, so our destroy seam gives it back to a live site. No Ares row is on this line."
+  },
+  {
    "file": "src/ramfile.cpp",
    "old": "\tRadSites.Delete(this);",
    "new": "\t{ extern void YR_Ext_RadSite_Destroy(RadSiteClass *); YR_Ext_RadSite_Destroy(this); }\n\tRadSites.Delete(this);",
