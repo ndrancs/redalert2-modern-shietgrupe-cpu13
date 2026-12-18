@@ -173,9 +173,15 @@ double YR_Ext_Harvester_Load_Rate(TechnoClass *techno, double fallback)
 }
 
 // Bullet Gravity=: the type's gravity (halved for a floater), else the engine's.
-double YR_Ext_Bullet_Gravity(BulletTypeClass *type, double fallback, int floater)
+double YR_Ext_Bullet_Gravity(BulletTypeClass const *type, double fallback, int floater)
 {
 	return type ? yr_ext_bullet_gravity(type, fallback, floater) : fallback;
+}
+
+// BulletType AAOnly: the weapon can only engage air targets.
+int YR_Ext_Bullet_AA_Only(BulletTypeClass const *type)
+{
+	return type ? yr_ext_bullet_aa_only(type) : 0;
 }
 
 // Parallel AI queues: the factory a house is producing from, per category,

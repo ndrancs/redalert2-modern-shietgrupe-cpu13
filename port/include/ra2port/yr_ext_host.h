@@ -314,6 +314,8 @@ double yr_ext_unit_harvester_dump_rate(void const *type_key, double fallback);
 double yr_ext_unit_harvester_load_rate(void const *type_key, double fallback);
 /* Bullet Gravity= (and the floater half): the adjusted gravity, or the engine's. */
 double yr_ext_bullet_gravity(void const *type_key, double fallback, int floater);
+/* BulletType AAOnly: this bullet may only engage air targets. */
+int yr_ext_bullet_aa_only(void const *type_key);
 
 /* Parallel AI queue tracking (yr/glue/yr_parallel_queue.hpp): the factory a
  * house is producing from per category (0 building, 1 vehicle, 2 navy,

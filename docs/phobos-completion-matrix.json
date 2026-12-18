@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2084,
+   "mapped": 2081,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 7,
+   "host_tested": 10,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -33703,12 +33703,12 @@
    "file": "src/Ext/WeaponType/Hooks.cpp",
    "line": 5,
    "capability": "src/Ext/WeaponType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: WeaponTypeClass::Init_Max_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x00772AA2|src/Ext/WeaponType/Hooks.cpp|25|hook|WeaponTypeClass_AllowedThreats_AAOnly",
@@ -33718,12 +33718,12 @@
    "file": "src/Ext/WeaponType/Hooks.cpp",
    "line": 25,
    "capability": "src/Ext/WeaponType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: WeaponTypeClass::Allowed_Threats returns THREAT_AIR for an AAOnly bullet (yr/fixups.json; YR_Ext_Bullet_AA_Only)"
   },
   {
    "site": "0x00772AB3|src/Ext/Techno/Hooks.cpp|1559|hook|WeaponTypeClass_AllowedThreats_AU",
@@ -33748,12 +33748,12 @@
    "file": "src/Ext/WeaponType/Hooks.cpp",
    "line": 15,
    "capability": "src/Ext/WeaponType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: WeaponTypeClass::Get_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x0077311D|src/Ext/WeaponType/Body.cpp|553|hook|WeaponTypeClass_SDDTOR",

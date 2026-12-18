@@ -14,6 +14,18 @@
    "note": "natively at the same address: the AttachEffect and shield update in TechnoClass::AI (yr/glue/yr_ext_engine.cpp, batches B2/B3); the rest of Phobos's hook is not ported",
    "status": "implemented"
   },
+  "0x00772A0A": {
+   "note": "natively at the same address: WeaponTypeClass::Init_Max_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x00772AA2": {
+   "note": "natively at the same address: WeaponTypeClass::Allowed_Threats returns THREAT_AIR for an AAOnly bullet (yr/fixups.json; YR_Ext_Bullet_AA_Only)",
+   "status": "host_tested"
+  },
+  "0x00773087": {
+   "note": "natively at the same address: WeaponTypeClass::Get_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
   "0x007CD810": {
    "note": "IDA: inside start at 0x007CD80F +1 (Phobos init entry)",
    "status": "mapped"

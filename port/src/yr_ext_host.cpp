@@ -1625,6 +1625,13 @@ double yr_ext_bullet_gravity(void const *type_key, double fallback, int floater)
     return yr_ext::adjusted_gravity(found->second, fallback, floater != 0);
 }
 
+int yr_ext_bullet_aa_only(void const *type_key)
+{
+    if (!ext_enabled()) return 0;
+    auto found = bullet_ext().find(type_key);
+    return found != bullet_ext().end() && found->second.aa_only ? 1 : 0;
+}
+
 int yr_ext_house_factory_claim(void *house, int category, void *factory)
 {
     if (!ext_enabled() || !house || !factory) return 0;

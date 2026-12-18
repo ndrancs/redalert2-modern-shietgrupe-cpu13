@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2084 |
+| remaining | 2081 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2084 |
+| mapped | 2081 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 7 |
+| host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 15 |
-| integrated or better | 13 |
-| host_tested or better | 7 |
+| implemented or better | 18 |
+| integrated or better | 16 |
+| host_tested or better | 10 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -337,7 +337,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
 | src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 integrated |
-| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 remaining, 3 integrated |
+| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 3 | 0 | 0 | 8 | 1 remaining, 3 integrated |
 | src/Ext/Cell | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/PhobosToolTip.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
@@ -2806,10 +2806,10 @@ None: every sidecar entry matches a site.
 | 0x00771EE9 | hook | WeaponTypeClass_CTOR | src/Ext/WeaponType/Body.cpp:544 | src/weapon.cpp | 633 | agree | mapped | - | - | - | - |
 | 0x007729B0 | hook | WeaponTypeClass_LoadFromINI | src/Ext/WeaponType/Body.cpp:564 | src/weapon.cpp | 2352 | agree | mapped | - | - | - | - |
 | 0x007729C7 | hook | WeaponTypeClass_LoadFromINI | src/Ext/WeaponType/Body.cpp:563 | src/weapon.cpp | 2375 | agree | mapped | - | - | - | - |
-| 0x00772A0A | hook | WeaponTypeClass_SetSpeed_ApplyGravity | src/Ext/WeaponType/Hooks.cpp:5 | src/weapon.cpp | 26 | agree | mapped | - | - | - | - |
-| 0x00772AA2 | hook | WeaponTypeClass_AllowedThreats_AAOnly | src/Ext/WeaponType/Hooks.cpp:25 | src/weapon.cpp | 18 | agree | mapped | - | - | - | - |
+| 0x00772A0A | hook | WeaponTypeClass_SetSpeed_ApplyGravity | src/Ext/WeaponType/Hooks.cpp:5 | natively at the same address: WeaponTypeClass::Init_Max_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 26 | agree | host_tested | - | - | - | - |
+| 0x00772AA2 | hook | WeaponTypeClass_AllowedThreats_AAOnly | src/Ext/WeaponType/Hooks.cpp:25 | natively at the same address: WeaponTypeClass::Allowed_Threats returns THREAT_AIR for an AAOnly bullet (yr/fixups.json; YR_Ext_Bullet_AA_Only) | 18 | agree | host_tested | - | - | - | - |
 | 0x00772AB3 | hook | WeaponTypeClass_AllowedThreats_AU | src/Ext/Techno/Hooks.cpp:1559 | src/weapon.cpp | 35 | agree | mapped | - | - | - | - |
-| 0x00773087 | hook | WeaponTypeClass_GetSpeed_ApplyGravity | src/Ext/WeaponType/Hooks.cpp:15 | src/weapon.cpp | 23 | agree | mapped | - | - | - | - |
+| 0x00773087 | hook | WeaponTypeClass_GetSpeed_ApplyGravity | src/Ext/WeaponType/Hooks.cpp:15 | natively at the same address: WeaponTypeClass::Get_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 23 | agree | host_tested | - | - | - | - |
 | 0x0077311D | hook | WeaponTypeClass_SDDTOR | src/Ext/WeaponType/Body.cpp:553 | src/weapon.cpp | 45 | agree | mapped | - | - | - | - |
 | 0x00777998 | hook | Game_WndProc_ScrollMouseWheel | src/Commands/Commands.cpp:106 | src/winstub.cpp | 984 | differ | mapped | - | - | - | - |
 | 0x00777C41 | hook | UI_ApplyAppIcon | src/Misc/Hooks.UI.cpp:16 | src/winstub.cpp | 17 | differ | mapped | - | - | - | - |

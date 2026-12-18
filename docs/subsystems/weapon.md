@@ -121,9 +121,9 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | `0x771EE9` | `WeaponTypeClass_CTOR` | **implemented** (host side table, no engine layout change) |
 | `0x77311D` | `WeaponTypeClass_SDDTOR` | **implemented** (side table erase) |
 | `0x7729B0`, `0x7729C7` | `WeaponTypeClass_LoadFromINI` | **implemented** (post-load cache pass; no Read_INI row edited) |
-| `0x772A0A` | `WeaponTypeClass_SetSpeed_ApplyGravity` | **unsupported** (BulletType `Gravity` model parsed, not wired) |
-| `0x773087` | `WeaponTypeClass_GetSpeed_ApplyGravity` | **unsupported** (same) |
-| `0x772AA2` | `WeaponTypeClass_AllowedThreats_AAOnly` | **unsupported** (`AAOnly` parsed; `WeaponTypeClass::Allowed_Threats` anchor exists at `weapon.cpp:263`) |
+| `0x772A0A` | `WeaponTypeClass_SetSpeed_ApplyGravity` | **integrated** (BulletType `Gravity`, floater half) |
+| `0x773087` | `WeaponTypeClass_GetSpeed_ApplyGravity` | **integrated** (same bridge) |
+| `0x772AA2` | `WeaponTypeClass_AllowedThreats_AAOnly` | **integrated** (`AAOnly` returns `THREAT_AIR`) |
 | `0x469363` | `BulletClass_DetonateAt_PlantIvanBombs` | **unsupported** |
 | `0x4393F2` | `BombClass_SDDTOR` | **unsupported** |
 | `0x438D44` | `BombListClass_AI_Visibility` | **unsupported** |
@@ -205,7 +205,7 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 
 | Keys | Status | Where / why |
 |---|---|---|
-| `Armor`, `AAOnly`, `Gravity`, `Vertical.AircraftFix`, `VerticalInitialFacing`, `Interceptable`, `Interceptable.DeleteOnIntercept`, `Interceptable.WeaponOverride` | **host_tested** | `yr_bullet.hpp` (`adjusted_gravity`); needs `WeaponTypeClass::SetSpeed/GetSpeed` and `Allowed_Threats` seams |
+| `Armor`, `AAOnly`, `Gravity`, `Vertical.AircraftFix`, `VerticalInitialFacing`, `Interceptable`, `Interceptable.DeleteOnIntercept`, `Interceptable.WeaponOverride` | **host_tested** | `yr_bullet.hpp` (`adjusted_gravity`); `AAOnly` and `Gravity` are wired into `WeaponTypeClass::SetSpeed/GetSpeed` and `Allowed_Threats` |
 | `SubjectToLand`, `SubjectToLand.Detonate`, `SubjectToWater`, `SubjectToWater.Detonate`, `SubjectToGround` | **host_tested** | `subject_to_terrain()`; needs the bullet detonation seam |
 | `ClusterScatter.Min/Max`, `Splits`, `AirburstSpread`, `RetargetAccuracy`, `RetargetSelf`, `RetargetSelf.Probability`, `AroundTarget`, `Airburst.UseCluster`, `Airburst.RandomClusters`, `Airburst.TargetAsSource`, `Splits.TargetingDistance`, `Splits.TargetingDistance.Cylindrical`, `Splits.AllowRepeatTargets`, `Splits.TargetCellRange`, `Splits.UseWeaponTargeting`, `AirburstWeapon.*` (7) | **host_tested** | `cluster_scatter()`, `retarget_self()`; needs the splitting/airburst detonation seam |
 | `Shrapnel.AffectsGround`, `.AffectsBuildings`, `.UseWeaponTargeting`, `.IgnoreHitBuildings`, `.ObeyWarheadTriggerConditions` | **host_tested** | parsed; needs the shrapnel seam |

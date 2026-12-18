@@ -2480,6 +2480,24 @@
    "why": "Crater.DestroyTiberium (Phobos AnimClass_Middle_CraterDestroyTiberium): a crater in AnimClass::Middle skips Reduce_Tiberium when the type or [General] disables it; the engine's default stays on. No Ares row is on this text."
   },
   {
+   "file": "src/weapon.cpp",
+   "old": "\t\tdouble gravity = Rule->Gravity;\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = Get_Floater_Gravity();\n\t\t}",
+   "new": "\t\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n\t\tdouble gravity = YR_Ext_Bullet_Gravity(Bullet, Rule->Gravity, 0);\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = YR_Ext_Bullet_Gravity(Bullet, Get_Floater_Gravity(), 1);\n\t\t}",
+   "why": "Bullet Gravity= at WeaponTypeClass::Init_Max_Speed (Phobos WeaponTypeClass_SetSpeed_ApplyGravity): the bullet type's gravity (halved for a floater) replaces the rules value the speed estimate uses. Same host bridge as BulletClass::AI. No Ares row is on this text."
+  },
+  {
+   "file": "src/weapon.cpp",
+   "old": "\t\tdouble gravity = Bullet->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity;",
+   "new": "\t\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n\t\tdouble gravity = YR_Ext_Bullet_Gravity(Bullet, Bullet->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity, Bullet->IsFloater);",
+   "why": "Bullet Gravity= at WeaponTypeClass::Get_Speed (Phobos WeaponTypeClass_GetSpeed_ApplyGravity): the same adjusted gravity as Init_Max_Speed, for a range-dependent speed. No Ares row is on this text."
+  },
+  {
+   "file": "src/weapon.cpp",
+   "old": "\tThreatType threat = THREAT_NORMAL;",
+   "new": "\t{ extern int YR_Ext_Bullet_AA_Only(BulletTypeClass const *); if (YR_Ext_Bullet_AA_Only(Bullet)) return THREAT_AIR; }\n\tThreatType threat = THREAT_NORMAL;",
+   "why": "BulletType AAOnly at WeaponTypeClass::Allowed_Threats (Phobos WeaponTypeClass_AllowedThreats_AAOnly): an AA-only bullet addresses air threats only (THREAT_AIR), whatever IsAntiGround says. No Ares row is on this text."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",
@@ -2650,7 +2668,7 @@
   {
    "file": "src/bullet.cpp",
    "old": "void BulletClass::AI(void)\n{\n",
-   "new": "void BulletClass::AI(void)\n{\n\textern double YR_Ext_Bullet_Gravity(BulletTypeClass *, double, int);\n",
+   "new": "void BulletClass::AI(void)\n{\n\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n",
    "why": "The Bullet Gravity seam declaration for this function. No Ares row is on the head."
   },
   {
