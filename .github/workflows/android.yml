@@ -105,6 +105,7 @@ jobs:
           # evidence must regenerate and commit it (phobos/feature-status.json,
           # phobos/hook-status.json, ares/fixups-summary.json).
           python3 -B tests/phobos_map_test.py
+          python3 -B tests/phobos_completion_matrix_test.py
           python3 -B tools/phobos_map.py --check
           # The capability contract and strict boolean parsing, built three ways
           # (PLANTOMODS M0.1): vanilla, Phobos-only and Ares+Phobos.
