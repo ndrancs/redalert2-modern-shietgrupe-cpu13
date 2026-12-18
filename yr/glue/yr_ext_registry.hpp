@@ -10,6 +10,7 @@
 
 #include "yr_attacheffect.hpp"
 #include "yr_ext.hpp"
+#include "yr_lasertrail.hpp"
 #include "yr_radsite.hpp"
 #include "yr_shield.hpp"
 
@@ -31,6 +32,7 @@ struct Registries {
     Enumerable<ShieldType> shield_types;
     Enumerable<RadType> rad_types;
     RadDefaults rad_defaults;
+    Enumerable<LaserTrailType> laser_trails;
 };
 
 inline Registries &registries()
@@ -171,6 +173,32 @@ inline void load_rad_types(IniSource const &ini)
     load_one("Radiation");
     load_list("RadiationTypes");
     load_list("RadTypes");
+}
+
+// Reads [LaserTrailTypes] (Phobos's section): each entry names a type whose
+// fields are in its own section. Types persist across a reload (a save load
+// reads the rules again), so a live trail's index stays valid.
+inline void load_laser_trail_types(IniSource const &ini)
+{
+    Enumerable<LaserTrailType> &registry = registries().laser_trails;
+    for (std::string const &key : ini.entries("LaserTrailTypes")) {
+        std::string name = ini.read("LaserTrailTypes", key);
+        if (name.empty() || name == "none") continue;
+        LaserTrailType &type = registry.find_or_create(name);
+        type.name = name;
+        type.draw_type = parse_int(ini.read(name, "DrawType"), type.draw_type);
+        if (type.draw_type < 0 || type.draw_type > 2) type.draw_type = 0;
+        type.house_color = parse_bool(ini.read(name, "IsHouseColor"), type.house_color);
+        type.alternate_color = parse_bool(ini.read(name, "IsAlternateColor"), type.alternate_color);
+        parse_rgb(ini.read(name, "Color"), &type.red, &type.green, &type.blue);
+        type.thickness = parse_int(ini.read(name, "Thickness"), type.thickness);
+        if (type.thickness < 1) type.thickness = 1;
+        type.fade_duration = parse_int(ini.read(name, "FadeDuration"), type.fade_duration);
+        if (type.fade_duration < 0) type.fade_duration = 0;
+        type.segment_length = parse_int(ini.read(name, "SegmentLength"), type.segment_length);
+        if (type.segment_length < 0) type.segment_length = 0;
+        type.ignore_vertical = parse_bool(ini.read(name, "IgnoreVertical"), type.ignore_vertical);
+    }
 }
 
 }  // namespace yr_ext

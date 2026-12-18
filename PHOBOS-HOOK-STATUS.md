@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 9 |
+| integrated | 10 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -411,6 +411,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | EBolt arcs, strand colours and per-bolt lifetime | integrated | - | - | `src/Ext/EBolt` | `yr/glue/yr_ebolt.hpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ebolt_test.cpp` | Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand and Bolt.ColorN colours it (Ares row 199 is owned by the same seam), and the side table is created/erased with the bolt; the particle system is not wired. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
+| phobos | LaserTrail | integrated | - | - | `src/New/Entity/LaserTrailClass` `src/New/Type/LaserTrailTypeClass` | `yr/glue/yr_lasertrail.hpp` `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_lasertrail_test.cpp` | First cut: the recorded positions are drawn as one-pixel depth-shaded lines in the type colour or the house colour. Thickness, SegmentLength, Beam/Bolt shapes, FLH offsets and turret placement, CloakVisible/DropPodOnly and save persistence are not ported. No gameplay validation. |
 | phobos | OmniFire.TurnToTarget | integrated | - | - | `src/Ext/WeaponType` `src/Ext/Unit` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_weapon_test.cpp` | First cut: turretless, non-spinning, non-moving units; the NoTurret_TrackTarget REARM option, warping check and jumpjet locomotion facing are not ported. No Ares row is in the anchor. |
 | phobos | Projectile trajectories (B4) | host_tested | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` `yr/glue/yr_trajectory_core.hpp` `yr/glue/yr_trajectory_engine.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_trajectory_test.cpp` `tests/yr_ext_host_test.cpp` | Straight, Parabola (all 6 OpenFireModes, DetonationAngle, DetonationHeight) and Bombard (Height, FallPercent, FallSpeed) are wired and host-tested for ROT=0 non-vertical bullets; Meteor/Vertical/obstacle bounces and gameplay validation remain. |
 | phobos | Radiation types (multi-type fields, per-type level, delay, colour, damage) | integrated | - | - | `src/Ext/RadSite` | `yr/glue/yr_radsite.hpp` `yr/glue/yr_ext_registry.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_radsite_test.cpp` `tests/yr_ext_host_test.cpp` | Per-type fields, delays, colour, duration multiple, foot/building damage, several sites on one base cell, owner/invoker attribution and save/load of site type and per-cell levels are wired (the last three awaiting CI); the RadSiteWarhead.Detonate flags remain. No gameplay validation. |
@@ -508,7 +509,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.AlphaImage.cpp | 3 | remaining | - | - |
 | src/Misc/Hooks.Timers.cpp | 3 | remaining | - | - |
 | src/Misc/TextInput.cpp | 3 | remaining | - | - |
-| src/New/Type | 3 | host_tested | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested) |
+| src/New/Type | 3 | integrated | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested); LaserTrail (integrated); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested) |
 | src/Utilities/Debug.cpp | 3 | host_tested | - | Custom armor types (ArmorTypes) and warhead Versus (host_tested); INI vocabulary and type registries (host_tested) |
 | src/Ext/Beacon | 2 | remaining | - | - |
 | src/Misc/ExceptionHandler.cpp | 2 | remaining | - | - |

@@ -2418,6 +2418,12 @@
    "old": "\t\tint primary = What_Weapon_Should_I_Use(TarCom);\n\t\tFireErrorType ok = Can_Fire(TarCom, primary, true);\n",
    "new": "\t\tint primary = What_Weapon_Should_I_Use(TarCom);\n\t\tFireErrorType ok = Can_Fire(TarCom, primary, true);\n\n\t\t{ extern void YR_Ext_Unit_Omni_Turn(UnitClass *, int, int); YR_Ext_Unit_Omni_Turn(this, primary, (ok == FIRE_OK || ok == FIRE_REARM) ? 1 : 0); }\n",
    "why": "OmniFire.TurnToTarget (Phobos UnitClass_UpdateFiring_OmniFireTurnToTarget 0x736E6E, right after Can_Fire): the glue turns a turretless unit's body toward TarCom through the engine's own GetTargetDirection, only when the weapon has OmniFire= and the extension flag, the unit is not moving, and it is not a spinning-turret or deploy-fire-on-unload case. No Ares row is in this function."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "void TechnoClass::Draw_Pre_Render(Point2D const & point, Rect const & cliprect) const\n{\n",
+   "new": "void TechnoClass::Draw_Pre_Render(Point2D const & point, Rect const & cliprect) const\n{\n\t{ extern void YR_Ext_Techno_Draw_Trails(TechnoClass *); YR_Ext_Techno_Draw_Trails((TechnoClass *)this); }\n",
+   "why": "LaserTrail is drawn before the object renders (Phobos LaserTrailClass::Draw): the recorded positions joined as depth-shaded lines, in the type colour or the house colour. No Ares row is in this function."
   }
  ]
 }

@@ -103,6 +103,24 @@ int yr_ext_ebolt_drawn(void *bolt, int strand);
  * engine's own palette colour. */
 int yr_ext_ebolt_color(void *bolt, int strand, int *red, int *green, int *blue);
 
+/* ---- laser trails ([LaserTrailTypes], TechnoType LaserTrail.Types;
+ * yr/glue/yr_lasertrail.hpp) - a host side table keyed by the TechnoClass
+ * pointer. The engine seam feeds each update's position and draws the segments. */
+
+/* The techno's trails from its type's comma-separated type list (unknown names
+ * skipped; an empty list clears them). */
+void yr_ext_techno_trails_init(void *techno, char const *type_list);
+/* One update: ages every trail and records this position. */
+void yr_ext_techno_trails_update(void *techno, int x, int y, int z);
+/* The techno is gone: a reused address inherits nothing. */
+void yr_ext_techno_trails_destroy(void *techno);
+/* How many trails the techno has, and for one of them: its colour settings
+ * (1 when the type resolves), how many points it holds, and one point. */
+int yr_ext_techno_trails_count(void *techno);
+int yr_ext_techno_trail_info(void *techno, int index, int *house_color, int *red, int *green, int *blue);
+int yr_ext_techno_trail_points(void *techno, int index);
+int yr_ext_techno_trail_point(void *techno, int index, int point, int *x, int *y, int *z);
+
 /* Drops the rules source: after this the caching functions are no-ops (the
  * engine's INI is not kept beyond the load pass). */
 void yr_ext_source_release(void);

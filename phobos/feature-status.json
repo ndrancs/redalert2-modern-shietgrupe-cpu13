@@ -421,6 +421,28 @@
   },
   {
    "layer": "phobos",
+   "name": "LaserTrail",
+   "status": "integrated",
+   "modules": [
+    "src/New/Entity/LaserTrailClass",
+    "src/New/Type/LaserTrailTypeClass"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_lasertrail.hpp",
+    "yr/glue/yr_ext_registry.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_lasertrail_test.cpp"
+   ],
+   "limitations": "First cut: the recorded positions are drawn as one-pixel depth-shaded lines in the type colour or the house colour. Thickness, SegmentLength, Beam/Bolt shapes, FLH offsets and turret placement, CloakVisible/DropPodOnly and save persistence are not ported. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
    "name": "OmniFire.TurnToTarget",
    "status": "integrated",
    "modules": [

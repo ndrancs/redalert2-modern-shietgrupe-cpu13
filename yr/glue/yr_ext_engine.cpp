@@ -29,6 +29,9 @@
 #include "cell.h"
 #include "map.h"
 #include "radsite.h"
+#include "dsurface.h"
+#include "tactical.h"
+#include "_tactica.h"
 #include "vector.h"
 #include "weapon.h"
 #include "ccrand.h"
@@ -114,12 +117,52 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 			if (type->MaxStrength > 0 && init_hp > type->MaxStrength) init_hp = type->MaxStrength;
 			techno->Strength = init_hp;
 		}
+		// LaserTrail.Types is an ArtINI key (Phobos Ext/TechnoType): the type's
+		// art section lists the trail type names.
+		char trail_types[1024];
+		ArtINI.Get_String(type->Name(), "LaserTrail.Types", "", trail_types, sizeof(trail_types));
+		yr_ext_techno_trails_init(techno, trail_types);
 	}
 }
 
 void YR_Ext_Techno_AI(TechnoClass *techno)
 {
-	if (techno) yr_ext_techno_ai(techno, techno->Techno_Type_Class(), techno->Techno_Type_Class()->Name());
+	if (!techno) return;
+	yr_ext_techno_ai(techno, techno->Techno_Type_Class(), techno->Techno_Type_Class()->Name());
+	Coord here = techno->Center_Coord();
+	yr_ext_techno_trails_update(techno, here.X, here.Y, here.Z);
+}
+
+// LaserTrail's draw (Phobos LaserTrailClass::Draw): the recorded positions
+// joined as one-pixel depth-shaded lines, in the type's colour or the house's.
+// The type's Thickness, SegmentLength, Beam/Bolt shape and the FLH offsets are
+// not drawn (a documented first cut).
+void YR_Ext_Techno_Draw_Trails(TechnoClass *techno)
+{
+	if (!techno) return;
+	int count = yr_ext_techno_trails_count(techno);
+	for (int index = 0; index < count; ++index) {
+		int house_color = 0, red = 0, green = 0, blue = 0;
+		if (!yr_ext_techno_trail_info(techno, index, &house_color, &red, &green, &blue)) continue;
+		int pixel = house_color && techno->House
+			? DSurface::Build_Hicolor_Pixel(techno->House->RemapColorRGB)
+			: DSurface::Build_Hicolor_Pixel(red, green, blue);
+		int points = yr_ext_techno_trail_points(techno, index);
+		bool have_previous = false;
+		Point2D previous;
+		for (int point = 0; point < points; ++point) {
+			int x = 0, y = 0, z = 0;
+			if (!yr_ext_techno_trail_point(techno, index, point, &x, &y, &z)) continue;
+			Point2D pixel_point;
+			TacticalMap->Coord_To_Pixel(Coord(x, y, z), pixel_point);
+			if (have_previous) {
+				int depth = -Tactical::Z_Lepton_To_Pixel(z) - 2;
+				DSurface::Composite->Draw_Depth_Shaded_Line(DSurface::ViewBounds, previous, pixel_point, pixel, depth, depth);
+			}
+			previous = pixel_point;
+			have_previous = true;
+		}
+	}
 }
 
 int YR_Ext_Techno_Damage(TechnoClass *techno, TechnoClass *source, int damage)

@@ -25,6 +25,7 @@
 #include "yr_ext_save.hpp"
 #include "yr_radsite.hpp"
 #include "yr_radsite_save.hpp"
+#include "yr_lasertrail.hpp"
 #include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
 #include "yr_weapon.hpp"
@@ -271,6 +272,13 @@ std::map<void const *, yr_ext::EBoltExtData> &ebolt_ext()
     return all;
 }
 
+// A techno's laser trails, keyed by its pointer (one per attached type).
+std::map<void *, std::vector<yr_ext::LaserTrail>> &techno_trails()
+{
+    static std::map<void *, std::vector<yr_ext::LaserTrail>> all;
+    return all;
+}
+
 // Each warhead type's pointer by name, so a RadType's RadSiteWarhead resolves
 // after the engine re-created its warheads ([WH] pointer -> name at the load).
 std::map<std::string, void *> &warhead_pointers()
@@ -364,6 +372,7 @@ void ext_reset()
     rad_cells().clear();
     rad_sites().clear();
     rad_cell_sites().clear();
+    techno_trails().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
     weapon_ebolt_ext().clear();
@@ -375,6 +384,7 @@ void ext_reset()
     yr_ext::registries().attach_effects.clear();
     yr_ext::registries().shield_types.clear();
     yr_ext::registries().rad_types.clear();
+    yr_ext::registries().laser_trails.clear();
     yr_ext::registries().rad_defaults = yr_ext::RadDefaults{};
 }
 
@@ -427,6 +437,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     yr_ext::load_attach_effects(ini);
     yr_ext::load_shield_types(ini);
     yr_ext::load_rad_types(ini);
+    yr_ext::load_laser_trail_types(ini);
 
     // The registries as loaded: the counts and what the INI added (the device
     // test reads these lines).
@@ -712,6 +723,7 @@ void yr_ext_techno_destroy(void *techno)
     techno_effects().erase(techno);
     techno_shields().erase(techno);
     techno_types().erase(techno);
+    techno_trails().erase(techno);
 }
 
 int yr_ext_techno_speed(void *techno, int speed)
@@ -846,6 +858,87 @@ int yr_ext_ebolt_color(void *bolt, int strand, int *red, int *green, int *blue)
 {
     auto found = ebolt_ext().find(bolt);
     return found != ebolt_ext().end() && yr_ext::ebolt_color(found->second, strand, red, green, blue) ? 1 : 0;
+}
+
+// ---- laser trails (Phobos LaserTrail, first cut) -----------------------------------
+// The trails are not in the save stream: they are rebuilt as the loaded techno
+// moves again (docs/BATCH2-PLAN.md). The engine seam feeds the position every
+// update and draws the segments; the host never touches engine classes.
+
+void yr_ext_techno_trails_init(void *techno, char const *type_list)
+{
+    if (!ext_enabled() || !techno) return;
+    std::vector<int> types = yr_ext::resolve_trail_types(
+        yr_ext::split_trail_types(type_list ? type_list : ""), yr_ext::registries().laser_trails);
+    if (types.empty()) {
+        techno_trails().erase(techno);
+        return;
+    }
+    std::vector<yr_ext::LaserTrail> &trails = techno_trails()[techno];
+    trails.clear();
+    for (int type : types) {
+        yr_ext::LaserTrail trail;
+        trail.type = type;
+        trails.push_back(trail);
+    }
+}
+
+void yr_ext_techno_trails_update(void *techno, int x, int y, int z)
+{
+    if (!ext_enabled() || !techno) return;
+    auto found = techno_trails().find(techno);
+    if (found == techno_trails().end()) return;
+    yr_ext::Enumerable<yr_ext::LaserTrailType> &types = yr_ext::registries().laser_trails;
+    for (yr_ext::LaserTrail &trail : found->second) {
+        if (trail.type < 0 || (size_t)trail.type >= types.size()) continue;
+        yr_ext::LaserTrailType const &type = types.at((size_t)trail.type);
+        yr_ext::trail_update(trail, x, y, type.ignore_vertical ? 0 : z, type.fade_duration);
+    }
+}
+
+void yr_ext_techno_trails_destroy(void *techno)
+{
+    if (techno) techno_trails().erase(techno);
+}
+
+int yr_ext_techno_trails_count(void *techno)
+{
+    auto found = techno_trails().find(techno);
+    return found == techno_trails().end() ? 0 : (int)found->second.size();
+}
+
+int yr_ext_techno_trail_info(void *techno, int index, int *house_color, int *red, int *green, int *blue)
+{
+    auto found = techno_trails().find(techno);
+    if (found == techno_trails().end() || index < 0 || index >= (int)found->second.size()) return 0;
+    int type = found->second[(size_t)index].type;
+    yr_ext::Enumerable<yr_ext::LaserTrailType> &types = yr_ext::registries().laser_trails;
+    if (type < 0 || (size_t)type >= types.size()) return 0;
+    yr_ext::LaserTrailType const &data = types.at((size_t)type);
+    if (house_color) *house_color = data.house_color ? 1 : 0;
+    if (red) *red = data.red;
+    if (green) *green = data.green;
+    if (blue) *blue = data.blue;
+    return 1;
+}
+
+int yr_ext_techno_trail_points(void *techno, int index)
+{
+    auto found = techno_trails().find(techno);
+    if (found == techno_trails().end() || index < 0 || index >= (int)found->second.size()) return 0;
+    return (int)found->second[(size_t)index].points.size();
+}
+
+int yr_ext_techno_trail_point(void *techno, int index, int point, int *x, int *y, int *z)
+{
+    auto found = techno_trails().find(techno);
+    if (found == techno_trails().end() || index < 0 || index >= (int)found->second.size()) return 0;
+    std::vector<yr_ext::TrailPoint> const &points = found->second[(size_t)index].points;
+    if (point < 0 || point >= (int)points.size()) return 0;
+    if (x) *x = points[(size_t)point].x;
+    if (y) *y = points[(size_t)point].y;
+    if (z) *z = points[(size_t)point].z;
+    return 1;
 }
 
 // ---- extension state in the save stream (docs/PHOBOS-PERSISTENCE.md) ---------------
@@ -1054,6 +1147,7 @@ void yr_ext_save_begin(void)
     rad_cells().clear();
     rad_sites().clear();
     rad_cell_sites().clear();
+    techno_trails().clear();
 }
 
 // ---- projectile trajectories (Phobos Straight, first cut) -------------------------
