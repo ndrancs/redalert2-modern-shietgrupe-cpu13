@@ -2598,6 +2598,18 @@
    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
    "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\t\t\tif (Animation.Fetch_Stage() >= Rule->HarvesterDumpRate * TICKS_PER_MINUTE) {",
+   "new": "\t\t\t\tif (Animation.Fetch_Stage() >= YR_Ext_Harvester_Dump_Rate(this, Rule->HarvesterDumpRate) * TICKS_PER_MINUTE) {",
+   "why": "HarvesterDumpRate (Phobos UnitClass_Harvesting_HarvesterDumpRate): the unit type overrides the rules dump rate for the unload animation stage. No Ares row is on this line."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "int UnitClass::Do_MISSION_UNLOAD(void)\n{\n",
+   "new": "int UnitClass::Do_MISSION_UNLOAD(void)\n{\n\textern double YR_Ext_Harvester_Dump_Rate(TechnoClass *, double);\n",
+   "why": "The HarvesterDumpRate seam declaration for the unload animation stage (the row below reads it). No Ares row is on this function head."
   }
  ]
 }

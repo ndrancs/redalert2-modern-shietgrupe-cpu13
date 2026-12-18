@@ -153,6 +153,12 @@ int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)
 	return techno ? yr_ext_aircraft_curley_shuffle(techno->Techno_Type_Class(), fallback) : fallback;
 }
 
+// HarvesterDumpRate: the unit type's dump rate at the unload animation stage.
+double YR_Ext_Harvester_Dump_Rate(TechnoClass *techno, double fallback)
+{
+	return techno ? yr_ext_unit_harvester_dump_rate(techno->Techno_Type_Class(), fallback) : fallback;
+}
+
 // Parallel AI queues: the factory a house is producing from, per category,
 // keyed at the Factory_AI entry and cleared when the product exits.
 void YR_Ext_House_Factory_Claim(HouseClass *house, BuildingClass *factory)

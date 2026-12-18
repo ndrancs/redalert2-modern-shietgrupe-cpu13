@@ -287,6 +287,13 @@ std::map<void const *, yr_ext::AircraftTypeExtData> &aircraft_ext()
     return all;
 }
 
+// Each unit type's harvester dump rate, keyed by the TechnoTypeClass pointer.
+std::map<void const *, double> &unit_dump_rate()
+{
+    static std::map<void const *, double> all;
+    return all;
+}
+
 // Each house's producing factory per category (parallel AI queues), keyed by
 // the HouseClass pointer.
 std::map<void *, yr_ext::ParallelSlots> &house_parallel()
@@ -449,6 +456,7 @@ void ext_reset()
     ebolt_ext().clear();
     anim_type_ext().clear();
     aircraft_ext().clear();
+    unit_dump_rate().clear();
     house_parallel().clear();
     ini_values().clear();
     warhead_pointers().clear();
@@ -492,6 +500,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     weapon_ext().clear();
     anim_type_ext().clear();
     aircraft_ext().clear();
+    unit_dump_rate().clear();
     house_parallel().clear();
     ini_values().clear();
     weapon_ebolt_ext().clear();
@@ -561,6 +570,8 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
     }
     std::string curley = rules_source()->read(type_name, "CurleyShuffle");
     if (!curley.empty()) aircraft_ext()[type_key] = yr_ext::aircraft_ext_from_strings(curley);
+    std::string dump_rate = rules_source()->read(type_name, "HarvesterDumpRate");
+    if (!dump_rate.empty()) unit_dump_rate()[type_key] = yr_ext::parse_double(dump_rate, 0.0);
     int init_hp = yr_ext::parse_int(rules_source()->read(type_name, "InitialStrength"), 0);
     if (init_hp > 0) type_initial_strength()[type_key] = init_hp;
     if (yr_ext::parse_bool(rules_source()->read(type_name, "ImmuneToCrit"), false))
@@ -1564,6 +1575,13 @@ int yr_ext_aircraft_curley_shuffle(void const *type_key, int fallback)
     if (!ext_enabled()) return fallback;
     auto found = aircraft_ext().find(type_key);
     return found != aircraft_ext().end() ? found->second.curley_shuffle : fallback;
+}
+
+double yr_ext_unit_harvester_dump_rate(void const *type_key, double fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = unit_dump_rate().find(type_key);
+    return found != unit_dump_rate().end() ? found->second : fallback;
 }
 
 int yr_ext_house_factory_claim(void *house, int category, void *factory)

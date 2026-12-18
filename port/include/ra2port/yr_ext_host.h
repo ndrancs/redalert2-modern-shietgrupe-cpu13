@@ -304,6 +304,10 @@ int yr_ext_anim_x_offset(void const *type_key, int fallback);
  * the rules value, cached by the type pass, or the engine's fallback. */
 int yr_ext_aircraft_curley_shuffle(void const *type_key, int fallback);
 
+/* HarvesterDumpRate (yr/glue/yr_ext_registry.hpp): the unit type's dump rate,
+ * or the engine's fallback. */
+double yr_ext_unit_harvester_dump_rate(void const *type_key, double fallback);
+
 /* Parallel AI queue tracking (yr/glue/yr_parallel_queue.hpp): the factory a
  * house is producing from per category (0 building, 1 vehicle, 2 navy,
  * 3 infantry, 4 aircraft). claim returns 1 when the slot was free (or already
