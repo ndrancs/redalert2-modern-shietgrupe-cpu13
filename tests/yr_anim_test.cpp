@@ -72,13 +72,13 @@ void test_translucency_keyframes()
     CHECK(anim_clamp_translucency(99) == 75);
 
     TestIni ini;
-    ini.values["T.Keyframe0.Percentage"] = "0.0";
-    ini.values["T.Keyframe0.Value"] = "0";
-    ini.values["T.Keyframe1.Percentage"] = "0.5";
-    ini.values["T.Keyframe1.Value"] = "50";
-    ini.values["T.Keyframe2.Percentage"] = "1.0";
-    ini.values["T.Keyframe2.Value"] = "0";
-    ini.values["T.Interpolation"] = "linear";
+    ini.values["S.T.Keyframe0.Percentage"] = "0.0";
+    ini.values["S.T.Keyframe0.Value"] = "0";
+    ini.values["S.T.Keyframe1.Percentage"] = "0.5";
+    ini.values["S.T.Keyframe1.Value"] = "50";
+    ini.values["S.T.Keyframe2.Percentage"] = "1.0";
+    ini.values["S.T.Keyframe2.Value"] = "0";
+    ini.values["S.T.Interpolation"] = "linear";
 
     AnimatableInt animated;
     animated.read(ini, "S", "T");
@@ -99,22 +99,22 @@ void test_translucency_keyframes()
 
     // The single base-key fallback.
     TestIni single;
-    single.values["T.Translucency"] = "50";
+    single.values["S.T"] = "50";
     AnimatableInt fallback;
     fallback.read(single, "S", "T");
     CHECK(fallback.has_values() && fallback.get(0.9) == 50);
 
     // Absolute frame index, converted with the type's End.
     TestIni absolute;
-    absolute.values["T.Keyframe0.Absolute"] = "25";
-    absolute.values["T.Keyframe0.Value"] = "75";
+    absolute.values["S.T.Keyframe0.Absolute"] = "25";
+    absolute.values["S.T.Keyframe0.Value"] = "75";
     AnimatableInt by_frame;
     by_frame.read(absolute, "S", "T", 100);
     CHECK(by_frame.keyframes.size() == 1 && by_frame.keyframes[0].percentage == 0.25);
     CHECK(by_frame.get(0.3) == 75);
 
     // ResetValues drops the earlier keyframes.
-    absolute.values["T.ResetValues"] = "yes";
+    absolute.values["S.T.ResetValues"] = "yes";
     by_frame.read(absolute, "S", "T", 100);
     CHECK(by_frame.keyframes.size() == 1);
 }
