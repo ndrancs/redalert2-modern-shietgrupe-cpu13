@@ -107,6 +107,9 @@ def python_stage(args):
     run([sys.executable, '-B', 'tests/phobos_map_test.py'])
     if (ROOT / 'tests/phobos_completion_matrix_test.py').exists():
         run([sys.executable, '-B', 'tests/phobos_completion_matrix_test.py'])
+    if (ROOT / 'tests/phobos_census_test.py').exists():
+        run([sys.executable, '-B', 'tests/phobos_census_test.py'])
+        run([sys.executable, '-B', 'tools/phobos_census.py', '--check'])
 
 
 def check_manifest():

@@ -5,7 +5,7 @@ name: android
 
 on:
   push:
-    branches: [android-port]
+    branches: [android-port, 'wave/**']
     # A docs-only change builds nothing (PLAN2.md P0: no wasted APK runs).
     paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
@@ -203,11 +203,20 @@ jobs:
           echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
           ccache --max-size=2G
       - name: Cache ccache
-        uses: actions/cache@v4
+        id: ccache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
           key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
           restore-keys: ccache-arm64-${{ env.NDK_VERSION }}-
+      # Restore on every branch, save only on android-port: a wave branch must
+      # not snapshot the shared cache under its own SHA.
+      - name: Save ccache
+        if: github.ref == 'refs/heads/android-port' && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
       - name: Configure (arm64-v8a, android-24)
         run: |
           set -euo pipefail
@@ -241,7 +250,7 @@ jobs:
         run: ccache --show-stats || true
 
       - name: Upload the build log
-        if: always()
+        if: always() && github.ref == 'refs/heads/android-port'
         uses: actions/upload-artifact@v4
         with:
           name: android-build-log
@@ -249,7 +258,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload the binary and the closure report
-        if: always()
+        if: always() && github.ref == 'refs/heads/android-port'
         uses: actions/upload-artifact@v4
         with:
           name: ra2-native-android-arm64
@@ -266,6 +275,7 @@ jobs:
   # The APK around the native library: SDL3's activity (from the SDL source tree) and libmain.so.
   apk:
     needs: arm64
+    if: github.ref == 'refs/heads/android-port'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -379,7 +389,7 @@ jobs:
           grep -q 'public static final String RA2_BUILD_MODE = "phobos";' "$bc"
           echo "the launcher descriptor matches the standard native capabilities"
       - name: Upload the Gradle log
-        if: always()
+        if: always() && github.ref == 'refs/heads/android-port'
         uses: actions/upload-artifact@v4
         with:
           name: android-gradle-log
@@ -440,7 +450,7 @@ jobs:
         if: always()
         run: find android/app/.cxx android/app/build/intermediates/cxx -name '*.so' -exec ls -l {} + 2>/dev/null || true
       - name: Upload the unstripped native libraries
-        if: always()
+        if: always() && github.ref == 'refs/heads/android-port'
         uses: actions/upload-artifact@v4
         with:
           name: RA2Native-debug-unstripped
@@ -651,14 +661,14 @@ jobs:
           fi
           echo "the standard combined build carries Phobos only"
       - name: Upload the combined log
-        if: always()
+        if: always() && github.ref == 'refs/heads/android-port'
         uses: actions/upload-artifact@v4
         with:
           name: android-combined-log
           path: combined-log.txt
           if-no-files-found: warn
       - name: Upload the combined library
-        if: always()
+        if: always() && github.ref == 'refs/heads/android-port'
         uses: actions/upload-artifact@v4
         with:
           name: android-combined-unstripped
@@ -683,7 +693,7 @@ jobs:
   # - ZERO public workflow artifacts;
   # - delivers signed, verified APK + receipt strictly to shietgrupe-cpu13/RA2ModernFiles.
   ares-apk:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_ares_apk }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_ares_apk && github.ref == 'refs/heads/android-port' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
