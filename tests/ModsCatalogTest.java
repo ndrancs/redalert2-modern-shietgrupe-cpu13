@@ -209,6 +209,26 @@ public final class ModsCatalogTest {
         check(ModsCatalog.safeArchiveName(new String(new char[300]).replace('\0', 'a')).length() <= 104,
                 "the name is bounded");
 
+        // The mod startup section of a diagnostic report (the launcher's Share button):
+        // the load order, the chosen mod and every folder, and never a full path.
+        String startup = ModsCatalog.startupSummary("yr", "Alpha", yuri, 1, true, false, true, false);
+        check(startup.contains("game=Yuri's Revenge (yr)"), "the startup names the game");
+        check(startup.contains("1. base game: Yuri's Revenge"), "the base game is first");
+        check(startup.contains("2. Phobos layer: on"), "the Phobos layer state");
+        check(startup.contains("3. Ares layer: not in this build"), "an absent Ares layer is said");
+        check(startup.contains("4. mod: Alpha Mod (folder Alpha, version 1.2)"), "the chosen mod, with its version");
+        check(startup.contains("- Alpha [selected]"), "the chosen folder is marked");
+        check(startup.contains("missing=none"), "nothing is missing for Alpha");
+        check(startup.contains("pending mod archives (.zip): 1"), "the waiting archives");
+        check(!startup.contains(root.getAbsolutePath()), "no full path is written");
+        String vanilla = ModsCatalog.startupSummary("ra2", "", ra2, 0, true, true, false, false);
+        check(vanilla.contains("game=Red Alert 2 (ra2)"), "the other game is named");
+        check(vanilla.contains("mod: none (vanilla)"), "no mod is vanilla");
+        check(vanilla.contains("extension layers: none (Yuri's Revenge only)"), "RA2 has no extension layers");
+        String notFound = ModsCatalog.startupSummary("yr", "Nowhere", yuri, 0, true, true, true, true);
+        check(notFound.contains("mod: 'Nowhere' (not found"), "a missing selection falls back to vanilla");
+        check(notFound.contains("Ares layer: on"), "a present layer switched on is on");
+
         if (failures == 0) System.out.println("mods catalog (java): all checks passed");
         else {
             System.err.println(failures + " check(s) failed");

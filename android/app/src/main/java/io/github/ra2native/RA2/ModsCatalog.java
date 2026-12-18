@@ -140,6 +140,75 @@ final class ModsCatalog {
         return name;
     }
 
+    /**
+     * The mod startup section of a diagnostic report: what the engine applies at start
+     * (the base game, the extension layers, the chosen mod), every folder the launcher
+     * found in the engine's order, and how many archives wait. Plain text and no Android
+     * APIs, so tests/ModsCatalogTest.java checks it and the launcher's Share button puts
+     * it in the exported archive. Only names and manifest fields are written, never a
+     * full path.
+     */
+    static String startupSummary(String game, String selectedFolder, List<Entry> mods, int pendingZips,
+                                 boolean phobosBuild, boolean aresBuild,
+                                 boolean phobosOn, boolean aresOn) {
+        boolean yuri = "yr".equalsIgnoreCase(game);
+        String gameName = yuri ? "Yuri's Revenge" : "Red Alert 2";
+        String selected = selectedFolder == null ? "" : selectedFolder;
+        Entry chosen = null;
+        for (Entry entry : mods) if (entry.folder.equalsIgnoreCase(selected)) chosen = entry;
+        StringBuilder text = new StringBuilder();
+        text.append("--- mod startup ---\n");
+        text.append("game=").append(gameName).append(" (").append(yuri ? "yr" : "ra2").append(")\n");
+        text.append("load order (what the engine applies at start):\n");
+        int step = 1;
+        text.append("  ").append(step++).append(". base game: ").append(gameName).append('\n');
+        if (yuri) {
+            text.append("  ").append(step++).append(". Phobos layer: ")
+                    .append(layerState(phobosBuild, phobosOn)).append('\n');
+            text.append("  ").append(step++).append(". Ares layer: ")
+                    .append(layerState(aresBuild, aresOn)).append('\n');
+        } else {
+            text.append("  ").append(step++).append(". extension layers: none (Yuri's Revenge only)\n");
+        }
+        if (selected.isEmpty()) {
+            text.append("  ").append(step).append(". mod: none (vanilla)\n");
+        } else if (chosen != null) {
+            text.append("  ").append(step).append(". mod: ").append(chosen.title())
+                    .append(" (folder ").append(chosen.folder)
+                    .append(", version ").append(chosen.version.isEmpty() ? "unknown" : chosen.version)
+                    .append(")\n");
+        } else {
+            text.append("  ").append(step).append(". mod: '").append(selected)
+                    .append("' (not found in the Mods folders: the start falls back to vanilla)\n");
+        }
+        text.append("mods found (").append(mods.size()).append(", the engine's order):\n");
+        if (mods.isEmpty()) text.append("  (none)\n");
+        for (Entry entry : mods) {
+            boolean isChosen = !selected.isEmpty() && entry.folder.equalsIgnoreCase(selected);
+            text.append("  - ").append(entry.folder).append(isChosen ? " [selected]" : "")
+                    .append(" name=").append(entry.title())
+                    .append(" game=").append(entry.game.isEmpty() ? "both" : entry.game)
+                    .append(" version=").append(entry.version.isEmpty() ? "-" : entry.version)
+                    .append(" requires=").append(entry.requires.isEmpty() ? "-" : entry.requires)
+                    .append(" needs_layer=").append(entry.needsExtension() ? "yes" : "no")
+                    .append(" runs_here=").append(entry.runsHere ? "yes" : "no")
+                    .append(" missing=").append(entry.missing.isEmpty() ? "none" : joinNames(entry.missing))
+                    .append('\n');
+        }
+        text.append("pending mod archives (.zip): ").append(pendingZips).append('\n');
+        return text.toString();
+    }
+
+    private static String layerState(boolean inBuild, boolean on) {
+        return !inBuild ? "not in this build" : (on ? "on" : "off");
+    }
+
+    private static String joinNames(List<String> names) {
+        StringBuilder text = new StringBuilder();
+        for (String name : names) text.append(text.length() == 0 ? "" : ", ").append(name);
+        return text.toString();
+    }
+
     private static Entry read(File folder, boolean phobos, boolean ares) {
         Entry entry = new Entry(folder.getName());
         entry.path = folder;

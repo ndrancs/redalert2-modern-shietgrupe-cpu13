@@ -8,14 +8,17 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Environment;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.TimeZone;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -23,8 +26,10 @@ import java.util.zip.ZipOutputStream;
  * Local crash diagnostics, exported on request after a crash: the native engine log
  * (files/RA2Native/Logs), the records this app keeps (files/RA2Native/Diagnostics: the
  * device identity, Android's exit reasons and the system's traces for the latest native
- * crashes), zipped into cache/reports and shared through ReportProvider. Nothing is
- * uploaded automatically and game files are never included.
+ * crashes), zipped into cache/reports and shared through ReportProvider. The launcher's
+ * Share button adds a Startup/summary.txt (mod startup, settings, crash context) and the
+ * raw settings file to the same archive. Nothing is uploaded automatically and game files
+ * are never included.
  */
 public final class Diagnostics {
     private Diagnostics() {}
@@ -100,10 +105,35 @@ public final class Diagnostics {
 
     /** A ZIP of the logs and crash records (null on failure). */
     static File export(Context c) {
-        File zip = new File(reportsDir(c), "ra2-diagnostics-" + System.currentTimeMillis() + ".zip");
+        return export(c, null, null);
+    }
+
+    /**
+     * A ZIP of the logs, the crash records and, when given, the startup summary and the
+     * raw settings file (the summary at the root, the settings under Startup/). Missing
+     * files are skipped, never fatal. Null on failure.
+     */
+    static File export(Context c, String summary, File settings) {
+        return export(c, summary, settings, System.currentTimeMillis());
+    }
+
+    static File export(Context c, String summary, File settings, long now) {
+        File dir = reportsDir(c);
+        File zip = new File(dir, uniqueName(dir, DiagnosticBundle.fileName(now)));
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
             add(out, new File(c.getFilesDir(), "RA2Native/Logs"), "Logs");
+            // SessionLog writes to shared storage when the app has all-files access.
+            File sharedLogs = new File(Environment.getExternalStorageDirectory(), "Documents/Ra2Native/Logs");
+            if (sharedLogs.isDirectory()) {
+                add(out, sharedLogs, "Logs-shared");
+            }
             add(out, internalDir(c), "Diagnostics");
+            if (summary != null) {
+                addText(out, DiagnosticBundle.SUMMARY_ENTRY, summary);
+            }
+            if (settings != null && settings.isFile()) {
+                add(out, settings, DiagnosticBundle.SETTINGS_ENTRY);
+            }
         } catch (Exception e) {
             //noinspection ResultOfMethodCallIgnored
             zip.delete();
@@ -111,6 +141,28 @@ public final class Diagnostics {
         }
         prune(c);
         return zip;
+    }
+
+    /** A free file name in dir: the timestamped name, or its -2, -3 variant. */
+    private static String uniqueName(File dir, String name) {
+        if (!new File(dir, name).exists()) {
+            return name;
+        }
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String ending = dot > 0 ? name.substring(dot) : "";
+        for (int i = 2; ; ++i) {
+            String candidate = base + "-" + i + ending;
+            if (!new File(dir, candidate).exists()) {
+                return candidate;
+            }
+        }
+    }
+
+    private static void addText(ZipOutputStream out, String entry, String text) throws IOException {
+        out.putNextEntry(new ZipEntry(entry));
+        out.write(text.getBytes(StandardCharsets.UTF_8));
+        out.closeEntry();
     }
 
     private static void add(ZipOutputStream out, File file, String entry) throws IOException {
@@ -159,23 +211,35 @@ public final class Diagnostics {
                 .setMessage("Its log and crash records were kept. Export them for a bug report?")
                 .setPositiveButton("Share", (dialog, which) -> {
                     clearPending(activity);
-                    share(activity);
+                    share(activity, null, null);
                 })
                 .setNegativeButton("Later", (dialog, which) -> clearPending(activity))
                 .show();
     }
 
-    private static void share(Activity activity) {
-        File zip = export(activity);
+    /**
+     * Zips and shares through ReportProvider; returns the ZIP when the chooser was
+     * started, null on failure. The summary and the settings file are optional.
+     */
+    static File share(Activity activity, String summary, File settings) {
+        long now = System.currentTimeMillis();
+        File zip = export(activity, summary, settings, now);
         if (zip == null) {
-            return;
+            return null;
         }
         Uri uri = Uri.parse("content://" + activity.getPackageName() + ".reports/" + zip.getName());
         Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip")
                 .putExtra(Intent.EXTRA_STREAM, uri)
-                .putExtra(Intent.EXTRA_SUBJECT, "RA2 Android diagnostics")
+                .putExtra(Intent.EXTRA_SUBJECT, "RA2 Android diagnostics "
+                        + DiagnosticBundle.stamp(now, TimeZone.getDefault(), "yyyy-MM-dd HH:mm"))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(ClipData.newRawUri("RA2 diagnostics", uri));
-        activity.startActivity(Intent.createChooser(send, "Export diagnostics"));
+        try {
+            activity.startActivity(Intent.createChooser(send, "Export diagnostics"));
+        } catch (Exception e) {
+            SessionLog.w(activity, "no app to share the diagnostics", e);
+            return null;
+        }
+        return zip;
     }
 }

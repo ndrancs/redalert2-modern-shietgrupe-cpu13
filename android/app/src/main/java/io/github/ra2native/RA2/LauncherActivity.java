@@ -881,6 +881,56 @@ public class LauncherActivity extends Activity {
         runSummary.setTextColor(mod != null && !mod.missing.isEmpty() ? WARN : MUTED);
     }
 
+    // ---- diagnostics ---------------------------------------------------------------------
+    // One archive for a bug report: the native and Java logs, the crash records, the mod
+    // startup (the game, the layers, the chosen mod, every folder found) and the settings.
+    // The ZIP and the share intent are Diagnostics.share, the same code the crash prompt
+    // uses; the text is DiagnosticBundle.summary (checked by tests/DiagnosticBundleTest).
+    private void shareDiagnostics() {
+        collect();   // the visible widgets, not saved: a share writes no settings
+        String summary = DiagnosticBundle.summary(diagnosticInfo());
+        File shared = Diagnostics.share(this, summary, settingsFile());
+        if (status != null) {
+            status.setText(shared == null
+                    ? "The diagnostics could not be packaged."
+                    : "Sharing " + shared.getName() + " \u2026");
+        }
+        if (shared != null) SessionLog.i(this, "diagnostics shared: " + shared.getName());
+    }
+
+    private DiagnosticBundle.Info diagnosticInfo() {
+        DiagnosticBundle.Info info = new DiagnosticBundle.Info();
+        info.packageName = getPackageName();
+        try {
+            info.version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        info.buildMode = NativeCapabilities.MODE;
+        info.phobosBuild = NativeCapabilities.PHOBOS;
+        info.aresBuild = NativeCapabilities.ARES;
+        info.device = Build.MANUFACTURER + " " + Build.MODEL;
+        info.android = "Android " + Build.VERSION.RELEASE + " (sdk " + Build.VERSION.SDK_INT + ")";
+        info.gameFolder = gameFolder();
+        info.settingsPath = settingsFile().getPath();
+        info.nowMillis = System.currentTimeMillis();
+        File settingsDir = settingsFile().getParentFile();
+        // A fresh scan, not the list on screen: the report says what a start would find now.
+        List<ModsCatalog.Entry> mods = modEntries;
+        try {
+            mods = ModsCatalog.scan(settingsDir, gameFolderFile(), yrGame(), phobosOn(), aresOn());
+        } catch (Exception ignored) {
+        }
+        info.modStartup = ModsCatalog.startupSummary(
+                yrGame() ? "yr" : "ra2", modChoice(), mods,
+                ModsCatalog.pendingZips(settingsDir, gameFolderFile()),
+                NativeCapabilities.PHOBOS, NativeCapabilities.ARES, phobosOn(), aresOn());
+        info.settings.putAll(values);
+        info.pendingCrash = Diagnostics.pendingCrash(this);
+        info.logCrashed = Diagnostics.logCrashed(this);
+        info.lastExitCrashed = Diagnostics.lastExitCrashed(this);
+        return info;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -1080,6 +1130,21 @@ public class LauncherActivity extends Activity {
         runSummary.setPadding(dp(2), dp(8), 0, 0);
         content.addView(runSummary);
 
+        // Diagnostics, always available (not only after a crash): one archive with the
+        // native and Java logs, the crash records, the mod startup and the settings,
+        // shared through the system sheet (Diagnostics.java does the ZIP).
+        LinearLayout diagnosticsRow = new LinearLayout(this);
+        diagnosticsRow.setOrientation(LinearLayout.HORIZONTAL);
+        diagnosticsRow.setGravity(Gravity.CENTER_VERTICAL);
+        diagnosticsRow.setPadding(0, dp(8), 0, 0);
+        TextView shareAction = label("Share diagnostics", 12, ACCENT, true);
+        shareAction.setPadding(0, dp(6), 0, dp(6));
+        shareAction.setOnClickListener(v -> shareDiagnostics());
+        diagnosticsRow.addView(shareAction,
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        diagnosticsRow.addView(mono("LOGS \u00B7 CRASH \u00B7 MODS", 9, MUTED));
+        content.addView(diagnosticsRow);
+
         // ---- More settings (the tuning rows, the tabs, the reset: not the primary flow)
         advancedButton = label("More settings", 13, MUTED, true);
         advancedButton.setGravity(Gravity.CENTER);
@@ -1140,6 +1205,10 @@ public class LauncherActivity extends Activity {
         }
         LinearLayout logsRow = row(systemTab, false);
         textBlock(logsRow, "Diagnostics", "Session logs in Documents/Ra2Native/Logs");
+        TextView shareLogs = label("Share", 13, ACCENT, true);
+        shareLogs.setPadding(dp(10), dp(6), 0, dp(6));
+        shareLogs.setOnClickListener(v -> shareDiagnostics());
+        logsRow.addView(shareLogs);
 
         Button resetButton = new Button(this);
         resetButton.setText("Reset all settings");
