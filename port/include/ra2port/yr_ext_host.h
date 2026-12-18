@@ -152,6 +152,15 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
  * Convert.Water/Land, a Phobos transformation): the old type's own effects and
  * shield are replaced by the new type's once, before the tick (PLANTOMODS M1). */
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name);
+/* DiscardOn=: evaluates the attached effects against a snapshot of the techno
+ * state and drops the ones whose condition matched. Returns how many went.
+ * The engine booleans are passed as ints; land_type/mission/sequence may be
+ * null; health_ratio is Health / Strength (0..1). */
+int yr_ext_techno_discard(void *techno, int moving, int harvesting, int selling, int undeploying,
+                          int draining, int has_target, int distance, int weapon_range,
+                          int ammo, double health_ratio, char const *land_type, char const *mission,
+                          int controlled_by_human, int is_infantry, char const *sequence,
+                          int invoker_died, int owner_changed);
 int yr_ext_techno_damage(void *techno, void *source, int damage);
 /* Full combat damage seam with warhead extensions (Crit, Shield.Penetrate/Break,
  * AttachEffect.AttachTypes/RemoveTypes/RemoveGroups). crit_roll is a deterministic

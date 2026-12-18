@@ -598,6 +598,38 @@ void sync_anim_effects(void *techno)
     if (tracked.empty()) anim_effects().erase(techno);
 }
 
+int yr_ext_techno_discard(void *techno, int moving, int harvesting, int selling, int undeploying,
+                          int draining, int has_target, int distance, int weapon_range,
+                          int ammo, double health_ratio, char const *land_type, char const *mission,
+                          int controlled_by_human, int is_infantry, char const *sequence,
+                          int invoker_died, int owner_changed)
+{
+    if (!ext_enabled() || !techno) return 0;
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    if (!list) return 0;
+    yr_ext::DiscardContext context;
+    context.moving = moving != 0;
+    context.harvesting = harvesting != 0;
+    context.selling = selling != 0;
+    context.undeploying = undeploying != 0;
+    context.draining = draining != 0;
+    context.has_target = has_target != 0;
+    context.distance = distance;
+    context.weapon_range = weapon_range;
+    context.ammo = ammo;
+    context.health_ratio = health_ratio;
+    context.land_type = land_type ? land_type : "";
+    context.mission = mission ? mission : "";
+    context.controlled_by_human = controlled_by_human != 0;
+    context.is_infantry = is_infantry != 0;
+    context.sequence = sequence ? sequence : "";
+    context.invoker_died = invoker_died != 0;
+    context.owner_changed = owner_changed != 0;
+    int removed = list->discard(context);
+    if (list->count() == 0) techno_effects().erase(techno);
+    return removed;
+}
+
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
 {
     if (!ext_enabled() || !techno) return;

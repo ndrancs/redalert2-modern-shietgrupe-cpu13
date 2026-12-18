@@ -27,6 +27,8 @@
 #include "bullettype.h"
 #include "combat.h"
 #include "cell.h"
+#include "conquer.h"
+#include "mission.h"
 #include "map.h"
 #include "radsite.h"
 #include "dsurface.h"
@@ -182,6 +184,20 @@ void YR_Ext_Techno_AI(TechnoClass *techno)
 {
 	if (!techno) return;
 	yr_ext_techno_ai(techno, techno->Techno_Type_Class(), techno->Techno_Type_Class()->Name());
+	// DiscardOn=: the engine state the model needs, read here. Only what the
+	// pinned subset really has is passed; health ratio, target range, harvesting
+	// and the infantry sequence stay deferred (docs/subsystems/wave2-techno.md).
+	{
+		CellClass *cell = techno->Get_Cell_Ptr();
+		FootClass *foot = techno->Is_Foot() ? static_cast<FootClass *>(techno) : NULL;
+		int moving = foot && foot->Locomotion->Is_Really_Moving_Now() ? 1 : 0;
+		HouseClass *owner = techno->Owner_HouseClass();
+		yr_ext_techno_discard(techno, moving, 0, 0, 0, 0, 0, 0, 0, techno->Ammo, 1.0,
+		                      cell ? Name_From_Land(cell->Land_Type()) : "",
+		                      MissionClass::Mission_Name(techno->Get_Mission()),
+		                      owner && owner->IsHuman ? 1 : 0,
+		                      techno->Fetch_RTTI() == RTTI_INFANTRY ? 1 : 0, "", 0, 0);
+	}
 	drain_pending_anims();
 	Coord here = techno->Center_Coord();
 	yr_ext_techno_trails_update(techno, here.X, here.Y, here.Z);

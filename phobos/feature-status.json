@@ -70,7 +70,7 @@
     "tests/yr_attacheffect_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "ROFMultiplier and DisableWeapons are now wired (Rearm_Delay, Can_Fire) and host-tested; per-effect versus/penalty timers, animation, pips, cloak and invulnerability remain."
+   "limitations": "DiscardOn is evaluated at the AI seam (moving, ammo, land type, mission, house control; health, target range, harvesting and the infantry sequence are deferred - the pinned subset lacks those accessors). Powered/online, per-effect versus/penalty timers, pips, cloak and invulnerability remain."
   },
   {
    "layer": "phobos",
