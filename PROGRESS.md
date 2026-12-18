@@ -974,6 +974,11 @@ because mod_strings_test did not supply the Linux stubs port_core needs -
 fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- Bullet Gravity at WeaponTypeClass::Init_Max_Speed/Get_Speed + AAOnly at
+  Allowed_Threats (three class-D hooks, one existing bullet bridge): 0d08533.
+  The bridge takes a const BulletTypeClass (the engine's Bullet is const in
+  these methods). Host test and the NDK objects (weapon, bullet,
+  yr_ext_engine, yr_ext_host) green locally; CI run in flight.
 - Crater.DestroyTiberium at AnimClass::Middle (class D, one hook plus the
   [General] default): e476073. The AnimType read seam now caches the value,
   yr_ext_host.cpp resolves type -> [General] AnimCraterDestroyTiberium -> on,
