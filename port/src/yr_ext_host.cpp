@@ -295,6 +295,15 @@ std::map<void *, yr_ext::ParallelSlots> &house_parallel()
     return all;
 }
 
+// Every INI value of each loaded type, keyed by the type pointer and the key
+// name: the generic half of the class-A conversion (the seam dumps a section,
+// the consumers parse what they need).
+std::map<void *, std::map<std::string, std::string>> &ini_values()
+{
+    static std::map<void *, std::map<std::string, std::string>> all;
+    return all;
+}
+
 // Each weapon type's EBolt data, and the live bolts' (keyed by the EBolt pointer).
 std::map<void const *, yr_ext::EBoltExtData> &weapon_ebolt_ext()
 {
@@ -441,6 +450,7 @@ void ext_reset()
     anim_type_ext().clear();
     aircraft_ext().clear();
     house_parallel().clear();
+    ini_values().clear();
     warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
@@ -483,6 +493,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     anim_type_ext().clear();
     aircraft_ext().clear();
     house_parallel().clear();
+    ini_values().clear();
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
@@ -1568,6 +1579,44 @@ void yr_ext_house_factory_clear(void *house, int category, void *factory)
     if (found == house_parallel().end()) return;
     yr_ext::clear(found->second, category, factory);
     if (yr_ext::empty(found->second)) house_parallel().erase(found);
+}
+
+void yr_ext_ini_store(void *type_key, char const *key, char const *value)
+{
+    if (!ext_enabled() || !type_key || !key) return;
+    if (value && *value) {
+        ini_values()[type_key][key] = value;
+        return;
+    }
+    auto found = ini_values().find(type_key);
+    if (found != ini_values().end()) found->second.erase(key);
+}
+
+char const *yr_ext_ini_string(void *type_key, char const *key)
+{
+    if (!type_key || !key) return "";
+    auto found = ini_values().find(type_key);
+    if (found == ini_values().end()) return "";
+    auto item = found->second.find(key);
+    return item == found->second.end() ? "" : item->second.c_str();
+}
+
+int yr_ext_ini_int(void *type_key, char const *key, int fallback)
+{
+    char const *text = yr_ext_ini_string(type_key, key);
+    return *text ? yr_ext::parse_int(text, fallback) : fallback;
+}
+
+double yr_ext_ini_double(void *type_key, char const *key, double fallback)
+{
+    char const *text = yr_ext_ini_string(type_key, key);
+    return *text ? yr_ext::parse_double(text, fallback) : fallback;
+}
+
+int yr_ext_ini_bool(void *type_key, char const *key, int fallback)
+{
+    char const *text = yr_ext_ini_string(type_key, key);
+    return *text ? (yr_ext::parse_bool(text, fallback != 0) ? 1 : 0) : fallback;
 }
 
 void yr_ext_radsite_set_type(void *site, void const *weapon_type, void *house, void *invoker)

@@ -311,6 +311,15 @@ int yr_ext_aircraft_curley_shuffle(void const *type_key, int fallback);
 int yr_ext_house_factory_claim(void *house, int category, void *factory);
 void yr_ext_house_factory_clear(void *house, int category, void *factory);
 
+/* The generic INI value table (class-A conversion): the seam dumps a type's
+ * whole INI section, the consumers parse typed values. Storing an empty value
+ * erases the key. */
+void yr_ext_ini_store(void *type_key, char const *key, char const *value);
+char const *yr_ext_ini_string(void *type_key, char const *key);
+int yr_ext_ini_int(void *type_key, char const *key, int fallback);
+double yr_ext_ini_double(void *type_key, char const *key, double fallback);
+int yr_ext_ini_bool(void *type_key, char const *key, int fallback);
+
 /* The site the weapon created (or added to) takes the weapon's RadType; the
  * first type a site has stays. The firing house and invoker techno are kept
  * when the type's RadHasOwner / RadHasInvoker ask for them. No-op without one. */

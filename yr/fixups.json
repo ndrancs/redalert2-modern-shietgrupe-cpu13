@@ -2508,6 +2508,12 @@
    "old": "\t\tswitch (Exit_Object(product, CELL_NONE)) {",
    "new": "\t\tint yr_exit = Exit_Object(product, CELL_NONE);\n\t\t{ extern void YR_Ext_House_Factory_Clear(HouseClass *, BuildingClass *, TechnoClass *); YR_Ext_House_Factory_Clear(House, this, product); }\n\t\tswitch (yr_exit) {",
    "why": "Parallel AI queue tracking (Phobos BuildingClass_Update_Factory_Phobos / the KickOutUnit clears): the house factory slot per category is claimed when a factory produces and cleared when the product exits. No Ares row is on this line."
+  },
+  {
+   "file": "src/airctype.cpp",
+   "old": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion pilot: the AircraftType INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
   }
  ]
 }

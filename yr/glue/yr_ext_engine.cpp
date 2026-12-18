@@ -183,6 +183,22 @@ void YR_Ext_House_Factory_Clear(HouseClass *house, BuildingClass *factory, Techn
 	yr_ext_house_factory_clear(house, category, factory);
 }
 
+// Dumps one type's INI section into the host table: the generic half of the
+// class-A conversion (tools/ini_converter.py proposes the rows). The host owns
+// the typed parsing; this only reads every entry of the section.
+void YR_Ext_Ini_Loaded(void *object, char const *name, void *ini_ptr)
+{
+	if (!object || !name || !ini_ptr) return;
+	INIClass *ini = (INIClass *)ini_ptr;
+	int count = ini->Entry_Count(name);
+	for (int i = 0; i < count; ++i) {
+		char const *key = ini->Get_Entry(name, i);
+		char buffer[512];
+		ini->Get_String(name, key, "", buffer, sizeof(buffer));
+		yr_ext_ini_store(object, key, buffer);
+	}
+}
+
 namespace {
 
 // Makes one anim attached to the techno, or null when the name is unknown.

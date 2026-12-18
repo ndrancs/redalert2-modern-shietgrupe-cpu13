@@ -812,6 +812,22 @@ int main(int argc, char **argv)
         yr_ext_house_factory_clear(house, 2, other);
     }
 
+    // The generic INI table: stored by key, typed on read, erased on empty.
+    {
+        int ini_key = 2;
+        yr_ext_ini_store(&ini_key, "Alpha", "12");
+        yr_ext_ini_store(&ini_key, "Beta", "2.5");
+        yr_ext_ini_store(&ini_key, "Gamma", "yes");
+        yr_ext_ini_store(&ini_key, "Delta", "text");
+        CHECK(yr_ext_ini_int(&ini_key, "Alpha", 0) == 12);
+        CHECK(yr_ext_ini_double(&ini_key, "Beta", 0.0) == 2.5);
+        CHECK(yr_ext_ini_bool(&ini_key, "Gamma", 0) == 1);
+        CHECK(std::string(yr_ext_ini_string(&ini_key, "Delta")) == "text");
+        CHECK(yr_ext_ini_int(&ini_key, "Missing", 7) == 7);
+        yr_ext_ini_store(&ini_key, "Alpha", "");
+        CHECK(yr_ext_ini_int(&ini_key, "Alpha", 0) == 0);
+    }
+
     // Parabola and Bombard trajectories via the bullet C bridge.
     {
         void *pb = (void *)90;
