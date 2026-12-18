@@ -39,6 +39,24 @@ section. llvm-objcopy (NDK 27, LLVM 18) refuses that object.
 3. **Own ELF rewrite.** Append the new name to `.shstrtab` and update
    `e_shoff`/`sh_name`/`sh_size`; no external tool. Most code, no build risk.
 
+### Fix 1 validated locally (2026-12-18)
+
+With NDK 27 `ld.lld` on three real YR unit objects:
+
+```
+ld.lld -r -T defer_init.ld -o defer_test.o a.o b.o c.o      -> exit 0
+llvm-readelf -S defer_test.o:
+  __yre_init  INIT_ARRAY  0000000000000000 04edf8 000018 00  WA  0 0 8
+```
+
+The script was `SECTIONS { __yre_init : { KEEP(*(.init_array)) } }
+INSERT AFTER .init_array;`. The output has the renamed INIT_ARRAY section and
+no `.init_array`, and lld keeps it where `.init_array` was, so the initialiser
+order is unchanged. This is the same section type and name the working
+llvm-objcopy path produces, so the host glue's `__start_/__stop_` markers keep
+working - only the rename mechanism changes.
+
+
 ## Evidence to collect on the next run
 
 - Whether the rerun of 50309925041 reproduces the objcopy error
