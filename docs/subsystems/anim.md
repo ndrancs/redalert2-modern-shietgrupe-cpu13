@@ -107,17 +107,18 @@ Section keys are read from the art INI section named after the type
 | `AttachFireAnimsToParent` | attach fire anims to the anim's owner | implemented (parsed) | H. |
 | `SmallFireCount/Anims/Chances/Distances` | small fire anim list | implemented + helpers | H `anim_list_value_at`, `anim_pick_type`, `anim_chance_hit`; T. |
 | `LargeFireCount/Anims/Chances/Distances` | large fire anim list | implemented + helpers | H; T (count default 1). |
-| `Crater.DestroyTiberium` | crater may destroy tiberium | implemented (parsed) | H. Hook 0x4250E1. Engine `AnimClass::Middle` already calls `Reduce_Tiberium(6)` for craters. |
+| `Crater.DestroyTiberium` | crater may destroy tiberium | integrated | H; hook 0x4250E1 wired in `AnimClass::Middle` (integrated; the host test covers the bridge). The `[General]` `AnimCraterDestroyTiberium` default is read by the host. |
 | `TheaterPalette` | use the theater anim palette | implemented (parsed) | H. Hooks 0x4226F6, 0x424807, 0x47DA74. |
 | `Tiled.Interval` | tiled draw height | implemented + helper | H `anim_tiled_interval`; T. Hook 0x423654. |
 | `Tiled.AlignToCenter` | center the tiled frame | implemented + helper | H `anim_tiled_center_offset`; T. Hook 0x423660. |
 | `CreateUnit` + `CreateUnit.*` | anim spawns a unit at the end | implemented (model) | H `AnimCreateUnitData`; T. Hooks 0x4226F0, 0x424932, 0x737F6D, 0x738807. Needs TechnoType `CreateUnit` and UnitClass creation (Techno/Unit subsystem). |
 
-Rules-global keys used by these features (all missing from our rules parser):
+Rules-global keys used by these features (the rest are missing from our rules parser):
 `Anim.ShouldUseCellDrawer`, `AnimRemapDefaultColorScheme`,
-`AnimRemapUseInvokerFallback`, `DestroyAnim.Random`, `AnimCraterDestroyTiberium`,
+`AnimRemapUseInvokerFallback`, `DestroyAnim.Random`,
 `FiringAnim.Update`, `AnimDamage.DealtByInvoker`,
 `AnimDamage.ApplyFirepowerMult`, `VeinholeWarhead`.
+`AnimCraterDestroyTiberium` is read by the AnimType host bridge (`yr_ext_host.cpp`).
 
 ## AnimExt runtime/hook matrix
 
@@ -152,7 +153,7 @@ Rules-global keys used by these features (all missing from our rules parser):
 | `AnimClass_InWhichLayer_AttachedObjectLayer` (0x424CB0) | `Layer.UseObjectLayer` | not started | Field in H. |
 | `AnimClass_Start_DetachedReport` (0x424CF1) | `DetachedReport` sound | not started | Field in H. |
 | `AnimClass_Expire_ScorchFlamer` (0x425060) + patches 0x4250C9/0x42511B/0x42513F | custom fire anims | not started | The engine already spawns fire anims for Flamer/Scorch in `AnimClass::Middle`; the patches disable Ares's implementation. Helper selection in H. |
-| `AnimClass_Middle_CraterDestroyTiberium` (0x4250E1) | `Crater.DestroyTiberium` | not started | Engine already reduces tiberium in craters. |
+| `AnimClass_Middle_CraterDestroyTiberium` (0x4250E1) | `Crater.DestroyTiberium` | integrated | The crater branch calls `YR_Ext_Anim_Crater_Destroy_Tiberium(Type)` before `Reduce_Tiberium(6)`; the type value, else `[General] AnimCraterDestroyTiberium`, else on. |
 | `AnimClass_Detach_Cloak` (0x425174) | `DetachOnCloak` | not started | Field in H. |
 | `AnimTypeClass_CTOR` (0x42784B) | ShouldUseCellDrawer + type ext allocation | not started | Needs the type cache. |
 | `AnimTypeClass_LoadFromINI` (0x4287DC) | all AnimType keys | integrated (XDrawOffset only) | F row 408 is the shared seam; Ares reads its tail here (`yr/ext_overlap.json`). |

@@ -786,15 +786,26 @@ int main(int argc, char **argv)
         CHECK(yr_ext_type_initial_strength(&init_hp_type_key) == 150);
     }
 
-    // AnimType XDrawOffset cache: a named value is kept, an empty one clears it.
+    // AnimType XDrawOffset / Crater.DestroyTiberium cache: a named value is
+    // kept, an empty one clears it, and the [General] default fills a gap.
     {
         int anim_key = 1;
-        yr_ext_cache_anim_type(&anim_key, "12");
+        yr_ext_cache_anim_type(&anim_key, "12", "");
         CHECK(yr_ext_anim_x_offset(&anim_key, 0) == 12);
-        yr_ext_cache_anim_type(&anim_key, "-3");
+        yr_ext_cache_anim_type(&anim_key, "-3", "");
         CHECK(yr_ext_anim_x_offset(&anim_key, 0) == -3);
-        yr_ext_cache_anim_type(&anim_key, "");
+        yr_ext_cache_anim_type(&anim_key, "", "");
         CHECK(yr_ext_anim_x_offset(&anim_key, 0) == 0);   // back to the engine's
+        CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 1);   // no value: the default
+        put("General", "AnimCraterDestroyTiberium", "false");
+        CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 0);   // the rules default
+        yr_ext_cache_anim_type(&anim_key, "", "true");
+        CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 0) == 1);   // the type wins
+        yr_ext_cache_anim_type(&anim_key, "", "false");
+        CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 0);
+        yr_ext_cache_anim_type(&anim_key, "", "");
+        CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 0);   // the rules default again
+        sections["General"].erase("AnimCraterDestroyTiberium");
     }
 
     // AircraftType CurleyShuffle: the type's override, else the rules value.

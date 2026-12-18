@@ -136,14 +136,21 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 // effect's Animation= name appears or goes; this drain makes and deletes the
 // engine's AnimClass objects. One anim per type name, attached to the techno,
 // its pointer remembered by the host for the later remove.
-void YR_Ext_Anim_Type_Loaded(AnimTypeClass *type, char const *x_offset)
+void YR_Ext_Anim_Type_Loaded(AnimTypeClass *type, char const *x_offset, char const *crater_destroy_tiberium)
 {
-	if (type) yr_ext_cache_anim_type(type, x_offset);
+	if (type) yr_ext_cache_anim_type(type, x_offset, crater_destroy_tiberium);
 }
 
 int YR_Ext_Anim_X_Offset(AnimTypeClass *type)
 {
 	return type ? yr_ext_anim_x_offset(type, 0) : 0;
+}
+
+// Crater.DestroyTiberium (Phobos AnimClass_Middle_CraterDestroyTiberium): a
+// crater destroys the tiberium under it unless the type or [General] says no.
+int YR_Ext_Anim_Crater_Destroy_Tiberium(AnimTypeClass *type)
+{
+	return type ? yr_ext_anim_crater_destroy_tiberium(type, 1) : 1;
 }
 
 // CurleyShuffle: the aircraft type's override of the rules value, read at the

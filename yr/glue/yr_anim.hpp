@@ -15,15 +15,23 @@ namespace yr_ext {
 struct AnimTypeExtData {
     bool has_x_offset = false;
     int x_offset = 0;
+    bool crater_destroy_tiberium_present = false;
+    bool crater_destroy_tiberium = false;
 };
 
-// One type's XDrawOffset value ("12", "-3", empty for absent).
-inline AnimTypeExtData anim_ext_from_strings(std::string const &x_offset)
+// One type's XDrawOffset ("12", "-3", empty for absent) and Crater.DestroyTiberium
+// ("true"/"false", empty for absent: the [General] default then applies).
+inline AnimTypeExtData anim_ext_from_strings(std::string const &x_offset,
+                                             std::string const &crater_destroy_tiberium = std::string())
 {
     AnimTypeExtData out;
     if (!x_offset.empty()) {
         out.has_x_offset = true;
         out.x_offset = parse_int(x_offset, 0);
+    }
+    if (!crater_destroy_tiberium.empty() && crater_destroy_tiberium != "<none>") {
+        out.crater_destroy_tiberium_present = true;
+        out.crater_destroy_tiberium = parse_bool(crater_destroy_tiberium, false);
     }
     return out;
 }

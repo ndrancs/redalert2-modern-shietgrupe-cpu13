@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2085,
+   "mapped": 2084,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 6,
+   "host_tested": 7,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -5338,12 +5338,12 @@
    "file": "src/Ext/Anim/Hooks.cpp",
    "line": 715,
    "capability": "src/Ext/Anim",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: AnimClass::Middle's crater branch consults Crater.DestroyTiberium (AnimType) or [General] AnimCraterDestroyTiberium before reducing tiberium (yr/fixups.json; yr/glue/yr_ext_engine.cpp YR_Ext_Anim_Crater_Destroy_Tiberium)"
   },
   {
    "site": "0x0042511B|src/Ext/Anim/Hooks.cpp|697|patch|",

@@ -295,10 +295,13 @@ void yr_ext_cache_weapon_type(void const *type_key, char const *type_name);
 /* Whether this weapon type has a RadType (so a second site may be made). */
 int yr_ext_weapon_has_rad_type(void const *weapon_type);
 
-/* ---- AnimType extensions (XDrawOffset; yr/glue/yr_anim.hpp) ----
+/* ---- AnimType extensions (XDrawOffset, Crater.DestroyTiberium; yr/glue/yr_anim.hpp) ----
  * Cached per AnimTypeClass pointer by the AnimTypeClass::Read_INI seam. */
-void yr_ext_cache_anim_type(void const *type_key, char const *x_offset);
+void yr_ext_cache_anim_type(void const *type_key, char const *x_offset, char const *crater_destroy_tiberium);
 int yr_ext_anim_x_offset(void const *type_key, int fallback);
+/* Whether a crater destroys the tiberium under it: the type's Crater.DestroyTiberium,
+ * else the [General] AnimCraterDestroyTiberium, else the engine's fallback. */
+int yr_ext_anim_crater_destroy_tiberium(void const *type_key, int fallback);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

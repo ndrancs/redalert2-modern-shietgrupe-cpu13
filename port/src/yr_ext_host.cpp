@@ -1560,11 +1560,12 @@ int yr_ext_weapon_has_rad_type(void const *weapon_type)
     return weapon_type && weapon_rad_types().find(weapon_type) != weapon_rad_types().end() ? 1 : 0;
 }
 
-void yr_ext_cache_anim_type(void const *type_key, char const *x_offset)
+void yr_ext_cache_anim_type(void const *type_key, char const *x_offset, char const *crater_destroy_tiberium)
 {
     if (!ext_enabled() || !type_key) return;
-    yr_ext::AnimTypeExtData data = yr_ext::anim_ext_from_strings(x_offset ? x_offset : "");
-    if (data.has_x_offset) anim_type_ext()[type_key] = data;
+    yr_ext::AnimTypeExtData data = yr_ext::anim_ext_from_strings(
+        x_offset ? x_offset : "", crater_destroy_tiberium ? crater_destroy_tiberium : "");
+    if (data.has_x_offset || data.crater_destroy_tiberium_present) anim_type_ext()[type_key] = data;
     else anim_type_ext().erase(type_key);
 }
 
@@ -1573,6 +1574,20 @@ int yr_ext_anim_x_offset(void const *type_key, int fallback)
     if (!ext_enabled()) return fallback;
     auto found = anim_type_ext().find(type_key);
     return found != anim_type_ext().end() ? found->second.x_offset : fallback;
+}
+
+int yr_ext_anim_crater_destroy_tiberium(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = anim_type_ext().find(type_key);
+    if (found != anim_type_ext().end() && found->second.crater_destroy_tiberium_present)
+        return found->second.crater_destroy_tiberium ? 1 : 0;
+    // Phobos RulesExt::AnimCraterDestroyTiberium (default true): the [General] value.
+    if (rules_source()) {
+        std::string value = rules_source()->read("General", "AnimCraterDestroyTiberium");
+        if (!value.empty()) return yr_ext::parse_bool(value, fallback != 0) ? 1 : 0;
+    }
+    return fallback;
 }
 
 int yr_ext_event_persistable(int event_kind)
