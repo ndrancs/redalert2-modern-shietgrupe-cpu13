@@ -902,4 +902,97 @@ inline bool empulse_cannon_eligible(bool listed, bool is_alive, int health, bool
     return false;
 }
 
+// HandleEMPulseLaunch's assignment loop: it stops at i + 1 == count, so a
+// non-positive SW.MaxCount (0 included, a quirk of the upstream loop) assigns
+// every eligible cannon and a positive one caps the list.
+inline size_t empulse_assign_count(size_t candidates, int max_count)
+{
+    if (max_count <= 0) return candidates;
+    return candidates < (size_t)max_count ? candidates : (size_t)max_count;
+}
+
+// HandleEMPulseLaunch's suspension test between this super and another EMPulse
+// one: with both cannon lists empty it suspends; otherwise it suspends when the
+// lists share an item (an empty first list never matches, as upstream's
+// find_first_of compares against the first range's end).
+inline bool empulse_should_suspend(std::vector<std::string> const &this_cannons,
+                                  std::vector<std::string> const &other_cannons)
+{
+    if (this_cannons.empty() && other_cannons.empty()) return true;
+    for (std::string const &name : this_cannons)
+        for (std::string const &other : other_cannons)
+            if (same_name(name, other)) return true;
+    return false;
+}
+
+// ---- FireSuperWeaponExt ----------------------------------------------------
+// The effects FireSuperWeapon.cpp runs, in order, for the data this extension
+// owns (the type conversion is another subsystem's effect and is passed in).
+enum class SWFireStep {
+    limbo_delivery, limbo_kill, detonation, sw_next, type_conversion,
+    sw_link, empulse, activated_message, activated_eva
+};
+
+inline std::vector<SWFireStep> sw_fire_steps(SWTypeExtData const &data, bool empulse_type,
+                                             bool has_conversion)
+{
+    std::vector<SWFireStep> steps;
+    if (!data.limbo_delivery_types.empty()) steps.push_back(SWFireStep::limbo_delivery);
+    if (!data.limbo_kill_ids.empty()) steps.push_back(SWFireStep::limbo_kill);
+    if (!data.detonate_warhead.empty() || !data.detonate_weapon.empty())
+        steps.push_back(SWFireStep::detonation);
+    if (!data.sw_next.empty()) steps.push_back(SWFireStep::sw_next);
+    if (has_conversion) steps.push_back(SWFireStep::type_conversion);
+    if (!data.sw_link.empty()) steps.push_back(SWFireStep::sw_link);
+    // Ares' Type=EMPulse is index 28; TargetSelf hands the launch to the engine.
+    if (empulse_type && !data.empulse_target_self) steps.push_back(SWFireStep::empulse);
+    if (!data.message_activated_owner.empty() || !data.message_activated_allies.empty()
+        || !data.message_activated_enemies.empty())
+        steps.push_back(SWFireStep::activated_message);
+    if (!data.eva_activated_owner.empty() || !data.eva_activated_allies.empty()
+        || !data.eva_activated_enemies.empty())
+        steps.push_back(SWFireStep::activated_eva);
+    return steps;
+}
+
+// ApplyLimboDelivery: each selected type index creates one building. The ID is
+// the one at that index when the list is long enough, else the last ID seen
+// (upstream keeps `id` across the loop, starting at -1). Without RandomWeights
+// every type is selected in order.
+struct LimboDelivery {
+    size_t type_index = 0;
+    int id = -1;
+};
+
+inline std::vector<LimboDelivery> limbo_delivery_plan(size_t type_count,
+                                                      std::vector<int> const &ids,
+                                                      std::vector<int> const &selected)
+{
+    std::vector<LimboDelivery> plan;
+    int id = -1;
+    for (int const index : selected) {
+        if (index < 0 || (size_t)index >= type_count) continue;
+        if ((size_t)index < ids.size()) id = ids[index];
+        plan.push_back({(size_t)index, id});
+    }
+    return plan;
+}
+
+// The no-randomness mode: every type, in order.
+inline std::vector<int> limbo_delivery_all(size_t type_count)
+{
+    std::vector<int> selected;
+    for (size_t i = 0; i < type_count; ++i) selected.push_back((int)i);
+    return selected;
+}
+
+// ApplyDetonation's coordinate: the firing launch site's centre when
+// Detonate.AtFirer is set (the empty coordinate when no site was found), else
+// the target cell's own coordinate.
+inline Cell detonate_target_cell(bool at_firer, bool firer_found, Cell target, Cell firer)
+{
+    if (!at_firer) return target;
+    return firer_found ? firer : Cell{0, 0};
+}
+
 }  // namespace yr_ext

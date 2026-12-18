@@ -536,6 +536,68 @@ void test_registry()
     CHECK(registry.size() == 0);
 }
 
+void test_fire_effects()
+{
+    SWTypeExtData data;
+    CHECK(sw_fire_steps(data, false, false).empty());
+
+    data.limbo_delivery_types = {"A"};
+    CHECK(sw_fire_steps(data, false, false).size() == 1);
+    data.limbo_kill_ids = {1};
+    data.detonate_warhead = "X";
+    data.sw_next = {"Y"};
+    data.sw_link = {"Z"};
+    data.message_activated_owner = "M";
+    data.eva_activated_allies = "E";
+    std::vector<SWFireStep> steps = sw_fire_steps(data, true, true);
+    std::vector<SWFireStep> const expected = {
+        SWFireStep::limbo_delivery, SWFireStep::limbo_kill, SWFireStep::detonation,
+        SWFireStep::sw_next, SWFireStep::type_conversion, SWFireStep::sw_link,
+        SWFireStep::empulse, SWFireStep::activated_message, SWFireStep::activated_eva};
+    CHECK(steps.size() == expected.size());
+    for (size_t i = 0; i < steps.size() && i < expected.size(); ++i) CHECK(steps[i] == expected[i]);
+    // TargetSelf leaves the launch to the engine.
+    data.empulse_target_self = true;
+    CHECK(sw_fire_steps(data, true, false).size() == expected.size() - 2);
+
+    // LimboDelivery: the ID persists when the list is short (upstream's loop).
+    CHECK(limbo_delivery_all(3).size() == 3);
+    std::vector<LimboDelivery> plan = limbo_delivery_plan(3, {10, 20}, limbo_delivery_all(3));
+    CHECK(plan.size() == 3);
+    CHECK(plan[0].type_index == 0 && plan[0].id == 10);
+    CHECK(plan[1].id == 20);
+    CHECK(plan[2].id == 20);
+    plan = limbo_delivery_plan(3, {10}, {1, 0});
+    CHECK(plan.size() == 2 && plan[0].type_index == 1 && plan[0].id == -1 && plan[1].id == 10);
+    plan = limbo_delivery_plan(3, {}, {0});
+    CHECK(plan.size() == 1 && plan[0].id == -1);
+    CHECK(limbo_delivery_plan(3, {10}, {5}).empty());
+
+    // EMPulse assignment: a non-positive max assigns every cannon (the loop's
+    // i + 1 == count never fires for 0).
+    CHECK(empulse_assign_count(5, -1) == 5);
+    CHECK(empulse_assign_count(5, 0) == 5);
+    CHECK(empulse_assign_count(5, 2) == 2);
+    CHECK(empulse_assign_count(2, 5) == 2);
+    CHECK(empulse_assign_count(0, 3) == 0);
+
+    CHECK(empulse_should_suspend({}, {}));
+    CHECK(empulse_should_suspend({"A"}, {"A"}));
+    CHECK(empulse_should_suspend({"A"}, {"a"}));
+    CHECK(!empulse_should_suspend({"A"}, {"B"}));
+    CHECK(!empulse_should_suspend({}, {"B"}));   // the first range decides
+    CHECK(!empulse_should_suspend({"A"}, {}));
+
+    Cell const target{3, 4};
+    Cell const firer{9, 9};
+    Cell at = detonate_target_cell(false, false, target, firer);
+    CHECK(at.x == 3 && at.y == 4);
+    at = detonate_target_cell(true, true, target, firer);
+    CHECK(at.x == 9 && at.y == 9);
+    at = detonate_target_cell(true, false, target, firer);
+    CHECK(at.x == 0 && at.y == 0);
+}
+
 }  // namespace
 
 int main()
@@ -555,6 +617,7 @@ int main()
     test_use_weeds();
     test_messages();
     test_empulse();
+    test_fire_effects();
     test_registry();
     if (failures) {
         std::fprintf(stderr, "swtype ext: %d check(s) failed\n", failures);

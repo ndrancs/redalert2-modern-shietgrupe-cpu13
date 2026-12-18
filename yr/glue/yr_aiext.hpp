@@ -175,6 +175,44 @@ inline bool variable_apply(int operation, int value, int operand, int *out)
     return true;
 }
 
+// ---- script variable action decode (18000-18071) ----------------------------
+// Ext/Script/Body.cpp VariablesHandler: the action number is
+// 18000 + group * 12 + operation. The group says which variable is written
+// (target) and what the second operand is (source):
+//   0 local <- number   1 global <- number
+//   2 local <- local    3 global <- local
+//   4 local <- global   5 global <- global
+// The argument is packed: LOWORD = target variable index,
+// HIWORD = the number or the source variable index.
+enum class VariableSourceKind { number, local, global };
+
+struct ScriptVariableAction {
+    bool valid = false;
+    bool target_global = false;
+    int operation = kVariableSet;  // kVariableSet .. kVariableAnd
+    VariableSourceKind source = VariableSourceKind::number;
+};
+
+inline ScriptVariableAction script_variable_action(int action)
+{
+    ScriptVariableAction out;
+    if (!is_ext_variable_action(action)) return out;
+    int const offset = action - kScriptVariableFirst;  // 0..71
+    int const group = offset / 12;                     // 0..5
+    out.valid = true;
+    out.target_global = (group % 2) != 0;              // odd groups write global
+    out.operation = offset % 12;
+    out.source = group < 2 ? VariableSourceKind::number
+               : group < 4 ? VariableSourceKind::local
+                           : VariableSourceKind::global;
+    return out;
+}
+
+// LOWORD / HIWORD of the script argument (the engine's macros are unsigned, so
+// a negative index becomes a large positive one here too).
+inline int script_argument_low(int argument) { return argument & 0xFFFF; }
+inline int script_argument_high(int argument) { return (argument >> 16) & 0xFFFF; }
+
 // ---- trigger event kinds (mycampaign.map [Events]) --------------------------
 constexpr int kEventVariableFirst = 500, kEventVariableLast = 535;
 constexpr int kEventShieldBroken = 600;
@@ -409,6 +447,36 @@ struct ForceJumpState {
     }
 };
 
+// Set_ForceJump_Countdown: a non-positive count means 15 frames per argument
+// unit; a non-positive argument still leaves the countdown off.
+inline int force_jump_countdown(int count, int argument)
+{
+    if (count <= 0) count = argument * 15;
+    return count > 0 ? count : 0;
+}
+
+// TeamExt::PreviousScriptList: JumpBackToPreviousScript pops it, and an empty
+// pop finishes the step without changing the script (Body.cpp:1193).
+class PreviousScriptStack {
+public:
+    void push(int script_index) { stack_.push_back(script_index); }
+
+    bool pop(int *script_index)
+    {
+        if (stack_.empty()) return false;
+        if (script_index) *script_index = stack_.back();
+        stack_.pop_back();
+        return true;
+    }
+
+    bool empty() const { return stack_.empty(); }
+    size_t size() const { return stack_.size(); }
+    void clear() { stack_.clear(); }
+
+private:
+    std::vector<int> stack_;
+};
+
 // ---- move action end mode (script action 12002) -----------------------------
 struct MoveUnit {
     bool available = true;  // alive, on the map, not in limbo/sinking/transported
@@ -480,6 +548,22 @@ inline bool skip_next_action(int roll, int percentage)
     return roll >= 1 && roll <= 100 && roll <= percentage;
 }
 
+// SkipNextAction: a percentage that is not in 0..100 falls back to the action's
+// own argument, and is then clamped (Ext/Script/Body.cpp:903).
+inline int skip_next_action_percentage(int argument, int percentage)
+{
+    if (percentage < 0 || percentage > 100) percentage = argument;
+    if (percentage < 0) percentage = 0;
+    if (percentage > 100) percentage = 100;
+    return percentage;
+}
+
+// The full action: the effective percentage and the engine's 1..100 roll.
+inline bool skip_next_action_roll(int roll, int argument, int percentage)
+{
+    return skip_next_action(roll, skip_next_action_percentage(argument, percentage));
+}
+
 // ---- attack target masks (script attack actions' second parameter) ----------
 struct TargetMaskInfo {
     bool known = false;
@@ -494,6 +578,49 @@ inline TargetMaskInfo target_mask_info(int mask)
     out.uses_team_leader = mask == 8 || mask == 34;
     out.neutral_only = mask == 27;
     return out;
+}
+
+// ---- AI trigger weight (script actions 14000-14003) -------------------------
+// Ext/Script/Body.cpp Decrease/IncreaseCurrentTriggerWeight: a non-positive
+// modifier falls back to the action's argument, then to the rules default
+// (the failure delta is used as-is, the success delta by magnitude, and a
+// decrease negates a positive modifier).
+inline double ai_trigger_weight_delta(bool success, int argument, double modifier,
+                                      double failure_delta, double success_delta)
+{
+    if (modifier <= 0) modifier = argument;
+
+    if (success) {
+        if (modifier <= 0) modifier = success_delta < 0 ? -success_delta : success_delta;
+    } else {
+        if (modifier <= 0) modifier = failure_delta;
+        else modifier = -modifier;
+    }
+    return modifier;
+}
+
+// ModifyCurrentTriggerWeight: add, then clamp to the maximum first, else the
+// minimum.
+inline double ai_trigger_weight(double current, double minimum, double maximum, double modifier)
+{
+    current += modifier;
+    if (current > maximum) return maximum;
+    if (current < minimum) return minimum;
+    return current;
+}
+
+// WaitIfNoTarget: a negative attempt count is the action's argument, and a
+// non-positive one means wait forever (-1).
+inline int wait_no_target_attempts(int attempts, int argument)
+{
+    if (attempts < 0) attempts = argument;
+    return attempts <= 0 ? -1 : attempts;
+}
+
+// ForceGlobalOnlyTargetHouseEnemy: a mode outside 0..2 is the action's argument.
+inline int force_only_target_house_enemy_mode(int mode, int argument)
+{
+    return (mode < 0 || mode > 2) ? argument : mode;
 }
 
 }  // namespace yr_ext

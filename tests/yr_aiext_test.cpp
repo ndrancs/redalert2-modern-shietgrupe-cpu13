@@ -5,6 +5,7 @@
 // move-action end modes, target masks and the vanilla target specification.
 // CI compiles it with g++.
 #include "../yr/glue/yr_aiext.hpp"
+#include "../yr/glue/yr_varmap.hpp"
 
 #include <cstdio>
 #include <map>
@@ -26,12 +27,17 @@ using namespace yr_ext;
 
 struct TestIni : IniSource {
     std::map<std::string, std::string> values;
+    std::map<std::string, std::vector<std::string>> sections;
     std::string read(std::string const &section, std::string const &key) const override
     {
         auto found = values.find(section + "." + key);
         return found == values.end() ? std::string() : found->second;
     }
-    std::vector<std::string> entries(std::string const &) const override { return {}; }
+    std::vector<std::string> entries(std::string const &section) const override
+    {
+        auto found = sections.find(section);
+        return found == sections.end() ? std::vector<std::string>() : found->second;
+    }
 };
 
 void test_script_ranges()
@@ -317,6 +323,60 @@ void test_skip_next_action()
     CHECK(!skip_next_action(0, 100));   // a roll outside 1..100 never skips
     CHECK(skip_next_action(1, 1000));   // clamped
     CHECK(!skip_next_action(1, -5));
+
+    // An out-of-range percentage is the action's argument, then clamped.
+    CHECK(skip_next_action_percentage(30, -1) == 30);
+    CHECK(skip_next_action_percentage(30, 150) == 30);
+    CHECK(skip_next_action_percentage(-10, -1) == 0);
+    CHECK(skip_next_action_percentage(150, -1) == 100);
+    CHECK(skip_next_action_percentage(30, 50) == 50);
+    CHECK(skip_next_action_roll(30, 30, -1));
+    CHECK(!skip_next_action_roll(31, 30, -1));
+}
+
+void test_force_jump_extras()
+{
+    // A non-positive count is 15 frames per argument unit.
+    CHECK(force_jump_countdown(0, 2) == 30);
+    CHECK(force_jump_countdown(-5, 3) == 45);
+    CHECK(force_jump_countdown(10, 2) == 10);
+    CHECK(force_jump_countdown(0, 0) == 0);
+    CHECK(force_jump_countdown(0, -1) == 0);
+
+    PreviousScriptStack stack;
+    int script = 77;
+    CHECK(!stack.pop(&script) && script == 77);
+    stack.push(7);
+    stack.push(9);
+    CHECK(stack.size() == 2);
+    CHECK(stack.pop(&script) && script == 9);
+    CHECK(stack.pop(&script) && script == 7);
+    CHECK(stack.empty());
+    CHECK(!stack.pop(nullptr));
+}
+
+void test_ai_trigger_weight()
+{
+    // The argument first, then the rules delta; a decrease negates a positive one.
+    CHECK(ai_trigger_weight_delta(true, 50, 0, -10, -20) == 50);
+    CHECK(ai_trigger_weight_delta(true, 0, 0, -10, -20) == 20);
+    CHECK(ai_trigger_weight_delta(true, 0, 5, -10, -20) == 5);
+    CHECK(ai_trigger_weight_delta(false, 0, 5, -10, -20) == -5);
+    CHECK(ai_trigger_weight_delta(false, 0, 0, 10, -20) == 10);
+    CHECK(ai_trigger_weight_delta(false, 40, 0, 10, -20) == -40);
+
+    CHECK(ai_trigger_weight(5, 0, 10, 8) == 10);
+    CHECK(ai_trigger_weight(5, 0, 10, -8) == 0);
+    CHECK(ai_trigger_weight(5, 0, 10, 2) == 7);
+
+    CHECK(wait_no_target_attempts(-1, 4) == 4);
+    CHECK(wait_no_target_attempts(0, 4) == -1);
+    CHECK(wait_no_target_attempts(3, 4) == 3);
+    CHECK(wait_no_target_attempts(-1, 0) == -1);
+
+    CHECK(force_only_target_house_enemy_mode(1, 2) == 1);
+    CHECK(force_only_target_house_enemy_mode(3, 2) == 2);
+    CHECK(force_only_target_house_enemy_mode(-1, 2) == 2);
 }
 
 void test_target_masks()
@@ -329,6 +389,199 @@ void test_target_masks()
     CHECK(!target_mask_info(7).uses_team_leader);
     CHECK(target_mask_info(27).neutral_only);
     CHECK(!target_mask_info(26).neutral_only);
+}
+
+void test_script_variable_actions()
+{
+    ScriptVariableAction const set = script_variable_action(18000);
+    CHECK(set.valid);
+    CHECK(!set.target_global);
+    CHECK(set.operation == kVariableSet);
+    CHECK(set.source == VariableSourceKind::number);
+
+    // Each group of twelve is one target/source pair.
+    CHECK(script_variable_action(18011).operation == kVariableAnd);
+    CHECK(!script_variable_action(18011).target_global);
+    CHECK(script_variable_action(18012).target_global);
+    CHECK(script_variable_action(18012).source == VariableSourceKind::number);
+    CHECK(!script_variable_action(18024).target_global);
+    CHECK(script_variable_action(18024).source == VariableSourceKind::local);
+    CHECK(script_variable_action(18036).target_global);
+    CHECK(script_variable_action(18036).source == VariableSourceKind::local);
+    CHECK(!script_variable_action(18048).target_global);
+    CHECK(script_variable_action(18048).source == VariableSourceKind::global);
+    CHECK(script_variable_action(18060).target_global);
+    CHECK(script_variable_action(18060).source == VariableSourceKind::global);
+    CHECK(script_variable_action(18071).operation == kVariableAnd);
+    CHECK(!script_variable_action(18072).valid);
+    CHECK(!script_variable_action(17999).valid);
+
+    CHECK(script_argument_low(0x00070005) == 5);
+    CHECK(script_argument_high(0x00070005) == 7);
+    CHECK(script_argument_low(-1) == 0xFFFF);
+    CHECK(script_argument_high(-1) == 0xFFFF);
+}
+
+void test_apply_script_variable()
+{
+    VariableMap map;
+    map.local()[5] = {"Five", 10};
+    map.local()[3] = {"Three", 4};
+    map.global()[3] = {"GThree", 20};
+
+    // 18000 local <- number.
+    CHECK(apply_script_variable(map, 18000, 5 | (7 << 16)));
+    CHECK(map.local()[5].value == 7);
+    // 18001 local add number.
+    CHECK(apply_script_variable(map, 18001, 5 | (3 << 16)));
+    CHECK(map.local()[5].value == 10);
+    // Division by zero is refused, the value stays.
+    CHECK(!apply_script_variable(map, 18004, 5 | (0 << 16)));
+    CHECK(map.local()[5].value == 10);
+
+    // 18024 local <- local (the source must exist).
+    CHECK(!apply_script_variable(map, 18024, 5 | (9 << 16)));
+    CHECK(apply_script_variable(map, 18024, 5 | (3 << 16)));
+    CHECK(map.local()[5].value == 4);
+
+    // 18036 global <- local.
+    CHECK(apply_script_variable(map, 18036, 3 | (5 << 16)));
+    CHECK(map.global()[3].value == 4);
+    // 18048 local <- global.
+    CHECK(apply_script_variable(map, 18048, 5 | (3 << 16)));
+    CHECK(map.local()[5].value == 4);
+    // 18060 global <- global.
+    CHECK(apply_script_variable(map, 18060, 3 | (3 << 16)));
+    CHECK(map.global()[3].value == 4);
+
+    // The target must exist.
+    CHECK(!apply_script_variable(map, 18000, 99 | (1 << 16)));
+}
+
+void test_variable_map_io()
+{
+    TestIni ini;
+    ini.sections["VariableNames"] = {"0", "1", "2", "abc", "3", "-4", "5x"};
+    ini.values["VariableNames.0"] = "Alpha,5";
+    ini.values["VariableNames.1"] = "Beta";
+    ini.values["VariableNames.2"] = "Gamma, 7";
+    ini.values["VariableNames.abc"] = "Ignored,1";
+    ini.values["VariableNames.3"] = "Delta,-2";
+    ini.values["VariableNames.-4"] = "Neg,4";
+    ini.values["VariableNames.5x"] = "Prefix,6";
+
+    VariableMap map;
+    map.local()[7] = {"Old", 1};
+    read_variables(ini, false, map);
+    CHECK(map.local().count(7) == 0);           // local is read again
+    CHECK(map.local()[0].name == "Alpha" && map.local()[0].value == 5);
+    CHECK(map.local()[1].name == "Beta" && map.local()[1].value == 0);
+    CHECK(map.local()[2].name == "Gamma" && map.local()[2].value == 7);
+    CHECK(map.global().empty());                // only the requested map
+    CHECK(map.local().count(3) == 1 && map.local()[3].value == -2);
+    CHECK(map.local()[-4].name == "Neg" && map.local()[-4].value == 4);
+    CHECK(map.local()[5].name == "Prefix" && map.local()[5].value == 6);
+
+    // Global: an already loaded map is kept.
+    read_variables(ini, true, map);
+    CHECK(map.global()[0].name == "Alpha");
+    map.global()[0].value = 42;
+    read_variables(ini, true, map);
+    CHECK(map.global()[0].value == 42);
+}
+
+void test_variable_map_state()
+{
+    VariableMap map;
+    map.global()[1] = {"One", 0};
+    map.global()[2] = {"Two", 5};
+    map.global()[3] = {"Three", -2};
+
+    int value = 77;
+    CHECK(set_variable_by_id(map, true, 2, 6));
+    CHECK(map.global()[2].value == 6);
+    CHECK(!set_variable_by_id(map, true, 2, 6));   // unchanged
+    CHECK(!set_variable_by_id(map, true, 9, 1));   // absent
+    CHECK(!set_variable_by_id(map, false, 2, 1));  // wrong map
+
+    CHECK(get_variable_state_by_id(map, true, 2, &value) && value == 6);
+    value = 77;
+    CHECK(!get_variable_state_by_id(map, true, 9, &value) && value == 77);
+
+    std::vector<int> changed = clear_globals(map);
+    CHECK(changed.size() == 2 && changed[0] == 2 && changed[1] == 3);
+    CHECK(map.global()[2].value == 0 && map.global()[3].value == 0);
+    CHECK(clear_globals(map).empty());
+
+    std::vector<std::pair<int, int>> buffer = carry_over_snapshot(map);
+    CHECK(buffer.size() == 3 && buffer[0].first == 1 && buffer[0].second == 0);
+    map.global()[2].value = 9;
+    carry_over_restore(map, buffer);
+    CHECK(map.global()[2].value == 0);
+    // An index that no longer exists is not created.
+    map.global().erase(3);
+    carry_over_restore(map, buffer);
+    CHECK(map.global().count(3) == 0);
+}
+
+void test_variable_save_and_next_scenario()
+{
+    VariableMap map;
+    map.local()[2] = {"Two", 2};
+    map.local()[5] = {"Five", 5};
+    std::vector<VariableFileEntry> entries = variables_to_save(map, false, "GDI01.MAP");
+    CHECK(entries.size() == 2);
+    CHECK(entries[0].section == "GDI01.MAP" && entries[0].name == "Two" && entries[0].value == 2);
+    CHECK(entries[1].name == "Five" && entries[1].value == 5);
+    CHECK(variables_to_save(map, true, "GDI01.MAP").empty());
+
+    CHECK(alternate_next_scenario(map, "ALT.MAP", "NEXT.MAP") == "NEXT.MAP");
+    CHECK(alternate_next_scenario(map, "", "NEXT.MAP") == "NEXT.MAP");
+
+    map.local()[8] = {"<Alternate Next Scenario>", 0};
+    CHECK(alternate_next_scenario(map, "ALT.MAP", "NEXT.MAP") == "NEXT.MAP");
+    map.local()[8].value = 1;
+    CHECK(alternate_next_scenario(map, "ALT.MAP", "NEXT.MAP") == "ALT.MAP");
+
+    map.local()[8].name = "<alternate next scenario>";  // strcmp is case-sensitive
+    CHECK(alternate_next_scenario(map, "ALT.MAP", "NEXT.MAP") == "NEXT.MAP");
+
+    map.global()[4] = {"<Alternate Next Scenario>", 2};
+    CHECK(alternate_next_scenario(map, "ALT.MAP", "NEXT.MAP") == "ALT.MAP");
+
+    map.global()[4].value = 0;
+    map.global()[1] = {"First", 1};
+    CHECK(alternate_next_scenario(map, "ALT.MAP", "NEXT.MAP") == "ALT.MAP");
+    map.global()[1].value = 0;
+    CHECK(alternate_next_scenario(map, "ALT.MAP", "NEXT.MAP") == "NEXT.MAP");
+}
+
+void test_variable_event_hit()
+{
+    VariableMap map;
+    map.local()[0] = {"A", 5};
+    map.local()[2] = {"B", 3};
+    map.global()[0] = {"G", 3};
+
+    // 500-505: local against a number; 506-511: global against a number.
+    CHECK(variable_event_hit(map, 500, 0, 3));    // 5 > 3
+    CHECK(!variable_event_hit(map, 501, 0, 3));   // 5 < 3
+    CHECK(variable_event_hit(map, 502, 0, 5));    // 5 == 5
+    CHECK(variable_event_hit(map, 506, 0, 2));    // global 3 > 2
+    CHECK(!variable_event_hit(map, 506, 9, 2));   // absent left
+
+    // 512-517: local against local (the right operand is an index).
+    CHECK(variable_event_hit(map, 512, 0, 2));    // 5 > 3
+    CHECK(!variable_event_hit(map, 512, 0, 9));   // absent source
+
+    // 518-523: global target, local source.
+    CHECK(!variable_event_hit(map, 518, 0, 2));   // 3 > 3
+    CHECK(variable_event_hit(map, 520, 0, 2));    // 3 == 3
+
+    // 530-535: global against global.
+    CHECK(!variable_event_hit(map, 530, 0, 0));   // 3 > 3
+    CHECK(variable_event_hit(map, 532, 0, 0));    // 3 == 3
+    CHECK(variable_event_hit(map, 535, 0, 0));    // 3 & 3
 }
 
 }  // namespace
@@ -347,7 +600,15 @@ int main()
     test_move_end();
     test_script_target();
     test_skip_next_action();
+    test_force_jump_extras();
+    test_ai_trigger_weight();
     test_target_masks();
+    test_script_variable_actions();
+    test_apply_script_variable();
+    test_variable_map_io();
+    test_variable_map_state();
+    test_variable_save_and_next_scenario();
+    test_variable_event_hit();
     if (failures) {
         std::fprintf(stderr, "AI/scripting ext: %d check(s) failed\n", failures);
         return 1;
