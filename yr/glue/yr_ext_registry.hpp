@@ -93,6 +93,40 @@ inline void load_attach_effects(IniSource const &ini)
         type.rof = parse_double(field(name, "ROFMultiplier"), type.rof);
         type.disable_weapons = parse_bool(field(name, "DisableWeapons"), type.disable_weapons);
         type.animation = field(name, "Animation");
+        type.cumulative = parse_bool(field(name, "Cumulative"), type.cumulative);
+        type.cumulative_max_count = parse_int(field(name, "Cumulative.MaxCount"), type.cumulative_max_count);
+        type.cumulative_animations_count_increment =
+            parse_int(field(name, "CumulativeAnimations.CountIncrement"), type.cumulative_animations_count_increment);
+        type.cumulative_animations_restart_on_change =
+            parse_bool(field(name, "CumulativeAnimations.RestartOnChange"), type.cumulative_animations_restart_on_change);
+        type.animation_reset_on_reapply =
+            parse_bool(field(name, "Animation.ResetOnReapply"), type.animation_reset_on_reapply);
+        type.powered = parse_bool(field(name, "Powered"), type.powered);
+        type.discard_on = parse_discard_conditions(field(name, "DiscardOn"));
+        type.discard_ammo_minimum = parse_int(field(name, "DiscardOn.Ammo.MinimumAmount"), type.discard_ammo_minimum);
+        type.discard_ammo_maximum = parse_int(field(name, "DiscardOn.Ammo.MaximumAmount"), type.discard_ammo_maximum);
+        type.discard_health_below = parse_double(field(name, "DiscardOn.Health.BelowPercent"), type.discard_health_below);
+        type.discard_health_above = parse_double(field(name, "DiscardOn.Health.AbovePercent"), type.discard_health_above);
+        type.discard_firing_count = parse_int(field(name, "DiscardOn.Firing.Count"), type.discard_firing_count);
+        type.discard_received_damage_count =
+            parse_int(field(name, "DiscardOn.ReceivedDamage.Count"), type.discard_received_damage_count);
+        type.discard_missions = split_names(field(name, "DiscardOn.Missions"));
+        type.discard_ai_missions = split_names(field(name, "DiscardOn.AIMissions"));
+        type.discard_land_types = split_names(field(name, "DiscardOn.LandTypes"));
+        type.discard_sequences = split_names(field(name, "DiscardOn.Sequences"));
+        type.affect_types = split_names(field(name, "AffectTypes"));
+        type.ignore_types = split_names(field(name, "IgnoreTypes"));
+        type.weapon_range_multiplier = parse_double(field(name, "WeaponRange.Multiplier"), type.weapon_range_multiplier);
+        type.weapon_range_extra = parse_double(field(name, "WeaponRange.ExtraRange"), type.weapon_range_extra);
+        type.crit_multiplier = parse_double(field(name, "Crit.Multiplier"), type.crit_multiplier);
+        type.crit_extra_chance = parse_double(field(name, "Crit.ExtraChance"), type.crit_extra_chance);
+        type.penetrates_iron_curtain = parse_bool(field(name, "PenetratesIronCurtain"), type.penetrates_iron_curtain);
+        type.penetrates_force_shield = parse_bool(field(name, "PenetratesForceShield"), type.penetrates_force_shield);
+        type.unkillable = parse_bool(field(name, "Unkillable"), type.unkillable);
+        type.cloakable = parse_bool(field(name, "Cloakable"), type.cloakable);
+        type.force_decloak = parse_bool(field(name, "ForceDecloak"), type.force_decloak);
+        type.expire_weapon_trigger_on =
+            parse_expire_weapon_conditions(field(name, "ExpireWeapon.TriggerOn"));
         type.cumulative_animations.clear();
         std::string cumulative = field(name, "CumulativeAnimations");
         size_t at = 0;
@@ -130,10 +164,27 @@ inline void load_shield_types(IniSource const &ini)
         if (name.empty() || name == "none") continue;
         ShieldType &type = registry.find_or_create(name);
         type.strength = parse_int(field(name, "Strength"), type.strength);
+        type.initial_strength = parse_int(field(name, "InitialStrength"), type.initial_strength);
         type.armor = parse_double(field(name, "Armor"), type.armor);
-        type.respawn = parse_int(field(name, "Respawn"), type.respawn);
+        // Respawn.Rate is the timer in in-game minutes (upstream); the legacy
+        // Respawn= as frames is kept when no rate is given.
+        std::string respawn_rate = field(name, "Respawn.Rate");
+        type.respawn = respawn_rate.empty() ? parse_int(field(name, "Respawn"), type.respawn)
+                                            : (int)(parse_double(respawn_rate, 0.0) * 900.0);
+        type.respawn_amount = respawn_rate.empty() ? type.respawn_amount
+                                                   : parse_double(field(name, "Respawn"), type.respawn_amount);
+        type.powered = parse_bool(field(name, "Powered"), type.powered);
+        type.immune_to_berserk = parse_bool(field(name, "ImmuneToBerserk"), type.immune_to_berserk);
+        type.received_damage_min = parse_int(field(name, "ReceivedDamage.Minimum"), type.received_damage_min);
+        type.received_damage_max = parse_int(field(name, "ReceivedDamage.Maximum"), type.received_damage_max);
+        auto parse_optional_bool = [](std::string const &text, int fallback) {
+            if (text.empty()) return fallback;
+            return parse_bool(text, fallback != 0) ? 1 : 0;
+        };
+        type.allow_transfer = parse_optional_bool(field(name, "AllowTransfer"), type.allow_transfer);
+        type.allow_transfer_convert = parse_optional_bool(field(name, "AllowTransfer.Convert"), type.allow_transfer_convert);
         type.self_heal = parse_bool(field(name, "SelfHeal"), type.self_heal);
-        type.self_heal_amount = parse_int(field(name, "SelfHealing"), type.self_heal_amount);
+        type.self_heal_amount = parse_double(field(name, "SelfHealing"), type.self_heal_amount);
         type.self_heal_rate = parse_int(field(name, "SelfHealing.Rate"), type.self_heal_rate);
         type.absorb_percent = parse_frac(field(name, "AbsorbPercent"), type.absorb_percent);
         type.pass_percent = parse_frac(field(name, "PassPercent"), type.pass_percent);

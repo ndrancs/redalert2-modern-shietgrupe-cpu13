@@ -200,6 +200,67 @@ void test_ini_file()
     CHECK(missing.empty());
 }
 
+// The AttachEffect and shield keys added for the Techno subsystem parse into
+// the model fields (DiscardOn, Cumulative, Powered, ReceivedDamage, ...).
+void test_attach_effect_and_shield_fields()
+{
+    MapIni ini;
+    ini.put("AttachEffectTypes", "0", "Marked");
+    ini.put("Marked", "Duration", "120");
+    ini.put("Marked", "Cumulative", "yes");
+    ini.put("Marked", "Cumulative.MaxCount", "3");
+    ini.put("Marked", "CumulativeAnimations", "A, B");
+    ini.put("Marked", "CumulativeAnimations.CountIncrement", "2");
+    ini.put("Marked", "DiscardOn", "Move, Health");
+    ini.put("Marked", "DiscardOn.Health.BelowPercent", "0.5");
+    ini.put("Marked", "Powered", "yes");
+    ini.put("Marked", "AffectTypes", "MTNK, HTNK");
+    ini.put("Marked", "PenetratesIronCurtain", "yes");
+    ini.put("ShieldTypes", "0", "Strong");
+    ini.put("Strong", "Strength", "200");
+    ini.put("Strong", "InitialStrength", "150");
+    ini.put("Strong", "Powered", "yes");
+    ini.put("Strong", "ReceivedDamage.Minimum", "5");
+    ini.put("Strong", "ReceivedDamage.Maximum", "50");
+    ini.put("Strong", "AllowTransfer", "yes");
+    ini.put("Strong", "SelfHealing", "0.05");
+    ini.put("Strong", "Respawn.Rate", "0.5");
+    ini.put("Strong", "Respawn", "0.25");
+
+    load_attach_effects(ini);
+    load_shield_types(ini);
+
+    AttachEffectType *effect = registries().attach_effects.find("Marked");
+    CHECK(effect != nullptr);
+    if (effect) {
+        CHECK(effect->duration == 120);
+        CHECK(effect->cumulative);
+        CHECK(effect->cumulative_max_count == 3);
+        CHECK(effect->cumulative_animations.size() == 2);
+        CHECK(effect->cumulative_animations_count_increment == 2);
+        CHECK(discard_has(effect->discard_on, DiscardCondition_Move));
+        CHECK(discard_has(effect->discard_on, DiscardCondition_Health));
+        CHECK(effect->discard_health_below == 0.5);
+        CHECK(effect->powered);
+        CHECK(effect->affect_types.size() == 2);
+        CHECK(effect->penetrates_iron_curtain);
+    }
+
+    ShieldType *shield = registries().shield_types.find("Strong");
+    CHECK(shield != nullptr);
+    if (shield) {
+        CHECK(shield->strength == 200);
+        CHECK(shield->initial_strength == 150);
+        CHECK(shield->powered);
+        CHECK(shield->received_damage_min == 5);
+        CHECK(shield->received_damage_max == 50);
+        CHECK(shield->allow_transfer == 1);
+        CHECK(shield->self_heal_amount > 0.049 && shield->self_heal_amount < 0.051);
+        CHECK(shield->respawn == 450);       // 0.5 in-game minutes x 900
+        CHECK(shield->respawn_amount > 0.249 && shield->respawn_amount < 0.251);
+    }
+}
+
 }  // namespace
 
 int main()
@@ -210,6 +271,7 @@ int main()
     test_reload();
     test_engine_update();
     test_ini_file();
+    test_attach_effect_and_shield_fields();
     if (failures) {
         std::fprintf(stderr, "yr ext registry: %d check(s) failed\n", failures);
         return 1;

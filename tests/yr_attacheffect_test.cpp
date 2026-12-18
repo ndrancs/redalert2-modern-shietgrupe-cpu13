@@ -142,6 +142,176 @@ void test_animations()
     CHECK(effect_animations(growing) == std::vector<std::string>{"Ring2"});
 }
 
+// DiscardOn=: the condition bits decide from the techno snapshot.
+void test_discard_conditions()
+{
+    AttachEffectType moving = make_type("Moving", 100, 1, -1);
+    moving.discard_on = parse_discard_conditions("Move, Ammo, Health, Mission, LandType, Sequence, InRange, Firing, ReceivedDamage");
+    moving.discard_ammo_minimum = 0;
+    moving.discard_ammo_maximum = 5;
+    moving.discard_health_below = 0.5;
+    moving.discard_health_above = 0.25;
+    moving.discard_missions = {"Guard"};
+    moving.discard_ai_missions = {"Sleep"};
+    moving.discard_land_types = {"Water"};
+    moving.discard_sequences = {"Shovel"};
+    moving.discard_firing_count = 2;
+    moving.discard_received_damage_count = 3;
+
+    DiscardContext quiet;
+    quiet.ammo = 9;                         // outside the ammo window
+    quiet.health_ratio = 1.0;
+    quiet.mission = "Move";
+    quiet.land_type = "Clear";
+    CHECK(!should_discard(moving, quiet));
+
+    DiscardContext moving_now = quiet;
+    moving_now.moving = true;
+    CHECK(should_discard(moving, moving_now));
+
+    DiscardContext harvesting = quiet;
+    harvesting.harvesting = true;
+    CHECK(!should_discard(moving, harvesting));   // Harvesting is not one of the bits
+
+    DiscardContext low_ammo = quiet;
+    low_ammo.ammo = 3;
+    CHECK(should_discard(moving, low_ammo));
+
+    DiscardContext hurt = quiet;
+    hurt.health_ratio = 0.4;
+    CHECK(should_discard(moving, hurt));
+
+    DiscardContext wet = quiet;
+    wet.land_type = "Water";
+    CHECK(should_discard(moving, wet));
+
+    DiscardContext mission = quiet;
+    mission.mission = "Guard";
+    CHECK(should_discard(moving, mission));
+    mission.controlled_by_human = false;
+    mission.mission = "Sleep";
+    CHECK(should_discard(moving, mission));
+
+    DiscardContext digging = quiet;
+    digging.is_infantry = true;
+    digging.sequence = "Shovel";
+    CHECK(should_discard(moving, digging));
+
+    DiscardContext close = quiet;
+    close.has_target = true;
+    close.distance = 10;
+    close.weapon_range = 20;
+    CHECK(should_discard(moving, close));
+
+    // Attaching and discarding through the list drops the matching effect.
+    AttachEffectList list;
+    list.attach(&moving);
+    CHECK(list.discard(quiet) == 0);
+    CHECK(list.count() == 1);
+    DiscardContext leave;
+    leave.moving = true;
+    CHECK(list.discard(leave) == 1);
+    CHECK(list.count() == 0);
+}
+
+// A Cumulative type caps at Cumulative.MaxCount and refreshes the shortest entry.
+void test_cumulative()
+{
+    AttachEffectType stack = make_type("Stack", 100, 1, -1);
+    stack.cumulative = true;
+    stack.cumulative_max_count = 3;
+    stack.cumulative_animations = {"A1", "A2", "A3"};
+    AttachEffectList list;
+    list.attach(&stack, 10);
+    list.attach(&stack, 50);
+    list.attach(&stack, 90);
+    CHECK(list.count() == 3);
+    CHECK(list.count(&stack) == 3);
+    list.attach(&stack, 200);                 // the cap: refresh the shortest (10)
+    CHECK(list.count() == 3);
+    CHECK(list.at(0).remaining == 200);
+
+    AttachEffectType grouped = stack;
+    grouped.cumulative_animations_count_increment = 2;
+    CHECK(cumulative_animation(grouped, 1) == "A1");
+    CHECK(cumulative_animation(grouped, 2) == "A2");
+    CHECK(cumulative_animation(grouped, 3) == "A2");
+    CHECK(cumulative_animation(grouped, 9) == "A3"); // the last repeats
+}
+
+// Powered effects go offline (and stop multiplying) without power.
+void test_powered_online()
+{
+    AttachEffectType buff = make_type("Buff", 100, 1, -1, 2.0);
+    buff.powered = true;
+    AttachEffectType always = make_type("Always", 100, 1, -1, 3.0);
+    AttachEffectList list;
+    list.attach(&buff);
+    list.attach(&always);
+    CHECK(std::fabs(list.firepower() - 6.0) < 1e-9);
+    list.set_online(false);
+    CHECK(std::fabs(list.firepower() - 3.0) < 1e-9);
+    list.set_online(true);
+    CHECK(std::fabs(list.firepower() - 6.0) < 1e-9);
+}
+
+// AffectTypes/IgnoreTypes filter attachment (IgnoreTypes wins).
+void test_applies_to()
+{
+    AttachEffectType type = make_type("Filtered", 100, 1, -1);
+    CHECK(effect_applies_to(type, "MTNK"));
+    type.affect_types = {"MTNK", "HTNK"};
+    CHECK(effect_applies_to(type, "mtnk"));
+    CHECK(!effect_applies_to(type, "SREF"));
+    type.ignore_types = {"MTNK"};
+    CHECK(!effect_applies_to(type, "MTNK"));
+}
+
+// Lifecycle flags and the expire weapon trigger.
+void test_lifecycle_flags()
+{
+    AttachEffectType type = make_type("Flags", 100, 1, -1);
+    type.weapon_range_multiplier = 2.0;
+    type.weapon_range_extra = 50.0;
+    type.crit_multiplier = 1.5;
+    type.crit_extra_chance = 0.25;
+    type.unkillable = true;
+    type.cloakable = true;
+    type.penetrates_iron_curtain = true;
+    AttachEffectList list;
+    list.attach(&type);
+    CHECK(std::fabs(list.weapon_range_multiplier() - 2.0) < 1e-9);
+    CHECK(std::fabs(list.weapon_range_extra() - 50.0) < 1e-9);
+    CHECK(std::fabs(list.crit_multiplier() - 1.5) < 1e-9);
+    CHECK(std::fabs(list.crit_extra_chance() - 0.25) < 1e-9);
+    CHECK(list.unkillable() && list.cloakable());
+    CHECK(penetrates_invulnerability(type, false));
+    CHECK(penetrates_invulnerability(type, true));   // force shield falls back
+    CHECK(expire_weapon_fires(type, ExpireWeaponCondition_Expire));
+    CHECK(!expire_weapon_fires(type, ExpireWeaponCondition_Remove));
+    type.cumulative = true;
+    type.expire_weapon_trigger_on = ExpireWeaponCondition_All;
+    CHECK(!expire_weapon_fires(type, ExpireWeaponCondition_Expire, true, 2));
+    CHECK(expire_weapon_fires(type, ExpireWeaponCondition_Expire, true, 1));
+}
+
+// A DiscardOn=Firing/ReceivedDamage effect goes when its counters reach the limits.
+void test_discard_counters()
+{
+    AttachEffectType type = make_type("Counter", 100, 1, -1);
+    type.discard_on = parse_discard_conditions("Firing, ReceivedDamage");
+    type.discard_firing_count = 2;
+    type.discard_received_damage_count = 1;
+    AttachedEffect effect{&type, 100};
+    DiscardContext context;
+    CHECK(!should_discard(type, context, &effect));
+    effect.firing_count = 2;
+    CHECK(should_discard(type, context, &effect));
+    effect.firing_count = 0;
+    effect.received_damage_count = 1;
+    CHECK(should_discard(type, context, &effect));
+}
+
 }  // namespace
 
 int main()
@@ -152,6 +322,12 @@ int main()
     test_remove_type();
     test_multipliers();
     test_animations();
+    test_discard_conditions();
+    test_cumulative();
+    test_powered_online();
+    test_applies_to();
+    test_lifecycle_flags();
+    test_discard_counters();
     if (failures) {
         std::fprintf(stderr, "attach effect: %d check(s) failed\n", failures);
         return 1;
