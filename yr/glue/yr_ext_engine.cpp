@@ -138,10 +138,10 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 // its pointer remembered by the host for the later remove.
 void YR_Ext_Anim_Type_Loaded(AnimTypeClass *type, char const *x_offset, char const *crater_destroy_tiberium,
                              char const *detached_report, char const *tiled_interval,
-                             char const *tiled_align_to_center)
+                             char const *tiled_align_to_center, char const *theater_palette)
 {
 	if (type) yr_ext_cache_anim_type(type, x_offset, crater_destroy_tiberium, detached_report,
-	                                 tiled_interval, tiled_align_to_center);
+	                                 tiled_interval, tiled_align_to_center, theater_palette);
 }
 
 int YR_Ext_Anim_X_Offset(AnimTypeClass *type)
@@ -173,6 +173,13 @@ int YR_Ext_Anim_Tiled_Interval(AnimTypeClass *type, int fallback)
 int YR_Ext_Anim_Tiled_Center(AnimTypeClass *type, int height)
 {
 	return type ? yr_ext_anim_tiled_align_to_center(type, height / 2) : height / 2;
+}
+
+// TheaterPalette (Phobos CellClass_RecalcAttributes_TileAnimDrawer): whether the
+// tile's anim uses the theater palette (the engine's default) or its own.
+int YR_Ext_Anim_Theater_Palette(AnimTypeClass *type)
+{
+	return type ? yr_ext_anim_theater_palette(type, 1) : 1;
 }
 
 // CurleyShuffle: the aircraft type's override of the rules value, read at the

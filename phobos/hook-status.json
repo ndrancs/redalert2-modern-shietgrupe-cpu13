@@ -306,6 +306,10 @@
    "status": "integrated",
    "note": "wired via YR_Ext_Building_Radiation in BuildingClass::AI (yr/fixups.json, yr/glue/yr_ext_engine.cpp)"
   },
+  "0x0047DA74": {
+   "note": "natively at the same address: the tile anim drawer sets UseCellLightConvert from TheaterPalette (yr/fixups.json; YR_Ext_Anim_Theater_Palette)",
+   "status": "host_tested"
+  },
   "0x004DA59F|src/Ext/RadSite/Hooks.cpp|253|hook|FootClass_AI_Radiation": {
    "status": "integrated",
    "note": "wired via YR_Ext_Foot_Radiation in FootClass::AI (yr/fixups.json, yr/glue/yr_ext_engine.cpp)"

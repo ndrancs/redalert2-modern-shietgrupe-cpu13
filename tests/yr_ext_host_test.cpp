@@ -792,34 +792,38 @@ int main(int argc, char **argv)
     // kept, an empty one clears it, and the [General] default fills a gap.
     {
         int anim_key = 1;
-        yr_ext_cache_anim_type(&anim_key, "12", "", "", "", "");
+        yr_ext_cache_anim_type(&anim_key, "12", "", "", "", "", "");
         CHECK(yr_ext_anim_x_offset(&anim_key, 0) == 12);
-        yr_ext_cache_anim_type(&anim_key, "-3", "", "", "", "");
+        yr_ext_cache_anim_type(&anim_key, "-3", "", "", "", "", "");
         CHECK(yr_ext_anim_x_offset(&anim_key, 0) == -3);
-        yr_ext_cache_anim_type(&anim_key, "", "", "", "", "");
+        yr_ext_cache_anim_type(&anim_key, "", "", "", "", "", "");
         CHECK(yr_ext_anim_x_offset(&anim_key, 0) == 0);   // back to the engine's
         CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 1);   // no value: the default
         put("General", "AnimCraterDestroyTiberium", "false");
         CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 0);   // the rules default
-        yr_ext_cache_anim_type(&anim_key, "", "true", "", "", "");
+        yr_ext_cache_anim_type(&anim_key, "", "true", "", "", "", "");
         CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 0) == 1);   // the type wins
-        yr_ext_cache_anim_type(&anim_key, "", "false", "", "", "");
+        yr_ext_cache_anim_type(&anim_key, "", "false", "", "", "", "");
         CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 0);
-        yr_ext_cache_anim_type(&anim_key, "", "", "", "", "");
+        yr_ext_cache_anim_type(&anim_key, "", "", "", "", "", "");
         CHECK(yr_ext_anim_crater_destroy_tiberium(&anim_key, 1) == 0);   // the rules default again
         sections["General"].erase("AnimCraterDestroyTiberium");
         CHECK(yr_ext_anim_detached_report(&anim_key) == -1);            // no value
-        yr_ext_cache_anim_type(&anim_key, "", "", "42", "", "");
+        yr_ext_cache_anim_type(&anim_key, "", "", "42", "", "", "");
         CHECK(yr_ext_anim_detached_report(&anim_key) == 42);            // the type's voice
-        yr_ext_cache_anim_type(&anim_key, "", "", "", "96", "");
+        yr_ext_cache_anim_type(&anim_key, "", "", "", "96", "", "");
         CHECK(yr_ext_anim_tiled_interval(&anim_key, 30) == 96);         // a positive override
         CHECK(yr_ext_anim_tiled_align_to_center(&anim_key, 15) == 15);  // absent: the engine's
-        yr_ext_cache_anim_type(&anim_key, "", "", "", "0", "true");
+        yr_ext_cache_anim_type(&anim_key, "", "", "", "0", "true", "");
         CHECK(yr_ext_anim_tiled_interval(&anim_key, 30) == 30);         // 0 means the engine's
         CHECK(yr_ext_anim_tiled_align_to_center(&anim_key, 15) == 0);   // centered
-        yr_ext_cache_anim_type(&anim_key, "", "", "", "", "");
+        CHECK(yr_ext_anim_theater_palette(&anim_key, 1) == 1);          // absent: theater
+        yr_ext_cache_anim_type(&anim_key, "", "", "", "", "", "false");
+        CHECK(yr_ext_anim_theater_palette(&anim_key, 1) == 0);          // the type keeps its own
+        yr_ext_cache_anim_type(&anim_key, "", "", "", "", "", "");
         CHECK(yr_ext_anim_detached_report(&anim_key) == -1);            // cleared
         CHECK(yr_ext_anim_tiled_align_to_center(&anim_key, 15) == 15);
+        CHECK(yr_ext_anim_theater_palette(&anim_key, 1) == 1);
     }
 
     // AircraftType CurleyShuffle: the type's override, else the rules value.

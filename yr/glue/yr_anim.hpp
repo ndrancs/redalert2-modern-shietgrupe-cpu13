@@ -23,6 +23,8 @@ struct AnimTypeExtData {
     int tiled_interval = 0;
     bool tiled_align_present = false;
     bool tiled_align_to_center = false;
+    bool theater_palette_present = false;
+    bool theater_palette = true;
 };
 
 // One type's XDrawOffset ("12", "-3", empty for absent), Crater.DestroyTiberium
@@ -33,7 +35,8 @@ inline AnimTypeExtData anim_ext_from_strings(std::string const &x_offset,
                                              std::string const &crater_destroy_tiberium = std::string(),
                                              std::string const &detached_report = std::string(),
                                              std::string const &tiled_interval = std::string(),
-                                             std::string const &tiled_align = std::string())
+                                             std::string const &tiled_align = std::string(),
+                                             std::string const &theater_palette = std::string())
 {
     AnimTypeExtData out;
     if (!x_offset.empty()) {
@@ -55,6 +58,10 @@ inline AnimTypeExtData anim_ext_from_strings(std::string const &x_offset,
     if (!tiled_align.empty() && tiled_align != "<none>") {
         out.tiled_align_present = true;
         out.tiled_align_to_center = parse_bool(tiled_align, false);
+    }
+    if (!theater_palette.empty() && theater_palette != "<none>") {
+        out.theater_palette_present = true;
+        out.theater_palette = parse_bool(theater_palette, true);
     }
     return out;
 }

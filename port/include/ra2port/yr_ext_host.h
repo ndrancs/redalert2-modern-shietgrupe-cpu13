@@ -299,7 +299,7 @@ int yr_ext_weapon_has_rad_type(void const *weapon_type);
  * Cached per AnimTypeClass pointer by the AnimTypeClass::Read_INI seam. */
 void yr_ext_cache_anim_type(void const *type_key, char const *x_offset, char const *crater_destroy_tiberium,
                             char const *detached_report, char const *tiled_interval,
-                            char const *tiled_align_to_center);
+                            char const *tiled_align_to_center, char const *theater_palette);
 int yr_ext_anim_x_offset(void const *type_key, int fallback);
 /* Whether a crater destroys the tiberium under it: the type's Crater.DestroyTiberium,
  * else the [General] AnimCraterDestroyTiberium, else the engine's fallback. */
@@ -310,6 +310,8 @@ int yr_ext_anim_detached_report(void const *type_key);
 int yr_ext_anim_tiled_interval(void const *type_key, int fallback);
 /* Tiled.AlignToCenter: 0 for the centered default, else the fallback. */
 int yr_ext_anim_tiled_align_to_center(void const *type_key, int fallback);
+/* TheaterPalette: 1 to use the theater palette (the default), 0 to keep the type's. */
+int yr_ext_anim_theater_palette(void const *type_key, int fallback);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

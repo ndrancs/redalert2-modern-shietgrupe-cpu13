@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2070 |
+| remaining | 2069 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2070 |
+| mapped | 2069 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 21 |
+| host_tested | 22 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 29 |
-| integrated or better | 27 |
-| host_tested or better | 21 |
+| implemented or better | 30 |
+| integrated or better | 28 |
+| host_tested or better | 22 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -318,7 +318,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
-| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 4 | 0 | 0 | 41 | 1 remaining |
+| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 5 | 0 | 0 | 40 | 1 remaining |
 | src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | 1 integrated |
 | src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 1 | 0 | 0 | 40 | 3 host_tested |
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
@@ -1258,7 +1258,7 @@ None: every sidecar entry matches a site.
 | 0x0047C640 | hook | CellClass_CanThisExistHere_IgnoreSomething | src/Ext/BuildingType/Hooks.Placing.cpp:253 | src/cell.cpp | 32 | agree | mapped | - | - | - | - |
 | 0x0047CA05 | jump |  | src/Misc/Hooks.BugFixes.cpp:275 | src/cell.cpp | 997 | - | mapped | - | - | - | - |
 | 0x0047D36E | hook | CellClass_RecalcAttributes_PreserveRampTiberium | src/Ext/Tiberium/Hooks.cpp:355 | src/cell.cpp | 190 | agree | mapped | - | - | - | - |
-| 0x0047DA74 | hook | CellClass_RecalcAttributes_TileAnimDrawer | src/Ext/Anim/Hooks.cpp:748 | src/cell.cpp | 1988 | agree | mapped | - | - | - | - |
+| 0x0047DA74 | hook | CellClass_RecalcAttributes_TileAnimDrawer | src/Ext/Anim/Hooks.cpp:748 | natively at the same address: the tile anim drawer sets UseCellLightConvert from TheaterPalette (yr/fixups.json; YR_Ext_Anim_Theater_Palette) | 1988 | agree | host_tested | - | - | - | - |
 | 0x0047E8CA | hook | CellClass_AddContent_CustomTerrainTail | src/Ext/TerrainType/Hooks.cpp:521 | src/cell.cpp | 42 | agree | mapped | - | - | - | - |
 | 0x0047EA52 | hook | CellClass_AddContent_CustomTerrainOccupation | src/Ext/TerrainType/Hooks.cpp:543 | src/cell.cpp | 434 | agree | mapped | - | - | - | - |
 | 0x0047EB62 | hook | CellClass_RemoveContent_CustomTerrainOccupation | src/Ext/TerrainType/Hooks.cpp:552 | src/cell.cpp | 210 | agree | mapped | - | - | - | - |

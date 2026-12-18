@@ -108,7 +108,7 @@ Section keys are read from the art INI section named after the type
 | `SmallFireCount/Anims/Chances/Distances` | small fire anim list | implemented + helpers | H `anim_list_value_at`, `anim_pick_type`, `anim_chance_hit`; T. |
 | `LargeFireCount/Anims/Chances/Distances` | large fire anim list | implemented + helpers | H; T (count default 1). |
 | `Crater.DestroyTiberium` | crater may destroy tiberium | integrated | H; hook 0x4250E1 wired in `AnimClass::Middle` (integrated; the host test covers the bridge). The `[General]` `AnimCraterDestroyTiberium` default is read by the host. |
-| `TheaterPalette` | use the theater anim palette | implemented (parsed) | H. Hooks 0x4226F6, 0x424807, 0x47DA74. |
+| `TheaterPalette` | use the theater anim palette | partly integrated | H; hook 0x47DA74 wired (the tile anim drawer). The CTOR/AI hooks (0x4226F6, 0x424807) still need the Anim side table. |
 | `Tiled.Interval` | tiled draw height | integrated | H `yr_ext_anim_tiled_interval`; hook 0x423654 wired. |
 | `Tiled.AlignToCenter` | center the tiled frame | integrated | H `yr_ext_anim_tiled_align_to_center`; hook 0x423660 wired. |
 | `CreateUnit` + `CreateUnit.*` | anim spawns a unit at the end | implemented (model) | H `AnimCreateUnitData`; T. Hooks 0x4226F0, 0x424932, 0x737F6D, 0x738807. Needs TechnoType `CreateUnit` and UnitClass creation (Techno/Unit subsystem). |
@@ -158,7 +158,7 @@ Rules-global keys used by these features (the rest are missing from our rules pa
 | `AnimTypeClass_CTOR` (0x42784B) | ShouldUseCellDrawer + type ext allocation | not started | Needs the type cache. |
 | `AnimTypeClass_LoadFromINI` (0x4287DC) | all AnimType keys | integrated (XDrawOffset only) | F row 408 is the shared seam; Ares reads its tail here (`yr/ext_overlap.json`). |
 | `AnimTypeClass_SDDTOR` (0x428EA8) | free the type cache | not started | Ares removes its palette here. |
-| `CellClass_RecalcAttributes_TileAnimDrawer` (0x47DA74) | TheaterPalette for tile anims | not started | |
+| `CellClass_RecalcAttributes_TileAnimDrawer` (0x47DA74) | TheaterPalette for tile anims | integrated | `YR_Ext_Anim_Theater_Palette` replaces the hard-coded true. |
 | `GenerateColorSpread_ShadeCountSet` (0x68C4C4) | AltPalette draws over shroud | not started | Anchor not in the pinned decomp subset. |
 | `ParticleSystemClass_DTOR_DetachAttachedSystem` (0x62E08B) | invalidate attached-system pointers | not started | Anchor `partsys.cpp:144`. |
 | `TechnoClass_Fire_Anim` (0x6FF42B) | firing-anim direction/burst tracking | not started | Depends on WeaponType `Anim.Count` (Weapon subsystem). |
