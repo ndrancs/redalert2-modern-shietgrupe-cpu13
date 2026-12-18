@@ -305,9 +305,160 @@ void test_extra_range()
     CHECK(extra_range(data, true, false, false, true) == 0);
 }
 
-void test_flag_parsing()
+// DelayedFire.*: parsing, the ranged duration draw and the firing-hook states.
+void test_delayed_fire()
 {
     MapIni ini;
+    ini.put("W", "DelayedFire.Duration", "10,20");
+    ini.put("W", "DelayedFire.SkipInTransport", "yes");
+    ini.put("W", "DelayedFire.Animation", "DELAYANIM");
+    ini.put("W", "DelayedFire.OpenToppedAnimation", "OTANIM");
+    ini.put("W", "DelayedFire.AnimOffset", "1,2,3");
+    ini.put("W", "DelayedFire.PauseFiringSequence", "yes");
+    ini.put("W", "DelayedFire.OnlyOnInitialBurst", "yes");
+    WeaponExtData data;
+    load_weapon_ext(ini, "W", data);
+    DelayedFireData const &d = data.delayed_fire;
+    CHECK(d.has_duration && d.duration_min == 10 && d.duration_max == 20);
+    CHECK(d.skip_in_transport && d.pause_firing_sequence && d.only_on_initial_burst);
+    CHECK(d.animation == "DELAYANIM" && d.has_open_topped_animation && d.open_topped_animation == "OTANIM");
+    CHECK(d.has_anim_offset && d.anim_offset_x == 1 && d.anim_offset_y == 2 && d.anim_offset_z == 3);
+    CHECK(d.anim_is_attached && d.anim_on_turret);   // Phobos defaults
+    CHECK(delayed_fire_duration(d, 0.0) == 10);
+    CHECK(delayed_fire_duration(d, 0.5) == 15);
+    CHECK(delayed_fire_duration(d, 1.0) == 20);
+    CHECK(delayed_fire_anim(d, false) == "DELAYANIM");
+    CHECK(delayed_fire_anim(d, true) == "OTANIM");
+
+    // A single duration value is that value; no duration is always 0.
+    DelayedFireData single;
+    single.has_duration = true;
+    single.duration_min = single.duration_max = 7;
+    CHECK(delayed_fire_duration(single, 0.9) == 7);
+    CHECK(delayed_fire_duration(DelayedFireData{}, 0.5) == 0);
+
+    // The firing-hook decision.
+    CHECK(delayed_fire(DelayedFireData{}, false, false, 1, 0, false, false) == DelayedFireResult::proceed);
+    CHECK(delayed_fire(d, false, false, 1, 0, false, false) == DelayedFireResult::start_and_skip);
+    CHECK(delayed_fire(d, false, false, 1, 0, true, true) == DelayedFireResult::skip);
+    CHECK(delayed_fire(d, false, false, 1, 0, true, false) == DelayedFireResult::proceed);
+    CHECK(delayed_fire(d, true, false, 1, 0, false, false) == DelayedFireResult::proceed);   // in transport
+    CHECK(delayed_fire(d, false, true, 1, 0, false, false) == DelayedFireResult::proceed);   // pause path
+    CHECK(delayed_fire(d, false, false, 3, 1, false, false) == DelayedFireResult::proceed);  // later burst
+    CHECK(delayed_fire(d, false, false, 3, 0, false, false) == DelayedFireResult::start_and_skip);
+}
+
+// AttachEffect.Required*/Disallowed*: parsing and the gate over an effect list.
+void test_attach_effect_gate()
+{
+    MapIni ini;
+    ini.put("W", "AttachEffect.RequiredTypes", "A,B");
+    ini.put("W", "AttachEffect.DisallowedTypes", "C");
+    ini.put("W", "AttachEffect.RequiredGroups", "G1");
+    ini.put("W", "AttachEffect.RequiredMinCounts", "2");
+    ini.put("W", "AttachEffect.Required.Any", "yes");
+    ini.put("W", "AttachEffect.Required.Houses", "owner,allies");
+    ini.put("W", "AttachEffect.CheckOnFirer", "yes");
+    ini.put("W", "AttachEffect.IgnoreFromSameSource", "yes");
+    WeaponExtData data;
+    load_weapon_ext(ini, "W", data);
+    AttachEffectGateData const &g = data.attach_effect_gate;
+    CHECK((g.required_types == std::vector<std::string>{"A", "B"}));
+    CHECK((g.disallowed_types == std::vector<std::string>{"C"}));
+    CHECK((g.required_groups == std::vector<std::string>{"G1"}));
+    CHECK((g.required_min_counts == std::vector<int>{2}));
+    CHECK(g.required_any && g.check_on_firer && g.ignore_from_same_source);
+    CHECK(g.disallowed_any);                 // Phobos default
+    CHECK(g.required_houses == (house_flags::owner | house_flags::allies));
+
+    // The gate itself.
+    std::vector<AttachedEffectView> none;
+    AttachEffectGateData empty;
+    CHECK(weapon_attach_effect_gate(empty, none, none, true, true));
+
+    AttachEffectGateData required;
+    required.required_types = {"A"};
+    std::vector<AttachedEffectView> has_a{{"A", {}}};
+    CHECK(weapon_attach_effect_gate(required, has_a, none, true, true));
+    CHECK(!weapon_attach_effect_gate(required, none, none, true, true));
+    CHECK(weapon_attach_effect_gate(required, none, none, false, true));   // no techno: passes
+
+    // Required.Any: one of the listed types is enough.
+    AttachEffectGateData any = required;
+    any.required_types = {"A", "B"};
+    any.required_any = true;
+    std::vector<AttachedEffectView> has_b{{"B", {}}};
+    CHECK(weapon_attach_effect_gate(any, has_b, none, true, true));
+    any.required_any = false;
+    CHECK(!weapon_attach_effect_gate(any, has_b, none, true, true));
+    std::vector<AttachedEffectView> both{{"A", {}}, {"B", {}}};
+    CHECK(weapon_attach_effect_gate(any, both, none, true, true));
+
+    // Disallowed.Any defaults to yes: one C blocks; with it off every type must match.
+    AttachEffectGateData disallowed;
+    disallowed.disallowed_types = {"C", "D"};
+    std::vector<AttachedEffectView> has_c{{"C", {}}};
+    CHECK(!weapon_attach_effect_gate(disallowed, has_c, none, true, true));
+    disallowed.disallowed_any = false;
+    CHECK(weapon_attach_effect_gate(disallowed, has_c, none, true, true));
+    std::vector<AttachedEffectView> has_cd{{"C", {}}, {"D", {}}};
+    CHECK(!weapon_attach_effect_gate(disallowed, has_cd, none, true, true));
+
+    // Groups match an instance that lists the group.
+    AttachEffectGateData groups;
+    groups.required_groups = {"G"};
+    std::vector<AttachedEffectView> grouped{{"X", {"G"}}};
+    CHECK(weapon_attach_effect_gate(groups, grouped, none, true, true));
+    CHECK(!weapon_attach_effect_gate(groups, has_a, none, true, true));
+
+    // Counts apply to cumulative types (last value repeats).
+    AttachEffectGateData counts;
+    counts.required_types = {"A"};
+    counts.required_min_counts = {2};
+    counts.required_max_counts = {2};
+    AttachedEffectView stacked{"A", {}};
+    stacked.cumulative = true;
+    CHECK(!weapon_attach_effect_gate(counts, {stacked}, none, true, true));
+    stacked.count = 2;
+    CHECK(weapon_attach_effect_gate(counts, {stacked}, none, true, true));
+    stacked.count = 3;
+    CHECK(!weapon_attach_effect_gate(counts, {stacked}, none, true, true));
+
+    // Houses are checked only when an invoker/source exists and the mask is not All.
+    AttachEffectGateData houses;
+    houses.required_types = {"A"};
+    houses.required_houses = house_flags::owner;
+    AttachedEffectView ally{"A", {}};
+    ally.invoker_house = house_flags::allies;
+    CHECK(!weapon_attach_effect_gate(houses, {ally}, none, true, true));
+    CHECK(weapon_attach_effect_gate(houses, {ally}, none, true, false));   // no invoker: no house check
+    ally.invoker_house = house_flags::owner;
+    CHECK(weapon_attach_effect_gate(houses, {ally}, none, true, true));
+
+    // Source filters.
+    AttachEffectGateData source;
+    source.required_types = {"A"};
+    source.ignore_from_same_source = true;
+    AttachedEffectView same{"A", {}};
+    same.from_source = true;
+    CHECK(!weapon_attach_effect_gate(source, {same}, none, true, true));
+    CHECK(weapon_attach_effect_gate(source, {same}, none, true, false));   // needs invoker+source
+    source.ignore_from_same_source = false;
+    source.same_source_only = true;
+    CHECK(weapon_attach_effect_gate(source, {same}, none, true, true));
+    AttachedEffectView other{"A", {}};
+    CHECK(!weapon_attach_effect_gate(source, {other}, none, true, true));
+
+    // CheckOnFirer reads the firer's effects instead of the target's.
+    AttachEffectGateData on_firer;
+    on_firer.required_types = {"A"};
+    on_firer.check_on_firer = true;
+    CHECK(!weapon_attach_effect_gate(on_firer, has_a, none, true, true));
+    CHECK(weapon_attach_effect_gate(on_firer, none, has_a, true, true));
+}
+
+void test_flag_parsing()
+{    MapIni ini;
     ini.put("W", "CanTarget", "infantry,units");
     ini.put("W", "CanTargetHouses", "owner,allies");
     ini.put("W", "CanTargetVeterancy", "veteran,elite");
@@ -343,6 +494,8 @@ int main()
     test_target_filter();
     test_keep_range();
     test_extra_range();
+    test_delayed_fire();
+    test_attach_effect_gate();
     test_flag_parsing();
     if (failures) {
         std::fprintf(stderr, "weapon ext: %d check(s) failed\n", failures);

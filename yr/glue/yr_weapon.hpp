@@ -226,6 +226,202 @@ inline int extra_range(ExtraRangeData const &data, bool chasing_target, bool mov
     return range;
 }
 
+// DelayedFire.*: the weapon fires after a timer instead of immediately, with an
+// optional animation on the firer (Phobos Ext/WeaponType + Hooks.Firing).
+struct DelayedFireData {
+    bool has_duration = false;         // DelayedFire.Duration (a range or a single value)
+    int duration_min = 0;
+    int duration_max = 0;
+    bool skip_in_transport = false;    // DelayedFire.SkipInTransport
+    std::string animation;            // DelayedFire.Animation
+    std::string open_topped_animation;  // DelayedFire.OpenToppedAnimation
+    bool has_open_topped_animation = false;
+    bool anim_is_attached = true;      // DelayedFire.AnimIsAttached
+    bool center_anim_on_firer = false; // DelayedFire.CenterAnimOnFirer
+    bool remove_anim_on_no_delay = false;  // DelayedFire.RemoveAnimOnNoDelay
+    bool pause_firing_sequence = false;    // DelayedFire.PauseFiringSequence
+    bool only_on_initial_burst = false;    // DelayedFire.OnlyOnInitialBurst
+    bool has_anim_offset = false;      // DelayedFire.AnimOffset (a CoordStruct)
+    int anim_offset_x = 0;
+    int anim_offset_y = 0;
+    int anim_offset_z = 0;
+    bool anim_on_turret = true;        // DelayedFire.AnimOnTurret
+};
+
+// What the delayed-fire hook does on this shot (Phobos TechnoExt::FireWeapon):
+// proceed normally, skip the shot while the timer runs, or start the timer (and
+// skip this shot). The caller passes `pause_applies` - the RTTI test (infantry,
+// or a turretless non-voxel unit) that makes PauseFiringSequence hold the
+// sequence instead of skipping.
+enum class DelayedFireResult { proceed, skip, start_and_skip };
+
+inline int delayed_fire_duration(DelayedFireData const &data, double roll)
+{
+    if (!data.has_duration) return 0;
+    int low = std::min(data.duration_min, data.duration_max);
+    int high = std::max(data.duration_min, data.duration_max);
+    if (low >= high) return std::max(low, 0);
+    double clamped = std::min(1.0, std::max(0.0, roll));
+    int value = low + (int)(clamped * (high - low + 1));
+    return std::max(std::min(high, value), 0);
+}
+
+inline DelayedFireResult delayed_fire(DelayedFireData const &data, bool in_transport, bool pause_applies,
+                                     int burst, int burst_index, bool timer_started,
+                                     bool timer_in_progress)
+{
+    if (!data.has_duration || (in_transport && data.skip_in_transport)) return DelayedFireResult::proceed;
+    if (data.pause_firing_sequence && pause_applies) return DelayedFireResult::proceed;
+    if (burst > 1 && data.only_on_initial_burst && burst_index != 0) return DelayedFireResult::proceed;
+    if (timer_in_progress) return DelayedFireResult::skip;
+    if (!timer_started) return DelayedFireResult::start_and_skip;
+    return DelayedFireResult::proceed;   // the timer finished: reset it and fire
+}
+
+// The animation to create for a delayed shot: the open-topped one when the
+// firer is transported and the weapon lists it, else the normal one.
+inline std::string const &delayed_fire_anim(DelayedFireData const &data, bool in_transport)
+{
+    if (in_transport && data.has_open_topped_animation) return data.open_topped_animation;
+    return data.animation;
+}
+
+// One active AttachEffect on a techno, as the weapon's attach-effect gate sees
+// it (TechnoExt::HasAttachedEffects). `from_source` is
+// AttachEffect::IsFromSource(invoker, source); `invoker_house` is the relation
+// bit (house_flags) of the effect's invoker house to the firer's house.
+struct AttachedEffectView {
+    std::string type;
+    std::vector<std::string> groups;
+    bool active = true;
+    bool cumulative = false;
+    int count = 1;                  // cumulative instances: how many are stacked
+    bool has_anim = false;
+    bool anim_present = false;
+    bool from_source = false;
+    int invoker_house = house_flags::none;
+};
+
+// AttachEffect.Required*/Disallowed*: the weapon's attach-effect gate.
+struct AttachEffectGateData {
+    std::vector<std::string> required_types;
+    std::vector<std::string> disallowed_types;
+    std::vector<std::string> required_groups;
+    std::vector<std::string> disallowed_groups;
+    std::vector<int> required_min_counts;
+    std::vector<int> required_max_counts;
+    std::vector<int> disallowed_min_counts;
+    std::vector<int> disallowed_max_counts;
+    bool required_any = false;      // AttachEffect.Required.Any
+    bool disallowed_any = true;      // AttachEffect.Disallowed.Any
+    int required_houses = house_flags::all;    // AttachEffect.Required.Houses
+    int disallowed_houses = house_flags::all;  // AttachEffect.Disallowed.Houses
+    bool check_on_firer = false;    // AttachEffect.CheckOnFirer
+    bool ignore_from_same_source = false;  // AttachEffect.IgnoreFromSameSource
+    bool same_source_only = false;  // AttachEffect.SameSourceOnly
+};
+
+// TechnoExt::HasAttachedEffects for one type list (or group list): whether the
+// techno has a matching active effect. With require_all every wanted entry must
+// match, else one match is enough. min/max counts only apply to cumulative
+// types (indexed by the wanted entry, the last value repeating).
+inline bool has_attached_effects(std::vector<AttachedEffectView> const &effects,
+                                std::vector<std::string> const &types,
+                                std::vector<std::string> const &groups, bool require_all,
+                                bool ignore_same_source, bool same_source_only,
+                                bool invoker_and_source, bool check_house, int affected_houses,
+                                std::vector<int> const &min_counts = {},
+                                std::vector<int> const &max_counts = {},
+                                bool require_anims = false)
+{
+    if (types.empty() && groups.empty()) return false;
+    size_t wanted = types.size() + groups.size();
+    size_t found = 0;
+    bool ignore = ignore_same_source && invoker_and_source;
+    bool same_only = same_source_only && invoker_and_source;
+
+    auto matches_name = [&](AttachedEffectView const &effect, size_t index) {
+        if (index < types.size()) return same_name(effect.type, types[index]);
+        std::string const &group = groups[index - types.size()];
+        for (std::string const &have : effect.groups)
+            if (same_name(have, group)) return true;
+        return false;
+    };
+    auto count_at = [](std::vector<int> const &list, size_t index) {
+        return list[std::min(index, list.size() - 1)];
+    };
+
+    for (size_t index = 0; index < wanted; ++index) {
+        int matched = 0;
+        for (AttachedEffectView const &effect : effects) {
+            if (!effect.active || !matches_name(effect, index)) continue;
+            if (require_anims && effect.has_anim && !effect.anim_present) continue;
+            if (ignore && effect.from_source) continue;
+            if (same_only && !effect.from_source) continue;
+            if (check_house && (affected_houses & effect.invoker_house) == 0) continue;
+            matched += effect.cumulative ? std::max(effect.count, 1) : 1;
+            if (!effect.cumulative) break;
+        }
+        bool ok = matched > 0;
+        if (ok && !min_counts.empty() && matched < count_at(min_counts, index)) ok = false;
+        if (ok && !max_counts.empty() && matched > count_at(max_counts, index)) ok = false;
+        if (ok) {
+            if (!require_all) return true;
+            ++found;
+        } else if (require_all) {
+            return false;
+        }
+    }
+    return require_all && found == wanted;
+}
+
+// WeaponTypeExt::HasRequiredAttachedEffects: false only when a listed
+// disallowed effect is present or a listed required effect is missing. With no
+// list at all it is true. The techno is the target unless CheckOnFirer; when
+// there is no techno the gate passes (upstream behaviour).
+inline bool weapon_attach_effect_gate(AttachEffectGateData const &gate,
+                                      std::vector<AttachedEffectView> const &target,
+                                      std::vector<AttachedEffectView> const &firer,
+                                      bool techno_exists, bool invoker_and_source)
+{
+    bool has_required_types = !gate.required_types.empty();
+    bool has_disallowed_types = !gate.disallowed_types.empty();
+    bool has_required_groups = !gate.required_groups.empty();
+    bool has_disallowed_groups = !gate.disallowed_groups.empty();
+    if (!has_required_types && !has_disallowed_types && !has_required_groups && !has_disallowed_groups)
+        return true;
+    if (!techno_exists) return true;
+
+    std::vector<AttachedEffectView> const &effects = gate.check_on_firer ? firer : target;
+    bool check_house = invoker_and_source;
+
+    if (has_disallowed_types &&
+        has_attached_effects(effects, gate.disallowed_types, {}, !gate.disallowed_any,
+                             gate.ignore_from_same_source, gate.same_source_only,
+                             invoker_and_source, check_house && gate.disallowed_houses != house_flags::all,
+                             gate.disallowed_houses, gate.disallowed_min_counts, gate.disallowed_max_counts))
+        return false;
+    if (has_disallowed_groups &&
+        has_attached_effects(effects, {}, gate.disallowed_groups, !gate.disallowed_any,
+                             gate.ignore_from_same_source, gate.same_source_only,
+                             invoker_and_source, check_house && gate.disallowed_houses != house_flags::all,
+                             gate.disallowed_houses, gate.disallowed_min_counts, gate.disallowed_max_counts))
+        return false;
+    if (has_required_types &&
+        !has_attached_effects(effects, gate.required_types, {}, !gate.required_any,
+                              gate.ignore_from_same_source, gate.same_source_only,
+                              invoker_and_source, check_house && gate.required_houses != house_flags::all,
+                              gate.required_houses, gate.required_min_counts, gate.required_max_counts))
+        return false;
+    if (has_required_groups &&
+        !has_attached_effects(effects, {}, gate.required_groups, !gate.required_any,
+                              gate.ignore_from_same_source, gate.same_source_only,
+                              invoker_and_source, check_house && gate.required_houses != house_flags::all,
+                              gate.required_houses, gate.required_min_counts, gate.required_max_counts))
+        return false;
+    return true;
+}
+
 // The weapon's full extension record. Fields the INI does not set keep the
 // engine's own value (the defaults below are the engine's or Phobos's).
 struct WeaponExtData {
@@ -271,6 +467,25 @@ struct WeaponExtData {
     std::string ambient_damage_warhead;   // AmbientDamage.Warhead
     bool ambient_damage_ignore_target = false;  // AmbientDamage.IgnoreTarget
     int ivan_bomb_visibility = house_flags::all;  // IvanBomb.Visibility
+
+    // The batch's remaining WeaponType keys (parsed here; a seam consumes them).
+    std::string rad_type;               // RadType (resolved by the host)
+    bool has_kick_out_passengers = false;
+    bool kick_out_passengers = false;    // KickOutPassengers
+    bool has_anim_update = false;
+    bool anim_update = false;           // Anim.Update
+    bool has_attack_friendlies = false;
+    bool attack_friendlies = false;     // AttackFriendlies
+    bool has_attack_cursor_on_friendlies = false;
+    bool attack_cursor_on_friendlies = false;  // AttackCursorOnFriendlies
+    bool has_attack_no_threat_buildings = false;
+    bool attack_no_threat_buildings = false;   // AttackNoThreatBuildings
+    bool has_cylinder_rangefinding = false;
+    bool cylinder_rangefinding = false; // CylinderRangefinding
+    bool abductor_reset_driver_killed = true;   // Abductor.ChangeOwner.ResetDriverKilled
+    bool abductor_ignore_driver_killed = false; // Abductor.ChangeOwner.IgnoreDriverKilled
+    DelayedFireData delayed_fire;      // DelayedFire.*
+    AttachEffectGateData attach_effect_gate;  // AttachEffect.Required*/Disallowed*
 };
 
 // A value at index, else the last listed, else fallback (Phobos's vector reads).
@@ -488,6 +703,66 @@ inline void load_weapon_ext(IniSource const &ini, std::string const &section, We
     out.ambient_damage_warhead = ini.read(section, "AmbientDamage.Warhead");
     out.ambient_damage_ignore_target = read_bool("AmbientDamage.IgnoreTarget", false);
     out.ivan_bomb_visibility = parse_house_flags(ini.read(section, "IvanBomb.Visibility"), house_flags::all);
+
+    // The batch's remaining WeaponType keys.
+    auto nullable_bool = [&](char const *key, bool &has, bool &value, bool fallback) {
+        std::string text = ini.read(section, key);
+        has = !text.empty();
+        value = parse_bool(text, fallback);
+    };
+    out.rad_type = ini.read(section, "RadType");
+    nullable_bool("KickOutPassengers", out.has_kick_out_passengers, out.kick_out_passengers, false);
+    nullable_bool("Anim.Update", out.has_anim_update, out.anim_update, false);
+    nullable_bool("AttackFriendlies", out.has_attack_friendlies, out.attack_friendlies, false);
+    nullable_bool("AttackCursorOnFriendlies", out.has_attack_cursor_on_friendlies,
+                  out.attack_cursor_on_friendlies, false);
+    nullable_bool("AttackNoThreatBuildings", out.has_attack_no_threat_buildings,
+                  out.attack_no_threat_buildings, false);
+    nullable_bool("CylinderRangefinding", out.has_cylinder_rangefinding, out.cylinder_rangefinding, false);
+    out.abductor_reset_driver_killed = read_bool("Abductor.ChangeOwner.ResetDriverKilled", true);
+    out.abductor_ignore_driver_killed = read_bool("Abductor.ChangeOwner.IgnoreDriverKilled", false);
+
+    // DelayedFire: a one- or two-number duration plus the animation controls.
+    std::vector<int> delayed = int_list(ini.read(section, "DelayedFire.Duration"));
+    if (!delayed.empty()) {
+        out.delayed_fire.has_duration = true;
+        out.delayed_fire.duration_min = delayed[0];
+        out.delayed_fire.duration_max = delayed.size() > 1 ? delayed[1] : delayed[0];
+    }
+    out.delayed_fire.skip_in_transport = read_bool("DelayedFire.SkipInTransport", false);
+    out.delayed_fire.animation = ini.read(section, "DelayedFire.Animation");
+    out.delayed_fire.open_topped_animation = ini.read(section, "DelayedFire.OpenToppedAnimation");
+    out.delayed_fire.has_open_topped_animation = !out.delayed_fire.open_topped_animation.empty();
+    out.delayed_fire.anim_is_attached = read_bool("DelayedFire.AnimIsAttached", true);
+    out.delayed_fire.center_anim_on_firer = read_bool("DelayedFire.CenterAnimOnFirer", false);
+    out.delayed_fire.remove_anim_on_no_delay = read_bool("DelayedFire.RemoveAnimOnNoDelay", false);
+    out.delayed_fire.pause_firing_sequence = read_bool("DelayedFire.PauseFiringSequence", false);
+    out.delayed_fire.only_on_initial_burst = read_bool("DelayedFire.OnlyOnInitialBurst", false);
+    std::vector<int> offset = int_list(ini.read(section, "DelayedFire.AnimOffset"));
+    out.delayed_fire.has_anim_offset = !offset.empty();
+    out.delayed_fire.anim_offset_x = offset.size() > 0 ? offset[0] : 0;
+    out.delayed_fire.anim_offset_y = offset.size() > 1 ? offset[1] : 0;
+    out.delayed_fire.anim_offset_z = offset.size() > 2 ? offset[2] : 0;
+    out.delayed_fire.anim_on_turret = read_bool("DelayedFire.AnimOnTurret", true);
+
+    // The attach-effect gate.
+    AttachEffectGateData &gate = out.attach_effect_gate;
+    gate.required_types = split_names(ini.read(section, "AttachEffect.RequiredTypes"));
+    gate.disallowed_types = split_names(ini.read(section, "AttachEffect.DisallowedTypes"));
+    gate.required_groups = split_names(ini.read(section, "AttachEffect.RequiredGroups"));
+    gate.disallowed_groups = split_names(ini.read(section, "AttachEffect.DisallowedGroups"));
+    gate.required_min_counts = int_list(ini.read(section, "AttachEffect.RequiredMinCounts"));
+    gate.required_max_counts = int_list(ini.read(section, "AttachEffect.RequiredMaxCounts"));
+    gate.disallowed_min_counts = int_list(ini.read(section, "AttachEffect.DisallowedMinCounts"));
+    gate.disallowed_max_counts = int_list(ini.read(section, "AttachEffect.DisallowedMaxCounts"));
+    gate.required_any = read_bool("AttachEffect.Required.Any", false);
+    gate.disallowed_any = read_bool("AttachEffect.Disallowed.Any", true);
+    gate.required_houses = parse_house_flags(ini.read(section, "AttachEffect.Required.Houses"), house_flags::all);
+    gate.disallowed_houses =
+        parse_house_flags(ini.read(section, "AttachEffect.Disallowed.Houses"), house_flags::all);
+    gate.check_on_firer = read_bool("AttachEffect.CheckOnFirer", false);
+    gate.ignore_from_same_source = read_bool("AttachEffect.IgnoreFromSameSource", false);
+    gate.same_source_only = read_bool("AttachEffect.SameSourceOnly", false);
 }
 
 }  // namespace yr_ext

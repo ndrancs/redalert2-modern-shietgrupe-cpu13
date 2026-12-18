@@ -12,6 +12,9 @@
 
 #include "yr_ext.hpp"
 #include "yr_ext_registry.hpp"
+// The AffectedTarget/AffectedHouse/AffectedVeterancy mask vocabulary is shared
+// with the weapon extensions (yr_weapon.hpp defines it once).
+#include "yr_weapon.hpp"
 
 namespace yr_ext {
 
@@ -83,6 +86,7 @@ struct WarheadExtData {
     bool shield_penetrate = false;   // Shield.Penetrate
     bool shield_break = false;       // Shield.Break
     bool affects_enemies = true;     // AffectsEnemies (default yes)
+    bool has_affects_owner = false;
     bool affects_owner = true;       // AffectsOwner (default yes)
     bool nonprovocative = false;     // Nonprovocative (skip House::Add_Anger)
     int transact_money = 0;          // TransactMoney (credit/debit attacker house)
@@ -149,6 +153,18 @@ struct WarheadExtData {
     double damage_source_health_multiplier = 1.0;  // DamageSourceHealthMultiplier
     double damage_target_health_multiplier = 1.0;  // DamageTargetHealthMultiplier
 
+    // Target gating (WarheadTypeExt::CanAffectTarget/CanTargetHouse).
+    double affects_below_percent = 1.0;  // AffectsBelowPercent
+    double affects_above_percent = 0.0;  // AffectsAbovePercent
+    int affects_veterancy = veterancy_flags::all;  // AffectsVeterancy
+    bool affects_neutral = true;         // AffectsNeutral
+    bool affects_invoker_only = false;   // AffectsInvokerOnly
+    bool affects_invoker_only_reverse = false;  // AffectsInvokerOnly.Reverse
+    bool has_affects_invoker_only_ignore = false;
+    bool affects_invoker_only_ignore = false;   // AffectsInvokerOnly.IgnoreInvokerState
+    int airstrike_targets = target_flags::building;  // AirstrikeTargets
+    bool effects_require_verses = false;  // EffectsRequireVerses
+
     bool has_any() const
     {
         return crit_chance > 0.0 || crit_extra_damage != 0 || shield_penetrate || shield_break ||
@@ -185,6 +201,57 @@ inline double house_damage_multiplier(WarheadExtData const &data, bool owner, bo
 inline bool affects_height(WarheadExtData const &data, bool in_air)
 {
     return in_air ? data.affects_air : data.affects_ground;
+}
+
+// What a candidate target is, for the warhead's target gate.
+struct WarheadTargetInfo {
+    double health_fraction = 1.0;
+    int veterancy = veterancy_flags::rookie;
+    bool is_invoker = false;
+    bool invoker_exists = false;
+    bool in_air = false;
+};
+
+// WarheadTypeExt::CanAffectTarget's pure part: the health threshold, the
+// veterancy mask, AffectsInvokerOnly and - only when EffectsRequireVerses -
+// the air/ground check. The versus-armor test stays with the caller that owns
+// the armor table.
+inline bool can_affect_target(WarheadExtData const &data, WarheadTargetInfo const &target,
+                              bool rules_ignore_invoker_state)
+{
+    if (target.health_fraction < data.affects_above_percent ||
+        target.health_fraction > data.affects_below_percent)
+        return false;
+    if ((data.affects_veterancy & target.veterancy) == 0) return false;
+    if (data.affects_invoker_only) {
+        if (target.invoker_exists) {
+            bool allowed = data.affects_invoker_only_reverse ? !target.is_invoker : target.is_invoker;
+            if (!allowed) return false;
+        } else {
+            bool ignore = data.has_affects_invoker_only_ignore ? data.affects_invoker_only_ignore
+                                                              : rules_ignore_invoker_state;
+            if (!ignore) return false;
+        }
+    }
+    if (!data.effects_require_verses) return true;
+    if (target.in_air && !data.affects_air) return false;
+    if (!target.in_air && !data.affects_ground) return false;
+    return true;
+}
+
+// WarheadTypeExt::CanTargetHouse: neutral filtering, owner, allies, enemies.
+// `is_allied` is HouseClass::IsAlliedWith(target) and `affects_allies` the
+// engine warhead's own AffectsAllies (AffectsOwner falls back to it when the
+// INI does not set it).
+inline bool can_target_house(WarheadExtData const &data, bool target_is_neutral, bool target_is_owner,
+                             bool is_allied, bool affects_allies)
+{
+    if (!data.affects_neutral && target_is_neutral) return false;
+    bool affects_owner = data.has_affects_owner ? data.affects_owner : affects_allies;
+    if (affects_owner && target_is_owner) return true;
+    if (affects_allies && is_allied) return !target_is_owner;
+    if (data.affects_enemies && !is_allied) return true;
+    return false;
 }
 
 // The animation index a splash list picks for a damage value and list size
@@ -228,7 +295,9 @@ inline void load_warhead_ext(IniSource const &ini, std::string const &section, W
     out.shield_penetrate = parse_bool(ini.read(section, "Shield.Penetrate"), false);
     out.shield_break = parse_bool(ini.read(section, "Shield.Break"), false);
     out.affects_enemies = parse_bool(ini.read(section, "AffectsEnemies"), true);
-    out.affects_owner = parse_bool(ini.read(section, "AffectsOwner"), true);
+    std::string owner_text = ini.read(section, "AffectsOwner");
+    out.has_affects_owner = !owner_text.empty();
+    out.affects_owner = parse_bool(owner_text, true);
     out.nonprovocative = parse_bool(ini.read(section, "Nonprovocative"), false);
     out.transact_money = parse_int(ini.read(section, "TransactMoney"), 0);
     out.attach_duration = parse_int(ini.read(section, "AttachEffect.Duration"), 0);
@@ -306,6 +375,19 @@ inline void load_warhead_ext(IniSource const &ini, std::string const &section, W
     out.damage_enemies_multiplier_berzerk = parse_double(ini.read(section, "DamageEnemiesMultiplier.Berzerk"), 1.0);
     out.damage_source_health_multiplier = parse_double(ini.read(section, "DamageSourceHealthMultiplier"), 1.0);
     out.damage_target_health_multiplier = parse_double(ini.read(section, "DamageTargetHealthMultiplier"), 1.0);
+
+    // Target gating.
+    out.affects_below_percent = parse_fraction(ini.read(section, "AffectsBelowPercent"), 1.0);
+    out.affects_above_percent = parse_fraction(ini.read(section, "AffectsAbovePercent"), 0.0);
+    out.affects_veterancy = parse_veterancy_flags(ini.read(section, "AffectsVeterancy"), veterancy_flags::all);
+    out.affects_neutral = read_bool("AffectsNeutral", true);
+    out.affects_invoker_only = read_bool("AffectsInvokerOnly", false);
+    out.affects_invoker_only_reverse = read_bool("AffectsInvokerOnly.Reverse", false);
+    text = ini.read(section, "AffectsInvokerOnly.IgnoreInvokerState");
+    out.has_affects_invoker_only_ignore = !text.empty();
+    out.affects_invoker_only_ignore = parse_bool(text, false);
+    out.airstrike_targets = parse_target_flags(ini.read(section, "AirstrikeTargets"), target_flags::building);
+    out.effects_require_verses = read_bool("EffectsRequireVerses", false);
 }
 
 }  // namespace yr_ext

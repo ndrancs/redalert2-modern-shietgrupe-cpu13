@@ -186,6 +186,92 @@ void test_combat_model()
     CHECK(plain.damage_owner_multiplier == 1.0 && !plain.has_any());
 }
 
+// AffectsBelow/AbovePercent, AffectsVeterancy, AffectsNeutral,
+// AffectsInvokerOnly and the pure target/house gates.
+void test_target_gate()
+{
+    MapIni ini;
+    ini.put("WH", "AffectsAbovePercent", "25%");
+    ini.put("WH", "AffectsBelowPercent", "75%");
+    ini.put("WH", "AffectsVeterancy", "veteran,elite");
+    ini.put("WH", "AffectsNeutral", "no");
+    ini.put("WH", "AffectsInvokerOnly", "yes");
+    ini.put("WH", "AffectsInvokerOnly.Reverse", "yes");
+    ini.put("WH", "AffectsInvokerOnly.IgnoreInvokerState", "yes");
+    ini.put("WH", "AirstrikeTargets", "infantry,units");
+    ini.put("WH", "EffectsRequireVerses", "yes");
+    ini.put("WH", "AffectsAir", "no");
+    WarheadExtData data;
+    load_warhead_ext(ini, "WH", data);
+    CHECK(data.affects_above_percent == 0.25 && data.affects_below_percent == 0.75);
+    CHECK(data.affects_veterancy == (veterancy_flags::veteran | veterancy_flags::elite));
+    CHECK(!data.affects_neutral);
+    CHECK(data.affects_invoker_only && data.affects_invoker_only_reverse);
+    CHECK(data.has_affects_invoker_only_ignore && data.affects_invoker_only_ignore);
+    CHECK(data.airstrike_targets == (target_flags::infantry | target_flags::unit));
+    CHECK(data.effects_require_verses && !data.affects_air);
+
+    WarheadTargetInfo target;
+    target.health_fraction = 0.5;
+    target.veterancy = veterancy_flags::veteran;
+    target.invoker_exists = true;
+    target.is_invoker = false;      // Reverse: only non-invokers pass
+    CHECK(can_affect_target(data, target, false));
+    target.is_invoker = true;
+    CHECK(!can_affect_target(data, target, false));
+    target.is_invoker = false;
+    target.health_fraction = 0.2;
+    CHECK(!can_affect_target(data, target, false));
+    target.health_fraction = 0.8;
+    CHECK(!can_affect_target(data, target, false));
+    target.health_fraction = 0.5;
+    target.veterancy = veterancy_flags::rookie;
+    CHECK(!can_affect_target(data, target, false));
+    target.veterancy = veterancy_flags::elite;
+    target.in_air = true;
+    CHECK(!can_affect_target(data, target, false));   // EffectsRequireVerses + AffectsAir=no
+    target.in_air = false;
+    CHECK(can_affect_target(data, target, false));
+
+    // No invoker: the warhead's own key wins over the rules' default.
+    target.invoker_exists = false;
+    CHECK(can_affect_target(data, target, false));
+    data.has_affects_invoker_only_ignore = false;
+    CHECK(!can_affect_target(data, target, false));
+    CHECK(can_affect_target(data, target, true));
+    // Without EffectsRequireVerses the height is not checked.
+    data.effects_require_verses = false;
+    target.in_air = true;
+    CHECK(can_affect_target(data, target, true));
+
+    // The house gate.
+    WarheadExtData house;
+    CHECK(can_target_house(house, true, false, false, false));    // neutral allowed by default
+    house.affects_neutral = false;
+    CHECK(!can_target_house(house, true, false, false, false));
+    house.has_affects_owner = true;
+    house.affects_owner = true;
+    CHECK(can_target_house(house, false, true, true, false));     // owner
+    CHECK(!can_target_house(house, false, false, true, false));   // ally, engine AffectsAllies off
+    CHECK(can_target_house(house, false, false, true, true));     // engine AffectsAllies on
+    CHECK(can_target_house(house, false, false, false, false));   // enemy
+    house.affects_enemies = false;
+    CHECK(!can_target_house(house, false, false, false, false));
+
+    // AffectsOwner absent falls back to AffectsAllies (Phobos's Nullable.Get).
+    WarheadExtData fallback;
+    CHECK(!fallback.has_affects_owner);
+    CHECK(can_target_house(fallback, false, true, true, true));
+    CHECK(!can_target_house(fallback, false, true, true, false));
+
+    // Absent keys: the defaults.
+    WarheadExtData plain;
+    CHECK(plain.affects_below_percent == 1.0 && plain.affects_above_percent == 0.0);
+    CHECK(plain.affects_veterancy == veterancy_flags::all && plain.affects_neutral);
+    CHECK(!plain.affects_invoker_only && !plain.has_affects_invoker_only_ignore);
+    CHECK(plain.airstrike_targets == target_flags::building);
+}
+
 }  // namespace
 
 int main()
@@ -193,6 +279,7 @@ int main()
     test_versus();
     test_flags();
     test_combat_model();
+    test_target_gate();
     if (failures) {
         std::fprintf(stderr, "warhead: %d check(s) failed\n", failures);
         return 1;

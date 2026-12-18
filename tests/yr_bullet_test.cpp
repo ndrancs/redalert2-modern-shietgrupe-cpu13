@@ -134,6 +134,40 @@ void test_terrain_subjects()
     CHECK(!subject_to_terrain(data, true, false, true, false, &detonate) && !detonate);
 }
 
+void test_airburst_extras()
+{
+    MapIni ini;
+    ini.put("B", "Airburst.TargetAsSource.SkipHeight", "yes");
+    ini.put("B", "Splits.TargetingDistance", "640");
+    ini.put("B", "Splits.TargetingDistance.Cylindrical", "yes");
+    ini.put("B", "AirburstWeapon.ApplyFirepowerMult", "yes");
+    ini.put("B", "AirburstWeapon.SourceScatterMin", "10");
+    ini.put("B", "AirburstWeapon.SourceScatterMax", "30");
+    ini.put("B", "AirburstWeapon.UseFiringEffects", "no");
+    ini.put("B", "AirburstWeapon.HeadToTarget", "yes");
+    ini.put("B", "AirburstWeapon.RadialFireSegments", "4");
+    BulletExtData data;
+    load_bullet_ext(ini, "B", data);
+    CHECK(data.has_airburst_target_as_source_skip_height && data.airburst_target_as_source_skip_height);
+    CHECK(data.splits_targeting_distance == 640 && data.has_splits_targeting_distance_cylindrical &&
+          data.splits_targeting_distance_cylindrical);
+    CHECK(data.has_airburst_weapon_apply_firepower && data.airburst_weapon_apply_firepower);
+    CHECK(data.airburst_weapon_source_scatter_min == 10 && data.airburst_weapon_source_scatter_max == 30);
+    CHECK(data.has_airburst_weapon_use_firing_effects && !data.airburst_weapon_use_firing_effects);
+    CHECK(data.has_airburst_weapon_head_to_target && data.airburst_weapon_head_to_target);
+    CHECK(data.airburst_weapon_radial_fire_segments == 4);
+    CHECK(airburst_source_scatter(data, 0.0) == 10);
+    CHECK(airburst_source_scatter(data, 0.5) == 20);
+    CHECK(airburst_source_scatter(data, 1.0) == 30);
+
+    BulletExtData plain;
+    CHECK(plain.splits_targeting_distance == 1280);
+    CHECK(airburst_source_scatter(plain, 0.5) == 0);
+    plain.airburst_weapon_source_scatter_min = 50;
+    plain.airburst_weapon_source_scatter_max = 10;   // inverted: the minimum
+    CHECK(airburst_source_scatter(plain, 0.5) == 50);
+}
+
 }  // namespace
 
 int main()
@@ -142,6 +176,7 @@ int main()
     test_gravity();
     test_scatter_and_retarget();
     test_terrain_subjects();
+    test_airburst_extras();
     if (failures) {
         std::fprintf(stderr, "bullet ext: %d check(s) failed\n", failures);
         return 1;

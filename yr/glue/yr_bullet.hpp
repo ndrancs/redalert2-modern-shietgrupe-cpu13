@@ -90,6 +90,22 @@ struct BulletExtData {
     bool arcing_allow_elevation_inaccuracy = false;
     bool has_arcing_consider_building_foundation = false;
     bool arcing_consider_building_foundation = false;
+
+    // Airburst/cluster extras of this batch.
+    bool has_airburst_target_as_source_skip_height = false;
+    bool airburst_target_as_source_skip_height = false;  // Airburst.TargetAsSource.SkipHeight
+    int splits_targeting_distance = 1280;                // Splits.TargetingDistance
+    bool has_splits_targeting_distance_cylindrical = false;
+    bool splits_targeting_distance_cylindrical = false;  // Splits.TargetingDistance.Cylindrical
+    bool has_airburst_weapon_apply_firepower = false;
+    bool airburst_weapon_apply_firepower = false;         // AirburstWeapon.ApplyFirepowerMult
+    int airburst_weapon_source_scatter_min = 0;           // AirburstWeapon.SourceScatterMin
+    int airburst_weapon_source_scatter_max = 0;           // AirburstWeapon.SourceScatterMax
+    bool has_airburst_weapon_use_firing_effects = false;
+    bool airburst_weapon_use_firing_effects = false;      // AirburstWeapon.UseFiringEffects
+    bool has_airburst_weapon_head_to_target = false;
+    bool airburst_weapon_head_to_target = false;          // AirburstWeapon.HeadToTarget
+    int airburst_weapon_radial_fire_segments = 0;         // AirburstWeapon.RadialFireSegments
 };
 
 // The gravity a bullet flies under (Phobos BulletTypeExt::GetAdjustedGravity):
@@ -109,6 +125,19 @@ inline int cluster_scatter(BulletExtData const &data, double roll)
     int value = data.cluster_scatter_min +
                 (int)(clamped * (data.cluster_scatter_max - data.cluster_scatter_min + 1));
     return std::min(data.cluster_scatter_max, value);
+}
+
+// The airburst source scatter in leptons (AirburstWeapon.SourceScatterMin/Max),
+// with the same inclusive draw as the cluster scatter.
+inline int airburst_source_scatter(BulletExtData const &data, double roll)
+{
+    if (data.airburst_weapon_source_scatter_min >= data.airburst_weapon_source_scatter_max)
+        return data.airburst_weapon_source_scatter_min;
+    int low = data.airburst_weapon_source_scatter_min;
+    int high = data.airburst_weapon_source_scatter_max;
+    double clamped = std::min(1.0, std::max(0.0, roll));
+    int value = low + (int)(clamped * (high - low + 1));
+    return std::min(high, value);
 }
 
 // Whether an airburst cluster may retarget its own source (RetargetSelf and
@@ -214,6 +243,25 @@ inline void load_bullet_ext(IniSource const &ini, std::string const &section, Bu
                        out.arcing_allow_elevation_inaccuracy);
     read_nullable_bool("Arcing.ConsiderBuildingFoundation", out.has_arcing_consider_building_foundation,
                        out.arcing_consider_building_foundation);
+
+    read_nullable_bool("Airburst.TargetAsSource.SkipHeight", out.has_airburst_target_as_source_skip_height,
+                       out.airburst_target_as_source_skip_height);
+    out.splits_targeting_distance = parse_int(ini.read(section, "Splits.TargetingDistance"), 1280);
+    read_nullable_bool("Splits.TargetingDistance.Cylindrical",
+                       out.has_splits_targeting_distance_cylindrical,
+                       out.splits_targeting_distance_cylindrical);
+    read_nullable_bool("AirburstWeapon.ApplyFirepowerMult", out.has_airburst_weapon_apply_firepower,
+                       out.airburst_weapon_apply_firepower);
+    out.airburst_weapon_source_scatter_min =
+        parse_int(ini.read(section, "AirburstWeapon.SourceScatterMin"), 0);
+    out.airburst_weapon_source_scatter_max =
+        parse_int(ini.read(section, "AirburstWeapon.SourceScatterMax"), 0);
+    read_nullable_bool("AirburstWeapon.UseFiringEffects", out.has_airburst_weapon_use_firing_effects,
+                       out.airburst_weapon_use_firing_effects);
+    read_nullable_bool("AirburstWeapon.HeadToTarget", out.has_airburst_weapon_head_to_target,
+                       out.airburst_weapon_head_to_target);
+    out.airburst_weapon_radial_fire_segments =
+        parse_int(ini.read(section, "AirburstWeapon.RadialFireSegments"), 0);
 }
 
 }  // namespace yr_ext
