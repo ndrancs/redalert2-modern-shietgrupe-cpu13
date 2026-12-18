@@ -1347,7 +1347,7 @@ int yr_ext_radsite_damage(void *cell, int frame, yr_ext_rad_apply_fn apply, void
         if (!find_warhead(type.warhead)) continue;
         int delay = defaults.use_global_application_delay ? defaults.application_delay : type.application_delay;
         if (delay == 0 || frame % delay) continue;
-        contributions.push_back(yr_ext::RadContribution{entry.type, entry.level});
+        contributions.push_back(yr_ext::RadContribution{entry.type, entry.level, entry.site});
     }
     if (contributions.empty()) return 1;   // typed radiation here: the engine's damage is skipped
 
