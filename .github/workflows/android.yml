@@ -141,6 +141,8 @@ jobs:
           "$RUNNER_TEMP/yr_weapon_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ebolt_test" tests/yr_ebolt_test.cpp
           "$RUNNER_TEMP/yr_ebolt_test"
+          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_bullet_test" tests/yr_bullet_test.cpp
+          "$RUNNER_TEMP/yr_bullet_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_lasertrail_test" tests/yr_lasertrail_test.cpp
           "$RUNNER_TEMP/yr_lasertrail_test"
           g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_house_test" tests/yr_house_test.cpp
@@ -172,7 +174,7 @@ jobs:
         run: |
           set -euo pipefail
           for t in yr_ext_test yr_ext_registry_test yr_warhead_test yr_attacheffect_test \
-                   yr_shield_test yr_ext_map_test yr_ext_save_test yr_weapon_test yr_ebolt_test yr_lasertrail_test yr_house_test yr_swtype_test yr_anim_test yr_ini_inherit_test yr_trajectory_test \
+                   yr_shield_test yr_ext_map_test yr_ext_save_test yr_weapon_test yr_ebolt_test yr_bullet_test yr_lasertrail_test yr_house_test yr_swtype_test yr_anim_test yr_ini_inherit_test yr_trajectory_test \
                    yr_sidebar_ui_test yr_digital_display_test yr_tooltip_text_test; do
             g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -o "$RUNNER_TEMP/${t}_san" "tests/$t.cpp"
             "$RUNNER_TEMP/${t}_san"

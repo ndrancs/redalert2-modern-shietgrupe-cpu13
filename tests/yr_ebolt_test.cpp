@@ -77,12 +77,40 @@ void test_arc_bound()
     CHECK(data.arcs == kEboltMaxArcs);
 }
 
+// Bolt.Duration is the engine's Lifetime exponent: 2^(clamp(n,1,31)-1).
+void test_duration_and_lifetime()
+{
+    CHECK(ebolt_lifetime(1) == 1);
+    CHECK(ebolt_lifetime(17) == (1 << 16));
+    CHECK(ebolt_lifetime(0) == 1);          // clamped up to 1
+    CHECK(ebolt_lifetime(32) == (1 << 30)); // clamped down to 31
+    CHECK(ebolt_lifetime(-5) == 1);
+
+    TestIni ini;
+    ini.values["EW.Bolt.Duration"] = "5";
+    ini.values["EW.Bolt.FollowFLH"] = "yes";
+    ini.values["EW.Bolt.ParticleSystem"] = "SparkSys";
+    EBoltExtData data;
+    load_ebolt_ext(ini, "EW", data);
+    CHECK(data.duration == 5);
+    CHECK(data.has_follow_flh && data.follow_flh);
+    CHECK(data.particle_system == "SparkSys");
+
+    // Absent keys: the default duration, no FLH override, no particle system.
+    TestIni empty;
+    load_ebolt_ext(empty, "EW", data);
+    CHECK(data.duration == kEboltDefaultDuration);
+    CHECK(!data.has_follow_flh && !data.follow_flh);
+    CHECK(data.particle_system.empty());
+}
+
 }  // namespace
 
 int main()
 {
     test_load();
     test_arc_bound();
+    test_duration_and_lifetime();
     if (failures) {
         std::fprintf(stderr, "ebolt ext: %d check(s) failed\n", failures);
         return 1;

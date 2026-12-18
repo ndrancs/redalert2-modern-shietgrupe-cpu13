@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The warhead side of the armor extensions (batch B5): each warhead's damage
-// multipliers by armor type, index-aligned with the armor registry so a custom
-// armor type gets its [Warhead] Versus.<name> value. The engine's own entries
-// stay in WarheadTypeClass::Modifier; only the extension's are kept here.
-// Pure C++ (no game headers), host-tested by tests/yr_warhead_test.cpp.
+// The warhead extensions (Phobos, src/Ext/WarheadType): the Versus table by
+// armor type, Phobos's combat keys (Crit, Shield, SplashList, targeting,
+// removal, damage multipliers, AttachEffect on hit) and the pure decisions
+// they make. The engine's own Versus entries stay in WarheadTypeClass::Modifier;
+// only the extension's are kept here. Pure C++ (no game headers), host-tested by
+// tests/yr_warhead_test.cpp.
 #pragma once
 
 #include <string>
@@ -67,12 +68,12 @@ inline void load_versus(IniSource const &ini, std::string const &section, Versus
     }
 }
 
-// Parses a fraction that may be written as "50%" or "0.5" (moved to yr_ext.hpp).
-
-// Phobos WarheadType combat extensions (batch B5): critical hits, shield
-// penetration/break, house targeting, nonprovocative, transact money, and
-// on-hit AttachEffect attach/remove lists.
+// Phobos WarheadType combat extensions: critical hits, shield
+// penetration/break, house targeting, nonprovocative, transact money,
+// on-hit AttachEffect attach/remove lists, animation lists, removals and
+// the per-relation damage multipliers.
 struct WarheadExtData {
+    // Existing combat extensions.
     double crit_chance = 0.0;        // Crit.Chance (0.0..1.0)
     int crit_extra_damage = 0;       // Crit.ExtraDamage
     bool crit_affects_infantry = true;
@@ -85,18 +86,117 @@ struct WarheadExtData {
     bool affects_owner = true;       // AffectsOwner (default yes)
     bool nonprovocative = false;     // Nonprovocative (skip House::Add_Anger)
     int transact_money = 0;          // TransactMoney (credit/debit attacker house)
-    int attach_duration = 0;         // AttachEffect.Duration (0 = type default)
+    int attach_duration = 0;        // AttachEffect.Duration (0 = type default)
     std::vector<std::string> attach_effects;  // AttachEffect.AttachTypes
     std::vector<std::string> remove_effects;  // AttachEffect.RemoveTypes
     std::vector<int> remove_groups;           // AttachEffect.RemoveGroups
+
+    // The rest of the warhead model (parsed here, wired by a seam when one owns it).
+    int reveal = 0;                  // Reveal
+    int create_gap = 0;               // CreateGap
+    std::vector<std::string> splash_list;   // SplashList (anim names)
+    bool splash_pick_random = false;  // SplashList.PickRandom
+    bool splash_create_all = false;   // SplashList.CreateAll
+    int splash_interval = 0;          // SplashList.CreationInterval
+    int splash_scatter_min = 0;       // SplashList.ScatterMin
+    int splash_scatter_max = 0;       // SplashList.ScatterMax
+    bool anim_pick_random = false;    // AnimList.PickRandom
+    bool anim_create_all = false;     // AnimList.CreateAll
+    int anim_interval = 0;            // AnimList.CreationInterval
+    int anim_scatter_min = 0;         // AnimList.ScatterMin
+    int anim_scatter_max = 0;         // AnimList.ScatterMax
+    bool has_create_anims_on_zero_damage = false;  // CreateAnimsOnZeroDamage
+    bool create_anims_on_zero_damage = false;
+    bool conventional_ignore_units = false;        // Conventional.IgnoreUnits
+    bool remove_disguise = false;     // RemoveDisguise
+    bool remove_mind_control = false; // RemoveMindControl
+    bool has_remove_mind_control_silent = false;
+    bool remove_mind_control_silent = false;  // RemoveMindControl.Silent
+    bool remove_parasite = false;     // RemoveParasite
+    bool has_remove_parasite = false;
+    std::vector<std::string> remove_parasite_allow;     // RemoveParasite.Allow
+    std::vector<std::string> remove_parasite_disallow;  // RemoveParasite.Disallow
+    bool has_decloak_damaged_targets = false;
+    bool decloak_damaged_targets = false;  // DecloakDamagedTargets
+    bool penetrates_iron_curtain = false;  // PenetratesIronCurtain
+    bool penetrates_force_shield = false;  // PenetratesForceShield
+    double rocker_amplitude_multiplier = 1.0;  // Rocker.AmplitudeMultiplier
+    bool has_rocker_amplitude_override = false;
+    int rocker_amplitude_override = 0;          // Rocker.AmplitudeOverride
+    bool temporal_apply_versus = false;         // Temporal.ApplyVersus
+    bool temporal_apply_multiplier = false;     // Temporal.ApplyMultiplier
+    std::string crit_warhead;        // Crit.Warhead (resolved by the host)
+    bool crit_warhead_full_detonation = false;  // Crit.Warhead.FullDetonation
+    double crit_affects_below_percent = 1.0;    // Crit.AffectsBelowPercent
+    double crit_affects_above_percent = 0.0;    // Crit.AffectsAbovePercent
+    std::string return_warhead;      // ReturnWarhead
+    int return_warhead_damage = 0;    // ReturnWarhead.Damage
+    double return_warhead_chance = 1.0;  // ReturnWarhead.Chance
+    bool return_warhead_full_detonation = false;
+    bool affects_air = true;         // AffectsAir
+    bool affects_ground = true;      // AffectsGround
+    bool cell_spread_cylinder = false;  // CellSpread.Cylinder
+    bool has_allow_damage_on_self = false;
+    bool allow_damage_on_self = false;  // AllowDamageOnSelf
+    bool has_merge_building_damage = false;
+    bool merge_building_damage = true;  // MergeBuildingDamage
+    double damage_owner_multiplier = 1.0;    // DamageOwnerMultiplier
+    double damage_allies_multiplier = 1.0;   // DamageAlliesMultiplier
+    double damage_enemies_multiplier = 1.0;  // DamageEnemiesMultiplier
+    double damage_owner_multiplier_berzerk = 1.0;
+    double damage_allies_multiplier_berzerk = 1.0;
+    double damage_enemies_multiplier_berzerk = 1.0;
+    double damage_source_health_multiplier = 1.0;  // DamageSourceHealthMultiplier
+    double damage_target_health_multiplier = 1.0;  // DamageTargetHealthMultiplier
 
     bool has_any() const
     {
         return crit_chance > 0.0 || crit_extra_damage != 0 || shield_penetrate || shield_break ||
                !affects_enemies || !affects_owner || nonprovocative || transact_money != 0 ||
-               !attach_effects.empty() || !remove_effects.empty() || !remove_groups.empty();
+               !attach_effects.empty() || !remove_effects.empty() || !remove_groups.empty() ||
+               reveal != 0 || create_gap != 0 || !splash_list.empty() || remove_disguise ||
+               remove_mind_control || remove_parasite || penetrates_iron_curtain ||
+               !affects_air || !affects_ground || cell_spread_cylinder ||
+               damage_owner_multiplier != 1.0 || damage_allies_multiplier != 1.0 ||
+               damage_enemies_multiplier != 1.0 || !return_warhead.empty() || !crit_warhead.empty();
     }
 };
+
+// Whether a critical hit may apply to a target at this health fraction
+// (Crit.AffectsAbovePercent .. Crit.AffectsBelowPercent).
+inline bool crit_health_allowed(WarheadExtData const &data, double health_fraction)
+{
+    return health_fraction >= data.crit_affects_above_percent &&
+           health_fraction <= data.crit_affects_below_percent;
+}
+
+// The damage multiplier by the victim's relation to the warhead's owner: one of
+// the three flags is set; a berzerk attacker uses the *.Berzerk values.
+inline double house_damage_multiplier(WarheadExtData const &data, bool owner, bool ally, bool enemy,
+                                      bool berzerk)
+{
+    if (owner) return berzerk ? data.damage_owner_multiplier_berzerk : data.damage_owner_multiplier;
+    if (ally) return berzerk ? data.damage_allies_multiplier_berzerk : data.damage_allies_multiplier;
+    if (enemy) return berzerk ? data.damage_enemies_multiplier_berzerk : data.damage_enemies_multiplier;
+    return 1.0;
+}
+
+// Whether the warhead may damage an object at this height (AffectsAir/Ground).
+inline bool affects_height(WarheadExtData const &data, bool in_air)
+{
+    return in_air ? data.affects_air : data.affects_ground;
+}
+
+// The animation index a splash list picks for a damage value and list size
+// (Phobos: min(size*35-1, damage)/35, or a random entry when PickRandom).
+inline int splash_anim_index(WarheadExtData const &data, int damage, int list_size, unsigned random)
+{
+    if (list_size <= 0) return -1;
+    if (data.splash_pick_random) return (int)(random % (unsigned)list_size);
+    int scaled = list_size * 35 - 1;
+    int clamped = damage > 0 ? (damage < scaled ? damage : scaled) : 0;
+    return clamped / 35;
+}
 
 inline void load_warhead_ext(IniSource const &ini, std::string const &section, WarheadExtData &out)
 {
@@ -138,6 +238,74 @@ inline void load_warhead_ext(IniSource const &ini, std::string const &section, W
         int group = parse_int(token, -1);
         if (group >= 0) out.remove_groups.push_back(group);
     }
+
+    auto read_bool = [&](char const *key, bool fallback) {
+        return parse_bool(ini.read(section, key), fallback);
+    };
+
+    out.reveal = parse_int(ini.read(section, "Reveal"), 0);
+    out.create_gap = parse_int(ini.read(section, "CreateGap"), 0);
+    out.splash_list = split_names(ini.read(section, "SplashList"));
+    out.splash_pick_random = read_bool("SplashList.PickRandom", false);
+    out.splash_create_all = read_bool("SplashList.CreateAll", false);
+    out.splash_interval = parse_int(ini.read(section, "SplashList.CreationInterval"), 0);
+    out.splash_scatter_min = parse_int(ini.read(section, "SplashList.ScatterMin"), 0);
+    out.splash_scatter_max = parse_int(ini.read(section, "SplashList.ScatterMax"), 0);
+    out.anim_pick_random = read_bool("AnimList.PickRandom", false);
+    out.anim_create_all = read_bool("AnimList.CreateAll", false);
+    out.anim_interval = parse_int(ini.read(section, "AnimList.CreationInterval"), 0);
+    out.anim_scatter_min = parse_int(ini.read(section, "AnimList.ScatterMin"), 0);
+    out.anim_scatter_max = parse_int(ini.read(section, "AnimList.ScatterMax"), 0);
+    std::string text = ini.read(section, "CreateAnimsOnZeroDamage");
+    out.has_create_anims_on_zero_damage = !text.empty();
+    out.create_anims_on_zero_damage = parse_bool(text, false);
+    out.conventional_ignore_units = read_bool("Conventional.IgnoreUnits", false);
+    out.remove_disguise = read_bool("RemoveDisguise", false);
+    out.remove_mind_control = read_bool("RemoveMindControl", false);
+    text = ini.read(section, "RemoveMindControl.Silent");
+    out.has_remove_mind_control_silent = !text.empty();
+    out.remove_mind_control_silent = parse_bool(text, false);
+    text = ini.read(section, "RemoveParasite");
+    out.has_remove_parasite = !text.empty();
+    out.remove_parasite = parse_bool(text, false);
+    out.remove_parasite_allow = split_names(ini.read(section, "RemoveParasite.Allow"));
+    out.remove_parasite_disallow = split_names(ini.read(section, "RemoveParasite.Disallow"));
+    text = ini.read(section, "DecloakDamagedTargets");
+    out.has_decloak_damaged_targets = !text.empty();
+    out.decloak_damaged_targets = parse_bool(text, false);
+    out.penetrates_iron_curtain = read_bool("PenetratesIronCurtain", false);
+    out.penetrates_force_shield = read_bool("PenetratesForceShield", false);
+    out.rocker_amplitude_multiplier = parse_double(ini.read(section, "Rocker.AmplitudeMultiplier"), 1.0);
+    text = ini.read(section, "Rocker.AmplitudeOverride");
+    out.has_rocker_amplitude_override = !text.empty();
+    out.rocker_amplitude_override = parse_int(text, 0);
+    out.temporal_apply_versus = read_bool("Temporal.ApplyVersus", false);
+    out.temporal_apply_multiplier = read_bool("Temporal.ApplyMultiplier", false);
+    out.crit_warhead = ini.read(section, "Crit.Warhead");
+    out.crit_warhead_full_detonation = read_bool("Crit.Warhead.FullDetonation", false);
+    out.crit_affects_below_percent = parse_fraction(ini.read(section, "Crit.AffectsBelowPercent"), 1.0);
+    out.crit_affects_above_percent = parse_fraction(ini.read(section, "Crit.AffectsAbovePercent"), 0.0);
+    out.return_warhead = ini.read(section, "ReturnWarhead");
+    out.return_warhead_damage = parse_int(ini.read(section, "ReturnWarhead.Damage"), 0);
+    out.return_warhead_chance = parse_fraction(ini.read(section, "ReturnWarhead.Chance"), 1.0);
+    out.return_warhead_full_detonation = read_bool("ReturnWarhead.FullDetonation", false);
+    out.affects_air = read_bool("AffectsAir", true);
+    out.affects_ground = read_bool("AffectsGround", true);
+    out.cell_spread_cylinder = read_bool("CellSpread.Cylinder", false);
+    text = ini.read(section, "AllowDamageOnSelf");
+    out.has_allow_damage_on_self = !text.empty();
+    out.allow_damage_on_self = parse_bool(text, false);
+    text = ini.read(section, "MergeBuildingDamage");
+    out.has_merge_building_damage = !text.empty();
+    out.merge_building_damage = parse_bool(text, true);
+    out.damage_owner_multiplier = parse_double(ini.read(section, "DamageOwnerMultiplier"), 1.0);
+    out.damage_allies_multiplier = parse_double(ini.read(section, "DamageAlliesMultiplier"), 1.0);
+    out.damage_enemies_multiplier = parse_double(ini.read(section, "DamageEnemiesMultiplier"), 1.0);
+    out.damage_owner_multiplier_berzerk = parse_double(ini.read(section, "DamageOwnerMultiplier.Berzerk"), 1.0);
+    out.damage_allies_multiplier_berzerk = parse_double(ini.read(section, "DamageAlliesMultiplier.Berzerk"), 1.0);
+    out.damage_enemies_multiplier_berzerk = parse_double(ini.read(section, "DamageEnemiesMultiplier.Berzerk"), 1.0);
+    out.damage_source_health_multiplier = parse_double(ini.read(section, "DamageSourceHealthMultiplier"), 1.0);
+    out.damage_target_health_multiplier = parse_double(ini.read(section, "DamageTargetHealthMultiplier"), 1.0);
 }
 
 }  // namespace yr_ext
