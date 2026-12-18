@@ -37,11 +37,30 @@ ELF_MAGIC = b'\x7fELF'
 SHT_INIT_ARRAY = 14
 
 
+def section_names(data, shoff, shentsize, shnum):
+    """The section names of an ELF64 object."""
+    shstrndx = struct.unpack_from('<H', data, 0x3E)[0]
+    if shstrndx == 0xFFFF or shstrndx >= shnum:
+        return []
+    base = shoff + shstrndx * shentsize
+    str_off = struct.unpack_from('<Q', data, base + 0x18)[0]
+    str_size = struct.unpack_from('<Q', data, base + 0x20)[0]
+    table = bytes(data[str_off:str_off + str_size])
+    names = []
+    for i in range(shnum):
+        name_off = struct.unpack_from('<I', data, shoff + i * shentsize)[0]
+        end = table.find(b'\0', name_off)
+        names.append(table[name_off:end].decode('latin-1') if end >= 0 else '')
+    return names
+
+
 def defer_elf(path, data, section, objcopy):
     """The arm64 Android build: .init_array renamed to section (a C identifier: lld then defines
-    __start_/__stop_<section>). The object is rewritten through llvm-objcopy, which rebuilds the
+    __start_/__stop_<section>). The object is renamed through llvm-objcopy, which rebuilds the
     section-name table; the section keeps its type but lld places it by name, so it is no longer
-    the loader's initialiser array."""
+    the loader's initialiser array. An object already renamed by the linker script
+    (yr/tools/defer_init.ld) has no .init_array name and is left alone - this also keeps
+    llvm-objcopy away from the oversized engine object (docs/subsystems/objcopy-limit.md)."""
     if not objcopy:
         return 0
     shoff = struct.unpack_from('<Q', data, 0x28)[0]
@@ -51,7 +70,10 @@ def defer_elf(path, data, section, objcopy):
         # ELF64 extended section numbering (>= 0xFF00 sections, e.g. RelWithDebInfo
         # -ffunction-sections/-fdata-sections with Ares): real count is shdr[0].sh_size.
         shnum = struct.unpack_from('<Q', data, shoff + 0x20)[0]
-    if not any(struct.unpack_from('<I', data, shoff + i * shentsize + 4)[0] == SHT_INIT_ARRAY for i in range(shnum)):
+    names = section_names(data, shoff, shentsize, shnum)
+    if section in names:
+        return 0
+    if '.init_array' not in names:
         return 0
     tmp = path.with_name(path.name + '.ra2tmp')
     subprocess.run([objcopy, '--rename-section', '.init_array=%s' % section, str(path), str(tmp)], check=True)

@@ -65,6 +65,18 @@ working - only the rename mechanism changes.
 - The section count of `yr-engine-one.o` (`readelf -S` in the ares lane), to
   confirm the >65,280 threshold rather than assuming it.
 
+## Status: deterministic, fix applied
+
+The rerun reproduced the objcopy error in the ares-phobos lane (the apk job
+passed that time), so it is deterministic. The fix is fix 1 below:
+`yr/tools/defer_init.ld` is passed as `-Wl,-T,...` to the partial link
+(`yr/combined.cmake`), and `defer_initializers.py` now skips an object whose
+section is already renamed (name-based check), so llvm-objcopy is never run on
+the oversized object. Validated locally with the NDK clang++ and the script:
+the link exits 0, the object has `__yre_init` INIT_ARRAY, and the defer step
+prints "0 initialiser sections deferred".
+
+
 ## Measured locally (2026-12-18)
 
 `llvm-readelf -h` on a sample of 10 YR unit objects in

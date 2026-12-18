@@ -235,6 +235,10 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       endforeach()
       set(ra2_one_export_flags "")
       set(ra2_one_defer_args --section "${engine}e_init" --objcopy "${CMAKE_OBJCOPY}")
+      # ELF: the .init_array rename is a link-time section assignment (the linker
+      # script), not llvm-objcopy, which rejects the oversized engine object
+      # (extended section numbering, .symtab_shndx; docs/subsystems/objcopy-limit.md).
+      set(ra2_one_link_script "-Wl,-T,${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_init.ld")
     else()
       set(ra2_one_arch_flags -arch arm64 ${ra2_one_r_target})
       set(ra2_one_filelist_arg "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
@@ -245,7 +249,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       set(ra2_one_defer_args --section "__${engine}e_init")
     endif()
     add_custom_command(OUTPUT "${out}"
-      COMMAND "${CMAKE_CXX_COMPILER}" ${ra2_one_arch_flags} -r -nostdlib -o "${out}"
+      COMMAND "${CMAKE_CXX_COMPILER}" ${ra2_one_arch_flags} -r -nostdlib ${ra2_one_link_script} -o "${out}"
               ${ra2_one_filelist_arg}
               ${ra2_one_alias_flags} ${ra2_one_export_flags}
       COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
