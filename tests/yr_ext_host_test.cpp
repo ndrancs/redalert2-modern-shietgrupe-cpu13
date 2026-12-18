@@ -620,6 +620,10 @@ int main(int argc, char **argv)
     bullet_trajectory();
     radiation();
 
+    // A Phobos extended trigger event stays tripped; the engine answers the rest.
+    CHECK(yr_ext_event_persistable(600) == 1);   // the shield-broken event
+    CHECK(yr_ext_event_persistable(10) == -1);    // an engine event: no answer
+
     // ROFMultiplier and DisableWeapons on AttachEffect.
     {
         void *u = (void *)80;

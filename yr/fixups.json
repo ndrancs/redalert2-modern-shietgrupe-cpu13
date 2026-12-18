@@ -2472,6 +2472,12 @@
    "old": "point + Point2D(0, Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 2",
    "new": "point + Point2D(YR_Ext_Anim_X_Offset(Type), Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 2",
    "why": "AnimType XDrawOffset (Phobos AnimTypeExt::XDrawOffset) applied to this draw position; YDrawOffset stays the engine's. No Ares row is on this text."
+  },
+  {
+   "file": "src/tevent.cpp",
+   "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
+   "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",
+   "why": "TEventClass::Is_To_Flag_As_Tripped: a Phobos extended event stays tripped, otherwise Ares's own answer (row 609, owned in yr/ext_overlap.json) or the engine switch. One owner of the line Ares edits."
   }
  ]
 }

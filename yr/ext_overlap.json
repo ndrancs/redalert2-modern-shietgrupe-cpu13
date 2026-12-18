@@ -6,6 +6,14 @@
  "rows": [
   {
    "indices": [
+    609
+   ],
+   "file": "src/tevent.cpp",
+   "owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "why": "Antares answers TEventClass::Is_To_Flag_As_Tripped with its persistable flag at the function's head. Our seam owns the same bytes: a Phobos extended event is persistable, else Ares's answer runs under RA2_HAVE_ARES, else the engine's own switch."
+  },
+  {
+   "indices": [
     117,
     277
    ],

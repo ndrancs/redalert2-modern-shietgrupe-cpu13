@@ -26,6 +26,7 @@
 #include "yr_radsite.hpp"
 #include "yr_radsite_save.hpp"
 #include "yr_lasertrail.hpp"
+#include "yr_aiext.hpp"
 #include "yr_anim.hpp"
 #include "yr_trajectory_engine.hpp"
 #include "yr_warhead.hpp"
@@ -1462,6 +1463,12 @@ int yr_ext_anim_x_offset(void const *type_key, int fallback)
     if (!ext_enabled()) return fallback;
     auto found = anim_type_ext().find(type_key);
     return found != anim_type_ext().end() ? found->second.x_offset : fallback;
+}
+
+int yr_ext_event_persistable(int event_kind)
+{
+    if (!ext_enabled()) return -1;
+    return yr_ext::trigger_event_persistable(event_kind) ? 1 : -1;
 }
 
 void yr_ext_radsite_set_type(void *site, void const *weapon_type, void *house, void *invoker)

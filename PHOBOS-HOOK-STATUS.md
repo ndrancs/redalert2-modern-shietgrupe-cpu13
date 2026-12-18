@@ -319,7 +319,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 0 | 0 | 0 | 45 | 1 remaining |
-| src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | - |
+| src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | 1 integrated |
 | src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 1 | 0 | 0 | 40 | 3 host_tested |
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
 | src/Phobos.cpp | 38 | 36 | 2 | 0 | 0 | 0 | 0 | 0 | 38 | - |
@@ -336,19 +336,19 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/SyncLogging.cpp | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | - |
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
-| src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | - |
+| src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 integrated |
 | src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 remaining, 3 integrated |
 | src/Ext/Cell | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/PhobosToolTip.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Ext/CaptureManager | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | - |
-| src/Ext/TAction | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | - |
+| src/Ext/TAction | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 1 integrated |
 | src/Phobos.Ext.cpp | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | - |
 | src/Blowfish/Hooks.Blowfish.cpp | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | - |
 | src/Ext/HouseType | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | - |
-| src/Ext/Team | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | - |
+| src/Ext/Team | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 1 integrated |
 | src/Misc/Selection.cpp | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | - |
-| src/Ext/TEvent | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | - |
+| src/Ext/TEvent | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 integrated |
 | src/Ext/Trigger | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | - |
 | src/Ext/VoxelAnimType | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | - |
 | src/Misc/Hooks.Crates.cpp | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | - |
@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 12 |
+| integrated | 13 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -404,6 +404,7 @@ site at that address and a site entry overrides it field by field.
 | ares | TechnoClass::AI hooks (amphibious conversion, passenger turret, techno art, attach update) | integrated | ares | YR_Ext_Techno_AI_Tick | `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | - | The seam calls them in upstream order only when Ares is enabled; no runtime test. |
 | ares | The rest of the Ares extension (superweapons, prerequisites, AI, UI, saves, ...) | remaining | ares | - | - | - | - | Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported. |
 | ares | Versus table and the ForceFire/Retaliate/PassiveAcquire flags | integrated | ares | YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire) | `src/combat.cpp` `src/techno.cpp` | `yr/glue/yr_ext_seam.cpp` `yr/glue/yr_warhead.hpp` | `tests/yr_warhead_test.cpp` | The shared accessor is compiled and owned by the seam (CI builds it), but the host test covers the derived Phobos flags, not a run against Ares's registry; no gameplay validation. |
+| phobos | AI/scripting extensions (script ranges, waypoint names, variables, team type) | integrated | - | YR_Ext_TEvent_Persistable (the trigger event seam) | `src/Ext/Team` `src/Ext/Script` `src/Ext/Scenario` `src/Ext/TEvent` `src/Ext/TAction` | `yr/glue/yr_aiext.hpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_aiext_test.cpp` | The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation. |
 | phobos | AnimType XDrawOffset | integrated | - | YR_Ext_Anim_Type_Loaded (the AnimType read seam) | `src/Ext/AnimType` | `yr/glue/yr_anim.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Only XDrawOffset is wired (the engine already has YDrawOffset) at the four draw positions; the bracket-width variants and the rest of AnimType's extension fields are not ported. No gameplay validation. |
 | phobos | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_attacheffect.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | ROFMultiplier and DisableWeapons are now wired (Rearm_Delay, Can_Fire) and host-tested; per-effect versus/penalty timers, animation, pips, cloak and invulnerability remain. |
 | phobos | AttachEffect animations | integrated | - | - | `src/New/Entity/AttachEffectClass` `src/New/Type/AttachEffectTypeClass` | `yr/glue/yr_attacheffect.hpp` `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_attacheffect_test.cpp` `tests/yr_ext_host_test.cpp` | Animation= and CumulativeAnimations (one anim per name while the effect is on, switched by stack count) are created/removed through the host queue drained by the glue (the cumulative part awaiting CI). RestartOnChange, CountIncrement and the idle/damaged anim variants are not ported; the anims are not saved (they are recreated on the next update after a load). No gameplay validation. |
@@ -454,7 +455,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/TechnoType | 49 | remaining | - | - |
 | src/Ext/Event | 48 | remaining | - | - |
 | src/Ext/Anim | 45 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
-| src/Ext/Scenario | 45 | remaining | - | - |
+| src/Ext/Scenario | 45 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
 | src/Ext/WarheadType | 41 | host_tested | - | Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested) |
 | src/Misc/Hooks.UI.cpp | 40 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Phobos.cpp | 38 | remaining | - | - |
@@ -471,19 +472,19 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/SyncLogging.cpp | 17 | remaining | - | - |
 | src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Side | 12 | remaining | - | - |
-| src/Ext/Script | 11 | remaining | - | - |
+| src/Ext/Script | 11 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
 | src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Cell | 10 | remaining | - | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | remaining | - | - |
 | src/Misc/PhobosToolTip.cpp | 10 | remaining | - | - |
 | src/Ext/CaptureManager | 9 | remaining | - | - |
-| src/Ext/TAction | 9 | remaining | - | - |
+| src/Ext/TAction | 9 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
 | src/Phobos.Ext.cpp | 9 | remaining | - | - |
 | src/Blowfish/Hooks.Blowfish.cpp | 8 | remaining | - | - |
 | src/Ext/HouseType | 8 | remaining | - | - |
-| src/Ext/Team | 8 | remaining | - | - |
+| src/Ext/Team | 8 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
 | src/Misc/Selection.cpp | 8 | remaining | - | - |
-| src/Ext/TEvent | 7 | remaining | - | - |
+| src/Ext/TEvent | 7 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
 | src/Ext/Trigger | 7 | remaining | - | - |
 | src/Ext/VoxelAnimType | 7 | remaining | - | - |
 | src/Misc/Hooks.Crates.cpp | 7 | remaining | - | - |
@@ -631,8 +632,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 19 |
-| remaining (not ported) | 1349 |
+| rows owned by our shared seams | 20 |
+| remaining (not ported) | 1348 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -682,7 +683,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | src/mouse.cpp | 8 | 0 |
 | src/parasite.cpp | 8 | 0 |
 | src/spawnmanager.cpp | 8 | 0 |
-| src/tevent.cpp | 8 | 0 |
+| src/tevent.cpp | 8 | 1 |
 | src/hover.cpp | 7 | 0 |
 | src/team.cpp | 7 | 0 |
 | src/txtlabel2.cpp | 7 | 0 |
@@ -748,6 +749,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 
 | seam owner | rows | files |
 |---|---:|---|
+| YR_Ext_TEvent_Persistable (the trigger event seam) | 1 | src/tevent.cpp (1) |
 | YR_Ext_Anim_Type_Loaded (the AnimType read seam) | 2 | src/animtype.cpp (2) |
 | YR_Ext_Techno_AI_Tick | 4 | src/techno.cpp (4) |
 | YR_Ext_Warhead_Multiplier | 4 | src/techno.cpp (3), src/combat.cpp (1) |

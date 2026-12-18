@@ -17,6 +17,7 @@
 #include "globals.h"
 #include "laser.h"
 #include "tactical.h"
+#include "tevent.h"
 #include "techno.h"
 #include "warhead.h"
 #include "_warhead.h"
@@ -223,6 +224,22 @@ void YR_Ext_EBolt_Removed(EBolt *bolt)
 #ifdef RA2_HAVE_ARES
 	ares::ebolt_removed(bolt);
 #endif
+}
+
+// ---- trigger events ---------------------------------------------------------------
+// TEventClass::Is_To_Flag_As_Tripped's answer for one event: a Phobos extended
+// event stays tripped; otherwise Ares's own answer (row 609 of the pinned tree,
+// owned in yr/ext_overlap.json) or the engine's switch decides. One owner of
+// the line Ares edits.
+int YR_Ext_TEvent_Persistable(TEventClass *event)
+{
+	if (!event) return -1;
+	int answer = yr_ext_event_persistable((int)event->Event);
+	if (answer >= 0) return answer;
+#ifdef RA2_HAVE_ARES
+	if (ares_on()) return ares::event_persistable((int)event->Event);
+#endif
+	return -1;
 }
 
 // One receipt for the combined rules load: the Phobos host and Antares build

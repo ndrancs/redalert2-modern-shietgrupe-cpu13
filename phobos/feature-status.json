@@ -463,6 +463,30 @@
   },
   {
    "layer": "phobos",
+   "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/Team",
+    "src/Ext/Script",
+    "src/Ext/Scenario",
+    "src/Ext/TEvent",
+    "src/Ext/TAction"
+   ],
+   "inherited": "",
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "evidence": [
+    "yr/glue/yr_aiext.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_aiext_test.cpp"
+   ],
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
    "name": "AttachEffect animations",
    "status": "integrated",
    "modules": [

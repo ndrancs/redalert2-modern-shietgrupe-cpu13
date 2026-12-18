@@ -116,6 +116,7 @@
   "src/ebolt.cpp": 2,
   "src/foot.cpp": 1,
   "src/techno.cpp": 12,
+  "src/tevent.cpp": 1,
   "src/xsurface.cpp": 1
  }
 }

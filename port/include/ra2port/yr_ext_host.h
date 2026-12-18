@@ -135,6 +135,11 @@ void *yr_ext_pending_anim_take(int *remove, char *type_name, int size, void **an
 /* The glue created the anim: remembers its pointer for the later remove. */
 void yr_ext_pending_anim_created(void *techno, char const *type_name, void *anim);
 
+/* ---- trigger event extensions (yr/glue/yr_aiext.hpp) ----
+ * 1 when a Phobos extended trigger event stays tripped (persistable), -1 when
+ * the engine or Ares must answer. */
+int yr_ext_event_persistable(int event_kind);
+
 /* Drops the rules source: after this the caching functions are no-ops (the
  * engine's INI is not kept beyond the load pass). */
 void yr_ext_source_release(void);
