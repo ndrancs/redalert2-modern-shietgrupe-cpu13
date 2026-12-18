@@ -173,8 +173,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mods_java"
           javac -d "$RUNNER_TEMP/mods_java" \
             android/app/src/main/java/io/github/ra2native/RA2/ModsCatalog.java \
-            tests/ModsCatalogTest.java
+            android/app/src/main/java/io/github/ra2native/RA2/DiagnosticBundle.java \
+            tests/ModsCatalogTest.java tests/DiagnosticBundleTest.java
           java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.ModsCatalogTest
+          java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.DiagnosticBundleTest
 
       # The same extension tests under ASan and UBSan (PLAN2.md P1's gate).
       - name: Extension tests under ASan and UBSan
