@@ -69,12 +69,32 @@ working - only the rename mechanism changes.
 
 The rerun reproduced the objcopy error in the ares-phobos lane (the apk job
 passed that time), so it is deterministic. The fix is fix 1 below:
-`yr/tools/defer_init.ld` is passed as `-Wl,-T,...` to the partial link
-(`yr/combined.cmake`), and `defer_initializers.py` now skips an object whose
-section is already renamed (name-based check), so llvm-objcopy is never run on
-the oversized object. Validated locally with the NDK clang++ and the script:
-the link exits 0, the object has `__yre_init` INIT_ARRAY, and the defer step
-prints "0 initialiser sections deferred".
+a generated per-engine linker script (`${engine}e_init`) is passed as
+`-Wl,-T,...` to the partial link (`yr/combined.cmake`), and
+`defer_initializers.py` now skips an object whose section is already renamed
+(name-based check), so llvm-objcopy is never run on the oversized object.
+
+One detail the first attempt missed and the final link exposed: a script-created
+output section is not an input section, so lld no longer synthesizes
+`__start_/__stop_<section>` (the run failed with `undefined symbol:
+__start_yre_init`). The generated script therefore defines both markers itself:
+
+```
+SECTIONS {
+  yre_init : {
+    __start_yre_init = .;
+    KEEP(*(.init_array))
+    __stop_yre_init = .;
+  }
+}
+INSERT AFTER .init_array;
+```
+
+Validated locally with the NDK clang++ on real YR unit objects: the partial link
+exits 0, `llvm-readelf -s` shows `__start_yre_init`/`__stop_yre_init` as GLOBAL
+in section `yre_init`, and the defer step prints "0 initialiser sections
+deferred".
+
 
 
 ## Measured locally (2026-12-18)

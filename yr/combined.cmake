@@ -235,10 +235,15 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       endforeach()
       set(ra2_one_export_flags "")
       set(ra2_one_defer_args --section "${engine}e_init" --objcopy "${CMAKE_OBJCOPY}")
-      # ELF: the .init_array rename is a link-time section assignment (the linker
-      # script), not llvm-objcopy, which rejects the oversized engine object
+      # ELF: the .init_array rename is a link-time section assignment (a generated
+      # linker script), not llvm-objcopy, which rejects the oversized engine object
       # (extended section numbering, .symtab_shndx; docs/subsystems/objcopy-limit.md).
-      set(ra2_one_link_script "-Wl,-T,${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_init.ld")
+      # The script also defines __start_/__stop_ for the section: a script-created
+      # output section is not an input section, so lld no longer synthesizes them.
+      set(ra2_one_link_script "${CMAKE_CURRENT_BINARY_DIR}/defer_init_${engine}.ld")
+      file(WRITE "${ra2_one_link_script}"
+           "SECTIONS {\n  ${engine}e_init : {\n    __start_${engine}e_init = .;\n    KEEP(*(.init_array))\n    __stop_${engine}e_init = .;\n  }\n}\nINSERT AFTER .init_array;\n")
+      set(ra2_one_link_script "-Wl,-T,${ra2_one_link_script}")
     else()
       set(ra2_one_arch_flags -arch arm64 ${ra2_one_r_target})
       set(ra2_one_filelist_arg "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist")
