@@ -9,9 +9,14 @@
 // this file includes its public hook header and calls it only behind
 // RA2_HAVE_ARES and ares::enabled. No Ares implementation is merged here.
 #include "always.h"
+#include "_convert.h"
+#include "_tactica.h"
+#include "convert.h"
+#include "dsurface.h"
 #include "ebolt.h"
 #include "globals.h"
 #include "laser.h"
+#include "tactical.h"
 #include "techno.h"
 #include "warhead.h"
 #include "_warhead.h"
@@ -166,11 +171,42 @@ void YR_Ext_Laser_Created(LaserDrawClass *laser, WeaponTypeClass *weapon)
 
 // ---- EBolt extensions --------------------------------------------------------------
 // The arc bound of the draw loop (Bolt.Arcs, clamped by the host) and the bolt's
-// lifetime entry: one owner of the lines Ares also edits (rows 195 and 200 of the
-// pinned tree, listed in yr/ext_overlap.json).
+// lifetime entry: one owner of the lines Ares also edits (rows 195, 199 and 200 of
+// the pinned tree, listed in yr/ext_overlap.json).
 int YR_Ext_EBolt_Arcs(EBolt *bolt, int fallback)
 {
 	return bolt ? yr_ext_ebolt_arcs(bolt, fallback) : fallback;
+}
+
+// EBolt::Draw_Bolt's three arcs. Ares draws them itself when its weapon table has
+// Bolt.* settings; otherwise our side table does: a disabled strand is skipped,
+// a named colour becomes a hicolor pixel, and an unnamed one keeps the engine's
+// palette index (strand 0 is white 15, the other two the bolt colour). False
+// lets the engine's own three FUN_004C1E70 calls run unchanged.
+int YR_Ext_EBolt_Draw(EBolt *bolt, Coord const *starts, Coord const *ends, int color, int start_depth, int end_depth)
+{
+#ifdef RA2_HAVE_ARES
+	if (ares_on() && ares::ebolt_draw_arcs(bolt, starts, ends, color, start_depth, end_depth)) return 1;
+#endif
+	if (!bolt || !yr_ext_ebolt_active(bolt)) return 0;
+	for (int strand = 0; strand < 3; ++strand) {
+		if (!yr_ext_ebolt_drawn(bolt, strand)) continue;
+		int red = 0, green = 0, blue = 0;
+		// The port's surfaces are 16-bit hicolor, so an RGB colour is the
+		// surface pixel directly (as Ares does); a palette index goes through
+		// the engine's drawer like FUN_004C1E70.
+		int pixel = yr_ext_ebolt_color(bolt, strand, &red, &green, &blue)
+			? DSurface::Build_Hicolor_Pixel(red, green, blue)
+			: NormalDrawer->Convert_Pixel(strand == 0 ? 15 : color);
+		Point2D p1;
+		Point2D p2;
+		TacticalMap->Coord_To_Pixel(starts[strand], p1);
+		TacticalMap->Coord_To_Pixel(ends[strand], p2);
+		int d1 = start_depth - Tactical::Z_Lepton_To_Pixel(starts[strand].Z) - 2;
+		int d2 = end_depth - Tactical::Z_Lepton_To_Pixel(ends[strand].Z) - 2;
+		DSurface::Composite->Draw_Depth_Shaded_Line(DSurface::ViewBounds, p1, p2, pixel, d1, d2);
+	}
+	return 1;
 }
 
 void YR_Ext_EBolt_Created(EBolt *bolt, WeaponTypeClass const *weapon)

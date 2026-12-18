@@ -408,7 +408,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | AttachEffect, shield and timer persistence in saves | integrated | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | `yr/glue/yr_ext_save.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_save_test.cpp` `tests/yr_ext_host_test.cpp` | The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation. |
 | phobos | Custom armor types (ArmorTypes) and warhead Versus | host_tested | - | YR_Ext_Warhead_Multiplier | `src/Utilities` `src/New/Type` `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_warhead.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_warhead_test.cpp` `tests/yr_ext_registry_test.cpp` | Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported. |
 | phobos | Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) | host_tested | - | - | `src/Ext/Techno` `src/Ext/WarheadType` | `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested. |
-| phobos | EBolt arc bound and per-bolt lifetime | integrated | - | - | `src/Ext/EBolt` | `yr/glue/yr_ebolt.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ebolt_test.cpp` | Bolt.Arcs bounds the draw loop and the side table is created/erased with the bolt; the strand colour drawing (Ares row 199) and particle system are not wired. |
+| phobos | EBolt arcs, strand colours and per-bolt lifetime | integrated | - | - | `src/Ext/EBolt` | `yr/glue/yr_ebolt.hpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ebolt_test.cpp` | Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand and Bolt.ColorN colours it (Ares row 199 is owned by the same seam), and the side table is created/erased with the bolt; the particle system is not wired. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
 | phobos | OmniFire.TurnToTarget | integrated | - | - | `src/Ext/WeaponType` `src/Ext/Unit` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_weapon_test.cpp` | First cut: turretless, non-spinning, non-moving units; the NoTurret_TrackTarget REARM option, warping check and jumpjet locomotion facing are not ported. No Ares row is in the anchor. |
@@ -459,7 +459,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/TerrainType | 28 | remaining | - | - |
 | src/Ext/Foot | 26 | remaining | - | - |
 | src/Ext/Tiberium | 24 | remaining | - | - |
-| src/Ext/EBolt | 21 | integrated | - | EBolt arc bound and per-bolt lifetime (integrated) |
+| src/Ext/EBolt | 21 | integrated | - | EBolt arcs, strand colours and per-bolt lifetime (integrated) |
 | src/Ext/Rules | 20 | remaining | - | - |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | remaining | - | - |
 | src/Ext/RadSite | 19 | integrated | - | Radiation types (multi-type fields, per-type level, delay, colour, damage) (integrated) |
@@ -628,8 +628,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 16 |
-| remaining (not ported) | 1352 |
+| rows owned by our shared seams | 17 |
+| remaining (not ported) | 1351 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -699,7 +699,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | src/droppod.cpp | 5 | 0 |
 | src/factory.cpp | 5 | 0 |
 | src/capturemanager.cpp | 4 | 0 |
-| src/ebolt.cpp | 4 | 1 |
+| src/ebolt.cpp | 4 | 2 |
 | src/event.cpp | 4 | 0 |
 | src/findpath2.cpp | 4 | 0 |
 | src/infatype.cpp | 4 | 0 |
@@ -754,6 +754,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | YR_Ext_RadSite_Foot (the foot radiation seam) | 1 | src/foot.cpp (1) |
 | YR_Ext_Laser_Created (the laser tail seam) | 1 | src/techno.cpp (1) |
 | YR_Ext_EBolt_Created (the EBolt lifetime seam) | 1 | src/techno.cpp (1) |
+| YR_Ext_EBolt_Draw (the EBolt draw seam) | 1 | src/ebolt.cpp (1) |
 | YR_Ext_EBolt_Removed (the EBolt lifetime seam) | 1 | src/ebolt.cpp (1) |
 
 Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree's

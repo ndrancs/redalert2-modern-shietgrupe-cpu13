@@ -812,6 +812,11 @@ void yr_ext_ebolt_destroy(void *bolt)
     if (bolt) ebolt_ext().erase(bolt);
 }
 
+int yr_ext_ebolt_active(void *bolt)
+{
+    return ebolt_ext().find(bolt) != ebolt_ext().end() ? 1 : 0;
+}
+
 int yr_ext_ebolt_arcs(void *bolt, int fallback)
 {
     auto found = ebolt_ext().find(bolt);

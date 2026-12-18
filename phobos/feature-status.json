@@ -401,7 +401,7 @@
   },
   {
    "layer": "phobos",
-   "name": "EBolt arc bound and per-bolt lifetime",
+   "name": "EBolt arcs, strand colours and per-bolt lifetime",
    "status": "integrated",
    "modules": [
     "src/Ext/EBolt"
@@ -411,12 +411,13 @@
    "evidence": [
     "yr/glue/yr_ebolt.hpp",
     "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json",
     "port/src/yr_ext_host.cpp"
    ],
    "tests": [
     "tests/yr_ebolt_test.cpp"
    ],
-   "limitations": "Bolt.Arcs bounds the draw loop and the side table is created/erased with the bolt; the strand colour drawing (Ares row 199) and particle system are not wired."
+   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand and Bolt.ColorN colours it (Ares row 199 is owned by the same seam), and the side table is created/erased with the bolt; the particle system is not wired."
   },
   {
    "layer": "phobos",

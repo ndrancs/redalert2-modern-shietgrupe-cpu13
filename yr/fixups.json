@@ -2396,6 +2396,12 @@
    "why": "Bolt.Arcs bounds the draw loop (Phobos EBolt_DrawArcs); the host clamps it to the eight-segment stack. No Ares row is on this line."
   },
   {
+   "file": "src/ebolt.cpp",
+   "old": "\t\t\t\tFUN_004C1E70(starts[1], ends[1], color, start_z, end_z);\n\t\t\t\tFUN_004C1E70(starts[2], ends[2], color, start_z, end_z);\n\t\t\t\tFUN_004C1E70(starts[0], ends[0], 15, start_z, end_z);\n",
+   "new": "\t\t\t\t{\n\t\t\t\t\textern int YR_Ext_EBolt_Draw(EBolt *, Coord const *, Coord const *, int, int, int);\n\t\t\t\t\tif (!YR_Ext_EBolt_Draw(this, starts, ends, color, start_z, end_z)) {\n\t\t\t\t\t\tFUN_004C1E70(starts[1], ends[1], color, start_z, end_z);\n\t\t\t\t\t\tFUN_004C1E70(starts[2], ends[2], color, start_z, end_z);\n\t\t\t\t\t\tFUN_004C1E70(starts[0], ends[0], 15, start_z, end_z);\n\t\t\t\t\t}\n\t\t\t\t}\n",
+   "why": "The three arc draws of EBolt::Draw_Bolt (Phobos EBolt_DrawArcs) and the lines Ares edits (row 199, owned in yr/ext_overlap.json): the seam draws Ares's arcs when Ares has the settings, else ours from the bolt side table (Bolt.DisableN skips a strand, Bolt.ColorN names its hicolor pixel), and the engine's own lines run when neither has anything."
+  },
+  {
    "file": "src/bullet.cpp",
    "old": "\t\tBulletClass * bullet = Create_Bullet(btype, cell, Payback, weapon->Attack, weapon->WarheadPtr, 50, false);\n\t\tif (bullet != NULL) {\n\t\t\tTVelocity3D<double> velocity(DirType((Dir256)Random_Pick(DIR_MIN, DIR_NE)), DirType(DIR_S), weapon->MaxSpeed / 10);\n\t\t\tbullet->Unlimbo(PositionCoord, velocity);\n\t\t}\n\t}\n}",
    "new": "\t\tBulletClass * bullet = Create_Bullet(btype, cell, Payback, weapon->Attack, weapon->WarheadPtr, 50, false);\n\t\tif (bullet != NULL) {\n\t\t\tTVelocity3D<double> velocity(DirType((Dir256)Random_Pick(DIR_MIN, DIR_NE)), DirType(DIR_S), weapon->MaxSpeed / 10);\n\t\t\tbullet->Unlimbo(PositionCoord, velocity);\n\t\t}\n\t}\n\t{ extern void YR_Ext_Bullet_Extra_Warheads(BulletClass *, Coord const &, TechnoClass *); YR_Ext_Bullet_Extra_Warheads(this, coord, Payback); }\n}",

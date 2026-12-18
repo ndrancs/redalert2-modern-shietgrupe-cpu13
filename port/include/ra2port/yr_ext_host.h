@@ -92,6 +92,9 @@ char const *yr_ext_weapon_extra_warhead_name(void const *type_key, int index);
 void yr_ext_ebolt_create(void *bolt, void const *weapon_key);
 /* The bolt is gone: a reused address inherits nothing. */
 void yr_ext_ebolt_destroy(void *bolt);
+/* Whether the bolt has Bolt.* settings at all: 0 means the engine's own three
+ * arcs are drawn unchanged. */
+int yr_ext_ebolt_active(void *bolt);
 /* The arc bound the draw loop uses (the engine's fallback when unnamed). */
 int yr_ext_ebolt_arcs(void *bolt, int fallback);
 /* Whether one strand (0-2) is drawn. */

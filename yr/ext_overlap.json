@@ -98,6 +98,14 @@
   },
   {
    "indices": [
+    199
+   ],
+   "file": "src/ebolt.cpp",
+   "owner": "YR_Ext_EBolt_Draw (the EBolt draw seam)",
+   "why": "Antares draws a bolt's three arcs with its per-weapon Bolt.Color1-3/Disable1-3. Our bolt side table holds the same settings, so one seam draws Ares's arcs when Ares is on, else ours (a disabled strand skipped, a named colour as a hicolor pixel), and falls back to the engine's three lines."
+   },
+  {
+   "indices": [
     200
    ],
    "file": "src/ebolt.cpp",
