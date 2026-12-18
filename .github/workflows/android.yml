@@ -310,24 +310,24 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          # This lane's own cache (the measurement of a shared one: only 3.9%
-          # hits, since each configuration compiles a different object set).
-          # 2 GB each keeps three namespaces plus the toolchains and Gradle
-          # under the 10 GB repository quota; 5 GB each would not fit.
-          # The environment override survives the cache restore (a restored
-          # ccache.conf would otherwise set its own limit again). The compiler
-          # is checked by content, not mtime: the NDK is reinstalled on every
-          # runner, and an mtime check would invalidate every cached object.
-          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
-          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
-          ccache --max-size=2G
+          # One controlled config, outside the restored cache directory: a
+          # restored ccache.conf must never override it. Paths are made
+          # workspace-relative so the apk and combined build directories hash
+          # alike, and objects are compressed to fit more of them in 2 GB.
+          printf '%s\n' \
+            'max_size = 2G' \
+            'compiler_check = content' \
+            "base_dir = $GITHUB_WORKSPACE" \
+            'hash_dir = false' \
+            'compression = true' > "$HOME/.cache/ccache-ci.conf"
+          echo "CCACHE_CONFIGPATH=$HOME/.cache/ccache-ci.conf" >> "$GITHUB_ENV"
       - name: Cache ccache
         id: ccache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-apk-${{ env.NDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-apk-${{ env.NDK_VERSION }}-
+          key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}-apk
+          restore-keys: ccache-combined-${{ env.NDK_VERSION }}-
       - name: assembleDebug
         run: |
           set -euo pipefail
@@ -588,18 +588,19 @@ jobs:
         run: |
           command -v ccache > /dev/null || sudo apt-get install -y ccache
           echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
-          # The environment override survives the cache restore (a restored
-          # ccache.conf would otherwise set its own limit again). The compiler
-          # is checked by content, not mtime: the NDK is reinstalled on every
-          # runner, and an mtime check would invalidate every cached object.
-          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
-          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
-          ccache --max-size=2G
+          printf '%s\n' \
+            'max_size = 2G' \
+            'compiler_check = content' \
+            "base_dir = $GITHUB_WORKSPACE" \
+            'hash_dir = false' \
+            'compression = true' > "$HOME/.cache/ccache-ci.conf"
+          echo "CCACHE_CONFIGPATH=$HOME/.cache/ccache-ci.conf" >> "$GITHUB_ENV"
       - name: Cache ccache
-        uses: actions/cache@v4
+        # Restore only: the apk lane is the single writer of this namespace.
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}
+          key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}-combined
           restore-keys: ccache-combined-${{ env.NDK_VERSION }}-
       - name: Configure (YR + combined + one executable, arm64-v8a)
         run: |
@@ -608,10 +609,12 @@ jobs:
           export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
           export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
           cmake -S . -B build/android-combined -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DANDROID_STL=c++_shared \
+            -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
             -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
             -DRA2_LLVM_MINGW="$RA2_LLVM_MINGW" \
             -DRA2_NATIVE_YR=ON -DRA2_NATIVE_COMBINED=ON -DRA2_NATIVE_ONE_EXECUTABLE=ON 2>&1 | tee combined-log.txt
