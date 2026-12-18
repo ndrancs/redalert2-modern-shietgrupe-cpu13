@@ -1773,11 +1773,11 @@ static Uint64 stats_gesture_ms = 0;
 static float stats_moved = 0;
 // PLAN1 U5: the same overlay, extended - SDL's high-resolution counter, the logic tick
 // count at the host's frame seam, the phase times, and a bounded rolling frame buffer for
-// the worst frame and the p50/p95/p99 (and the p99-derived 1% low).
+// the worst frame, the p50/p95/p99 and the 1% / 0.1% lows (the mean of the slowest frames).
 Uint64 stats_perf_freq = 0;
 int stats_logic_tps = 0;
 double stats_present_ms = 0, stats_input_ms = 0, stats_game_ms = 0, stats_worst_ms = 0;
-double stats_p50 = 0, stats_p95 = 0, stats_p99 = 0, stats_low1 = 0;
+double stats_p50 = 0, stats_p95 = 0, stats_p99 = 0, stats_low1 = 0, stats_low01 = 0;
 double stats_input_p95 = 0, stats_present_p95 = 0, stats_game_p95 = 0;
 // A bounded rolling buffer of one phase's per-frame milliseconds (the math and its host
 // test are in perf_stats.hpp): no heap, no stored sort.
@@ -1803,7 +1803,8 @@ void stats_percentiles()
     stats_p50 = frame_ring.percentile(0.50);
     stats_p95 = frame_ring.percentile(0.95);
     stats_p99 = frame_ring.percentile(0.99);
-    stats_low1 = stats_p99 > 0 ? 1000.0 / stats_p99 : 0;
+    stats_low1 = frame_ring.low_fps(0.01);
+    stats_low01 = frame_ring.low_fps(0.001);
     stats_input_p95 = input_ring.percentile(0.95);
     stats_present_p95 = present_ring.percentile(0.95);
     stats_game_p95 = game_ring.percentile(0.95);
@@ -1860,7 +1861,7 @@ void draw_stats(float density)
     SDL_SetRenderScale(renderer, density, density);
     snprintf(line, sizeof line, "FPS %d   logic %d/s   worst %.0f ms", stats_fps, stats_logic_tps, stats_worst_ms);
     SDL_RenderDebugText(renderer, (float)(left + 4), (float)(usable.y + usable.h - 82), line);
-    snprintf(line, sizeof line, "p50 %.1f  p95 %.1f  p99 %.1f  1%% low %.0f", stats_p50, stats_p95, stats_p99, stats_low1);
+    snprintf(line, sizeof line, "p50 %.1f  p95 %.1f  p99 %.1f  1%% low %.0f  0.1%% low %.0f", stats_p50, stats_p95, stats_p99, stats_low1, stats_low01);
     SDL_RenderDebugText(renderer, (float)(left + 4), (float)(usable.y + usable.h - 68), line);
     snprintf(line, sizeof line, "in %.1f  game %.1f  present %.1f ms", stats_input_ms, stats_game_ms, stats_present_ms);
     SDL_RenderDebugText(renderer, (float)(left + 4), (float)(usable.y + usable.h - 54), line);

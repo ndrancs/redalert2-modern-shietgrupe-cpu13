@@ -52,6 +52,17 @@ int main()
     CHECK(mixed.percentile(0.50) == 20);
     CHECK(mixed.values[0] == 30 && mixed.values[1] == 10 && mixed.values[2] == 20);
 
+    // The low FPS is the mean of the slowest frames, not the p99 relabeled.
+    SampleRing frames;
+    for (int i = 1; i <= 10; ++i) frames.add((float)i);
+    CHECK(frames.slowest_mean(0.10) == 10.0);            // one slowest frame
+    CHECK(frames.slowest_mean(0.20) == 9.5);             // (10 + 9) / 2
+    CHECK(frames.slowest_mean(0.001) == 10.0);           // at least one
+    CHECK(frames.slowest_mean(1.0) == 5.5);              // every frame
+    CHECK(frames.low_fps(0.20) == 1000.0 / 9.5);
+    CHECK(frames.average_fps() == 1000.0 / 5.5);
+    CHECK(empty.slowest_mean(0.01) == 0 && empty.low_fps(0.01) == 0 && empty.average_fps() == 0);
+
     // RSS from the real page size: 1 GiB is 1 GiB on 4 KB and 16 KB pages alike.
     CHECK(perf_stats::rss_mb(0, 4096) == 0);
     CHECK(perf_stats::rss_mb(100, 0) == 0);
