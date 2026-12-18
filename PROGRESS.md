@@ -966,16 +966,24 @@ CI-verified at these commits (all four jobs green unless noted):
 
 ## Session state (2026-12-18, for a context compaction)
 
-Verified head at this point: b48e666. Green runs behind it: 50332989233 at
-ee770f7, 50337678167 at d337545 (Crater.DestroyTiberium), and 50340872960 at
-347eb84 (weapon gravity/AAOnly) - each with all four jobs green (arm64,
-combined, ares-phobos, apk). Before those: 99c8d5f (run 50327538035 green),
-then 86531e8 (launcher Share diagnostics), 0bd1ae3 (Java test in CI), e4a114f
-(the mod [Strings] fix; its first run 50331079148 failed in the host step
-because mod_strings_test did not supply the Linux stubs port_core needs -
-fixed in ee770f7, mirroring mod_asset_precedence_test).
+Verified head at this point: b600731 (run 50348315970, all four jobs green:
+the true 1%/0.1% low overlay). Green runs behind it: 50345792714 at dae5bd1
+(MissileSafetyAltitude), 50343664936 at fc488a0 (ApplyGravity), 50340872960 at
+347eb84 (weapon gravity/AAOnly), 50337678167 at d337545
+(Crater.DestroyTiberium), 50332989233 at ee770f7 - each with all four jobs
+green (arm64, combined, ares-phobos, apk). Before those: 99c8d5f (run
+50327538035 green), then 86531e8 (launcher Share diagnostics), 0bd1ae3 (Java
+test in CI), e4a114f (the mod [Strings] fix; its first run 50331079148 failed
+in the host step because mod_strings_test did not supply the Linux stubs
+port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- DetachedReport at AnimClass::Start (class D): ccd760e. The AnimType read seam
+  caches the voice index; YR_Ext_Anim_Detached_Report plays it at the anim's
+  coords when >= 0. First attempt inserted the line before an `else` and the
+  unit compile caught it; moved to the function head. Host test (both modes),
+  preflight --python with the Ares fixups, and the anim/animtype/yr_ext_engine/
+  yr_ext_host NDK objects green. CI run in flight.
 - MissileSafetyAltitude at BulletClass::AI (class D, one hook): 5d4a4b6. The
   bullet type's value overrides the rules altitude through
   YR_Ext_Bullet_Safety_Altitude; the field was already modeled and parsed.
