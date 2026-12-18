@@ -917,6 +917,12 @@ CI-verified at these commits (all four jobs green unless noted):
   the YRpp shim survey and the `DiscardOn` bridge (the engine snapshot read
   in the AI seam; health/range/harvesting/sequence deferred). The preflight
   now guards the survey's local-only `--check` (CI has no pinned checkout).
+- `6683191` (run 50304662483, all four jobs green): the class-D ranking by
+  engine function (526 functions ranked, 119 unmapped sites).
+- `9eae99a` (awaiting run 50306777689): the first class-D families,
+  AircraftType CurleyShuffle (one fixup for the four attack reads) and
+  ChargeTurret.Delays (two anchors), both with host tests and NDK-verified
+  generated units.
 - `0a2c739` (run 50273752897, all four jobs green): the TEvent persistable
   seam at `TEventClass::Is_To_Flag_As_Tripped`, owning Ares row 609
   (`yr/ext_overlap.json`: 20 rows, 15 seams). A Phobos extended event is
