@@ -517,6 +517,7 @@ int main(int argc, char **argv)
     put("Hot", "RadHasOwner", "yes");
     put("Hot", "RadHasInvoker", "yes");
     put("RADW", "RadType", "Hot");
+    put("RADW", "ChargeTurret.Delays", "10,20");
     put("RADW2", "RadType", "Radiation");
 
     // ROFMultiplier, DisableWeapons, advanced Shield, and Warhead combat extensions.
@@ -631,6 +632,12 @@ int main(int argc, char **argv)
     // A Phobos extended trigger event stays tripped; the engine answers the rest.
     CHECK(yr_ext_event_persistable(600) == 1);   // the shield-broken event
     CHECK(yr_ext_event_persistable(10) == -1);    // an engine event: no answer
+
+    // ChargeTurret.Delays: the burst shot's charge time, the last entry repeating.
+    CHECK(yr_ext_weapon_charge_turret(&rad_weapon_key, 0, 99) == 10);
+    CHECK(yr_ext_weapon_charge_turret(&rad_weapon_key, 1, 99) == 20);
+    CHECK(yr_ext_weapon_charge_turret(&rad_weapon_key, 5, 99) == 20);
+    CHECK(yr_ext_weapon_charge_turret(&mtnk_key, 0, 99) == 99);   // no delays: the engine's
 
     // ROFMultiplier and DisableWeapons on AttachEffect.
     {

@@ -76,6 +76,9 @@ int yr_ext_weapon_single_color(void const *type_key);
 int yr_ext_weapon_burst_delay(void const *type_key, int burst_index);
 /* OmniFire.TurnToTarget for a weapon that already has OmniFire=yes. */
 int yr_ext_weapon_omni_turn(void const *type_key);
+/* ChargeTurret.Delays for one burst shot (the last repeats): the engine's
+ * rearm delay when the weapon names none or the entry is not positive. */
+int yr_ext_weapon_charge_turret(void const *type_key, int burst_index, int fallback);
 /* One ExtraWarheads decision: the listed index (-1 none), its damage and whether a
  * full detonation was asked for. The two dice values are in [0,1). */
 int yr_ext_weapon_extra_warhead(void const *type_key, int weapon_damage, double dice0, double dice1,

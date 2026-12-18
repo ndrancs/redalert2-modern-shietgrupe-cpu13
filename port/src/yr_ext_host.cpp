@@ -970,6 +970,15 @@ int yr_ext_weapon_burst_delay(void const *type_key, int burst_index)
     return found == weapon_ext().end() ? -1 : yr_ext::burst_delay(found->second.burst_delays, burst_index);
 }
 
+int yr_ext_weapon_charge_turret(void const *type_key, int burst_index, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = weapon_ext().find(type_key);
+    if (found == weapon_ext().end()) return fallback;
+    int delay = yr_ext::charge_turret_delay(found->second.charge_turret_delays, burst_index);
+    return delay > 0 ? delay : fallback;
+}
+
 int yr_ext_weapon_omni_turn(void const *type_key)
 {
     auto found = weapon_ext().find(type_key);

@@ -2484,6 +2484,18 @@
    "old": "Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;",
    "new": "{ extern int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *, int); Status = YR_Ext_Aircraft_CurleyShuffle(this, Rule->IsCurleyShuffle) ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET; }",
    "why": "CurleyShuffle (Phobos AircraftTypeExt::CurleyShuffle, the four hooks at 0x4183C3/0x418671/0x418733/0x418782): the aircraft type overrides the rules value at every read in AircraftClass::Do_MISSION_ATTACK. One row replaces all four reads; no Ares row touches this text."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\tChargeTurretDelay = Rearm_Delay(which);\n",
+   "new": "\t\t\t{ extern int YR_Ext_ChargeTurretDelay(WeaponTypeClass *, int, int); ChargeTurretDelay = YR_Ext_ChargeTurretDelay(weapon, weapon->Burst > 1 ? BurstIndex - 1 : 0, Rearm_Delay(which)); }\n",
+   "why": "ChargeTurret.Delays (Phobos TechnoClass_FireAt_ChargeTurret1/2): the charge time of this burst shot from the weapon extension, else the engine rearm delay. No Ares row is on this line."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\t\tChargeTurretDelay = arm;\n",
+   "new": "\t\t\t\t{ extern int YR_Ext_ChargeTurretDelay(WeaponTypeClass *, int, int); ChargeTurretDelay = YR_Ext_ChargeTurretDelay(weapon, weapon->Burst > 1 ? BurstIndex - 1 : 0, arm); }\n",
+   "why": "ChargeTurret.Delays (Phobos TechnoClass_FireAt_ChargeTurret1/2): the charge time of this burst shot from the weapon extension, else the engine rearm delay. No Ares row is on this line."
   }
  ]
 }

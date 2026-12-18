@@ -714,6 +714,11 @@ void YR_Ext_Building_Radiation(BuildingClass *building, int frame)
 	yr_ext_radsite_damage(&Map[cell], frame, apply_rad_hit_building, building);
 }
 
+int YR_Ext_ChargeTurretDelay(WeaponTypeClass *weapon, int burst_index, int fallback)
+{
+	return weapon ? yr_ext_weapon_charge_turret(weapon, burst_index, fallback) : fallback;
+}
+
 int YR_Ext_Weapon_OmniTurn(WeaponTypeClass const *weapon)
 {
 	return weapon ? yr_ext_weapon_omni_turn(weapon) : 0;
