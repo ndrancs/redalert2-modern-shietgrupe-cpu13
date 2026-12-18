@@ -870,8 +870,16 @@ CI-verified at these commits (all four jobs green unless noted):
   `ebolt_draw_arcs` first, else our side table - disabled strands
   skipped, named colours as hicolor pixels, the engine's palette index
   otherwise).
+- `c75ba83` (run 50237359212): several RadSites on one base cell (the cell's
+  engine pointer is restored to a live site when one dies).
+- `e00c3f8` (run 50249209571): RadSite owner/invoker attribution, radiation
+  state in the save stream (site type + per-cell levels by stable id), and
+  the damage entries keeping their site key. Two earlier runs failed on
+  diagnosed causes, both fixed: `50238575077` (`Payback` is private to
+  `BulletClass`, so `Detonate` passes it out; old save-test API) and
+  `50248378807` (the damage path rebuilt contributions without the site).
 - 17 Ares rows are owned by 13 shared seams (`yr/ext_overlap.json`).
-- Still open: RadSite multi-site/owner/save-load, Batches 2-4, and the
+- Still open: the `RadSiteWarhead.Detonate` flags, Batches 2-4, and the
   final Phobos + Ares+Phobos APK/SHA-256 verification at the candidate
   SHA.
 
