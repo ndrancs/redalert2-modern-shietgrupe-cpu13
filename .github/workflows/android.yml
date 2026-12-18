@@ -319,8 +319,8 @@ jobs:
             'compiler_check = content' \
             "base_dir = $GITHUB_WORKSPACE" \
             'hash_dir = false' \
-            'compression = true' > "$HOME/.cache/ccache-ci.conf"
-          echo "CCACHE_CONFIGPATH=$HOME/.cache/ccache-ci.conf" >> "$GITHUB_ENV"
+            'compression = true' > "$RUNNER_TEMP/ccache-ci.conf"
+          echo "CCACHE_CONFIGPATH=$RUNNER_TEMP/ccache-ci.conf" >> "$GITHUB_ENV"
       - name: Cache ccache
         id: ccache
         uses: actions/cache@v4
@@ -593,8 +593,8 @@ jobs:
             'compiler_check = content' \
             "base_dir = $GITHUB_WORKSPACE" \
             'hash_dir = false' \
-            'compression = true' > "$HOME/.cache/ccache-ci.conf"
-          echo "CCACHE_CONFIGPATH=$HOME/.cache/ccache-ci.conf" >> "$GITHUB_ENV"
+            'compression = true' > "$RUNNER_TEMP/ccache-ci.conf"
+          echo "CCACHE_CONFIGPATH=$RUNNER_TEMP/ccache-ci.conf" >> "$GITHUB_ENV"
       - name: Cache ccache
         # Restore only: the apk lane is the single writer of this namespace.
         uses: actions/cache/restore@v4

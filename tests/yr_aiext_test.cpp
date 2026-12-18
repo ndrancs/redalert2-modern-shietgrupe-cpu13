@@ -39,7 +39,8 @@ void test_script_ranges()
     CHECK(script_action_range(5) == ScriptActionRange::vanilla);
     CHECK(script_action_range(10000) == ScriptActionRange::attack);
     CHECK(script_action_range(10017) == ScriptActionRange::attack);
-    CHECK(script_action_range(10018) == ScriptActionRange::other);
+    CHECK(script_action_range(10018) == ScriptActionRange::attack);  // 10000-10049 per Phobos Body.h
+    CHECK(script_action_range(11000) == ScriptActionRange::other);   // a gap inside 10100-10999's end
     CHECK(script_action_range(10050) == ScriptActionRange::move);
     CHECK(script_action_range(10100) == ScriptActionRange::general);
     CHECK(script_action_range(12000) == ScriptActionRange::setup);
@@ -200,7 +201,7 @@ void test_waypoints()
     CHECK(waypoint_from_string("0") == -1);
     CHECK(waypoint_from_string("A1") == -1);
     CHECK(waypoint_from_string("FXSHRXX") == INT_MAX);  // the sentinel name
-    CHECK(waypoint_from_string("AAAAAAA") == -1);       // does not fit an int
+    CHECK(waypoint_from_string("AAAAAAAA") == -1);      // 8 letters do not fit an int
 }
 
 void test_team_type_ini()
