@@ -45,9 +45,10 @@ def test_render_is_deterministic():
     results = [{'hook': 'H', 'phobos_file': 'src/X.cpp', 'line': 1, 'ext_class': 'XExt',
                 'action': 'create', 'engine_class': 'XClass',
                 'anchor': {'file': 'vendor/ra2-decomp/src/x.cpp', 'function': 'XClass'},
-                'ares_collisions': [3], 'masked': ['why']}]
+                'ares_collisions': [3], 'masked': ['why'],
+                'proposal': {'file': 'vendor/ra2-decomp/src/x.cpp', 'old': 'o', 'new': 'n'}}]
     assert conv.render(results) == conv.render(results)
-    assert '| 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |' in conv.render(results)
+    assert '| 1 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |' in conv.render(results)
 
 
 if __name__ == '__main__':

@@ -13,7 +13,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftClass_CTOR",
@@ -28,8 +29,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftClass_DTOR",
@@ -43,7 +46,10 @@
     "function": "~AircraftClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftClass_DTOR",
@@ -57,7 +63,10 @@
     "function": "~AircraftClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftClass_UnLimbo_CargoPlane",
@@ -71,7 +80,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftTypeClass_CTOR",
@@ -86,8 +96,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftTypeClass_DTOR",
@@ -101,7 +113,10 @@
     "function": "~AircraftTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftTypeClass_Load",
@@ -116,8 +131,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AircraftTypeClass_DTOR",
@@ -131,7 +148,10 @@
     "function": "~AircraftTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimClass_CTOR_SetContext",
@@ -145,7 +165,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimClass_CTOR_ClearD0",
@@ -159,7 +180,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimClass_CTOR_NullType",
@@ -173,7 +195,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimClass_CTOR_CreateUnit_MarkOccupationBits",
@@ -187,7 +210,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimClass_CTOR",
@@ -202,8 +226,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimClass_CTOR_ClearD0",
@@ -217,7 +243,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimClass_DTOR",
@@ -231,7 +258,10 @@
     "function": "~AnimClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "AnimTypeClass_CTOR",
@@ -246,8 +276,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_CTOR",
@@ -262,8 +294,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_DTOR",
@@ -277,7 +311,10 @@
     "function": "~BuildingClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_UnitDeliveryFix",
@@ -291,7 +328,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_DynamicSight",
@@ -305,7 +343,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_DynamicSight",
@@ -319,7 +358,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_UpgradeBuildings",
@@ -333,7 +373,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_UpgradeAnims",
@@ -347,7 +388,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_SetShouldRebuild",
@@ -361,7 +403,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_DestroyableObstacle",
@@ -375,7 +418,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_NaturalParticleSystem_CampaignSkip",
@@ -389,7 +433,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_EWGate",
@@ -403,7 +448,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_NSGate",
@@ -417,7 +463,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_FactoryPlant",
@@ -431,7 +478,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Unlimbo_AddOwned",
@@ -445,7 +493,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Destroy_Explode_RubbleFix",
@@ -459,7 +508,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Limbo_DestroyableObstacle",
@@ -473,7 +523,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingClass_Load_LightSource",
@@ -487,7 +538,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingTypeClass_CTOR",
@@ -502,8 +554,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "BuildingTypeClass_DTOR",
@@ -517,7 +571,10 @@
     "function": "~BuildingTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "BulletClass_CTOR",
@@ -532,8 +589,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "BulletClass_DTOR",
@@ -547,7 +606,10 @@
     "function": "~BulletClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "BulletClass_Unlimbo_FlakScatter",
@@ -561,7 +623,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BulletClass_Unlimbo_Obstacles",
@@ -575,7 +638,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BulletClass_Unlimbo_Trajectories",
@@ -589,7 +653,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "BulletTypeClass_CTOR",
@@ -604,8 +669,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "CCINIClass_Load_Inheritance",
@@ -619,7 +686,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "CellClass_DTOR",
@@ -633,7 +701,10 @@
     "function": "~CellClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "CellClass_CTOR",
@@ -648,8 +719,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "CellClass_Load_Suffix",
@@ -663,7 +736,8 @@
    "masked": [
     "unrecognised ExtMap.LoadInline",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "CellClass_Save_Suffix",
@@ -677,7 +751,8 @@
    "masked": [
     "unrecognised ExtMap.SaveInline",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "EBolt_CTOR",
@@ -692,8 +767,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "EBolt_DTOR",
@@ -707,7 +784,12 @@
     "function": "~EBolt"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/ebolt.cpp",
+    "old": "EBolt::EBolt(void)\n{\n",
+    "new": "EBolt::EBolt(void)\n{\n\t{ extern void YR_Ext_Lifecycle(void *, int, char const *); YR_Ext_Lifecycle(this, 1, \"EBoltExt\"); }\n"
+   }
   },
   {
    "hook": "FootClass_Unlimbo_LaserTrails",
@@ -721,7 +803,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "FootClass_Limbo_RemoveSensors",
@@ -735,7 +818,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "GadgetClass_DTOR_ClearCurrentOverGadget",
@@ -749,7 +833,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "GadgetClass_DTOR_ClearCurrentOverGadget",
@@ -763,7 +848,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "HouseClass_CTOR",
@@ -778,8 +864,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "HouseClass_DTOR",
@@ -793,7 +881,10 @@
     "function": "~HouseClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "HouseTypeClass_CTOR_1",
@@ -807,7 +898,8 @@
    "masked": [
     "unrecognised ExtMap.TryAllocate",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "HouseTypeClass_CTOR_2",
@@ -821,7 +913,8 @@
    "masked": [
     "unrecognised ExtMap.TryAllocate",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "HouseTypeClass_DTOR",
@@ -835,7 +928,10 @@
     "function": "~HouseTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "InfantryClass_CTOR",
@@ -850,8 +946,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "InfantryClass_DTOR",
@@ -865,7 +963,10 @@
     "function": "~InfantryClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "InfantryClass_Unlimbo_DynamicSight",
@@ -879,7 +980,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "InfantryTypeClass_CTOR",
@@ -894,8 +996,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "InfantryTypeClass_DTOR",
@@ -909,7 +1013,10 @@
     "function": "~InfantryTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "InfantryTypeClass_Load",
@@ -924,8 +1031,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "InfantryTypeClass_DTOR",
@@ -939,7 +1048,10 @@
     "function": "~InfantryTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "LaserDrawClass_CTOR_Update",
@@ -953,7 +1065,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "LaserDrawClass_DTOR_Tracking",
@@ -967,7 +1080,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "LaserDrawClass_DTOR_Tracking",
@@ -981,7 +1095,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "LaserDrawClass_DTOR_Tracking",
@@ -995,7 +1110,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "LaserDrawClass_DTOR_Tracking",
@@ -1009,7 +1125,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ObjectClass_Unlimbo_UpdateTerrain",
@@ -1023,7 +1140,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ObjectClass_Unlimbo_AlphaImage",
@@ -1037,7 +1155,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "OverlayClass_CTOR_CustomTerrainWall",
@@ -1051,7 +1170,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "OverlayClass_Unlimbo_SkipTerrainCheck",
@@ -1065,7 +1185,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "OverlayTypeClass_CTOR",
@@ -1080,8 +1201,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "OverlayTypeClass_CTOR",
@@ -1096,8 +1219,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "ParticleClass_CTOR_CoordAdjust",
@@ -1111,7 +1236,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ParticleSystemClass_DTOR_DetachAttachedSystem",
@@ -1125,7 +1251,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ParticleSystemClass_Load_OwnerHouse",
@@ -1139,7 +1266,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ParticleSystemTypeClass_CTOR",
@@ -1154,8 +1282,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "ParticleTypeClass_CTOR",
@@ -1170,8 +1300,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "ParticleTypeClass_DTOR",
@@ -1185,7 +1317,10 @@
     "function": "~ParticleTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "RadSiteClass_CTOR",
@@ -1200,8 +1335,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "RadSiteClass_DTOR",
@@ -1216,8 +1353,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "RulesClass_CTOR",
@@ -1232,8 +1371,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "RulesClass_DTOR",
@@ -1248,8 +1389,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "RulesClass_Save_Suffix",
@@ -1263,7 +1406,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "RulesClass_Load_Suffix",
@@ -1277,7 +1421,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ScenarioClass_CTOR",
@@ -1292,8 +1437,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "ScenarioClass_Save_Suffix",
@@ -1307,7 +1454,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ScenarioClass_Load_Suffix",
@@ -1321,7 +1469,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "SideClass_CTOR",
@@ -1336,8 +1485,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "SidebarClass_CTOR",
@@ -1352,8 +1503,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "SidebarClass_Load_Suffix",
@@ -1367,7 +1520,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "SidebarClass_Save_Suffix",
@@ -1381,7 +1535,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "SidebarClass_DTOR",
@@ -1395,7 +1550,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "ScenarioClass_DTOR",
@@ -1409,7 +1565,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "SuperWeaponTypeClass_CTOR",
@@ -1424,8 +1581,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TeamClass_CTOR",
@@ -1440,8 +1599,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TeamClass_DTOR",
@@ -1455,7 +1616,10 @@
     "function": "~TeamClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TeamTypeClass_CTOR",
@@ -1470,8 +1634,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TeamTypeClass_DTOR",
@@ -1485,7 +1651,10 @@
     "function": "~TeamTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoClass_DTOR",
@@ -1500,8 +1669,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoClass_Limbo",
@@ -1516,8 +1687,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoClass_Limbo_AddTracking",
@@ -1531,7 +1704,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoClass_Unlimbo_RemoveTracking",
@@ -1545,7 +1719,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoClass_Unlimbo_BuildingStartFacing",
@@ -1559,7 +1734,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoClass_Unlimbo_BarrelFacingBugFix",
@@ -1573,7 +1749,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoTypeClass_CTOR_JumpjetControls",
@@ -1587,7 +1764,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "TechnoTypeClass_CTOR",
@@ -1602,8 +1780,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TerrainClass_Unlimbo_CustomFoundation",
@@ -1617,7 +1797,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "TerrainTypeClass_CTOR",
@@ -1632,8 +1813,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TiberiumClass_CTOR",
@@ -1648,8 +1831,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TiberiumClass_DTOR",
@@ -1663,7 +1848,10 @@
     "function": "~TiberiumClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "TriggerClass_CTOR_PlayerAtX",
@@ -1677,7 +1865,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "TriggerClass_Destroy_PlayerAtX",
@@ -1691,7 +1880,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitClass_CTOR",
@@ -1706,8 +1896,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitClass_DTOR_ReleaseGunnerTemporalAlias",
@@ -1721,7 +1913,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitClass_DTOR",
@@ -1735,7 +1928,10 @@
     "function": "~UnitClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitClass_DTOR",
@@ -1749,7 +1945,10 @@
     "function": "~UnitClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitClass_TakeDamage_Destroy",
@@ -1763,7 +1962,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitClass_Destroy_DestroyAnim",
@@ -1777,7 +1977,8 @@
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
     "no unique anchor in vendor/ra2-decomp"
-   ]
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitTypeClass_CTOR",
@@ -1792,8 +1993,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.Allocate"
-   ]
+    "unrecognised ExtMap.Allocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitTypeClass_DTOR",
@@ -1807,7 +2010,10 @@
     "function": "~UnitTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitTypeClass_Load",
@@ -1822,8 +2028,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no ExtMap operation in the hook or the functions it calls"
-   ]
+    "no ExtMap operation in the hook or the functions it calls",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "UnitTypeClass_DTOR",
@@ -1837,7 +2045,10 @@
     "function": "~UnitTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "VoxelAnimClass_CTOR",
@@ -1852,8 +2063,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "VoxelAnimClass_DTOR",
@@ -1867,7 +2080,10 @@
     "function": "~VoxelAnimClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "VoxelAnimTypeClass_CTOR",
@@ -1882,8 +2098,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "VoxelAnimTypeClass_DTOR",
@@ -1897,7 +2115,10 @@
     "function": "~VoxelAnimTypeClass"
    },
    "ares_collisions": [],
-   "masked": []
+   "masked": [
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "WarheadTypeClass_CTOR",
@@ -1912,8 +2133,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   },
   {
    "hook": "WeaponTypeClass_CTOR",
@@ -1928,8 +2151,10 @@
    },
    "ares_collisions": [],
    "masked": [
-    "unrecognised ExtMap.TryAllocate"
-   ]
+    "unrecognised ExtMap.TryAllocate",
+    "no plain function head or no action for a proposed row"
+   ],
+   "proposal": null
   }
  ]
 }
