@@ -40,12 +40,13 @@ TESTS = [
     dict(name='perf_stats_test', flags=['-I', 'platform/sdl']),
     dict(name='mod_catalog_test', flags=['-I', 'platform/sdl']),
     dict(name='mod_archive_test', flags=['-I', 'platform/sdl']),
-    dict(name='mod_extract_test', flags=['-I', 'platform/sdl', '-I', 'tests', '-DRA2_MODS_ZLIB=1', '-lz'],
-         sources=['platform/sdl/mod_extract.cpp']),
-    dict(name='mod_import_fs_test', flags=['-I', 'platform/sdl', '-I', 'tests', '-I', 'port/include', '-DRA2_MODS_ZLIB=1', '-lz'],
-         sources=['platform/sdl/mod_import.cpp', 'platform/sdl/mod_extract.cpp', 'port/src/mod_resources.cpp']),
+    dict(name='mod_extract_test', flags=['-I', 'platform/sdl', '-I', 'tests', '-DRA2_MODS_ZLIB=1'],
+         sources=['platform/sdl/mod_extract.cpp'], libs=['-lz']),
+    dict(name='mod_import_fs_test', flags=['-I', 'platform/sdl', '-I', 'tests', '-I', 'port/include', '-DRA2_MODS_ZLIB=1'],
+         sources=['platform/sdl/mod_import.cpp', 'platform/sdl/mod_extract.cpp', 'port/src/mod_resources.cpp'], libs=['-lz'],
+         platforms=['posix']),
     dict(name='mod_asset_precedence_test', flags=['-I', 'port/include', '-I', 'port/src'],
-         sources=['port/src/port_core.cpp', 'port/src/mod_resources.cpp']),
+         sources=['port/src/port_core.cpp', 'port/src/mod_resources.cpp'], platforms=['posix']),
     dict(name='mod_resources_test', flags=['-I', 'port/include'], sources=['port/src/mod_resources.cpp']),
     dict(name='capabilities_test', flags=['-I', 'platform/sdl', '-I', 'port/include'],
          modes=['', '-DRA2_CAP_PHOBOS=1', '-DRA2_CAP_PHOBOS=1 -DRA2_CAP_ARES=1']),
@@ -56,6 +57,7 @@ TESTS = [
          sources=['port/src/yr_ext_host.cpp'], runs=[[], ['off']]),
     dict(name='yr_warhead_test'),
     dict(name='yr_attacheffect_test'),
+    dict(name='yr_radsite_test'),
     dict(name='yr_shield_test'),
     dict(name='yr_trajectory_test'),
     dict(name='yr_ini_inherit_test'),
@@ -72,10 +74,11 @@ TESTS = [
     dict(name='yr_digital_display_test'),
     dict(name='yr_tooltip_text_test'),
     dict(name='yr_aiext_test'),
+    dict(name='engine_teardown_test'),
 ]
 
 # The tests that are not part of this script's scope (their own runners).
-EXEMPT = {'engine_teardown_test'}
+EXEMPT = set()
 
 JSON_MANIFESTS = ['phobos/hook-status.json', 'phobos/feature-status.json', 'phobos/hooks.json',
                  'ares/fixups-summary.json', 'yr/fixups.json', 'yr/ext_overlap.json',
@@ -128,14 +131,18 @@ def host_stage(args, sanitize):
     with tempfile.TemporaryDirectory() as tmp:
         for entry in TESTS:
             name = entry['name']
-            if sanitize and not (name.startswith('yr_') or name in ('capabilities_test',)):
+            if sanitize and not name.startswith('yr_'):
+                continue
+            platforms = entry.get('platforms')
+            if platforms and not ((os.name == 'posix' and 'posix' in platforms) or (os.name == 'nt' and 'windows' in platforms)):
+                print('preflight: %s skipped on this platform' % name)
                 continue
             modes = entry.get('modes') or ['']
             for mode in modes:
                 exe = Path(tmp) / (name + ('_' + str(modes.index(mode)) if len(modes) > 1 else '') + '.exe')
                 argv = [cc, '-std=c++17', '-Wall', '-Wextra'] + extra + entry.get('flags', [])
                 argv += shlex.split(mode)
-                argv += ['-o', str(exe), 'tests/%s.cpp' % name] + entry.get('sources', [])
+                argv += ['-o', str(exe), 'tests/%s.cpp' % name] + entry.get('sources', []) + entry.get('libs', [])
                 run(argv)
                 for run_args in entry.get('runs', [[]]):
                     run([str(exe)] + run_args)
