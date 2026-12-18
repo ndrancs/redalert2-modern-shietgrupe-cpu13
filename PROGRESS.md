@@ -920,6 +920,10 @@ CI-verified at these commits (all four jobs green unless noted):
 - `999805b` (the shared fast preflight `tools/preflight.py` wired into all
   three CI jobs before the Android builds) and the AI/SW wave-2 models
   (`058b8c2`) are in the next batch, awaiting CI.
+- `e749563` (run 50277713753, all four jobs green): the shared preflight runs
+  in every job, plus the wave-2 subsystem models (AI/SW, Weapon/Warhead/Bullet,
+  Techno/AE/Shield, UI/Sidebar) and the CI-review fixes (complete preflight
+  manifest, `-lz` link order, regenerated completion matrix).
 
 ## Session state (for a context compaction, 2026-12-16)
 

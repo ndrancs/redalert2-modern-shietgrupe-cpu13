@@ -32,6 +32,7 @@
 #include "yr_warhead.hpp"
 #include "yr_weapon.hpp"
 #include "yr_ebolt.hpp"
+#include "yr_bullet.hpp"
 
 namespace {
 
@@ -204,6 +205,14 @@ std::map<void *, void const *> &techno_types()
 std::map<void const *, yr_ext::TrajectoryType> &bullet_trajectory_types()
 {
     static std::map<void const *, yr_ext::TrajectoryType> all;
+    return all;
+}
+
+// Each bullet type's extension data (Airburst, Splits, ...), keyed by the
+// BulletTypeClass pointer (yr/glue/yr_bullet.hpp).
+std::map<void const *, yr_ext::BulletExtData> &bullet_ext()
+{
+    static std::map<void const *, yr_ext::BulletExtData> all;
     return all;
 }
 
@@ -395,6 +404,7 @@ void ext_reset()
     techno_types().clear();
     techno_effects().clear();
     bullet_trajectory_types().clear();
+    bullet_ext().clear();
     bullet_trajectories().clear();
     // Every live techno's shield points into this registry: clear the objects
     // before the types they point at (a dangling Shield::type would be read on
@@ -447,6 +457,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     warhead_versus().clear();
     warhead_ext().clear();
     bullet_trajectory_types().clear();
+    bullet_ext().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
     anim_type_ext().clear();
@@ -1305,6 +1316,7 @@ void yr_ext_cache_bullet_type(void const *type_key, char const *type_name)
     if (!type_key || !type_name || !rules_source()) return;
     yr_ext::TrajectoryType type = yr_ext::read_trajectory_type(*rules_source(), type_name);
     if (type.enabled) bullet_trajectory_types()[type_key] = type;
+    yr_ext::load_bullet_ext(*rules_source(), type_name, bullet_ext()[type_key]);
 }
 
 void yr_ext_bullet_unlimbo_ex(void *bullet, void const *type_key,
