@@ -913,6 +913,13 @@ CI-verified at these commits (all four jobs green unless noted):
 - `36410aa` (run 50262510620, all four jobs green): the shield pip bar,
   AnimType `XDrawOffset` and AttachEffect `CumulativeAnimations`, with both
   include fixes. This supersedes the two failed runs above.
+- `0a2c739` (run 50273752897, all four jobs green): the TEvent persistable
+  seam at `TEventClass::Is_To_Flag_As_Tripped`, owning Ares row 609
+  (`yr/ext_overlap.json`: 20 rows, 15 seams). A Phobos extended event is
+  persisted, else Ares answers under `RA2_HAVE_ARES`, else the engine switch.
+- `999805b` (the shared fast preflight `tools/preflight.py` wired into all
+  three CI jobs before the Android builds) and the AI/SW wave-2 models
+  (`058b8c2`) are in the next batch, awaiting CI.
 
 ## Session state (for a context compaction, 2026-12-16)
 
