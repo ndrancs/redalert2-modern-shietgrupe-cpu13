@@ -23,6 +23,7 @@ namespace yr_ext {
 struct RadContribution {
     int type = 0;
     int level = 0;
+    std::uintptr_t site = 0;   // the host's site key, for the damage's owner
 };
 
 // What one RadType says about its radiation ([RadiationTypes] in Phobos). A
@@ -42,6 +43,8 @@ struct RadType {
     int green = 0;
     int blue = 0;
     std::string warhead;        // RadSiteWarhead's type name (resolved by the host)
+    bool has_owner = false;     // RadHasOwner: attribute damage to the firing house
+    bool has_invoker = false;   // RadHasInvoker: attribute damage to the firing techno
 };
 
 // The engine's own values for the fields above, read from [Radiation] before
@@ -60,6 +63,8 @@ struct RadDefaults {
     int blue = 0;
     bool use_global_application_delay = true;
     std::string warhead;
+    bool has_owner = false;
+    bool has_invoker = false;
 };
 
 // What one RadType says about its radiation, reduced to what damage needs.
@@ -163,7 +168,7 @@ inline std::vector<RadContribution> rad_contributions(std::vector<RadSiteLevel> 
 {
     std::vector<RadContribution> list;
     list.reserve(entries.size());
-    for (RadSiteLevel const &item : entries) list.push_back(RadContribution{item.type, item.level});
+    for (RadSiteLevel const &item : entries) list.push_back(RadContribution{item.type, item.level, item.site});
     return list;
 }
 
@@ -171,6 +176,7 @@ inline std::vector<RadContribution> rad_contributions(std::vector<RadSiteLevel> 
 struct RadDamageHit {
     int type = 0;
     int damage = 0;
+    std::uintptr_t site = 0;   // the site that provided this hit's level
 };
 
 // Turns a cell's contributions into damage, in Phobos's order: the types in the
@@ -210,7 +216,7 @@ inline std::vector<RadDamageHit> rad_distribute(std::vector<RadContribution> con
         for (size_t j = at; j < group_end; ++j) {
             int remain = limit.level_max - level_sum;
             int damage = (int)(std::min(contributions[j].level, remain) * limit.level_factor);
-            hits.push_back(RadDamageHit{type, damage});
+            hits.push_back(RadDamageHit{type, damage, contributions[j].site});
             if (contributions[j].level >= remain) break;
             level_sum += contributions[j].level;
         }

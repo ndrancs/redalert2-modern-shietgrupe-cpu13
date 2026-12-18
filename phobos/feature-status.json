@@ -339,7 +339,7 @@
     "tests/yr_radsite_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Per-type fields, delays, colour, duration multiple, foot damage, building damage (BuildingClass::AI) and several sites on one base cell are wired (the last awaiting CI); ownership/invoker, warhead detonation flags and save/load of radiation state remain. No gameplay validation."
+   "limitations": "Per-type fields, delays, colour, duration multiple, foot/building damage, several sites on one base cell and owner/invoker attribution are wired (the last two awaiting CI); save/load of radiation state and the warhead detonation flags remain. No gameplay validation."
   },
   {
    "layer": "phobos",

@@ -389,24 +389,31 @@ void YR_Ext_Save_Begin(void)
 namespace {
 
 // The weapon whose detonation is being applied: the site it creates takes that
-// weapon's RadType before its first Radiate.
+// weapon's RadType before its first Radiate, and (for RadHasOwner/RadHasInvoker)
+// the house and techno that fired it.
 WeaponTypeClass *pending_rad_weapon = NULL;
+HouseClass *pending_rad_house = NULL;
+TechnoClass *pending_rad_invoker = NULL;
 
 }  // namespace
 
 void YR_Ext_Radiation_Note(BulletClass *bullet)
 {
 	pending_rad_weapon = bullet ? bullet->WeaponType : NULL;
+	pending_rad_house = bullet && bullet->Payback ? bullet->Payback->House : NULL;
+	pending_rad_invoker = bullet ? bullet->Payback : NULL;
 }
 
 void YR_Ext_Radiation_Note_End(void)
 {
 	pending_rad_weapon = NULL;
+	pending_rad_house = NULL;
+	pending_rad_invoker = NULL;
 }
 
 void YR_Ext_RadSite_InitType(RadSiteClass *site)
 {
-	if (site) yr_ext_radsite_set_type(site, pending_rad_weapon);
+	if (site) yr_ext_radsite_set_type(site, pending_rad_weapon, pending_rad_house, pending_rad_invoker);
 }
 
 void YR_Ext_RadSite_Destroy(RadSiteClass *site)
@@ -498,19 +505,19 @@ void YR_Ext_RadSite_Decrease(RadSiteClass *site, CellClass *cell, double amount,
 namespace {
 
 // Applies one distributed hit to the foot, the engine's own Take_Damage call.
-void apply_rad_hit(void *context, int, int damage, void *warhead)
+void apply_rad_hit(void *context, int, int damage, void *warhead, void *house, void *invoker)
 {
 	FootClass *foot = (FootClass *)context;
 	if (!foot || !foot->IsActive || !warhead || damage <= 0) return;
-	foot->Take_Damage(damage, 0, (WarheadTypeClass *)warhead, NULL, false, true, NULL);
+	foot->Take_Damage(damage, 0, (WarheadTypeClass *)warhead, (TechnoClass *)invoker, false, true, (HouseClass *)house);
 }
 
 // Applies one distributed hit to the building, the engine's own Take_Damage call.
-void apply_rad_hit_building(void *context, int, int damage, void *warhead)
+void apply_rad_hit_building(void *context, int, int damage, void *warhead, void *house, void *invoker)
 {
 	BuildingClass *building = (BuildingClass *)context;
 	if (!building || !building->IsActive || !warhead || damage <= 0) return;
-	building->Take_Damage(damage, 0, (WarheadTypeClass *)warhead, NULL, false, true, NULL);
+	building->Take_Damage(damage, 0, (WarheadTypeClass *)warhead, (TechnoClass *)invoker, false, true, (HouseClass *)house);
 }
 
 }  // namespace

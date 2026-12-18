@@ -139,6 +139,8 @@ inline void load_rad_types(IniSource const &ini)
     RadDefaults &defaults = registries().rad_defaults;
     defaults.use_global_application_delay = parse_bool(
         ini.read("Radiation", "UseGlobalRadApplicationDelay"), defaults.use_global_application_delay);
+    defaults.has_owner = parse_bool(ini.read("Radiation", "RadHasOwner"), defaults.has_owner);
+    defaults.has_invoker = parse_bool(ini.read("Radiation", "RadHasInvoker"), defaults.has_invoker);
 
     Enumerable<RadType> &registry = registries().rad_types;
     registry.find_or_create("Radiation");
@@ -160,6 +162,8 @@ inline void load_rad_types(IniSource const &ini)
         parse_rgb(ini.read(name, "RadColor"), &type.red, &type.green, &type.blue);
         std::string warhead = ini.read(name, "RadSiteWarhead");
         type.warhead = warhead.empty() ? defaults.warhead : warhead;
+        type.has_owner = parse_bool(ini.read(name, "RadHasOwner"), defaults.has_owner);
+        type.has_invoker = parse_bool(ini.read(name, "RadHasInvoker"), defaults.has_invoker);
     };
     auto load_list = [&](char const *section) {
         for (std::string const &key : ini.entries(section)) load_one(ini.read(section, key));

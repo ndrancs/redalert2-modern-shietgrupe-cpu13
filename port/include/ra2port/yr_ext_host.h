@@ -230,8 +230,9 @@ void yr_ext_cache_weapon_type(void const *type_key, char const *type_name);
 int yr_ext_weapon_has_rad_type(void const *weapon_type);
 
 /* The site the weapon created (or added to) takes the weapon's RadType; the
- * first type a site has stays. No-op without one. */
-void yr_ext_radsite_set_type(void *site, void const *weapon_type);
+ * first type a site has stays. The firing house and invoker techno are kept
+ * when the type's RadHasOwner / RadHasInvoker ask for them. No-op without one. */
+void yr_ext_radsite_set_type(void *site, void const *weapon_type, void *house, void *invoker);
 
 /* The site is gone: its entry and every cell entry it made are erased. */
 void yr_ext_radsite_forget(void *site);
@@ -268,12 +269,14 @@ void yr_ext_radsite_decrease(void *site, void *cell, double amount, int level_st
                              int rad_time_left, int fallback_delay);
 
 /* One damage application from a cell's radiation, per RadType: each hit is
- * passed to apply(context, type, damage, warhead) in Phobos's order. Returns 1
- * when the cell has typed radiation (the engine's own damage is then skipped,
- * even if nothing applies this frame), 0 when it has none (the engine's path
- * runs). `frame` is the game's CurrentFrame, for the per-type
+ * passed to apply(context, type, damage, warhead, house, invoker) in Phobos's
+ * order (the site's RadHasOwner/RadHasInvoker context; null when not kept).
+ * Returns 1 when the cell has typed radiation (the engine's own damage is then
+ * skipped, even if nothing applies this frame), 0 when it has none (the
+ * engine's path runs). `frame` is the game's CurrentFrame, for the per-type
  * RadApplicationDelay. */
-typedef void (*yr_ext_rad_apply_fn)(void *context, int type, int damage, void *warhead);
+typedef void (*yr_ext_rad_apply_fn)(void *context, int type, int damage, void *warhead,
+                                    void *house, void *invoker);
 
 int yr_ext_radsite_damage(void *cell, int frame, yr_ext_rad_apply_fn apply, void *context);
 

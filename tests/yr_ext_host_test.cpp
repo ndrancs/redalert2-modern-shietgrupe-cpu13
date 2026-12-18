@@ -294,15 +294,19 @@ struct RadHits {
     int types[8] = {};
     int damage[8] = {};
     void *warheads[8] = {};
+    void *houses[8] = {};
+    void *invokers[8] = {};
 };
 
-void collect_rad_hit(void *context, int type, int damage, void *warhead)
+void collect_rad_hit(void *context, int type, int damage, void *warhead, void *house, void *invoker)
 {
     RadHits *hits = (RadHits *)context;
     if (hits->count >= 8) return;
     hits->types[hits->count] = type;
     hits->damage[hits->count] = damage;
     hits->warheads[hits->count] = warhead;
+    hits->houses[hits->count] = house;
+    hits->invokers[hits->count] = invoker;
     ++hits->count;
 }
 
@@ -322,8 +326,8 @@ void radiation()
     CHECK(hits.count == 0);
 
     // [RADW] RadType=Hot.
-    yr_ext_radsite_set_type(site, &rad_weapon_key);
-    yr_ext_radsite_set_type(site2, &rad_weapon_key);
+    yr_ext_radsite_set_type(site, &rad_weapon_key, (void *)301, (void *)302);
+    yr_ext_radsite_set_type(site2, &rad_weapon_key, (void *)303, (void *)304);
     CHECK(yr_ext_radsite_level_delay(site, 5) == 7);
     CHECK(yr_ext_radsite_light_delay(site, 5) == 9);
     CHECK(yr_ext_radsite_duration_multiple(site, 100) == 50);   // the type's own
@@ -341,6 +345,9 @@ void radiation()
     CHECK(hits.count == 2);
     CHECK(hits.damage[0] == 7 && hits.damage[1] == 2);
     CHECK(hits.warheads[0] == &rad_warhead_key && hits.warheads[1] == &rad_warhead_key);
+    // RadHasOwner/RadHasInvoker: each hit carries its own site's house and invoker.
+    CHECK(hits.houses[0] == (void *)301 && hits.invokers[0] == (void *)302);
+    CHECK(hits.houses[1] == (void *)303 && hits.invokers[1] == (void *)304);
     // Another frame is not due: typed radiation here, nothing applies, but the
     // engine's own damage is still replaced (1).
     hits = RadHits{};
@@ -370,11 +377,11 @@ void radiation()
 
     // A weapon without RadType gives the site no type: no-op again.
     void *site3 = (void *)103;
-    yr_ext_radsite_set_type(site3, &plain_key);
+    yr_ext_radsite_set_type(site3, &plain_key, NULL, NULL);
     CHECK(yr_ext_radsite_level_delay(site3, 5) == 5);
     // The default "Radiation" type reads the engine's own [Radiation] values,
     // which are the defaults passed in (level delay 4 here).
-    yr_ext_radsite_set_type(site3, &rad_weapon2_key);
+    yr_ext_radsite_set_type(site3, &rad_weapon2_key, NULL, NULL);
     CHECK(yr_ext_radsite_level_delay(site3, 5) == 4);
     yr_ext_radsite_forget(site3);
 }
@@ -419,7 +426,7 @@ int main(int argc, char **argv)
         // The radiation bridge: no defaults, no type, no state.
         int red = 1, green = 2, blue = 3;
         double light = 1.0, tint = 1.0;
-        yr_ext_radsite_set_type((void *)1, &rad_weapon_key);
+        yr_ext_radsite_set_type((void *)1, &rad_weapon_key, NULL, NULL);
         CHECK(yr_ext_radsite_level_delay((void *)1, 5) == 5);
         yr_ext_radsite_activate_color((void *)1, &red, &green, &blue, &light, &tint);
         CHECK(red == 1 && green == 2 && blue == 3 && light == 1.0 && tint == 1.0);
@@ -501,6 +508,8 @@ int main(int argc, char **argv)
     put("Hot", "RadColor", "255,128,0");
     put("Hot", "RadSiteWarhead", "RadWH");
     put("Hot", "RadDurationMultiple", "50");
+    put("Hot", "RadHasOwner", "yes");
+    put("Hot", "RadHasInvoker", "yes");
     put("RADW", "RadType", "Hot");
     put("RADW2", "RadType", "Radiation");
 

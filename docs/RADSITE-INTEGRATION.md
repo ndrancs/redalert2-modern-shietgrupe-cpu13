@@ -112,8 +112,10 @@ From Phobos's RadSite extension, deliberately left out of the first cut:
   cell; the host keeps the list and restores the cell's pointer when one dies).
   `BulletClass::ApplyRadiationToCell` -> `YR_Ext_Radiation_MultiSite`.
 - **Per-type `RadDurationMultiple`**: wired (`SetRadLevel`/`Add`, section 1).
-- **`RadHasOwner`/`RadHasInvoker`**, the `RadSiteWarhead.Detonate` variants,
-  and the per-house/per-invoker damage context.
+- **`RadHasOwner`/`RadHasInvoker`**: wired (awaiting CI) - the site keeps the
+  firing house and invoker when its type asks, and the damage applies them
+  through `Take_Damage`'s killer/source parameters. The `RadSiteWarhead.Detonate`
+  variants remain unwired.
 - **The deferred light update** (`LightDirty`): a level change after `Activate`
   does not recolour the light source beyond the engine's own `DecreaseLight`.
 - **`RadApplicationDelay.Building`**, `RadSiteWarhead.Detonate*` globals.

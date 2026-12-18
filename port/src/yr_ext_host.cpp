@@ -218,6 +218,8 @@ yr_ext::ExtMap<void *, yr_ext::TrajectoryState> &bullet_trajectories()
 // the detonation and damage paths need. All keyed by engine pointers.
 struct RadSiteState {
     int type = -1;
+    void *house = nullptr;     // RadHasOwner: the firing house
+    void *invoker = nullptr;   // RadHasInvoker: the firing techno
 };
 
 std::map<void *, RadSiteState> &rad_sites()
@@ -1093,13 +1095,17 @@ int yr_ext_weapon_has_rad_type(void const *weapon_type)
     return weapon_type && weapon_rad_types().find(weapon_type) != weapon_rad_types().end() ? 1 : 0;
 }
 
-void yr_ext_radsite_set_type(void *site, void const *weapon_type)
+void yr_ext_radsite_set_type(void *site, void const *weapon_type, void *house, void *invoker)
 {
     if (!ext_enabled() || !site || !weapon_type) return;
     auto found = weapon_rad_types().find(weapon_type);
     if (found == weapon_rad_types().end()) return;
     RadSiteState &state = rad_sites()[site];
     if (state.type < 0) state.type = found->second;
+    yr_ext::RadType const *type = site_rad_type(site);
+    if (!type) return;
+    if (type->has_owner && state.house != house) state.house = house;
+    if (type->has_invoker && state.invoker != invoker) state.invoker = invoker;
 }
 
 void yr_ext_radsite_forget(void *site)
@@ -1239,7 +1245,14 @@ int yr_ext_radsite_damage(void *cell, int frame, yr_ext_rad_apply_fn apply, void
         if ((size_t)hit.type >= types.size()) continue;
         void *warhead = find_warhead(types.at((size_t)hit.type).warhead);
         if (!warhead) continue;
-        if (apply) apply(context, hit.type, hit.damage, warhead);
+        void *house = nullptr;
+        void *invoker = nullptr;
+        auto site = rad_sites().find((void *)hit.site);
+        if (site != rad_sites().end()) {
+            house = site->second.house;
+            invoker = site->second.invoker;
+        }
+        if (apply) apply(context, hit.type, hit.damage, warhead, house, invoker);
     }
     return 1;
 }
