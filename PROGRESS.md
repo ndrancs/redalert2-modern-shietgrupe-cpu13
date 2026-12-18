@@ -883,6 +883,16 @@ CI-verified at these commits (all four jobs green unless noted):
   final Phobos + Ares+Phobos APK/SHA-256 verification at the candidate
   SHA.
 
+## Batch 2 receipts (2026-12-18)
+
+- `2f1f19e` (run 50252721090, all four jobs green): LaserTrail first cut -
+  `[LaserTrailTypes]` registry, `LaserTrail.Types` from ArtINI at techno
+  init, per-techno trail history updated in the existing AI seam, and the
+  draw seam in `TechnoClass::Draw_Pre_Render` (no Ares row there). One-pixel
+  lines in type/house colour; Thickness, SegmentLength, Beam/Bolt shapes,
+  FLH/turret, CloakVisible/DropPodOnly and persistence are not ported. No
+  gameplay validation.
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
