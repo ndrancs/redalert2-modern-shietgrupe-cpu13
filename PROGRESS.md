@@ -963,3 +963,37 @@ CI-verified at these commits (all four jobs green unless noted):
    tables or parallel registries (never new members on saved engine classes);
    Phobos is GPL and reusable, Ares/ra2yr-ares are BSD-4-Clause (never
    combined into a distributed build), YRpp is reference-only.
+
+## Session state (2026-12-18, for a context compaction)
+
+Verified head at this point: 99c8d5f (run 50327538035, all four jobs green).
+Pushed after it: 86531e8 (launcher Share diagnostics), 0bd1ae3 (Java test in
+CI), e4a114f (the mod [Strings] fix) - run 50331079148 in flight.
+
+Batch 2/3 receipts since the last session block:
+- TEvent persistable seam (owns Ares row 609): 0a2c739, run 50273752897 green.
+- Wave-2 subsystem models + shared preflight + matrix: e749563, run 50277713753.
+- HarvesterDumpRate: 49a73dc, run 50321386777; HarvesterLoadRate: 4dfb027, run
+  50323582049; both green.
+- Bullet Gravity= at BulletClass::AI: 99c8d5f, run 50327538035 green.
+- Ares+Phobos APK milestone delivered and read back: RA2Native-ares-phobos-
+  4dfb02715ddd.apk, receipt sha256 e281dd76...ead545, matching the downloaded
+  APK, run 50325783873.
+
+D-Day 3.7 / Elaina 1.4 startup abort (from the Drive logs, fetched with
+rclone): `unrecovered ra2port_mod_string reached` -> SIGABRT. Cause: Ares's
+CSF glue (csf_ares.inc) calls ra2port_mod_string (mod.ini [Strings] merge) and
+the port never defined it, so the link-closure trap fired. Fix e4a114f:
+port_core.cpp defines the bridge over the existing [Strings] parser, the app
+loads the mod's mod.ini text at mod selection, test mod_strings_test (Linux CI
+only; it links port_core, which needs execinfo.h). NDK-compiled locally:
+uicmnds2.cpp.o and port_core.cpp.o. A device run is still the proof.
+
+Bulk-converter state: census docs/census.md (2,099 sites: D 1,359, F 302,
+C 167, B 131, A 47, E 21 remaining); converters tools/{phobos_census,
+ini_converter, ext_lifecycle_converter, function_hooks_converter,
+class_d_ranking, yrpp_shim_survey}.py; generic INI table with 15 anchors;
+class-D ranking docs/class-d-ranking.md; dependencies
+docs/subsystems/class-d-dependencies.md; YRpp shim surveyed
+(docs/subsystems/yrpp-shim.md) but blocked by the empty YRpp submodule.
+gameplay_validated stays 0.
