@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2081,
+   "mapped": 2074,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 10,
+   "host_tested": 17,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -8038,12 +8038,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 269,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x0044D264|src/Ext/Bullet/Hooks.cpp|268|hook|BuildingClass_Mission_Missile_ApplyGravity",
@@ -8053,12 +8053,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 268,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x0044D2AE|src/Ext/Bullet/Hooks.cpp|267|hook|BuildingClass_Mission_Missile_ApplyGravity",
@@ -8068,12 +8068,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 267,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x0044D455|src/Ext/Building/Hooks.cpp|201|hook|BuildingClass_Mission_Missile_EMPulseBulletWeapon",
@@ -9253,12 +9253,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 231,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: BulletClass::AI uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x0046745C|src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp|502|hook|BulletClass_AI_Position_Trajectories",
@@ -25033,12 +25033,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 240,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: TechnoClass::In_Weapon_Range uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x006F755A|src/Ext/Techno/Hooks.Firing.cpp|1325|hook|TechnoClass_IsCloseEnough_CylinderRangefinding",
@@ -26593,12 +26593,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 249,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: TechnoClass::Barrel_Pitch uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x006FDBE2|src/Ext/Techno/Hooks.cpp|610|hook|TechnoClass_FirepowerMultiplier",
@@ -26788,12 +26788,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 258,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: TechnoClass::Fire_At uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)"
   },
   {
    "site": "0x006FED2F|src/Misc/Hooks.BugFixes.cpp|2551|hook|TechnoClass_FireAt_VerticalInitialFacing",

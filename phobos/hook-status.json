@@ -6,6 +6,34 @@
    "note": "natively at the same address: AnimClass::Middle's crater branch consults Crater.DestroyTiberium (AnimType) or [General] AnimCraterDestroyTiberium before reducing tiberium (yr/fixups.json; yr/glue/yr_ext_engine.cpp YR_Ext_Anim_Crater_Destroy_Tiberium)",
    "status": "host_tested"
   },
+  "0x0044D074": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x0044D264": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x0044D2AE": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x004671B9": {
+   "note": "natively at the same address: BulletClass::AI uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x006FDAA6": {
+   "note": "natively at the same address: TechnoClass::Barrel_Pitch uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x006FECB2": {
+   "note": "natively at the same address: TechnoClass::Fire_At uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x006F7481": {
+   "note": "natively at the same address: TechnoClass::In_Weapon_Range uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
   "0x006F7D31": {
    "note": "natively at a different seam: the shield absorbs the hit just before ObjectClass::Take_Damage (yr/fixups.json) instead of replacing the armor's Versus value",
    "status": "implemented"

@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2081 |
+| remaining | 2074 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2081 |
+| mapped | 2074 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 10 |
+| host_tested | 17 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 18 |
-| integrated or better | 16 |
-| host_tested or better | 10 |
+| implemented or better | 25 |
+| integrated or better | 23 |
+| host_tested or better | 17 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -315,7 +315,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 0 | 0 | 0 | 81 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
-| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 2 | 0 | 0 | 62 | 1 host_tested |
+| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 9 | 0 | 0 | 55 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 1 | 0 | 0 | 44 | 1 remaining |
@@ -1095,9 +1095,9 @@ None: every sidecar entry matches a site.
 | 0x0044C976 | hook | BuildingClass_Mission_Repair_TankBunker | src/Ext/Building/Hooks.cpp:1470 | src/building.cpp | 4598 | agree | mapped | - | - | - | - |
 | 0x0044CABA | hook | BuildingClass_Mission_Missile_BulletParams | src/Misc/Hooks.BugFixes.cpp:471 | src/building.cpp | 314 | agree | mapped | - | - | - | - |
 | 0x0044CEEC | hook | BuildingClass_Mission_Missile_EMPulseSelectWeapon | src/Ext/Building/Hooks.cpp:132 | src/building.cpp | 1388 | agree | mapped | - | - | - | - |
-| 0x0044D074 | hook | BuildingClass_Mission_Missile_ApplyGravity | src/Ext/Bullet/Hooks.cpp:269 | src/building.cpp | 1780 | agree | mapped | - | - | - | - |
-| 0x0044D264 | hook | BuildingClass_Mission_Missile_ApplyGravity | src/Ext/Bullet/Hooks.cpp:268 | src/building.cpp | 2276 | agree | mapped | - | - | - | - |
-| 0x0044D2AE | hook | BuildingClass_Mission_Missile_ApplyGravity | src/Ext/Bullet/Hooks.cpp:267 | src/building.cpp | 2350 | agree | mapped | - | - | - | - |
+| 0x0044D074 | hook | BuildingClass_Mission_Missile_ApplyGravity | src/Ext/Bullet/Hooks.cpp:269 | natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 1780 | agree | host_tested | - | - | - | - |
+| 0x0044D264 | hook | BuildingClass_Mission_Missile_ApplyGravity | src/Ext/Bullet/Hooks.cpp:268 | natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 2276 | agree | host_tested | - | - | - | - |
+| 0x0044D2AE | hook | BuildingClass_Mission_Missile_ApplyGravity | src/Ext/Bullet/Hooks.cpp:267 | natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 2350 | agree | host_tested | - | - | - | - |
 | 0x0044D455 | hook | BuildingClass_Mission_Missile_EMPulseBulletWeapon | src/Ext/Building/Hooks.cpp:201 | src/building.cpp | 2773 | agree | mapped | - | - | - | - |
 | 0x0044D46E | hook | BuildingClass_Mission_Missile_BeforeMoveTo | src/Ext/Bullet/Hooks.cpp:583 | src/building.cpp | 2798 | agree | mapped | - | - | - | - |
 | 0x0044DBCF | hook | BuildingClass_Mission_Unload_LeaveBioReactor | src/Misc/Hooks.BugFixes.cpp:2158 | src/building.cpp | 847 | agree | mapped | - | - | - | - |
@@ -1176,7 +1176,7 @@ None: every sidecar entry matches a site.
 | 0x00466B83 | hook | BulletClass_AI_GetTargetCoords2 | src/Ext/Bullet/Hooks.cpp:201 | src/bullet.cpp | 1187 | agree | mapped | - | - | - | - |
 | 0x00466EA5 | hook | BulletClass_AI_MissileSafetyAltitude | src/Ext/Bullet/Hooks.cpp:213 | src/bullet.cpp | 1989 | agree | mapped | - | - | - | - |
 | 0x0046703E | hook | BulletClass_AI_SkipBridgeCheck1 | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:471 | src/bullet.cpp | 2398 | agree | mapped | - | - | - | - |
-| 0x004671B9 | hook | BulletClass_AI_ApplyGravity | src/Ext/Bullet/Hooks.cpp:231 | src/bullet.cpp | 2777 | agree | mapped | - | - | - | - |
+| 0x004671B9 | hook | BulletClass_AI_ApplyGravity | src/Ext/Bullet/Hooks.cpp:231 | natively at the same address: BulletClass::AI uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 2777 | agree | host_tested | - | - | - | - |
 | 0x0046745C | hook | BulletClass_AI_Position_Trajectories | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:502 | src/bullet.cpp | 3452 | agree | mapped | - | - | - | - |
 | 0x004674D4 | hook | BulletClass_AI_SkipBridgeCheck2 | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:481 | src/bullet.cpp | 3572 | agree | mapped | - | - | - | - |
 | 0x004677D3 | hook | BulletClass_AI_TargetCoordCheck_Trajectories | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:536 | src/bullet.cpp | 4339 | agree | mapped | - | - | - | - |
@@ -2228,7 +2228,7 @@ None: every sidecar entry matches a site.
 | 0x006F72D2 | hook | TechnoClass_IsCloseEnoughToTarget_OpenTopped_RangeBonus | src/Ext/Techno/Hooks.Transport.cpp:169 | src/techno.cpp | 178 | agree | mapped | - | - | - | - |
 | 0x006F737F | hook | TechnoClass_InRange_WeaponMinimumRange | src/Ext/Bullet/Hooks.Obstacles.cpp:206 | src/techno.cpp | 351 | agree | mapped | - | - | - | - |
 | 0x006F7457 | hook | TechnoClass_InRange_ArcingBuildingTargetFix | src/Ext/Techno/Hooks.cpp:2647 | src/techno.cpp | 567 | agree | mapped | - | - | - | - |
-| 0x006F7481 | hook | TechnoClass_Targeting_ApplyGravity | src/Ext/Bullet/Hooks.cpp:240 | src/techno.cpp | 609 | agree | mapped | - | - | - | - |
+| 0x006F7481 | hook | TechnoClass_Targeting_ApplyGravity | src/Ext/Bullet/Hooks.cpp:240 | natively at the same address: TechnoClass::In_Weapon_Range uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 609 | agree | host_tested | - | - | - | - |
 | 0x006F755A | hook | TechnoClass_IsCloseEnough_CylinderRangefinding | src/Ext/Techno/Hooks.Firing.cpp:1325 | src/techno.cpp | 826 | agree | mapped | - | - | - | - |
 | 0x006F7647 | hook | TechnoClass_InRange_Obstacles | src/Ext/Bullet/Hooks.Obstacles.cpp:222 | src/techno.cpp | 1063 | agree | mapped | - | - | - | - |
 | 0x006F7666 | hook | TechnoClass_TriggersCellInset_DeployWeapon | src/Misc/Hooks.BugFixes.cpp:2614 | src/techno.cpp | 6 | agree | mapped | - | - | - | - |
@@ -2332,7 +2332,7 @@ None: every sidecar entry matches a site.
 | 0x006FD55F | hook | TechnoClass_FireEBolt_ParticleSystem | src/Ext/EBolt/Hooks.cpp:27 | src/techno.cpp | 255 | agree | mapped | - | - | - | - |
 | 0x006FD5D6 | hook | TechnoClass_InitEBolt | src/Ext/EBolt/Hooks.cpp:134 | src/techno.cpp | 102 | agree | mapped | - | - | - | - |
 | 0x006FD70D | hook | TechnoClass_DrawSth_DrawToInvisoFlakScatterLocation | src/Ext/Techno/Hooks.WeaponEffects.cpp:195 | src/techno.cpp | 237 | agree | mapped | - | - | - | - |
-| 0x006FDAA6 | hook | TechnoClass_FireAngle_6FDA00_ApplyGravity | src/Ext/Bullet/Hooks.cpp:249 | src/techno.cpp | 166 | agree | mapped | - | - | - | - |
+| 0x006FDAA6 | hook | TechnoClass_FireAngle_6FDA00_ApplyGravity | src/Ext/Bullet/Hooks.cpp:249 | natively at the same address: TechnoClass::Barrel_Pitch uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 166 | agree | host_tested | - | - | - | - |
 | 0x006FDBE2 | hook | TechnoClass_FirepowerMultiplier | src/Ext/Techno/Hooks.cpp:610 | src/techno.cpp | 98 | agree | mapped | - | - | - | - |
 | 0x006FDC87 | hook | TechnoClass_AdjustDamage_ArmorMultiplier | src/Ext/Techno/Hooks.cpp:586 | src/techno.cpp | 263 | agree | mapped | - | - | - | - |
 | 0x006FDD7D | hook | TechnoClass_FireAt_UpdateWeaponType | src/Ext/Techno/Hooks.Firing.cpp:638 | src/techno.cpp | 45 | agree | mapped | - | - | - | - |
@@ -2345,7 +2345,7 @@ None: every sidecar entry matches a site.
 | 0x006FE43B | hook | TechnoClass_FireAt_OpenToppedDmgMult | src/Ext/Techno/Hooks.Firing.cpp:775 | src/techno.cpp | 1771 | agree | mapped | - | - | - | - |
 | 0x006FE4A4 | hook | TechnoClass_FireAt_ChargeTurret1 | src/Ext/Techno/Hooks.Firing.cpp:1016 | src/techno.cpp | 1876 | agree | mapped | - | - | - | - |
 | 0x006FE562 | hook | TechnoClass_Fire_SetContext | src/Ext/WarheadType/Hooks.cpp:632 | src/techno.cpp | 2066 | agree | mapped | - | - | - | - |
-| 0x006FECB2 | hook | TechnoClass_FireAt_ApplyGravity | src/Ext/Bullet/Hooks.cpp:258 | src/techno.cpp | 3938 | agree | mapped | - | - | - | - |
+| 0x006FECB2 | hook | TechnoClass_FireAt_ApplyGravity | src/Ext/Bullet/Hooks.cpp:258 | natively at the same address: TechnoClass::Fire_At uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 3938 | agree | host_tested | - | - | - | - |
 | 0x006FED2F | hook | TechnoClass_FireAt_VerticalInitialFacing | src/Misc/Hooks.BugFixes.cpp:2551 | src/techno.cpp | 4063 | agree | mapped | - | - | - | - |
 | 0x006FF008 | hook | TechnoClass_Fire_BeforeMoveTo | src/Ext/Bullet/Hooks.cpp:563 | src/techno.cpp | 4792 | agree | mapped | - | - | - | - |
 | 0x006FF08B | hook | TechnoClass_Fire_RecordBullet | src/Ext/Techno/Hooks.WeaponEffects.cpp:20 | src/techno.cpp | 4923 | agree | mapped | - | - | - | - |
