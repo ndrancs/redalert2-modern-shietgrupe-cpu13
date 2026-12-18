@@ -908,6 +908,11 @@ CI-verified at these commits (all four jobs green unless noted):
   `_surface.h` and `_convert.h` in the next batch, which also adds the
   AnimType `XDrawOffset` extension (its read seam owns Ares rows 117 and 277
   in `src/animtype.cpp`, pinned in `yr/ext_overlap.json`: 19 rows, 14 seams).
+- `50261153247` (`e17bcf5`) failed to compile: `Draw_Shape` is declared in
+  `draw.h`, not `draw.hh`.
+- `36410aa` (run 50262510620, all four jobs green): the shield pip bar,
+  AnimType `XDrawOffset` and AttachEffect `CumulativeAnimations`, with both
+  include fixes. This supersedes the two failed runs above.
 
 ## Session state (for a context compaction, 2026-12-16)
 
