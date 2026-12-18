@@ -1632,6 +1632,14 @@ int yr_ext_bullet_aa_only(void const *type_key)
     return found != bullet_ext().end() && found->second.aa_only ? 1 : 0;
 }
 
+int yr_ext_bullet_safety_altitude(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = bullet_ext().find(type_key);
+    if (found == bullet_ext().end() || !found->second.has_missile_safety_altitude) return fallback;
+    return found->second.missile_safety_altitude;
+}
+
 int yr_ext_house_factory_claim(void *house, int category, void *factory)
 {
     if (!ext_enabled() || !house || !factory) return 0;

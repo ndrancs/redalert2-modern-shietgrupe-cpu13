@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2074,
+   "mapped": 2073,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 17,
+   "host_tested": 18,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -9223,12 +9223,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 213,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: BulletClass::AI's safety-altitude check uses the bullet type's MissileSafetyAltitude (yr/fixups.json; YR_Ext_Bullet_Safety_Altitude)"
   },
   {
    "site": "0x0046703E|src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp|471|hook|BulletClass_AI_SkipBridgeCheck1",

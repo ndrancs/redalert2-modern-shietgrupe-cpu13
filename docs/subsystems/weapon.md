@@ -211,7 +211,8 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | `Shrapnel.AffectsGround`, `.AffectsBuildings`, `.UseWeaponTargeting`, `.IgnoreHitBuildings`, `.ObeyWarheadTriggerConditions` | **host_tested** | parsed; needs the shrapnel seam |
 | `ReturnWeapon`, `ReturnWeapon.ApplyFirepowerMult` | **host_tested** | parsed; needs the return-weapon seam |
 | `Parachuted`, `Parachuted.FallRate`, `Parachuted.MaxFallRate`, `BombParachute` | **host_tested** | parsed; needs the falling-bomb seam |
-| `ZAdjust`, `MissileKeepTargetCoord`, `MissileSafetyAltitude`, `BallisticScatter.Min/Max`, `Arcing.AllowElevationInaccuracy`, `Arcing.ConsiderBuildingFoundation` | **host_tested** | parsed; needs the bullet flight seam |
+| `MissileSafetyAltitude` | **integrated** | `YR_Ext_Bullet_Safety_Altitude` gates the safety-altitude check in `BulletClass::AI` |
+| `ZAdjust`, `MissileKeepTargetCoord`, `BallisticScatter.Min/Max`, `Arcing.AllowElevationInaccuracy`, `Arcing.ConsiderBuildingFoundation` | **host_tested** | parsed; needs the bullet flight seam |
 | `LaserTrail.Types` | **integrated** | LaserTrail column (see the LaserTrail feature) |
 
 Hooks: `0x46BDD9` CTOR, `0x46C41C` LoadFromINI, `0x46C8B6` SDDTOR - **implemented**

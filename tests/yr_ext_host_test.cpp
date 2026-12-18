@@ -481,6 +481,7 @@ int main(int argc, char **argv)
     put("MTNK", "HarvesterLoadRate", "3.5");
     put("120MM", "Gravity", "4.0");
     put("120MM", "AAOnly", "yes");
+    put("120MM", "MissileSafetyAltitude", "150");
     put("ShieldTypes", "0", "Test");
     put("Test", "Strength", "100");
     put("Test", "Respawn", "2");
@@ -819,6 +820,8 @@ int main(int argc, char **argv)
     CHECK(yr_ext_bullet_gravity(&plain_key, 6.0, 0) == 6.0);
     CHECK(yr_ext_bullet_aa_only(&bullet_key) == 1);
     CHECK(yr_ext_bullet_aa_only(&plain_key) == 0);
+    CHECK(yr_ext_bullet_safety_altitude(&bullet_key, 30) == 150);
+    CHECK(yr_ext_bullet_safety_altitude(&plain_key, 30) == 30);
     CHECK(yr_ext_unit_harvester_dump_rate(&plain_key, 2.0) == 2.0);
     CHECK(yr_ext_aircraft_curley_shuffle(&plain_key, 1) == 1);
 

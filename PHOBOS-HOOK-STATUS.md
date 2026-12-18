@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2074 |
+| remaining | 2073 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2074 |
+| mapped | 2073 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 17 |
+| host_tested | 18 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 25 |
-| integrated or better | 23 |
-| host_tested or better | 17 |
+| implemented or better | 26 |
+| integrated or better | 24 |
+| host_tested or better | 18 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -315,7 +315,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 0 | 0 | 0 | 81 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
-| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 9 | 0 | 0 | 55 | 1 host_tested |
+| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 1 | 0 | 0 | 44 | 1 remaining |
@@ -1174,7 +1174,7 @@ None: every sidecar entry matches a site.
 | 0x004668BD | hook | BulletClass_AI_Interceptor_InvisoSkip | src/Ext/Bullet/Hooks.cpp:163 | src/bullet.cpp | 477 | agree | mapped | - | - | - | - |
 | 0x00466B51 | hook | BulletClass_AI_GetTargetCoords | src/Ext/Bullet/Hooks.cpp:178 | src/bullet.cpp | 1137 | agree | mapped | - | - | - | - |
 | 0x00466B83 | hook | BulletClass_AI_GetTargetCoords2 | src/Ext/Bullet/Hooks.cpp:201 | src/bullet.cpp | 1187 | agree | mapped | - | - | - | - |
-| 0x00466EA5 | hook | BulletClass_AI_MissileSafetyAltitude | src/Ext/Bullet/Hooks.cpp:213 | src/bullet.cpp | 1989 | agree | mapped | - | - | - | - |
+| 0x00466EA5 | hook | BulletClass_AI_MissileSafetyAltitude | src/Ext/Bullet/Hooks.cpp:213 | natively at the same address: BulletClass::AI's safety-altitude check uses the bullet type's MissileSafetyAltitude (yr/fixups.json; YR_Ext_Bullet_Safety_Altitude) | 1989 | agree | host_tested | - | - | - | - |
 | 0x0046703E | hook | BulletClass_AI_SkipBridgeCheck1 | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:471 | src/bullet.cpp | 2398 | agree | mapped | - | - | - | - |
 | 0x004671B9 | hook | BulletClass_AI_ApplyGravity | src/Ext/Bullet/Hooks.cpp:231 | natively at the same address: BulletClass::AI uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 2777 | agree | host_tested | - | - | - | - |
 | 0x0046745C | hook | BulletClass_AI_Position_Trajectories | src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:502 | src/bullet.cpp | 3452 | agree | mapped | - | - | - | - |

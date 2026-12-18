@@ -2534,6 +2534,12 @@
    "why": "Bullet Gravity= at TechnoClass::In_Weapon_Range (Phobos TechnoClass_Targeting_ApplyGravity): the bullet type's gravity (halved for a floater) replaces the rules value the range check uses. No Ares row is on this text."
   },
   {
+   "file": "src/bullet.cpp",
+   "old": "\t\tif (target_coord == COORD_NONE && HeightAGL >= Rule->MissileSafetyAltitude) {",
+   "new": "\t\tif (target_coord == COORD_NONE && HeightAGL >= YR_Ext_Bullet_Safety_Altitude(Class, Rule->MissileSafetyAltitude)) {",
+   "why": "MissileSafetyAltitude at BulletClass::AI (Phobos BulletClass_AI_MissileSafetyAltitude): the bullet type overrides the rules altitude; the bridge is declared at the function head. No Ares row is on this text."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",
@@ -2704,7 +2710,7 @@
   {
    "file": "src/bullet.cpp",
    "old": "void BulletClass::AI(void)\n{\n",
-   "new": "void BulletClass::AI(void)\n{\n\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n",
+   "new": "void BulletClass::AI(void)\n{\n\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n\textern int YR_Ext_Bullet_Safety_Altitude(BulletTypeClass const *, int);\n",
    "why": "The Bullet Gravity seam declaration for this function. No Ares row is on the head."
   },
   {

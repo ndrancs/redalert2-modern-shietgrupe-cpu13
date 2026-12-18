@@ -184,6 +184,12 @@ int YR_Ext_Bullet_AA_Only(BulletTypeClass const *type)
 	return type ? yr_ext_bullet_aa_only(type) : 0;
 }
 
+// MissileSafetyAltitude: the type's altitude, else the rules value.
+int YR_Ext_Bullet_Safety_Altitude(BulletTypeClass const *type, int fallback)
+{
+	return type ? yr_ext_bullet_safety_altitude(type, fallback) : fallback;
+}
+
 // Parallel AI queues: the factory a house is producing from, per category,
 // keyed at the Factory_AI entry and cleared when the product exits.
 void YR_Ext_House_Factory_Claim(HouseClass *house, BuildingClass *factory)
