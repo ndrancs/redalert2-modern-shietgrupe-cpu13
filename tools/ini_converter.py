@@ -171,6 +171,7 @@ def followed_bodies(text, block, depth=2):
 def convert(ares_rows):
     sites = phobos_census.load_sites()
     results = []
+    proposed_anchors = {}
     for site in sites:
         if phobos_census.classify(site) != 'A':
             continue
@@ -205,18 +206,26 @@ def convert(ares_rows):
         if anchor:
             entry['anchor'] = {'file': anchor[0], 'function': anchor[1]}
             entry['ares_collisions'] = ares_collisions(anchor[0], anchor[1], ares_rows)
-            head = function_head(anchor[0], anchor[1])
-            if not head:
-                entry['masked'].append('the anchor function head is not a plain declaration')
-            elif ((ROOT / anchor[0]).read_text(encoding='latin-1').replace('\r\n', '\n').count(head) != 1):
-                entry['masked'].append('the anchor function head is not unique')
+            key = (anchor[0], anchor[1])
+            if key in proposed_anchors:
+                # One seam dumps the whole INI section: a second row at the same
+                # function would be redundant (the first hook already covers it).
+                entry['masked'].append('the anchor %s %s is already proposed by %s'
+                                       % (anchor[0], anchor[1], proposed_anchors[key]))
             else:
-                entry['proposal'] = {
-                    'file': anchor[0],
-                    'old': head,
-                    'new': head + ('\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); '
-                                   'YR_Ext_Ini_Loaded(this, Name(), &ini); }\n'),
-                }
+                head = function_head(anchor[0], anchor[1])
+                if not head:
+                    entry['masked'].append('the anchor function head is not a plain declaration')
+                elif ((ROOT / anchor[0]).read_text(encoding='latin-1').replace('\r\n', '\n').count(head) != 1):
+                    entry['masked'].append('the anchor function head is not unique')
+                else:
+                    proposed_anchors[key] = name
+                    entry['proposal'] = {
+                        'file': anchor[0],
+                        'old': head,
+                        'new': head + ('\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); '
+                                       'YR_Ext_Ini_Loaded(this, Name(), &ini); }\n'),
+                    }
         else:
             entry['masked'].append('no unique anchor in vendor/ra2-decomp')
         results.append(entry)

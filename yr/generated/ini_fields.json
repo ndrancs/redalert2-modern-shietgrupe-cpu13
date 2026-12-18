@@ -30,14 +30,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/airctype.cpp Read_INI is already proposed by AircraftTypeClass_ReadINI"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/airctype.cpp",
-    "old": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "AnimTypeClass_LoadFromINI",
@@ -540,13 +537,11 @@
      "template": ""
     }
    ],
-   "masked": [],
+   "masked": [
+    "the anchor vendor/ra2-decomp/src/houstype.cpp Read_INI is already proposed by HouseTypeClass_LoadFromINI"
+   ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/houstype.cpp",
-    "old": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "InfantryTypeClass_ReadINI",
@@ -577,14 +572,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/infatype.cpp Read_INI is already proposed by InfantryTypeClass_ReadINI"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/infatype.cpp",
-    "old": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "IsometricTileTypeClass_ReadINI_LunarFixes",
@@ -1193,13 +1185,11 @@
      "template": ""
     }
    ],
-   "masked": [],
+   "masked": [
+    "the anchor vendor/ra2-decomp/src/teamtype.cpp Read_INI is already proposed by TeamTypeClass_LoadFromINI"
+   ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/teamtype.cpp",
-    "old": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "TechnoTypeClass_ReadINI_MultiWeapon",
@@ -1391,13 +1381,11 @@
      "template": ""
     }
    ],
-   "masked": [],
+   "masked": [
+    "the anchor vendor/ra2-decomp/src/tiberium.cpp Read_INI is already proposed by TiberiumClass_LoadFromINI"
+   ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/tiberium.cpp",
-    "old": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "TriggerTypeClass_ReadINI_PlayerAtX",
@@ -1493,14 +1481,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/unittype.cpp Read_INI is already proposed by UnitTypeClass_ReadINI"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/unittype.cpp",
-    "old": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1531,14 +1516,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
-    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1550,14 +1532,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
-    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1569,14 +1548,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
-    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1588,14 +1564,11 @@
    },
    "reads": [],
    "masked": [
-    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
    ],
    "ares_collisions": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
-    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
-    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
-   }
+   "proposal": null
   },
   {
    "hook": "VocClass_ReadINI_LogMissingSamples",

@@ -2514,6 +2514,18 @@
    "old": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n",
    "new": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
    "why": "Class-A conversion pilot: the AircraftType INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/builtype.cpp",
+   "old": "bool BuildingTypeClass::Read_INI(CCINIClass &ini)\n{\n",
+   "new": "bool BuildingTypeClass::Read_INI(CCINIClass &ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/bullettype.cpp",
+   "old": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
   }
  ]
 }
