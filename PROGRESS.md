@@ -897,6 +897,12 @@ CI-verified at these commits (all four jobs green unless noted):
   stack's anim names after each update and the glue creates/deletes the
   attached `AnimClass` objects. `CumulativeAnimations` and the idle/damaged
   variants are not ported; anims are not saved. No gameplay validation.
+- `851c06d`/`61e9853` (shield HitAnim/BreakAnim and the shield pip bar): the
+  code lanes were green in run `50257804916` (`arm64`, `combined`,
+  `ares-phobos` all succeeded); its `apk` job was cancelled by the CI
+  concurrency policy when the newer push superseded it, so the full receipt
+  (including the APK) is run `50259348433` at `61e9853`. Recorded as
+  CI-verified only once that run reports.
 
 ## Session state (for a context compaction, 2026-12-16)
 
