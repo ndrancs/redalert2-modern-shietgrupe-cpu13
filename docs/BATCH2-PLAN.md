@@ -107,17 +107,21 @@ these rows, and `check_fixup_overlap` must pass against the pinned tree.
 
 ## 5. Shield pips - anchor notes (read-only check, 2026-12-18)
 
-- `TechnoClass::Draw_Pips` (techno.cpp:7415) is edited by Ares at rows 469-471
-  (cargo pips), 835 and 1246. The function's tail (the Group-number box) has no
-  Ares row, so a shield-pip seam appended there cannot collide.
-- The engine already has what the draw needs in that scope: `LogicalSurface`,
-  `NormalDrawer`, `Class_Of()->PipShapes`/`Pip2Shapes`, `Draw_Shape`,
-  `House->RemapColorRGB` and `DSurface::Build_Hicolor_Pixel`.
-- Phobos fields: `Pips`/`Pips.Building` are `Vector3D<int>` (offset and count),
-  plus `Pips.Background`, `Pips.Building.Empty`, `Pips.HideIfNoStrength`,
-  `BracketDelta`; the colour thresholds are `ConditionYellow`/`ConditionRed`
-  (defaults from the engine's `[Radiation]`-style rules globals, falling back to
-  `RulesClass::ConditionYellow/ConditionRed`).
+- The shield bar is drawn from `TechnoClass::Draw_Health_Bar` (not
+  `Draw_Pips`): Phobos hooks 0x6F65D1 (buildings, the engine's `length` in EBX)
+  and 0x6F683C (units; `length` is 8 for infantry, 17 otherwise). Ares has rows
+  in both `Draw_Health_Bar` (row 4817) and `Draw_Pips`, so the seam location
+  must be checked against the pinned rows before choosing it.
+- Phobos's `DrawShieldBar_*` draw `PIPS.SHP` with `DSurface::Temp->DrawSHP`,
+  choosing the frame per condition threshold (`Pips` is a Vector3D of frames,
+  with building/empty frames and rules-global fallbacks), and place the bar at
+  the building select-bracket top or beside the unit health bar.
+- Our engine already exposes `LogicalSurface`, `NormalDrawer`, the type's
+  `PipShapes`/`Pip2Shapes`, `Draw_Shape`, `House->RemapColorRGB` and
+  `DSurface::Build_Hicolor_Pixel`; `DSurface::Temp` exists too.
 - Host side already stores the shield's current points, type and max; it needs
-  the five pip fields and one query returning count/filled/colour/background.
+  the pip fields (`Pips`, `Pips.Building`, `Pips.Building.Empty`,
+  `Pips.Background`, `Pips.HideIfNoStrength`, `BracketDelta`,
+  `ConditionYellow/Red`) and one query returning total/filled/frame/empty
+  frame/delta.
 
