@@ -159,6 +159,12 @@ double YR_Ext_Harvester_Dump_Rate(TechnoClass *techno, double fallback)
 	return techno ? yr_ext_unit_harvester_dump_rate(techno->Techno_Type_Class(), fallback) : fallback;
 }
 
+// HarvesterLoadRate: the unit type's load rate for the harvest animations.
+double YR_Ext_Harvester_Load_Rate(TechnoClass *techno, double fallback)
+{
+	return techno ? yr_ext_unit_harvester_load_rate(techno->Techno_Type_Class(), fallback) : fallback;
+}
+
 // Parallel AI queues: the factory a house is producing from, per category,
 // keyed at the Factory_AI entry and cleared when the product exits.
 void YR_Ext_House_Factory_Claim(HouseClass *house, BuildingClass *factory)

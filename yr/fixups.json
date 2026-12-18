@@ -2610,6 +2610,36 @@
    "old": "int UnitClass::Do_MISSION_UNLOAD(void)\n{\n",
    "new": "int UnitClass::Do_MISSION_UNLOAD(void)\n{\n\textern double YR_Ext_Harvester_Dump_Rate(TechnoClass *, double);\n",
    "why": "The HarvesterDumpRate seam declaration for the unload animation stage (the row below reads it). No Ares row is on this function head."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "int UnitClass::Do_MISSION_HARVEST(void)\n{\n",
+   "new": "int UnitClass::Do_MISSION_HARVEST(void)\n{\n\textern double YR_Ext_Harvester_Load_Rate(TechnoClass *, double);\n",
+   "why": "The HarvesterLoadRate seam declaration for this function. No Ares row is on the head."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "bool UnitClass::Harvesting(void)\n{\n",
+   "new": "bool UnitClass::Harvesting(void)\n{\n\textern double YR_Ext_Harvester_Load_Rate(TechnoClass *, double);\n",
+   "why": "The HarvesterLoadRate seam declaration for this function. No Ares row is on the head."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\n\t\t\tAnimation.Set_Rate(Rule->HarvesterLoadRate * 3);",
+   "new": "\n\t\t\tAnimation.Set_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate) * 3);",
+   "why": "HarvesterLoadRate (Phobos UnitClass_Harvesting_HarvesterLoadRate): the unit type overrides the rules load rate. No Ares row is on this line."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\n\t\t\tAnimation.Set_Rate(Rule->HarvesterLoadRate);",
+   "new": "\n\t\t\tAnimation.Set_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate));",
+   "why": "HarvesterLoadRate (Phobos UnitClass_Harvesting_HarvesterLoadRate): the unit type overrides the rules load rate. No Ares row is on this line."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\n\t\t\t\tAnimation.Set_Rate(Rule->HarvesterLoadRate);",
+   "new": "\n\t\t\t\tAnimation.Set_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate));",
+   "why": "HarvesterLoadRate (Phobos UnitClass_Harvest_HarvesterLoadRate): the unit type overrides the rules load rate. No Ares row is on this line."
   }
  ]
 }

@@ -478,6 +478,7 @@ int main(int argc, char **argv)
     put("Power", "FirepowerMultiplier", "2");
     put("MTNK", "AttachEffect.AttachTypes", "Haste");
     put("MTNK", "HarvesterDumpRate", "7.5");
+    put("MTNK", "HarvesterLoadRate", "3.5");
     put("ShieldTypes", "0", "Test");
     put("Test", "Strength", "100");
     put("Test", "Respawn", "2");
@@ -798,6 +799,8 @@ int main(int argc, char **argv)
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);
+    CHECK(yr_ext_unit_harvester_load_rate(&mtnk_key, 1.0) == 3.5);
+    CHECK(yr_ext_unit_harvester_load_rate(&plain_key, 2.0) == 2.0);
     CHECK(yr_ext_unit_harvester_dump_rate(&plain_key, 2.0) == 2.0);
     CHECK(yr_ext_aircraft_curley_shuffle(&plain_key, 1) == 1);
 
