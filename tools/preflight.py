@@ -116,6 +116,9 @@ def python_stage(args):
         run([sys.executable, '-B', 'tests/ext_lifecycle_converter_test.py'])
     if (ROOT / 'tests/function_hooks_converter_test.py').exists():
         run([sys.executable, '-B', 'tests/function_hooks_converter_test.py'])
+    if (ROOT / 'tests/yrpp_shim_survey_test.py').exists():
+        run([sys.executable, '-B', 'tests/yrpp_shim_survey_test.py'])
+        run([sys.executable, '-B', 'tools/yrpp_shim_survey.py', '--check'])
 
 
 def check_manifest():
