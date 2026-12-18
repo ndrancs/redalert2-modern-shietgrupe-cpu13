@@ -3,8 +3,25 @@
 // in port_core.cpp). CI compiles it with g++.
 #include "ra2port/win32_port.hpp"
 
+#include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <string>
+
+// The bridge is compiled from port_core.cpp; on a plain Linux host the port
+// has no os_<platform>.cpp, and progress_count lives in run_progress.cpp (which
+// pulls in the run harness). This test supplies only those two symbols.
+namespace ra2port {
+namespace os {
+uint64_t monotonic_ns()
+{
+    return (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+}  // namespace os
+void progress_count(const char *, const char *) {}
+}  // namespace ra2port
 
 namespace {
 
