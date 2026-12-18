@@ -95,7 +95,7 @@ Section keys are read from the art INI section named after the type
 | `AltPalette.UseInvokerFallback` | use the invoker house when owner is null | implemented (parsed) | H. Needs invoker plumbing + `AnimRemapUseInvokerFallback`/`AnimRemapDefaultColorScheme` rules globals. |
 | `MakeInfantryOwner` | owner of the spawned infantry | inherited (Ares) when enabled; `implemented` (parsed) | Ares `src/ares_combat.cpp` / `ares_weapons.cpp` read the same key at the same animtype row. |
 | `ExtraShadow` | draw the extras shadow | implemented (parsed) | H. Hook 0x423365. |
-| `DetachedReport` | sound when a detached anim starts | implemented (parsed) | H. Hook 0x424CF1. |
+| `DetachedReport` | sound when a detached anim starts | integrated | H; hook 0x424CF1 wired at `AnimClass::Start` (the type's voice index, played at the anim's coords). |
 | `VisibleTo` | who may see the anim | implemented + parse | H `parse_affected_house`; T. Hook 0x423061. |
 | `VisibleTo.ConsiderInvokerAsOwner` | invoker house counts as owner | implemented (parsed) | H. |
 | `RestrictVisibilityIfCloaked` | hide from enemies while cloaked | implemented (parsed) | H. Needs cloak state + sensor check (Techno/Cell). |
@@ -151,7 +151,7 @@ Rules-global keys used by these features (the rest are missing from our rules pa
 | `AnimClass_AI_CreateUnit_ActualEffects` (0x424932) | spawn the CreateUnit unit | not started | Model in H. Depends on Unit/Techno. |
 | `AnimClass_AttachTo_AttachedAnimPosition` (0x424C3D) | Center/Ground placement | not started | Parse in H. |
 | `AnimClass_InWhichLayer_AttachedObjectLayer` (0x424CB0) | `Layer.UseObjectLayer` | not started | Field in H. |
-| `AnimClass_Start_DetachedReport` (0x424CF1) | `DetachedReport` sound | not started | Field in H. |
+| `AnimClass_Start_DetachedReport` (0x424CF1) | `DetachedReport` sound | integrated | `YR_Ext_Anim_Detached_Report` at the head of `AnimClass::Start`; the type's voice index plays when >= 0. |
 | `AnimClass_Expire_ScorchFlamer` (0x425060) + patches 0x4250C9/0x42511B/0x42513F | custom fire anims | not started | The engine already spawns fire anims for Flamer/Scorch in `AnimClass::Middle`; the patches disable Ares's implementation. Helper selection in H. |
 | `AnimClass_Middle_CraterDestroyTiberium` (0x4250E1) | `Crater.DestroyTiberium` | integrated | The crater branch calls `YR_Ext_Anim_Crater_Destroy_Tiberium(Type)` before `Reduce_Tiberium(6)`; the type value, else `[General] AnimCraterDestroyTiberium`, else on. |
 | `AnimClass_Detach_Cloak` (0x425174) | `DetachOnCloak` | not started | Field in H. |

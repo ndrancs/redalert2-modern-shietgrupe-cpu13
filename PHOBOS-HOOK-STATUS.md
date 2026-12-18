@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2073 |
+| remaining | 2072 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2073 |
+| mapped | 2072 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 18 |
+| host_tested | 19 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 26 |
-| integrated or better | 24 |
-| host_tested or better | 18 |
+| implemented or better | 27 |
+| integrated or better | 25 |
+| host_tested or better | 19 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -318,7 +318,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
-| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 1 | 0 | 0 | 44 | 1 remaining |
+| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 2 | 0 | 0 | 43 | 1 remaining |
 | src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | 1 integrated |
 | src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 1 | 0 | 0 | 40 | 3 host_tested |
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
@@ -912,7 +912,7 @@ None: every sidecar entry matches a site.
 | 0x00424932 | hook | AnimClass_AI_CreateUnit_ActualEffects | src/Ext/Anim/Hooks.AnimCreateUnit.cpp:48 | src/anim.cpp | 3698 | agree | mapped | - | - | - | - |
 | 0x00424C3D | hook | AnimClass_AttachTo_AttachedAnimPosition | src/Ext/Anim/Hooks.cpp:377 | src/anim.cpp | 237 | agree | mapped | - | - | - | - |
 | 0x00424CB0 | hook | AnimClass_InWhichLayer_AttachedObjectLayer | src/Ext/Anim/Hooks.cpp:352 | src/anim.cpp | 0 | agree | mapped | - | - | - | - |
-| 0x00424CF1 | hook | AnimClass_Start_DetachedReport | src/Ext/Anim/Hooks.cpp:269 | src/anim.cpp | 17 | agree | mapped | - | - | - | - |
+| 0x00424CF1 | hook | AnimClass_Start_DetachedReport | src/Ext/Anim/Hooks.cpp:269 | natively at the same address: AnimClass::Start plays the type's DetachedReport voice (yr/fixups.json; YR_Ext_Anim_Detached_Report) | 17 | agree | host_tested | - | - | - | - |
 | 0x00425060 | hook | AnimClass_Expire_ScorchFlamer | src/Ext/Anim/Hooks.cpp:701 | src/anim.cpp | 352 | agree | mapped | - | - | - | - |
 | 0x004250C9 | patch |  | src/Ext/Anim/Hooks.cpp:698 | src/anim.cpp | 457 | - | mapped | - | - | - | - |
 | 0x004250E1 | hook | AnimClass_Middle_CraterDestroyTiberium | src/Ext/Anim/Hooks.cpp:715 | natively at the same address: AnimClass::Middle's crater branch consults Crater.DestroyTiberium (AnimType) or [General] AnimCraterDestroyTiberium before reducing tiberium (yr/fixups.json; yr/glue/yr_ext_engine.cpp YR_Ext_Anim_Crater_Destroy_Tiberium) | 481 | agree | host_tested | - | - | - | - |

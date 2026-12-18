@@ -2440,7 +2440,7 @@
   {
    "file": "src/animtype.cpp",
    "old": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\n\t\treturn(true);\n",
-   "new": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\t\t{ extern void YR_Ext_Anim_Type_Loaded(AnimTypeClass *, char const *, char const *); char xdraw[64]; ini.Get_String(Name(), \"XDrawOffset\", \"\", xdraw, sizeof(xdraw)); char crater[16]; ini.Get_String(Name(), \"Crater.DestroyTiberium\", \"\", crater, sizeof(crater)); YR_Ext_Anim_Type_Loaded(this, xdraw, crater); }\n#ifdef RA2_HAVE_ARES\n\t\tif (ares::enabled) ares::anim_type_read_ini(*this, ini);\n\t\tif (ares::enabled) ares::weapons_read_anim(*this, ini);\n#endif\n\n\t\treturn(true);\n",
+   "new": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\t\t{ extern void YR_Ext_Anim_Type_Loaded(AnimTypeClass *, char const *, char const *, char const *); char xdraw[64]; ini.Get_String(Name(), \"XDrawOffset\", \"\", xdraw, sizeof(xdraw)); char crater[16]; ini.Get_String(Name(), \"Crater.DestroyTiberium\", \"\", crater, sizeof(crater)); char report[16]; ini.Get_String(Name(), \"DetachedReport\", \"\", report, sizeof(report)); YR_Ext_Anim_Type_Loaded(this, xdraw, crater, report); }\n#ifdef RA2_HAVE_ARES\n\t\tif (ares::enabled) ares::anim_type_read_ini(*this, ini);\n\t\tif (ares::enabled) ares::weapons_read_anim(*this, ini);\n#endif\n\n\t\treturn(true);\n",
    "why": "One owner of the AnimType read tail Ares edits (rows 117 and 277, owned in yr/ext_overlap.json): our XDrawOffset cache runs here, then Ares's own two calls under RA2_HAVE_ARES, so neither layer overwrites the other."
   },
   {
@@ -2538,6 +2538,12 @@
    "old": "\t\tif (target_coord == COORD_NONE && HeightAGL >= Rule->MissileSafetyAltitude) {",
    "new": "\t\tif (target_coord == COORD_NONE && HeightAGL >= YR_Ext_Bullet_Safety_Altitude(Class, Rule->MissileSafetyAltitude)) {",
    "why": "MissileSafetyAltitude at BulletClass::AI (Phobos BulletClass_AI_MissileSafetyAltitude): the bullet type overrides the rules altitude; the bridge is declared at the function head. No Ares row is on this text."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "void AnimClass::Start(void)\n{\n",
+   "new": "void AnimClass::Start(void)\n{\n\n\t{ extern int YR_Ext_Anim_Detached_Report(AnimTypeClass *); int yr_report = YR_Ext_Anim_Detached_Report(Type); if (yr_report >= 0) VocClass::PlayAt(yr_report, Center_Coord(), 0); }",
+   "why": "DetachedReport at AnimClass::Start (Phobos AnimClass_Start_DetachedReport): the anim plays its own voice in addition to the type Report. No Ares row is on this text."
   },
   {
    "file": "src/tevent.cpp",
