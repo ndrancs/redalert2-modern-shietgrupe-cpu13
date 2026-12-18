@@ -13,7 +13,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "old": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "AircraftTypeClass_LoadFromINI",
@@ -27,7 +32,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "old": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "AnimTypeClass_LoadFromINI",
@@ -39,7 +49,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "BuildingTypeClass_LoadFromINI_Muzzle",
@@ -51,7 +62,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "BuildingTypeClass_ReadINI_PowerUpAnims",
@@ -63,7 +75,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "BuildingTypeClass_LoadFromINI",
@@ -77,7 +90,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/builtype.cpp",
+    "old": "bool BuildingTypeClass::Read_INI(CCINIClass &ini)\n{\n",
+    "new": "bool BuildingTypeClass::Read_INI(CCINIClass &ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "BulletTypeClass_LoadFromINI",
@@ -414,7 +432,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/bullettype.cpp",
+    "old": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "DisplayClass_ReadIni_LoadVeinholeArt",
@@ -426,7 +449,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "HouseTypeClass_LoadFromINI",
@@ -469,7 +493,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/houstype.cpp",
+    "old": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "HouseTypeClass_LoadFromINI",
@@ -512,7 +541,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/houstype.cpp",
+    "old": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "InfantryTypeClass_ReadINI",
@@ -526,7 +560,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "old": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "InfantryTypeClass_LoadFromINI",
@@ -540,7 +579,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "old": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "IsometricTileTypeClass_ReadINI_LunarFixes",
@@ -552,7 +596,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "OverlayClass_ReadINI",
@@ -564,7 +609,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "OverlayTypeClass_LoadFromINI",
@@ -578,7 +624,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/overtype.cpp",
+    "old": "bool OverlayTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool OverlayTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "ParticleSystemTypeClass_LoadFromINI",
@@ -597,7 +648,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/psystype.cpp",
+    "old": "bool ParticleSystemTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool ParticleSystemTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "ParticleTypeClass_LoadFromINI",
@@ -622,7 +678,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/ptype.cpp",
+    "old": "bool ParticleTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool ParticleTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "ReadScenario_MissionINI_FixCasing",
@@ -634,7 +695,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "ScenarioClass_ReadINI_CellParsed",
@@ -646,7 +708,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "ReadScenarioINI_Inlined_ReadGlobalVariables",
@@ -658,7 +721,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "ScenarioClass_ReadINI_StartTracking",
@@ -670,7 +734,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "ScenarioClass_LoadFromINI",
@@ -684,7 +749,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/scenario.cpp",
+    "old": "bool ScenarioClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool ScenarioClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "SuperWeaponTypeClass_LoadFromINI",
@@ -1064,7 +1134,12 @@
     "EVA_LinkedSWAcquired: its declared type is not in the module header",
     "SW_Link_RollChances: its declared type is not in the module header"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/suprtype.cpp",
+    "old": "bool SuperWeaponTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool SuperWeaponTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "TeamTypeClass_LoadFromINI",
@@ -1089,7 +1164,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/teamtype.cpp",
+    "old": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "TeamTypeClass_LoadFromINI",
@@ -1114,7 +1194,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/teamtype.cpp",
+    "old": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "TechnoTypeClass_ReadINI_MultiWeapon",
@@ -1126,7 +1211,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "TechnoTypeClass_ReadINI_Speed",
@@ -1138,7 +1224,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "TechnoTypeClass_ReadINI_MultiWeapon2",
@@ -1150,7 +1237,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "TerrainTypeClass_LoadFromINI",
@@ -1244,7 +1332,12 @@
     "DestroyAnim: its declared type is not in the module header",
     "TerrainStrength: its declared type is not in the module header"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/terrtype.cpp",
+    "old": "bool TerrainTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TerrainTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "TiberiumClass_LoadFromINI",
@@ -1269,7 +1362,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/tiberium.cpp",
+    "old": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "TiberiumClass_LoadFromINI",
@@ -1294,7 +1392,12 @@
     }
    ],
    "masked": [],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/tiberium.cpp",
+    "old": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "TriggerTypeClass_ReadINI_PlayerAtX",
@@ -1306,7 +1409,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "UnitClass_ReadFromINI_Follower1",
@@ -1318,7 +1422,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "UnitClass_ReadFromINI_Follower2",
@@ -1330,7 +1435,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "UnitClass_ReadFromINI_Follower3",
@@ -1342,7 +1448,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "UnitTypeClass_ReadINI_TurretShape",
@@ -1354,7 +1461,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "UnitTypeClass_ReadINI",
@@ -1368,7 +1476,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "old": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "UnitTypeClass_LoadFromINI",
@@ -1382,7 +1495,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "old": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1396,7 +1514,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1410,7 +1533,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1424,7 +1552,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1438,7 +1571,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "VoxelAnimTypeClass_LoadFromINI",
@@ -1452,7 +1590,12 @@
    "masked": [
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "VocClass_ReadINI_LogMissingSamples",
@@ -1464,7 +1607,8 @@
     "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "WarheadTypeClass_LoadFromINI",
@@ -2708,7 +2852,12 @@
     "SuppressReflectDamage_Types: its declared type is not in the module header",
     "IvanBomb_Detonate_AffectTypes: its declared type is not in the module header"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/warhead.cpp",
+    "old": "bool WarheadTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool WarheadTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
   },
   {
    "hook": "WeaponTypeClass_LoadFromINI",
@@ -3183,7 +3332,8 @@
     "AttachEffect_DisallowedMaxCounts: its declared type is not in the module header",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   },
   {
    "hook": "WeaponTypeClass_LoadFromINI",
@@ -3658,7 +3808,8 @@
     "AttachEffect_DisallowedMaxCounts: its declared type is not in the module header",
     "no unique anchor in vendor/ra2-decomp"
    ],
-   "ares_collisions": []
+   "ares_collisions": [],
+   "proposal": null
   }
  ]
 }

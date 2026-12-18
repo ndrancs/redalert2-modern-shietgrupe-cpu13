@@ -64,18 +64,35 @@ def test_field_types_from_header():
     assert types['Speed'] == 'Nullable<double>'
 
 
+def test_function_head():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / 'src').mkdir()
+        (root / 'src' / 'x.cpp').write_text(
+            '// FUNCTION: GAMEMD 0x1000\nint XClass::Do_It(int a)\n{\n\treturn a;\n}\n')
+        original = conv.ROOT
+        conv.ROOT = root
+        try:
+            head = conv.function_head('src/x.cpp', 'Do_It')
+        finally:
+            conv.ROOT = original
+    assert head == 'int XClass::Do_It(int a)\n{\n'
+
+
 def test_render_is_deterministic():
     results = [{'hook': 'H', 'phobos_file': 'src/X.cpp', 'line': 1,
                 'anchor': {'file': 'vendor/ra2-decomp/src/x.cpp', 'function': 'Read_INI'},
                 'reads': [{'field': 'F', 'key': 'K', 'declared': 'Valueable<int>', 'template': ''}],
-                'masked': ['why'], 'ares_collisions': [7]}]
+                'masked': ['why'], 'ares_collisions': [7],
+                'proposal': {'file': 'vendor/ra2-decomp/src/x.cpp', 'old': 'o', 'new': 'n'}}]
     assert conv.render(results) == conv.render(results)
-    assert '| 1 | 1 | 1 | 1 | 1 |' in conv.render(results)
+    assert '| 1 | 1 | 1 | 1 | 1 | 1 |' in conv.render(results)
 
 
 if __name__ == '__main__':
     test_hook_block()
     test_followed_bodies_reads_forwarded_function()
     test_field_types_from_header()
+    test_function_head()
     test_render_is_deterministic()
     print('ini converter: all checks passed')
