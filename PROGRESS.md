@@ -913,6 +913,10 @@ CI-verified at these commits (all four jobs green unless noted):
 - `36410aa` (run 50262510620, all four jobs green): the shield pip bar,
   AnimType `XDrawOffset` and AttachEffect `CumulativeAnimations`, with both
   include fixes. This supersedes the two failed runs above.
+- `adcff14` (run 50302571407, all four jobs green): the class-C converter,
+  the YRpp shim survey and the `DiscardOn` bridge (the engine snapshot read
+  in the AI seam; health/range/harvesting/sequence deferred). The preflight
+  now guards the survey's local-only `--check` (CI has no pinned checkout).
 - `0a2c739` (run 50273752897, all four jobs green): the TEvent persistable
   seam at `TEventClass::Is_To_Flag_As_Tripped`, owning Ares row 609
   (`yr/ext_overlap.json`: 20 rows, 15 seams). A Phobos extended event is

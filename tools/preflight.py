@@ -124,6 +124,8 @@ def python_stage(args):
             run([sys.executable, '-B', 'tools/yrpp_shim_survey.py', '--check'])
         else:
             print('preflight: YRpp shim survey --check skipped (no .reference/Phobos)')
+    if (ROOT / 'tests/class_d_ranking_test.py').exists():
+        run([sys.executable, '-B', 'tests/class_d_ranking_test.py'])
 
 
 def check_manifest():
