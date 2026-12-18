@@ -856,6 +856,22 @@ Changes:
 - The Ares lane keeps no ccache in the public workflow; the private Ares
   workflow with a private ccache is in `packaging/private/ares-private.yml`.
 
+## Batch 1 receipts (2026-12-18)
+
+CI-verified at these commits (all four jobs green unless noted):
+
+- `1cc019c` (run 50102483293): crit immunity, laser thickness and single
+  colour through the shared Ares laser seam (row 280), burst delays,
+  `RadDurationMultiple`, EBolt arc bound and per-bolt lifetime (shared rows
+  195/200), ExtraWarheads.
+- `140aeb2` (run 50105727947): OmniFire.TurnToTarget after `Can_Fire`.
+- 16 Ares rows are owned by 12 shared seams (`yr/ext_overlap.json`).
+- Still open: the EBolt strand-colour draw (Ares row 199; its unique anchor
+  is the three `FUN_004C1E70` lines - the seam must own Ares's
+  `ebolt_draw_arcs` call and convert host RGB correctly for the display
+  BPP), RadSite multi-site/owner/save-load, Batches 2-4, and the final
+  Phobos + Ares+Phobos APK/SHA-256 verification at the candidate SHA.
+
 ## Session state (for a context compaction, 2026-12-16)
 
 1. Goal: native Phobos/Ares mod capabilities in this RA2/YR Android port,
