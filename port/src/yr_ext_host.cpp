@@ -26,6 +26,7 @@
 #include "yr_radsite.hpp"
 #include "yr_radsite_save.hpp"
 #include "yr_lasertrail.hpp"
+#include "yr_aircraft.hpp"
 #include "yr_aiext.hpp"
 #include "yr_anim.hpp"
 #include "yr_trajectory_engine.hpp"
@@ -277,6 +278,14 @@ std::map<void const *, yr_ext::AnimTypeExtData> &anim_type_ext()
     return all;
 }
 
+// Each TechnoType's aircraft extension data (CurleyShuffle), keyed by the
+// TechnoTypeClass pointer (the aircraft type is one).
+std::map<void const *, yr_ext::AircraftTypeExtData> &aircraft_ext()
+{
+    static std::map<void const *, yr_ext::AircraftTypeExtData> all;
+    return all;
+}
+
 // Each weapon type's EBolt data, and the live bolts' (keyed by the EBolt pointer).
 std::map<void const *, yr_ext::EBoltExtData> &weapon_ebolt_ext()
 {
@@ -421,6 +430,7 @@ void ext_reset()
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
     anim_type_ext().clear();
+    aircraft_ext().clear();
     warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
@@ -461,6 +471,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     weapon_rad_types().clear();
     weapon_ext().clear();
     anim_type_ext().clear();
+    aircraft_ext().clear();
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
@@ -526,6 +537,8 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
     if (yr_ext::ShieldType const *shield = yr_ext::registries().shield_types.find(shield_name)) {
         type_shields()[type_key] = shield;
     }
+    std::string curley = rules_source()->read(type_name, "CurleyShuffle");
+    if (!curley.empty()) aircraft_ext()[type_key] = yr_ext::aircraft_ext_from_strings(curley);
     int init_hp = yr_ext::parse_int(rules_source()->read(type_name, "InitialStrength"), 0);
     if (init_hp > 0) type_initial_strength()[type_key] = init_hp;
     if (yr_ext::parse_bool(rules_source()->read(type_name, "ImmuneToCrit"), false))
@@ -1513,6 +1526,13 @@ int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;
     return yr_ext::trigger_event_persistable(event_kind) ? 1 : -1;
+}
+
+int yr_ext_aircraft_curley_shuffle(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = aircraft_ext().find(type_key);
+    return found != aircraft_ext().end() ? found->second.curley_shuffle : fallback;
 }
 
 void yr_ext_radsite_set_type(void *site, void const *weapon_type, void *house, void *invoker)

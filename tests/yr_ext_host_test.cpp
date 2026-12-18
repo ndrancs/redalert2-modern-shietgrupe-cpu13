@@ -63,7 +63,7 @@ int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_k
 int bullet_key = 0;
 // Stand in for WeaponTypeClass and WarheadTypeClass pointers.
 int rad_weapon_key = 10, rad_weapon2_key = 11, rad_warhead_key = 20;
-int rof_type_key = 30, disarm_type_key = 31, adv_shield_type_key = 32, init_hp_type_key = 33, discard_type_key = 34;
+int rof_type_key = 30, disarm_type_key = 31, adv_shield_type_key = 32, init_hp_type_key = 33, discard_type_key = 34, curley_type_key = 35;
 int crit_wh_key = 40, pen_wh_key = 41, brk_wh_key = 42, ae_wh_key = 43, rm_wh_key = 44, house_wh_key = 45;
 int parabola_bullet_key = 50, bombard_bullet_key = 51;
 
@@ -536,6 +536,8 @@ int main(int argc, char **argv)
     put("Flee", "DiscardOn", "Move");
     put("DISC", "AttachEffect.AttachTypes", "Flee");
 
+    put("BPLN", "CurleyShuffle", "yes");
+
     put("ShieldTypes", "2", "Aegis");
     put("Aegis", "Strength", "50");
     put("Aegis", "AbsorbPercent", "80%");
@@ -611,6 +613,7 @@ int main(int argc, char **argv)
     yr_ext_cache_warhead(&house_wh_key, "HouseWH");
     yr_ext_cache_type(&init_hp_type_key, "INITHP");
     yr_ext_cache_type(&discard_type_key, "DISC");
+    yr_ext_cache_type(&curley_type_key, "BPLN");
     yr_ext_cache_bullet_type(&parabola_bullet_key, "PARA");
     yr_ext_cache_bullet_type(&bombard_bullet_key, "BOMB");
 
@@ -783,6 +786,10 @@ int main(int argc, char **argv)
         yr_ext_cache_anim_type(&anim_key, "");
         CHECK(yr_ext_anim_x_offset(&anim_key, 0) == 0);   // back to the engine's
     }
+
+    // AircraftType CurleyShuffle: the type's override, else the rules value.
+    CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
+    CHECK(yr_ext_aircraft_curley_shuffle(&plain_key, 1) == 1);
 
     // Parabola and Bombard trajectories via the bullet C bridge.
     {

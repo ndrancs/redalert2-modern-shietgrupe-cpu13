@@ -2478,6 +2478,12 @@
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",
    "why": "TEventClass::Is_To_Flag_As_Tripped: a Phobos extended event stays tripped, otherwise Ares's own answer (row 609, owned in yr/ext_overlap.json) or the engine switch. One owner of the line Ares edits."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;",
+   "new": "{ extern int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *, int); Status = YR_Ext_Aircraft_CurleyShuffle(this, Rule->IsCurleyShuffle) ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET; }",
+   "why": "CurleyShuffle (Phobos AircraftTypeExt::CurleyShuffle, the four hooks at 0x4183C3/0x418671/0x418733/0x418782): the aircraft type overrides the rules value at every read in AircraftClass::Do_MISSION_ATTACK. One row replaces all four reads; no Ares row touches this text."
   }
  ]
 }

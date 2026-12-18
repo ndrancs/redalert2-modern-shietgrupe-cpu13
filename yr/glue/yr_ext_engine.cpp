@@ -146,6 +146,13 @@ int YR_Ext_Anim_X_Offset(AnimTypeClass *type)
 	return type ? yr_ext_anim_x_offset(type, 0) : 0;
 }
 
+// CurleyShuffle: the aircraft type's override of the rules value, read at the
+// four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
+int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)
+{
+	return techno ? yr_ext_aircraft_curley_shuffle(techno->Techno_Type_Class(), fallback) : fallback;
+}
+
 namespace {
 
 // Makes one anim attached to the techno, or null when the name is unknown.

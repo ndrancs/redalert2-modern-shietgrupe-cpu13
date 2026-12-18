@@ -297,6 +297,10 @@ int yr_ext_weapon_has_rad_type(void const *weapon_type);
 void yr_ext_cache_anim_type(void const *type_key, char const *x_offset);
 int yr_ext_anim_x_offset(void const *type_key, int fallback);
 
+/* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
+ * the rules value, cached by the type pass, or the engine's fallback. */
+int yr_ext_aircraft_curley_shuffle(void const *type_key, int fallback);
+
 /* The site the weapon created (or added to) takes the weapon's RadType; the
  * first type a site has stays. The firing house and invoker techno are kept
  * when the type's RadHasOwner / RadHasInvoker ask for them. No-op without one. */
