@@ -1,0 +1,1935 @@
+{
+ "about": "yr/generated/ext_lifecycle.json; regenerate with tools/ext_lifecycle_converter.py",
+ "sites": [
+  {
+   "hook": "AbstractClass_Load_ClearExtensionSlot",
+   "phobos_file": "src/Phobos.Ext.cpp",
+   "line": 388,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AbstractClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "AircraftClass_CTOR",
+   "phobos_file": "src/Ext/Aircraft/Body.cpp",
+   "line": 254,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AircraftClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "AircraftClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "AircraftClass_DTOR",
+   "phobos_file": "src/Ext/Aircraft/Body.cpp",
+   "line": 266,
+   "ext_class": "AircraftExt",
+   "action": "destroy",
+   "engine_class": "AircraftClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "~AircraftClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "AircraftClass_DTOR",
+   "phobos_file": "src/Ext/Aircraft/Body.cpp",
+   "line": 265,
+   "ext_class": "AircraftExt",
+   "action": "destroy",
+   "engine_class": "AircraftClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "~AircraftClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "AircraftClass_UnLimbo_CargoPlane",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 1309,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AircraftClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "AircraftTypeClass_CTOR",
+   "phobos_file": "src/Ext/AircraftType/Body.cpp",
+   "line": 97,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AircraftTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "function": "AircraftTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "AircraftTypeClass_DTOR",
+   "phobos_file": "src/Ext/AircraftType/Body.cpp",
+   "line": 122,
+   "ext_class": "AircraftTypeExt",
+   "action": "destroy",
+   "engine_class": "AircraftTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "function": "~AircraftTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "AircraftTypeClass_Load",
+   "phobos_file": "src/Ext/Rules/Hooks.Image.cpp",
+   "line": 111,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AircraftTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "function": "Load"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "AircraftTypeClass_DTOR",
+   "phobos_file": "src/Ext/AircraftType/Body.cpp",
+   "line": 123,
+   "ext_class": "AircraftTypeExt",
+   "action": "destroy",
+   "engine_class": "AircraftTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "function": "~AircraftTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "AnimClass_CTOR_SetContext",
+   "phobos_file": "src/Ext/Anim/Body.cpp",
+   "line": 539,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AnimClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "AnimClass_CTOR_ClearD0",
+   "phobos_file": "src/Ext/Anim/Body.cpp",
+   "line": 594,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AnimClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "AnimClass_CTOR_NullType",
+   "phobos_file": "src/Ext/Anim/Body.cpp",
+   "line": 550,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AnimClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "AnimClass_CTOR_CreateUnit_MarkOccupationBits",
+   "phobos_file": "src/Ext/Anim/Hooks.AnimCreateUnit.cpp",
+   "line": 36,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AnimClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "AnimClass_CTOR",
+   "phobos_file": "src/Ext/Anim/Body.cpp",
+   "line": 556,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AnimClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/anim.cpp",
+    "function": "AnimClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "AnimClass_CTOR_ClearD0",
+   "phobos_file": "src/Ext/Anim/Body.cpp",
+   "line": 595,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AnimClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "AnimClass_DTOR",
+   "phobos_file": "src/Ext/Anim/Body.cpp",
+   "line": 570,
+   "ext_class": "AnimExt",
+   "action": "destroy",
+   "engine_class": "AnimClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/anim.cpp",
+    "function": "~AnimClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "AnimTypeClass_CTOR",
+   "phobos_file": "src/Ext/AnimType/Body.cpp",
+   "line": 259,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "AnimTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/animtype.cpp",
+    "function": "AnimTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "BuildingClass_CTOR",
+   "phobos_file": "src/Ext/Building/Body.cpp",
+   "line": 644,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "BuildingClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "BuildingClass_DTOR",
+   "phobos_file": "src/Ext/Building/Body.cpp",
+   "line": 675,
+   "ext_class": "BuildingExt",
+   "action": "destroy",
+   "engine_class": "BuildingClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "~BuildingClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_UnitDeliveryFix",
+   "phobos_file": "src/Misc/Hooks.Ares.cpp",
+   "line": 407,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_DynamicSight",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2112,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_DynamicSight",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2113,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_UpgradeBuildings",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Upgrade.cpp",
+   "line": 48,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_UpgradeAnims",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Upgrade.cpp",
+   "line": 189,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_SetShouldRebuild",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 312,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_DestroyableObstacle",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 525,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_NaturalParticleSystem_CampaignSkip",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 332,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_EWGate",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 367,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_NSGate",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 374,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_FactoryPlant",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 433,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Unlimbo_AddOwned",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 388,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Destroy_Explode_RubbleFix",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 3263,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Limbo_DestroyableObstacle",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 535,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingClass_Load_LightSource",
+   "phobos_file": "src/Ext/Building/Body.cpp",
+   "line": 653,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BuildingTypeClass_CTOR",
+   "phobos_file": "src/Ext/BuildingType/Body.cpp",
+   "line": 1058,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BuildingTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/builtype.cpp",
+    "function": "BuildingTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "BuildingTypeClass_DTOR",
+   "phobos_file": "src/Ext/BuildingType/Body.cpp",
+   "line": 1083,
+   "ext_class": "BuildingTypeExt",
+   "action": "destroy",
+   "engine_class": "BuildingTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/builtype.cpp",
+    "function": "~BuildingTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "BulletClass_CTOR",
+   "phobos_file": "src/Ext/Bullet/Body.cpp",
+   "line": 547,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BulletClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/bullet.cpp",
+    "function": "BulletClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "BulletClass_DTOR",
+   "phobos_file": "src/Ext/Bullet/Body.cpp",
+   "line": 556,
+   "ext_class": "BulletExt",
+   "action": "destroy",
+   "engine_class": "BulletClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/bullet.cpp",
+    "function": "~BulletClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "BulletClass_Unlimbo_FlakScatter",
+   "phobos_file": "src/Ext/Bullet/Hooks.cpp",
+   "line": 541,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BulletClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BulletClass_Unlimbo_Obstacles",
+   "phobos_file": "src/Ext/Bullet/Hooks.Obstacles.cpp",
+   "line": 127,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BulletClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BulletClass_Unlimbo_Trajectories",
+   "phobos_file": "src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp",
+   "line": 592,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BulletClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "BulletTypeClass_CTOR",
+   "phobos_file": "src/Ext/BulletType/Body.cpp",
+   "line": 226,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "BulletTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/bullettype.cpp",
+    "function": "BulletTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "CCINIClass_Load_Inheritance",
+   "phobos_file": "src/Misc/Hooks.INIInheritance.cpp",
+   "line": 214,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "CCINIClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "CellClass_DTOR",
+   "phobos_file": "src/Ext/Cell/Body.cpp",
+   "line": 155,
+   "ext_class": "CellExt",
+   "action": "destroy",
+   "engine_class": "CellClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/cell.cpp",
+    "function": "~CellClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "CellClass_CTOR",
+   "phobos_file": "src/Ext/Cell/Body.cpp",
+   "line": 135,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "CellClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/cell.cpp",
+    "function": "CellClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "CellClass_Load_Suffix",
+   "phobos_file": "src/Ext/Cell/Body.cpp",
+   "line": 185,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "CellClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.LoadInline",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "CellClass_Save_Suffix",
+   "phobos_file": "src/Ext/Cell/Body.cpp",
+   "line": 192,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "CellClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.SaveInline",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "EBolt_CTOR",
+   "phobos_file": "src/Ext/EBolt/Body.cpp",
+   "line": 79,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "EBolt",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ebolt.cpp",
+    "function": "EBolt"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "EBolt_DTOR",
+   "phobos_file": "src/Ext/EBolt/Body.cpp",
+   "line": 88,
+   "ext_class": "EBoltExt",
+   "action": "destroy",
+   "engine_class": "EBolt",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ebolt.cpp",
+    "function": "~EBolt"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "FootClass_Unlimbo_LaserTrails",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 731,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "FootClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "FootClass_Limbo_RemoveSensors",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1573,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "FootClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "GadgetClass_DTOR_ClearCurrentOverGadget",
+   "phobos_file": "src/Ext/Sidebar/Hooks.cpp",
+   "line": 126,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "GadgetClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "GadgetClass_DTOR_ClearCurrentOverGadget",
+   "phobos_file": "src/Ext/Sidebar/Hooks.cpp",
+   "line": 127,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "GadgetClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "HouseClass_CTOR",
+   "phobos_file": "src/Ext/House/Body.cpp",
+   "line": 1258,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "HouseClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/house.cpp",
+    "function": "HouseClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "HouseClass_DTOR",
+   "phobos_file": "src/Ext/House/Body.cpp",
+   "line": 1268,
+   "ext_class": "HouseExt",
+   "action": "destroy",
+   "engine_class": "HouseClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/house.cpp",
+    "function": "~HouseClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "HouseTypeClass_CTOR_1",
+   "phobos_file": "src/Ext/HouseType/Body.cpp",
+   "line": 80,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "HouseTypeClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "HouseTypeClass_CTOR_2",
+   "phobos_file": "src/Ext/HouseType/Body.cpp",
+   "line": 88,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "HouseTypeClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "HouseTypeClass_DTOR",
+   "phobos_file": "src/Ext/HouseType/Body.cpp",
+   "line": 96,
+   "ext_class": "HouseTypeExt",
+   "action": "destroy",
+   "engine_class": "HouseTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/houstype.cpp",
+    "function": "~HouseTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "InfantryClass_CTOR",
+   "phobos_file": "src/Ext/Infantry/Body.cpp",
+   "line": 76,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "InfantryClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infantry.cpp",
+    "function": "InfantryClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "InfantryClass_DTOR",
+   "phobos_file": "src/Ext/Infantry/Body.cpp",
+   "line": 87,
+   "ext_class": "InfantryExt",
+   "action": "destroy",
+   "engine_class": "InfantryClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infantry.cpp",
+    "function": "~InfantryClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "InfantryClass_Unlimbo_DynamicSight",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2120,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "InfantryClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "InfantryTypeClass_CTOR",
+   "phobos_file": "src/Ext/InfantryType/Body.cpp",
+   "line": 106,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "InfantryTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "function": "InfantryTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "InfantryTypeClass_DTOR",
+   "phobos_file": "src/Ext/InfantryType/Body.cpp",
+   "line": 131,
+   "ext_class": "InfantryTypeExt",
+   "action": "destroy",
+   "engine_class": "InfantryTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "function": "~InfantryTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "InfantryTypeClass_Load",
+   "phobos_file": "src/Ext/Rules/Hooks.Image.cpp",
+   "line": 66,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "InfantryTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "function": "Load"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "InfantryTypeClass_DTOR",
+   "phobos_file": "src/Ext/InfantryType/Body.cpp",
+   "line": 130,
+   "ext_class": "InfantryTypeExt",
+   "action": "destroy",
+   "engine_class": "InfantryTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "function": "~InfantryTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "LaserDrawClass_CTOR_Update",
+   "phobos_file": "src/Misc/Hooks.LaserDraw.cpp",
+   "line": 197,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "LaserDrawClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "LaserDrawClass_DTOR_Tracking",
+   "phobos_file": "src/Misc/Hooks.LaserDraw.cpp",
+   "line": 210,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "LaserDrawClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "LaserDrawClass_DTOR_Tracking",
+   "phobos_file": "src/Misc/Hooks.LaserDraw.cpp",
+   "line": 209,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "LaserDrawClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "LaserDrawClass_DTOR_Tracking",
+   "phobos_file": "src/Misc/Hooks.LaserDraw.cpp",
+   "line": 208,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "LaserDrawClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "LaserDrawClass_DTOR_Tracking",
+   "phobos_file": "src/Misc/Hooks.LaserDraw.cpp",
+   "line": 207,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "LaserDrawClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ObjectClass_Unlimbo_UpdateTerrain",
+   "phobos_file": "src/Ext/TerrainType/Hooks.cpp",
+   "line": 153,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ObjectClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ObjectClass_Unlimbo_AlphaImage",
+   "phobos_file": "src/Misc/Hooks.LightEffects.cpp",
+   "line": 42,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ObjectClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "OverlayClass_CTOR_CustomTerrainWall",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Placing.cpp",
+   "line": 518,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "OverlayClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "OverlayClass_Unlimbo_SkipTerrainCheck",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Placing.cpp",
+   "line": 491,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "OverlayClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "OverlayTypeClass_CTOR",
+   "phobos_file": "src/Ext/OverlayType/Body.cpp",
+   "line": 74,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "OverlayTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/overtype.cpp",
+    "function": "OverlayTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "OverlayTypeClass_CTOR",
+   "phobos_file": "src/Ext/OverlayType/Body.cpp",
+   "line": 73,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "OverlayTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/overtype.cpp",
+    "function": "OverlayTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "ParticleClass_CTOR_CoordAdjust",
+   "phobos_file": "src/Ext/Techno/Hooks.WeaponEffects.cpp",
+   "line": 177,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ParticleClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ParticleSystemClass_DTOR_DetachAttachedSystem",
+   "phobos_file": "src/Ext/Anim/Hooks.cpp",
+   "line": 210,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ParticleSystemClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ParticleSystemClass_Load_OwnerHouse",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2963,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ParticleSystemClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ParticleSystemTypeClass_CTOR",
+   "phobos_file": "src/Ext/ParticleSystemType/Body.cpp",
+   "line": 58,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ParticleSystemTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/psystype.cpp",
+    "function": "ParticleSystemTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "ParticleTypeClass_CTOR",
+   "phobos_file": "src/Ext/ParticleType/Body.cpp",
+   "line": 67,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ParticleTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ptype.cpp",
+    "function": "ParticleTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "ParticleTypeClass_DTOR",
+   "phobos_file": "src/Ext/ParticleType/Body.cpp",
+   "line": 79,
+   "ext_class": "ParticleTypeExt",
+   "action": "destroy",
+   "engine_class": "ParticleTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ptype.cpp",
+    "function": "~ParticleTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "RadSiteClass_CTOR",
+   "phobos_file": "src/Ext/RadSite/Body.cpp",
+   "line": 198,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "RadSiteClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ramfile.cpp",
+    "function": "RadSiteClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "RadSiteClass_DTOR",
+   "phobos_file": "src/Ext/RadSite/Body.cpp",
+   "line": 208,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "RadSiteClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ramfile.cpp",
+    "function": "~RadSiteClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "RulesClass_CTOR",
+   "phobos_file": "src/Ext/Rules/Body.cpp",
+   "line": 1249,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "RulesClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/rules.cpp",
+    "function": "RulesClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "RulesClass_DTOR",
+   "phobos_file": "src/Ext/Rules/Body.cpp",
+   "line": 1258,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "RulesClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/rules.cpp",
+    "function": "~RulesClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "RulesClass_Save_Suffix",
+   "phobos_file": "src/Ext/Rules/Body.cpp",
+   "line": 1296,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "RulesClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "RulesClass_Load_Suffix",
+   "phobos_file": "src/Ext/Rules/Body.cpp",
+   "line": 1280,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "RulesClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ScenarioClass_CTOR",
+   "phobos_file": "src/Ext/Scenario/Body.cpp",
+   "line": 221,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ScenarioClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/scenario.cpp",
+    "function": "ScenarioClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "ScenarioClass_Save_Suffix",
+   "phobos_file": "src/Ext/Scenario/Body.cpp",
+   "line": 271,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ScenarioClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ScenarioClass_Load_Suffix",
+   "phobos_file": "src/Ext/Scenario/Body.cpp",
+   "line": 255,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ScenarioClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "SideClass_CTOR",
+   "phobos_file": "src/Ext/Side/Body.cpp",
+   "line": 132,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "SideClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/side.cpp",
+    "function": "SideClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "SidebarClass_CTOR",
+   "phobos_file": "src/Ext/Sidebar/Body.cpp",
+   "line": 140,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "SidebarClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/sidebar.cpp",
+    "function": "SidebarClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "SidebarClass_Load_Suffix",
+   "phobos_file": "src/Ext/Sidebar/Body.cpp",
+   "line": 169,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "SidebarClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "SidebarClass_Save_Suffix",
+   "phobos_file": "src/Ext/Sidebar/Body.cpp",
+   "line": 185,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "SidebarClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "SidebarClass_DTOR",
+   "phobos_file": "src/Ext/Sidebar/Body.cpp",
+   "line": 149,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "SidebarClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "ScenarioClass_DTOR",
+   "phobos_file": "src/Ext/Scenario/Body.cpp",
+   "line": 235,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "ScenarioClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "SuperWeaponTypeClass_CTOR",
+   "phobos_file": "src/Ext/SWType/Body.cpp",
+   "line": 359,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "SuperWeaponTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/suprtype.cpp",
+    "function": "SuperWeaponTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "TeamClass_CTOR",
+   "phobos_file": "src/Ext/Team/Body.cpp",
+   "line": 56,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TeamClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/team.cpp",
+    "function": "TeamClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "TeamClass_DTOR",
+   "phobos_file": "src/Ext/Team/Body.cpp",
+   "line": 66,
+   "ext_class": "TeamExt",
+   "action": "destroy",
+   "engine_class": "TeamClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/team.cpp",
+    "function": "~TeamClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "TeamTypeClass_CTOR",
+   "phobos_file": "src/Ext/TeamType/Body.cpp",
+   "line": 49,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TeamTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/teamtype.cpp",
+    "function": "TeamTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "TeamTypeClass_DTOR",
+   "phobos_file": "src/Ext/TeamType/Body.cpp",
+   "line": 58,
+   "ext_class": "TeamTypeExt",
+   "action": "destroy",
+   "engine_class": "TeamTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/teamtype.cpp",
+    "function": "~TeamTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "TechnoClass_DTOR",
+   "phobos_file": "src/Ext/Techno/Body.cpp",
+   "line": 1486,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "~TechnoClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "TechnoClass_Limbo",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 384,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "Limbo"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "TechnoClass_Limbo_AddTracking",
+   "phobos_file": "src/Ext/House/Hooks.cpp",
+   "line": 160,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "TechnoClass_Unlimbo_RemoveTracking",
+   "phobos_file": "src/Ext/House/Hooks.cpp",
+   "line": 175,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "TechnoClass_Unlimbo_BuildingStartFacing",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 1547,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "TechnoClass_Unlimbo_BarrelFacingBugFix",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1947,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "TechnoTypeClass_CTOR_JumpjetControls",
+   "phobos_file": "src/Ext/Rules/Body.cpp",
+   "line": 1357,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoTypeClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "TechnoTypeClass_CTOR",
+   "phobos_file": "src/Ext/TechnoType/Body.cpp",
+   "line": 1945,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TechnoTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techtype.cpp",
+    "function": "TechnoTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "TerrainClass_Unlimbo_CustomFoundation",
+   "phobos_file": "src/Ext/TerrainType/Hooks.cpp",
+   "line": 401,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TerrainClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "TerrainTypeClass_CTOR",
+   "phobos_file": "src/Ext/TerrainType/Body.cpp",
+   "line": 228,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TerrainTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/terrtype.cpp",
+    "function": "TerrainTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "TiberiumClass_CTOR",
+   "phobos_file": "src/Ext/Tiberium/Body.cpp",
+   "line": 63,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TiberiumClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/tiberium.cpp",
+    "function": "TiberiumClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "TiberiumClass_DTOR",
+   "phobos_file": "src/Ext/Tiberium/Body.cpp",
+   "line": 72,
+   "ext_class": "TiberiumExt",
+   "action": "destroy",
+   "engine_class": "TiberiumClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/tiberium.cpp",
+    "function": "~TiberiumClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "TriggerClass_CTOR_PlayerAtX",
+   "phobos_file": "src/Ext/Trigger/Hooks.cpp",
+   "line": 81,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TriggerClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "TriggerClass_Destroy_PlayerAtX",
+   "phobos_file": "src/Ext/Trigger/Hooks.cpp",
+   "line": 101,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "TriggerClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "UnitClass_CTOR",
+   "phobos_file": "src/Ext/Unit/Body.cpp",
+   "line": 497,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "UnitClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unit.cpp",
+    "function": "UnitClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "UnitClass_DTOR_ReleaseGunnerTemporalAlias",
+   "phobos_file": "src/Misc/Hooks.Ares.cpp",
+   "line": 391,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "UnitClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "UnitClass_DTOR",
+   "phobos_file": "src/Ext/Unit/Body.cpp",
+   "line": 509,
+   "ext_class": "UnitExt",
+   "action": "destroy",
+   "engine_class": "UnitClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unit.cpp",
+    "function": "~UnitClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "UnitClass_DTOR",
+   "phobos_file": "src/Ext/Unit/Body.cpp",
+   "line": 508,
+   "ext_class": "UnitExt",
+   "action": "destroy",
+   "engine_class": "UnitClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unit.cpp",
+    "function": "~UnitClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "UnitClass_TakeDamage_Destroy",
+   "phobos_file": "src/Ext/Anim/Hooks.AnimCreateUnit.cpp",
+   "line": 8,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "UnitClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "UnitClass_Destroy_DestroyAnim",
+   "phobos_file": "src/Ext/Anim/Hooks.AnimCreateUnit.cpp",
+   "line": 22,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "UnitClass",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "UnitTypeClass_CTOR",
+   "phobos_file": "src/Ext/UnitType/Body.cpp",
+   "line": 222,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "UnitTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "function": "UnitTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.Allocate"
+   ]
+  },
+  {
+   "hook": "UnitTypeClass_DTOR",
+   "phobos_file": "src/Ext/UnitType/Body.cpp",
+   "line": 247,
+   "ext_class": "UnitTypeExt",
+   "action": "destroy",
+   "engine_class": "UnitTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "function": "~UnitTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "UnitTypeClass_Load",
+   "phobos_file": "src/Ext/Rules/Hooks.Image.cpp",
+   "line": 89,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "UnitTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "function": "Load"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "no ExtMap operation in the hook or the functions it calls"
+   ]
+  },
+  {
+   "hook": "UnitTypeClass_DTOR",
+   "phobos_file": "src/Ext/UnitType/Body.cpp",
+   "line": 248,
+   "ext_class": "UnitTypeExt",
+   "action": "destroy",
+   "engine_class": "UnitTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "function": "~UnitTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "VoxelAnimClass_CTOR",
+   "phobos_file": "src/Ext/VoxelAnim/Body.cpp",
+   "line": 67,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "VoxelAnimClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanim.cpp",
+    "function": "VoxelAnimClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "VoxelAnimClass_DTOR",
+   "phobos_file": "src/Ext/VoxelAnim/Body.cpp",
+   "line": 77,
+   "ext_class": "VoxelAnimExt",
+   "action": "destroy",
+   "engine_class": "VoxelAnimClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanim.cpp",
+    "function": "~VoxelAnimClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "VoxelAnimTypeClass_CTOR",
+   "phobos_file": "src/Ext/VoxelAnimType/Body.cpp",
+   "line": 70,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "VoxelAnimTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "function": "VoxelAnimTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "VoxelAnimTypeClass_DTOR",
+   "phobos_file": "src/Ext/VoxelAnimType/Body.cpp",
+   "line": 79,
+   "ext_class": "VoxelAnimTypeExt",
+   "action": "destroy",
+   "engine_class": "VoxelAnimTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "function": "~VoxelAnimTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": []
+  },
+  {
+   "hook": "WarheadTypeClass_CTOR",
+   "phobos_file": "src/Ext/WarheadType/Body.cpp",
+   "line": 904,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "WarheadTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/warhead.cpp",
+    "function": "WarheadTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  },
+  {
+   "hook": "WeaponTypeClass_CTOR",
+   "phobos_file": "src/Ext/WeaponType/Body.cpp",
+   "line": 544,
+   "ext_class": "",
+   "action": "unknown",
+   "engine_class": "WeaponTypeClass",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/weapon.cpp",
+    "function": "WeaponTypeClass"
+   },
+   "ares_collisions": [],
+   "masked": [
+    "unrecognised ExtMap.TryAllocate"
+   ]
+  }
+ ]
+}

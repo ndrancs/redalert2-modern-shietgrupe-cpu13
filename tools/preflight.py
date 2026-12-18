@@ -112,6 +112,8 @@ def python_stage(args):
         run([sys.executable, '-B', 'tools/phobos_census.py', '--check'])
     if (ROOT / 'tests/ini_converter_test.py').exists():
         run([sys.executable, '-B', 'tests/ini_converter_test.py'])
+    if (ROOT / 'tests/ext_lifecycle_converter_test.py').exists():
+        run([sys.executable, '-B', 'tests/ext_lifecycle_converter_test.py'])
 
 
 def check_manifest():
