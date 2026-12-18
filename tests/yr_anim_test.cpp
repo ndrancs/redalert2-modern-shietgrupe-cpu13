@@ -91,7 +91,7 @@ void test_translucency_keyframes()
     CHECK(animated.get(-1.0) == 0);    // before the first keyframe
 
     // No interpolation: the previous keyframe's value.
-    ini.values.erase("T.Interpolation");
+    ini.values.erase("S.T.Interpolation");
     AnimatableInt stepped;
     stepped.read(ini, "S", "T");
     CHECK(stepped.get(0.25) == 0);
