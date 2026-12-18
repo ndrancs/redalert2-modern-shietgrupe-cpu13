@@ -118,7 +118,12 @@ def python_stage(args):
         run([sys.executable, '-B', 'tests/function_hooks_converter_test.py'])
     if (ROOT / 'tests/yrpp_shim_survey_test.py').exists():
         run([sys.executable, '-B', 'tests/yrpp_shim_survey_test.py'])
-        run([sys.executable, '-B', 'tools/yrpp_shim_survey.py', '--check'])
+        # The survey reads the private pinned checkout, which CI does not have:
+        # the unit test is the CI gate, the --check is a local/agent gate.
+        if (ROOT / '.reference/Phobos').is_dir():
+            run([sys.executable, '-B', 'tools/yrpp_shim_survey.py', '--check'])
+        else:
+            print('preflight: YRpp shim survey --check skipped (no .reference/Phobos)')
 
 
 def check_manifest():
