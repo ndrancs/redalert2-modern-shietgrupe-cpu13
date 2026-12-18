@@ -966,11 +966,20 @@ CI-verified at these commits (all four jobs green unless noted):
 
 ## Session state (2026-12-18, for a context compaction)
 
-Verified head at this point: 99c8d5f (run 50327538035, all four jobs green).
-Pushed after it: 86531e8 (launcher Share diagnostics), 0bd1ae3 (Java test in
-CI), e4a114f (the mod [Strings] fix) - run 50331079148 in flight.
+Verified head at this point: ee770f7 (run 50332989233, all four jobs green:
+arm64, combined, ares-phobos, apk). Before it: 99c8d5f (run 50327538035 green),
+then 86531e8 (launcher Share diagnostics), 0bd1ae3 (Java test in CI), e4a114f
+(the mod [Strings] fix; its first run 50331079148 failed in the host step
+because mod_strings_test did not supply the Linux stubs port_core needs -
+fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- Crater.DestroyTiberium at AnimClass::Middle (class D, one hook plus the
+  [General] default): e476073. The AnimType read seam now caches the value,
+  yr_ext_host.cpp resolves type -> [General] AnimCraterDestroyTiberium -> on,
+  and the Middle crater branch gates Reduce_Tiberium(6). Host test and the NDK
+  objects (anim.cpp, animtype.cpp, yr_ext_engine.cpp, yr_ext_host.cpp) green
+  locally; CI run in flight.
 - TEvent persistable seam (owns Ares row 609): 0a2c739, run 50273752897 green.
 - Wave-2 subsystem models + shared preflight + matrix: e749563, run 50277713753.
 - HarvesterDumpRate: 49a73dc, run 50321386777; HarvesterLoadRate: 4dfb027, run
