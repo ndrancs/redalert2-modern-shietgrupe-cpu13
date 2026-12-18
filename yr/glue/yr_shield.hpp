@@ -21,6 +21,8 @@ struct ShieldType {
     double pass_percent = 0.0;   // fraction of damage that always passes through to the techno (0..1)
     bool absorb_over_damage = false; // if true, overkill on break does not spill to the techno
     bool immune_to_crit = false;     // if true, Warhead Crit.ExtraDamage does not trigger while shield is active
+    std::string hit_anim;            // HitAnim: played when the shield absorbs a hit
+    std::string break_anim;          // BreakAnim: played when the shield breaks
 };
 
 // One techno's shield: the type, the points left, respawn timer and self-heal timer.

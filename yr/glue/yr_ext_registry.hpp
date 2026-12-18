@@ -127,6 +127,8 @@ inline void load_shield_types(IniSource const &ini)
         type.pass_percent = parse_frac(field(name, "PassPercent"), type.pass_percent);
         type.absorb_over_damage = parse_bool(field(name, "AbsorbOverDamage"), type.absorb_over_damage);
         type.immune_to_crit = parse_bool(field(name, "ImmuneToCrit"), type.immune_to_crit);
+        type.hit_anim = field(name, "HitAnim");
+        type.break_anim = field(name, "BreakAnim");
     }
 }
 

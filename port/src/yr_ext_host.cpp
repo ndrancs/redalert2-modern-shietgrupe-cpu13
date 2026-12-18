@@ -715,9 +715,21 @@ int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int
         if (wh && wh->shield_break) {
             shield->break_shield();
             shield_active = false;
+            if (!shield->type->break_anim.empty())
+                pending_anims().push_back(PendingAnim{techno, 2, shield->type->break_anim, nullptr});
             if (ext_log_enabled()) std::fprintf(stderr, "ext: warhead broke shield %s\n", shield->type->name.c_str());
         } else if (!wh || !wh->shield_penetrate) {
+            int before = shield->current;
             int left = shield->absorb(damage);
+            // The shield's own animations: the break when it emptied, else the
+            // hit when it took anything (Phobos ShieldClass::BreakShield/HitAnim).
+            if (shield->current <= 0 && before > 0) {
+                if (!shield->type->break_anim.empty())
+                    pending_anims().push_back(PendingAnim{techno, 2, shield->type->break_anim, nullptr});
+            } else if (left < damage) {
+                if (!shield->type->hit_anim.empty())
+                    pending_anims().push_back(PendingAnim{techno, 2, shield->type->hit_anim, nullptr});
+            }
             if (ext_log_enabled())
                 std::fprintf(stderr, "ext: shield %s absorbed %d: %d hp left, %d through\n",
                              shield->type->name.c_str(), damage - left, shield->current, left);

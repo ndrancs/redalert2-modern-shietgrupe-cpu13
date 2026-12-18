@@ -540,6 +540,8 @@ int main(int argc, char **argv)
     put("Aegis", "ImmuneToCrit", "yes");
     put("Aegis", "SelfHealing", "5");
     put("Aegis", "SelfHealing.Rate", "2");
+    put("Aegis", "HitAnim", "RING1");
+    put("Aegis", "BreakAnim", "RING2");
     put("AEGS", "ShieldType", "Aegis");
 
     put("CritWH", "Crit.Chance", "25%");
@@ -683,6 +685,15 @@ int main(int argc, char **argv)
         yr_ext_techno_init(aegis, &adv_shield_type_key, "AEGS");
         // ImmuneToCrit blocks CritWH extra damage: 20 damage -> 16 absorbed (34 left), 4 pass-through.
         CHECK(yr_ext_techno_damage_ex(aegis, nullptr, &crit_wh_key, 20, 0) == 4);
+        {
+            // The shield absorbed part of the hit: its HitAnim is queued once.
+            int remove = 0;
+            char anim_name[64];
+            void *anim = NULL;
+            CHECK(yr_ext_pending_anim_count() == 1);
+            CHECK(yr_ext_pending_anim_take(&remove, anim_name, sizeof(anim_name), &anim) == aegis);
+            CHECK(remove == 2 && std::string(anim_name) == "RING1" && anim == NULL);
+        }
         // SelfHealing=5 every 2 frames: 1 frame -> no heal, 2nd frame -> +5 (39 left).
         yr_ext_techno_ai(aegis, &adv_shield_type_key, "AEGS");
         yr_ext_techno_ai(aegis, &adv_shield_type_key, "AEGS");
@@ -690,6 +701,15 @@ int main(int argc, char **argv)
         CHECK(yr_ext_techno_damage_ex(aegis, nullptr, &pen_wh_key, 25, 10000) == 25);
         // AbsorbOverDamage=yes: 100 damage -> 80 to shield (breaks 39 hp shield, 0 spill), 20 pass-through.
         CHECK(yr_ext_techno_damage_ex(aegis, nullptr, nullptr, 100, 10000) == 20);
+        {
+            // The absorb emptied the shield: its BreakAnim is queued.
+            int remove = 0;
+            char anim_name[64];
+            void *anim = NULL;
+            CHECK(yr_ext_pending_anim_count() == 1);
+            CHECK(yr_ext_pending_anim_take(&remove, anim_name, sizeof(anim_name), &anim) == aegis);
+            CHECK(remove == 2 && std::string(anim_name) == "RING2" && anim == NULL);
+        }
         yr_ext_techno_destroy(aegis);
 
         // Shield.Break shatters an active shield and lets full damage through.

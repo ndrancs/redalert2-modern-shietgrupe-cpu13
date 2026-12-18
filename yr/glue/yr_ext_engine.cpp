@@ -131,6 +131,22 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 // effect's Animation= name appears or goes; this drain makes and deletes the
 // engine's AnimClass objects. One anim per type name, attached to the techno,
 // its pointer remembered by the host for the later remove.
+namespace {
+
+// Makes one anim attached to the techno, or null when the name is unknown.
+AnimClass *make_attached_anim(void *techno, char const *name)
+{
+	int index = AnimTypeClass::From_Name(name);
+	if (index < 0 || index >= AnimTypes.Count()) return NULL;
+	AnimTypeClass *type = AnimTypes[index];
+	if (!type) return NULL;
+	AnimClass *made = new AnimClass(type, ((TechnoClass *)techno)->Center_Coord(), 0, 1, ShapeFlags_Type(0x600), 0, false);
+	made->Attach_To((ObjectClass *)techno);
+	return made;
+}
+
+}  // namespace
+
 void drain_pending_anims(void)
 {
 	while (yr_ext_pending_anim_count() > 0) {
@@ -139,17 +155,13 @@ void drain_pending_anims(void)
 		void *anim = NULL;
 		void *techno = yr_ext_pending_anim_take(&remove, name, sizeof(name), &anim);
 		if (!techno) break;
-		if (remove) {
+		if (remove == 1) {
 			if (anim) delete (AnimClass *)anim;
 			continue;
 		}
-		int index = AnimTypeClass::From_Name(name);
-		if (index < 0 || index >= AnimTypes.Count()) continue;
-		AnimTypeClass *type = AnimTypes[index];
-		if (!type) continue;
-		AnimClass *made = new AnimClass(type, ((TechnoClass *)techno)->Center_Coord(), 0, 1, ShapeFlags_Type(0x600), 0, false);
-		made->Attach_To((ObjectClass *)techno);
-		yr_ext_pending_anim_created(techno, name, made);
+		AnimClass *made = make_attached_anim(techno, name);
+		if (remove == 2) continue;   // a one-shot: it ends and deletes itself
+		if (made) yr_ext_pending_anim_created(techno, name, made);
 	}
 }
 
