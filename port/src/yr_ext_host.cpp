@@ -27,6 +27,7 @@
 #include "yr_radsite_save.hpp"
 #include "yr_lasertrail.hpp"
 #include "yr_aircraft.hpp"
+#include "yr_parallel_queue.hpp"
 #include "yr_aiext.hpp"
 #include "yr_anim.hpp"
 #include "yr_trajectory_engine.hpp"
@@ -286,6 +287,14 @@ std::map<void const *, yr_ext::AircraftTypeExtData> &aircraft_ext()
     return all;
 }
 
+// Each house's producing factory per category (parallel AI queues), keyed by
+// the HouseClass pointer.
+std::map<void *, yr_ext::ParallelSlots> &house_parallel()
+{
+    static std::map<void *, yr_ext::ParallelSlots> all;
+    return all;
+}
+
 // Each weapon type's EBolt data, and the live bolts' (keyed by the EBolt pointer).
 std::map<void const *, yr_ext::EBoltExtData> &weapon_ebolt_ext()
 {
@@ -431,6 +440,7 @@ void ext_reset()
     ebolt_ext().clear();
     anim_type_ext().clear();
     aircraft_ext().clear();
+    house_parallel().clear();
     warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
@@ -472,6 +482,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     weapon_ext().clear();
     anim_type_ext().clear();
     aircraft_ext().clear();
+    house_parallel().clear();
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
@@ -1542,6 +1553,21 @@ int yr_ext_aircraft_curley_shuffle(void const *type_key, int fallback)
     if (!ext_enabled()) return fallback;
     auto found = aircraft_ext().find(type_key);
     return found != aircraft_ext().end() ? found->second.curley_shuffle : fallback;
+}
+
+int yr_ext_house_factory_claim(void *house, int category, void *factory)
+{
+    if (!ext_enabled() || !house || !factory) return 0;
+    return yr_ext::claim(house_parallel()[house], category, factory) ? 1 : 0;
+}
+
+void yr_ext_house_factory_clear(void *house, int category, void *factory)
+{
+    if (!house || !factory) return;
+    auto found = house_parallel().find(house);
+    if (found == house_parallel().end()) return;
+    yr_ext::clear(found->second, category, factory);
+    if (yr_ext::empty(found->second)) house_parallel().erase(found);
 }
 
 void yr_ext_radsite_set_type(void *site, void const *weapon_type, void *house, void *invoker)

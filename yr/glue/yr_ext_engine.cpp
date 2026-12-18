@@ -153,6 +153,36 @@ int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)
 	return techno ? yr_ext_aircraft_curley_shuffle(techno->Techno_Type_Class(), fallback) : fallback;
 }
 
+// Parallel AI queues: the factory a house is producing from, per category,
+// keyed at the Factory_AI entry and cleared when the product exits.
+void YR_Ext_House_Factory_Claim(HouseClass *house, BuildingClass *factory)
+{
+	if (!house || !factory || !factory->Class) return;
+	int category = -1;
+	switch (factory->Class->ToBuild) {
+	case RTTI_BUILDINGTYPE: category = 0; break;
+	case RTTI_UNITTYPE: category = factory->Class->Naval ? 2 : 1; break;
+	case RTTI_INFANTRYTYPE: category = 3; break;
+	case RTTI_AIRCRAFTTYPE: category = 4; break;
+	default: return;
+	}
+	yr_ext_house_factory_claim(house, category, factory);
+}
+
+void YR_Ext_House_Factory_Clear(HouseClass *house, BuildingClass *factory, TechnoClass *product)
+{
+	if (!house || !factory || !product) return;
+	int category = -1;
+	switch (product->Fetch_RTTI()) {
+	case RTTI_BUILDING: category = 0; break;
+	case RTTI_UNIT: category = ((UnitClass *)product)->Class->Naval ? 2 : 1; break;
+	case RTTI_INFANTRY: category = 3; break;
+	case RTTI_AIRCRAFT: category = 4; break;
+	default: return;
+	}
+	yr_ext_house_factory_clear(house, category, factory);
+}
+
 namespace {
 
 // Makes one anim attached to the techno, or null when the name is unknown.

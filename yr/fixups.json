@@ -2496,6 +2496,18 @@
    "old": "\t\t\t\tChargeTurretDelay = arm;\n",
    "new": "\t\t\t\t{ extern int YR_Ext_ChargeTurretDelay(WeaponTypeClass *, int, int); ChargeTurretDelay = YR_Ext_ChargeTurretDelay(weapon, weapon->Burst > 1 ? BurstIndex - 1 : 0, arm); }\n",
    "why": "ChargeTurret.Delays (Phobos TechnoClass_FireAt_ChargeTurret1/2): the charge time of this burst shot from the weapon extension, else the engine rearm delay. No Ares row is on this line."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\tif (Factory != NULL) {\n\t\t\tif (PlacementDelay == 0 && !Factory->Is_Building()) {",
+   "new": "\t\tif (Factory != NULL) {\n\t\t\t{ extern void YR_Ext_House_Factory_Claim(HouseClass *, BuildingClass *); YR_Ext_House_Factory_Claim(House, this); }\n\t\t\tif (PlacementDelay == 0 && !Factory->Is_Building()) {",
+   "why": "Parallel AI queue tracking (Phobos BuildingClass_Update_Factory_Phobos / the KickOutUnit clears): the house factory slot per category is claimed when a factory produces and cleared when the product exits. No Ares row is on this line."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\tswitch (Exit_Object(product, CELL_NONE)) {",
+   "new": "\t\tint yr_exit = Exit_Object(product, CELL_NONE);\n\t\t{ extern void YR_Ext_House_Factory_Clear(HouseClass *, BuildingClass *, TechnoClass *); YR_Ext_House_Factory_Clear(House, this, product); }\n\t\tswitch (yr_exit) {",
+   "why": "Parallel AI queue tracking (Phobos BuildingClass_Update_Factory_Phobos / the KickOutUnit clears): the house factory slot per category is claimed when a factory produces and cleared when the product exits. No Ares row is on this line."
   }
  ]
 }

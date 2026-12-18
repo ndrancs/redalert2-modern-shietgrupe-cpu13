@@ -798,6 +798,20 @@ int main(int argc, char **argv)
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_aircraft_curley_shuffle(&plain_key, 1) == 1);
 
+    // Parallel AI queue tracking: one factory per category, cleared on exit.
+    {
+        void *house = (void *)87, *factory = (void *)88, *other = (void *)89;
+        CHECK(yr_ext_house_factory_claim(house, 1, factory) == 1);
+        CHECK(yr_ext_house_factory_claim(house, 1, other) == 0);   // already taken
+        CHECK(yr_ext_house_factory_claim(house, 2, other) == 1);   // another category
+        yr_ext_house_factory_clear(house, 1, other);                // does not match: kept
+        CHECK(yr_ext_house_factory_claim(house, 1, other) == 0);
+        yr_ext_house_factory_clear(house, 1, factory);
+        CHECK(yr_ext_house_factory_claim(house, 1, other) == 1);
+        yr_ext_house_factory_clear(house, 1, other);
+        yr_ext_house_factory_clear(house, 2, other);
+    }
+
     // Parabola and Bombard trajectories via the bullet C bridge.
     {
         void *pb = (void *)90;
