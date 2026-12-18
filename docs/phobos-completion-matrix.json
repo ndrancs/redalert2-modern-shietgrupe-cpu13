@@ -19,9 +19,9 @@
   "capabilities": 167,
   "hooks": 2099,
   "ini_keys": 2603,
-  "features": 25,
+  "features": 26,
   "dependencies": 57,
-  "tests": 14,
+  "tests": 15,
   "hook_states": {
    "mapped": 2085,
    "implemented": 2,
@@ -34,7 +34,7 @@
    "remaining": 3,
    "mapped": 0,
    "implemented": 0,
-   "integrated": 12,
+   "integrated": 13,
    "host_tested": 10,
    "gameplay_validated": 0,
    "unsupported": 0
@@ -2016,13 +2016,18 @@
     "src/Ext/Techno",
     "src/Utilities"
    ],
-   "status": "remaining",
+   "status": "integrated",
    "inherited": "",
-   "seam_owner": "",
-   "features": [],
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "features": [
+    {
+     "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+     "status": "integrated"
+    }
+   ],
    "reason": "",
    "impact": "",
-   "limitations": ""
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation."
   },
   {
    "id": "src/Ext/Script",
@@ -2042,13 +2047,18 @@
     "src/Ext/WeaponType",
     "src/Utilities"
    ],
-   "status": "remaining",
+   "status": "integrated",
    "inherited": "",
-   "seam_owner": "",
-   "features": [],
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "features": [
+    {
+     "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+     "status": "integrated"
+    }
+   ],
    "reason": "",
    "impact": "",
-   "limitations": ""
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation."
   },
   {
    "id": "src/Ext/Side",
@@ -2110,13 +2120,18 @@
     "src/New/Entity",
     "src/Utilities"
    ],
-   "status": "remaining",
+   "status": "integrated",
    "inherited": "",
-   "seam_owner": "",
-   "features": [],
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "features": [
+    {
+     "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+     "status": "integrated"
+    }
+   ],
    "reason": "",
    "impact": "",
-   "limitations": ""
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation."
   },
   {
    "id": "src/Ext/TEvent",
@@ -2129,13 +2144,18 @@
     "src/New/Entity",
     "src/Utilities"
    ],
-   "status": "remaining",
+   "status": "integrated",
    "inherited": "",
-   "seam_owner": "",
-   "features": [],
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "features": [
+    {
+     "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+     "status": "integrated"
+    }
+   ],
    "reason": "",
    "impact": "",
-   "limitations": ""
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation."
   },
   {
    "id": "src/Ext/Team",
@@ -2149,13 +2169,18 @@
     "src/Ext/Techno",
     "src/Utilities"
    ],
-   "status": "remaining",
+   "status": "integrated",
    "inherited": "",
-   "seam_owner": "",
-   "features": [],
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "features": [
+    {
+     "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+     "status": "integrated"
+    }
+   ],
    "reason": "",
    "impact": "",
-   "limitations": ""
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation."
   },
   {
    "id": "src/Ext/TeamType",
@@ -46181,7 +46206,7 @@
    "capabilities": [
     "src/Ext/Scenario"
    ],
-   "status": "remaining"
+   "status": "integrated"
   },
   {
    "key": "DefaultLS800BkgdName",
@@ -46193,7 +46218,7 @@
    "capabilities": [
     "src/Ext/Scenario"
    ],
-   "status": "remaining"
+   "status": "integrated"
   },
   {
    "key": "DefaultLS800BkgdPal",
@@ -46205,7 +46230,7 @@
    "capabilities": [
     "src/Ext/Scenario"
    ],
-   "status": "remaining"
+   "status": "integrated"
   },
   {
    "key": "DefaultLandingAnim",
@@ -77722,14 +77747,22 @@
   {
    "path": "src/Locomotion/TestLocomotionClass.cpp",
    "kind": "upstream",
-   "exists": false,
+   "exists": true,
    "features": []
   },
   {
    "path": "src/Locomotion/TestLocomotionClass.h",
    "kind": "upstream",
-   "exists": false,
+   "exists": true,
    "features": []
+  },
+  {
+   "path": "tests/yr_aiext_test.cpp",
+   "kind": "host",
+   "exists": true,
+   "features": [
+    "AI/scripting extensions (script ranges, waypoint names, variables, team type)"
+   ]
   },
   {
    "path": "tests/yr_attacheffect_test.cpp",
@@ -78366,6 +78399,33 @@
     "tests/yr_ext_host_test.cpp"
    ],
    "limitations": "Only XDrawOffset is wired (the engine already has YDrawOffset) at the four draw positions; the bracket-width variants and the rest of AnimType's extension fields are not ported. No gameplay validation.",
+   "reason": "",
+   "impact": ""
+  },
+  {
+   "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+   "layer": "phobos",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/Team",
+    "src/Ext/Script",
+    "src/Ext/Scenario",
+    "src/Ext/TEvent",
+    "src/Ext/TAction"
+   ],
+   "families": [],
+   "inherited": "",
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "evidence": [
+    "yr/glue/yr_aiext.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_aiext_test.cpp"
+   ],
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation.",
    "reason": "",
    "impact": ""
   },

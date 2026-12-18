@@ -312,8 +312,11 @@ def build(args):
                                        'features': set()})
     test_rows = []
     for path, row in sorted(tests.items()):
+        # Upstream rows are relative to the pinned tree, ours to this repository.
+        exists = os.path.exists(os.path.join(args.phobos, path)) if row['kind'] == 'upstream' \
+            else os.path.exists(path)
         test_rows.append({'path': path, 'kind': row['kind'],
-                          'exists': os.path.exists(path),
+                          'exists': exists,
                           'features': sorted(row['features'])})
 
     # ---- the matrix

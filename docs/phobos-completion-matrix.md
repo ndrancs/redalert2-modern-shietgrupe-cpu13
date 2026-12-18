@@ -17,9 +17,9 @@ The upstream tree is `present`.
 | capabilities | 167 |
 | hooks | 2099 |
 | ini_keys | 2603 |
-| features | 25 |
+| features | 26 |
 | dependencies | 57 |
-| tests | 14 |
+| tests | 15 |
 
 | hook state | hooks |
 |---|---:|
@@ -35,7 +35,7 @@ The upstream tree is `present`.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 12 |
+| integrated | 13 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -164,13 +164,13 @@ claim that the whole family is implemented.
 | src/Ext/RadSite | phobos | 19 | 0 | `src/Ext/Bullet` `src/Ext/Cell` `src/Ext/Rules` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | integrated | Radiation types (multi-type fields, per-type level, delay, colour, damage) (integrated) | - |
 | src/Ext/Rules | phobos | 20 | 685 | `src/Ext/TechnoType` `src/Ext/Tiberium` `src/New/Type` `src/Utilities` | remaining | - | - |
 | src/Ext/SWType | phobos | 18 | 155 | `src/Ext/Building` `src/Ext/House` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | remaining | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
-| src/Ext/Scenario | phobos | 45 | 3 | `src/Ext/House` `src/Ext/Techno` `src/Utilities` | remaining | - | - |
-| src/Ext/Script | phobos | 11 | 0 | `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/BulletType` `src/Ext/House` `src/Ext/Scenario` `src/Ext/Team` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/WeaponType` `src/Utilities` | remaining | - | - |
+| src/Ext/Scenario | phobos | 45 | 3 | `src/Ext/House` `src/Ext/Techno` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
+| src/Ext/Script | phobos | 11 | 0 | `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/BulletType` `src/Ext/House` `src/Ext/Scenario` `src/Ext/Team` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/WeaponType` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
 | src/Ext/Side | phobos | 12 | 50 | `src/Ext/AbstractType` `src/Ext/Rules` `src/Utilities` | remaining | - | - |
 | src/Ext/Sidebar | phobos | 18 | 0 | `src/Ext/House` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Side` `src/Misc` `src/Utilities` | remaining | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
-| src/Ext/TAction | phobos | 9 | 0 | `src/Ext/Anim` `src/Ext/House` `src/Ext/Rules` `src/Ext/Scenario` `src/New/Entity` `src/Utilities` | remaining | - | - |
-| src/Ext/TEvent | phobos | 7 | 0 | `src/Ext/Scenario` `src/New/Entity` `src/Utilities` | remaining | - | - |
-| src/Ext/Team | phobos | 8 | 0 | `src/Ext/Scenario` `src/Ext/TeamType` `src/Ext/Techno` `src/Utilities` | remaining | - | - |
+| src/Ext/TAction | phobos | 9 | 0 | `src/Ext/Anim` `src/Ext/House` `src/Ext/Rules` `src/Ext/Scenario` `src/New/Entity` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
+| src/Ext/TEvent | phobos | 7 | 0 | `src/Ext/Scenario` `src/New/Entity` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
+| src/Ext/Team | phobos | 8 | 0 | `src/Ext/Scenario` `src/Ext/TeamType` `src/Ext/Techno` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
 | src/Ext/TeamType | phobos | 5 | 2 | `src/Ext/AbstractType` `src/Utilities` | remaining | - | - |
 | src/Ext/Techno | phobos | 467 | 0 | `src/Ext/Aircraft` `src/Ext/Anim` `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/Bullet` `src/Ext/Event` `src/Ext/Foot` `src/Ext/House` `src/Ext/HouseType` `src/Ext/Infantry` `src/Ext/InfantryType` `src/Ext/ParticleSystemType` `src/Ext/Radio` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/TEvent` `src/Ext/TechnoType` `src/Ext/Unit` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/Interop` `src/Misc` `src/New/Entity` `src/New/Type` `src/Utilities` | remaining | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested), Custom armor types (ArmorTypes) and warhead Versus (host_tested), Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested), Extension state teardown at session boundaries (host_tested), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested), TechnoClass::AI integration (effect tick and shield update once per update) (host_tested), Type conversion replaces the old type's effects and shield (host_tested), Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested), Shield and AttachEffect UI (pips, tooltips, animation) (remaining) | - |
 | src/Ext/TechnoType | phobos | 49 | 529 | `src/Ext/Aircraft` `src/Ext/AircraftType` `src/Ext/Anim` `src/Ext/AnimType` `src/Ext/BuildingType` `src/Ext/BulletType` `src/Ext/Foot` `src/Ext/House` `src/Ext/InfantryType` `src/Ext/ObjectType` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/UnitType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | remaining | - | - |
@@ -282,8 +282,9 @@ claim that the whole family is implemented.
 
 | test | kind | exists | features |
 |---|---|---|---|
-| `src/Locomotion/TestLocomotionClass.cpp` | upstream | no | - |
-| `src/Locomotion/TestLocomotionClass.h` | upstream | no | - |
+| `src/Locomotion/TestLocomotionClass.cpp` | upstream | yes | - |
+| `src/Locomotion/TestLocomotionClass.h` | upstream | yes | - |
+| `tests/yr_aiext_test.cpp` | host | yes | AI/scripting extensions (script ranges, waypoint names, variables, team type) |
 | `tests/yr_attacheffect_test.cpp` | host | yes | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations |
 | `tests/yr_ebolt_test.cpp` | host | yes | EBolt arcs, strand colours and per-bolt lifetime |
 | `tests/yr_ext_host_test.cpp` | host | yes | AnimType XDrawOffset, AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations, AttachEffect, shield and timer persistence in saves, Damage interception ordering (shields first, then armor multipliers, after the engine's rejections), Extension state teardown at session boundaries, Projectile trajectories (B4), Radiation types (multi-type fields, per-type level, delay, colour, damage), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate), TechnoClass::AI integration (effect tick and shield update once per update), Type conversion replaces the old type's effects and shield, Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) |

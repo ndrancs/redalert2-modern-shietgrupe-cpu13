@@ -32,6 +32,7 @@ SOURCES = {
     'src/Ext/Base/Body.h': 'Nullable<bool> Base_Flag;\n',
     'src/Ext/Base/Body.cpp': 'this->Base_Flag.Read(exINI, pSection, "Base.Flag");\n'
                             'DEFINE_HOOK(0x2000, Base_Hook, 5)\n',
+    'src/Ext/Demo/TestDemo.cpp': '// an upstream test-named file: it exists in the tree, not in our repository\n',
 }
 
 
@@ -106,6 +107,9 @@ class CompletionMatrixTest(unittest.TestCase):
         tests = {row['path']: row for row in matrix['tests']}
         self.assertTrue(tests['tests/demo_test.cpp']['exists'])
         self.assertEqual(tests['tests/demo_test.cpp']['features'], ['Demo feature'])
+        # An upstream row is relative to the pinned tree, not to this repository.
+        self.assertTrue(tests['src/Ext/Demo/TestDemo.cpp']['exists'])
+        self.assertEqual(tests['src/Ext/Demo/TestDemo.cpp']['kind'], 'upstream')
         ares = {row['id']: row for row in matrix['capabilities'] if row['layer'] == 'ares'}
         self.assertIn('ares_combat', ares)
 
