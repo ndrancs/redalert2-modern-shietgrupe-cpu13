@@ -1,0 +1,3374 @@
+{
+ "about": "yr/generated/function_hooks.json; regenerate with tools/function_hooks_converter.py",
+ "sites": [
+  {
+   "hook": "",
+   "phobos_file": "src/Utilities/Debug.cpp",
+   "line": 236,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x40A562",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x40A55D"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Utilities/Debug.cpp",
+   "line": 237,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x40A5C1",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x40A5BC"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2918,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2919,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 549,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x417B44",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "Enter_Idle_Mode"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x4179E2"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 460,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 567,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x41AB09",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "Do_MISSION_ENTER"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x41AB09"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 568,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x41AC0A",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "Do_MISSION_ENTER"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x41AC0A"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 569,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x41AC2E",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "Do_MISSION_ENTER"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x41AC2E"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 570,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x41AC45",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "Do_MISSION_ENTER"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x41AC45"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 571,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x41AC68",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "Do_MISSION_ENTER"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x41AC68"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 572,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x41ACB9",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/aircraft.cpp",
+    "function": "Do_MISSION_ENTER"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x41ACB9"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 472,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Anim/Body.cpp",
+   "line": 592,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Beacon/Hooks.cpp",
+   "line": 11,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x430CEA",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x430CD4"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Blowfish/Hooks.Blowfish.cpp",
+   "line": 21,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x437FC0",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/blowfish.cpp",
+    "function": "BlowfishEngine"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x437FC0"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Blowfish/Hooks.Blowfish.cpp",
+   "line": 22,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x437FD0",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/blowfish.cpp",
+    "function": "Submit_Key"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x437FD0"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Blowfish/Hooks.Blowfish.cpp",
+   "line": 23,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x438000",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/blowfish.cpp",
+    "function": "Encrypt"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x438000"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Blowfish/Hooks.Blowfish.cpp",
+   "line": 24,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x438030",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/blowfish.cpp",
+    "function": "Decrypt"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x438030"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 607,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4387A3",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4387A3"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 425,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 898,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x43B6C3",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "BuildingClass"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x43B694"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Transport.cpp",
+   "line": 610,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x43C3FF",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Receive_Message"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x43C38D"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 410,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2975,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4422C1",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Take_Damage"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x44227E"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Building/Hooks.Selling.cpp",
+   "line": 60,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x443767",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Active_Click_With"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x44375E"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Building/Hooks.Selling.cpp",
+   "line": 59,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x443AA3",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Assign_Rally_Point"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x443A9A"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 454,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 477,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 426,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x446F67",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Grand_Opening"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x446F67"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 694,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x44739E",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "What_Action"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x447380"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 695,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x447727",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "What_Action"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x447709"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Building/Hooks.Selling.cpp",
+   "line": 61,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x44F60B",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Can_Player_Move"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x44F602"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Scenario/Hooks.cpp",
+   "line": 103,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x44F8E1",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Read_INI"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x44F8D5"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Airstrike.cpp",
+   "line": 272,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x450A5D",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Animation_AI"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x450A5D"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 463,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 59,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E2548",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x457779"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 66,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4578C9",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4578C9"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Bullet/Hooks.cpp",
+   "line": 630,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x468684",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x468684"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Bullet/Hooks.cpp",
+   "line": 561,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x468D2F",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x468D08"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Bullet/Hooks.DetonateLogics.cpp",
+   "line": 312,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.LaserDraw.cpp",
+   "line": 332,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.LaserDraw.cpp",
+   "line": 333,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/CaptureManager/Hooks.cpp",
+   "line": 44,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 104,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 114,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 108,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 275,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x47CA33",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/cell.cpp",
+    "function": "Is_Clear_To_Build"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x47CA05"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2377,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x489592",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x489568"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2871,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1760,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4A3EB7",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4A3E8A"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1761,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4A3EB7",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4A3EB7"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1762,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4A3F7C",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4A3F7C"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Placing.cpp",
+   "line": 206,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4A9371",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4A9361"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Placing.cpp",
+   "line": 205,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4AACF5",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4AACD9"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 247,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4ABBD5 + 7",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4ABBD5"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Selection.cpp",
+   "line": 181,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/EBolt/Hooks.cpp",
+   "line": 67,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/EBolt/Hooks.cpp",
+   "line": 77,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/EBolt/Hooks.cpp",
+   "line": 87,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/EBolt/Hooks.cpp",
+   "line": 14,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/EBolt/Hooks.cpp",
+   "line": 15,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/EBolt/Hooks.cpp",
+   "line": 132,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4C2BD0",
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ebolt.cpp",
+    "function": "SetOwner"
+   },
+   "ares_collisions": [],
+   "masked": [],
+   "engine_location": "0x4C2BD0"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1248,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4C757D",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4C752A"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 448,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Building/Hooks.Production.cpp",
+   "line": 123,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4CA19F",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4CA016"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Misc.cpp",
+   "line": 916,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4CD4E7",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4CD4E7"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 420,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 475,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/RadSite/Hooks.cpp",
+   "line": 250,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4DA56E",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4DA554"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 476,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4DB3B1",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4DB3B1"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/House/Hooks.cpp",
+   "line": 157,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4DE60B",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4DE60B"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 649,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x4DEDD2",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x4DEDD2"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Upgrade.cpp",
+   "line": 121,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Upgrade.cpp",
+   "line": 117,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 3707,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x50263B",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x502630"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TerrainType/Hooks.Passable.cpp",
+   "line": 115,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x5069DB",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x5069DB"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 894,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x5170E0",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x5170CE"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Building/Body.cpp",
+   "line": 671,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x51A00B",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x51A00B"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 466,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 451,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 418,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 3432,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x51CC1F",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x51CBE5"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 125,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 121,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 131,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 728,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x52CA37",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x52C9C4"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 32,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.INIInheritance.cpp",
+   "line": 303,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x545FD4",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x545FD4"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 33,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Misc.cpp",
+   "line": 915,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x54B18E",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x54B18E"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Hooks.SimpleDeployer.cpp",
+   "line": 266,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x54BDF2",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x54BDDE"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Hooks.SimpleDeployer.cpp",
+   "line": 269,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x54C22A",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x54C212"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MatrixOp.cpp",
+   "line": 604,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x55A814",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x55A814"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.INI.cpp",
+   "line": 142,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.INI.cpp",
+   "line": 143,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 436,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 439,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Scenario/Hooks.Variables.cpp",
+   "line": 191,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TAction/Hooks.cpp",
+   "line": 125,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x5BF2C1",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x5BF2BB"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TAction/Hooks.cpp",
+   "line": 124,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x5BF3BD",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x5BF3B0"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.LightEffects.cpp",
+   "line": 40,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x62BB0E",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x62BB0E"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.WeaponEffects.cpp",
+   "line": 78,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x62D6B7",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x62D672"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1763,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x642213",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x642213"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1764,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x6423D6",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6423D6"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/SyncLogging.cpp",
+   "line": 679,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x64731C",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x64731C"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/SyncLogging.cpp",
+   "line": 680,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x647684",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x647684"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 416,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 415,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 417,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 895,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x65B416",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x65B3F7"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 442,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 445,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 893,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x663445",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x663428"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Rules/Body.cpp",
+   "line": 1426,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 900,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x67E3D3",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x67E3BD"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 901,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x67F744",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x67F72E"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Scenario/Hooks.Variables.cpp",
+   "line": 190,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.INI.cpp",
+   "line": 306,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/SWType/Hooks.cpp",
+   "line": 279,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/ExceptionHandler.cpp",
+   "line": 505,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x6BB996",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6BB996"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Blowfish/Hooks.Blowfish.cpp",
+   "line": 15,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6BC425",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6BC33A"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Blowfish/Hooks.Blowfish.cpp",
+   "line": 16,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6BD71D",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6BD6CA"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/ExceptionHandler.cpp",
+   "line": 502,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x6BE06F",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6BE06F"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Utilities/AresAddressInit.cpp",
+   "line": 147,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Airstrike.cpp",
+   "line": 6,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 812,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6D95A1",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6D9430"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Selection.cpp",
+   "line": 184,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/MessageColumn.cpp",
+   "line": 1094,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 855,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6E0BFE",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6E0BD4"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 856,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6E0C8B",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6E0C1D"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1526,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x6E5FA6",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6E5FA6"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1525,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x6E8305",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6E8305"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1497,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x6EBCC9",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6EBCC9"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 896,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6F43AB",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6F4317"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 897,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6F43C7",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6F43B5"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.TargetEvaluation.cpp",
+   "line": 259,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Body.cpp",
+   "line": 457,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6FA4FB",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6FA4D1"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/CaptureManager/Hooks.cpp",
+   "line": 199,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x6FA730",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6FA730"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 433,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 430,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2645,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Firing.cpp",
+   "line": 472,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 3337,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x6FC289",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x6FC278"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 457,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2689,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 478,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.ReceiveDamage.cpp",
+   "line": 544,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x701D0B",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x701CE5"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 546,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x7032C6",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7032BA"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 652,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7062FB",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7062FB"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MatrixOp.cpp",
+   "line": 1034,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x706C01",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x706BDD"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 650,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x70EE5D",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x70EE5D"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 651,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x70EE70",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x70EE70"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2442,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1481,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x715333",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x715326"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 891,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x719CD8",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x719CBC"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2379,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 892,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x72A186",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x72A16A"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Selection.cpp",
+   "line": 178,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 57,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x7363DE",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7363C9"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2478,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 1203,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 419,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Hooks.Harvester.cpp",
+   "line": 279,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x740957",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x740943"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Hooks.Firing.cpp",
+   "line": 5,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Phobos.cpp",
+   "line": 469,
+   "site_kind": "apply",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MatrixOp.cpp",
+   "line": 1125,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x749CAC",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x749CAC"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1765,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E2098",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E2098"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1766,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E212C",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E212C"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 108,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E2268",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E2268"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 20,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 927,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 54,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E2544",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E2544"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 61,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E2548",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E2548"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2082,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E2564",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E2564"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2469,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 1111,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 483,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Aircraft/Hooks.cpp",
+   "line": 934,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Anim/Hooks.cpp",
+   "line": 416,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E339C",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E339C"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 21,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/House/Hooks.cpp",
+   "line": 158,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E3FB4",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E3FB4"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2087,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E417C",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E417C"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2472,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 854,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E4290",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E4290"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Building/Hooks.cpp",
+   "line": 879,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1767,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E85FC",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E85FC"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2922,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 55,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E8F34",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E8F34"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 62,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E8F38",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E8F38"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2083,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7E8F54",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7E8F54"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.TargetEvaluation.cpp",
+   "line": 374,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 22,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 1924,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 786,
+   "site_kind": "jump",
+   "macro": "JUMP",
+   "macro_kind": "entry",
+   "target": "0x4DEAE0",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7EB1AC"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 56,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7EB2F8",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7EB2F8"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 63,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7EB2FC",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7EB2FC"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2084,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7EB318",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7EB318"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2470,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.TargetEvaluation.cpp",
+   "line": 356,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 2593,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MatrixOp.cpp",
+   "line": 523,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7ECD8C",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7ECD8C"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1438,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7ECD98",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7ECD98"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Hooks.Jumpjet.cpp",
+   "line": 107,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Hooks.Jumpjet.cpp",
+   "line": 235,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Unit/Hooks.Jumpjet.cpp",
+   "line": 191,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7ECDF4",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7ECDF4"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 475,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F4A34",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F4A34"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 57,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F4C00",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F4C00"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 64,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F4C04",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F4C04"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2085,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F4C20",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F4C20"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MatrixOp.cpp",
+   "line": 575,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F5024",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F5024"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MatrixOp.cpp",
+   "line": 646,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F5A4C",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F5A4C"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.TargetEvaluation.cpp",
+   "line": 365,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 23,
+   "site_kind": "jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Firing.cpp",
+   "line": 1089,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 1925,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2638,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2639,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 58,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F5F10",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F5F10"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.Cloak.cpp",
+   "line": 65,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F5F14",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F5F14"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2086,
+   "site_kind": "function_jump",
+   "macro": "FUNCTION_JUMP",
+   "macro_kind": "entry",
+   "target": "0x7F5F30",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "engine_location": "0x7F5F30"
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.cpp",
+   "line": 2471,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  },
+  {
+   "hook": "",
+   "phobos_file": "src/Ext/Techno/Hooks.TargetEvaluation.cpp",
+   "line": 347,
+   "site_kind": "function_jump",
+   "macro": "",
+   "macro_kind": null,
+   "target": "",
+   "anchor": null,
+   "ares_collisions": [],
+   "masked": [
+    "no jump/patch macro around the site",
+    "no unique anchor in vendor/ra2-decomp"
+   ]
+  }
+ ]
+}
