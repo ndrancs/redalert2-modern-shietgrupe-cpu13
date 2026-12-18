@@ -22,7 +22,7 @@ namespace yr_ext {
 constexpr int kScriptPlaySpeech = 24;
 constexpr int kScriptAttackFirst = 10000, kScriptAttackLast = 10049;
 constexpr int kScriptMoveFirst = 10050, kScriptMoveLast = 10099;
-constexpr int kScriptGeneralFirst = 10100;
+constexpr int kScriptGeneralFirst = 10100, kScriptGeneralLast = 10999;
 constexpr int kScriptSetupFirst = 12000;
 constexpr int kScriptUtilityFirst = 14000;
 constexpr int kScriptFlowFirst = 16000, kScriptFlowLast = 16005;
@@ -50,7 +50,7 @@ inline ScriptActionRange script_action_range(int action)
     if (action >= kScriptFlowFirst && action <= kScriptFlowLast) return ScriptActionRange::flow;
     if (action >= kScriptUtilityFirst && action < kScriptFlowFirst) return ScriptActionRange::utility;
     if (action >= kScriptSetupFirst && action < kScriptUtilityFirst) return ScriptActionRange::setup;
-    if (action >= kScriptGeneralFirst && action < kScriptSetupFirst) return ScriptActionRange::general;
+    if (action >= kScriptGeneralFirst && action <= kScriptGeneralLast) return ScriptActionRange::general;
     if (action >= kScriptMoveFirst && action <= kScriptMoveLast) return ScriptActionRange::move;
     if (action >= kScriptAttackFirst && action <= kScriptAttackLast) return ScriptActionRange::attack;
     if (action >= 0 && action <= 70) return ScriptActionRange::vanilla;
