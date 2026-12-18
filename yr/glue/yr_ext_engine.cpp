@@ -165,6 +165,12 @@ double YR_Ext_Harvester_Load_Rate(TechnoClass *techno, double fallback)
 	return techno ? yr_ext_unit_harvester_load_rate(techno->Techno_Type_Class(), fallback) : fallback;
 }
 
+// Bullet Gravity=: the type's gravity (halved for a floater), else the engine's.
+double YR_Ext_Bullet_Gravity(BulletTypeClass *type, double fallback, int floater)
+{
+	return type ? yr_ext_bullet_gravity(type, fallback, floater) : fallback;
+}
+
 // Parallel AI queues: the factory a house is producing from, per category,
 // keyed at the Factory_AI entry and cleared when the product exits.
 void YR_Ext_House_Factory_Claim(HouseClass *house, BuildingClass *factory)

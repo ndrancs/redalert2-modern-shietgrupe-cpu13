@@ -2640,6 +2640,24 @@
    "old": "\n\t\t\t\tAnimation.Set_Rate(Rule->HarvesterLoadRate);",
    "new": "\n\t\t\t\tAnimation.Set_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate));",
    "why": "HarvesterLoadRate (Phobos UnitClass_Harvest_HarvesterLoadRate): the unit type overrides the rules load rate. No Ares row is on this line."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "void BulletClass::AI(void)\n{\n",
+   "new": "void BulletClass::AI(void)\n{\n\textern double YR_Ext_Bullet_Gravity(BulletTypeClass *, double, int);\n",
+   "why": "The Bullet Gravity seam declaration for this function. No Ares row is on the head."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\tdouble gravity = Rule->Gravity;",
+   "new": "\t\tdouble gravity = YR_Ext_Bullet_Gravity(Class, Rule->Gravity, 0);",
+   "why": "Bullet Gravity= (Phobos BulletClass_AI_ApplyGravity): the bullet type overrides the rules gravity. No Ares row is on this line."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\t\tgravity = Get_Floater_Gravity();",
+   "new": "\t\t\tgravity = YR_Ext_Bullet_Gravity(Class, Get_Floater_Gravity(), 1);",
+   "why": "Bullet Gravity= for a floater (Phobos BulletClass_AI_ApplyGravity): the type gravity halves the floater gravity in the model. No Ares row is on this line."
   }
  ]
 }

@@ -1602,6 +1602,14 @@ double yr_ext_unit_harvester_load_rate(void const *type_key, double fallback)
     return found != unit_load_rate().end() ? found->second : fallback;
 }
 
+double yr_ext_bullet_gravity(void const *type_key, double fallback, int floater)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = bullet_ext().find(type_key);
+    if (found == bullet_ext().end()) return fallback;
+    return yr_ext::adjusted_gravity(found->second, fallback, floater != 0);
+}
+
 int yr_ext_house_factory_claim(void *house, int category, void *factory)
 {
     if (!ext_enabled() || !house || !factory) return 0;
