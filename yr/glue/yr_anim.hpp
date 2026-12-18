@@ -19,14 +19,21 @@ struct AnimTypeExtData {
     bool crater_destroy_tiberium = false;
     bool detached_report_present = false;
     int detached_report = -1;
+    bool tiled_interval_present = false;
+    int tiled_interval = 0;
+    bool tiled_align_present = false;
+    bool tiled_align_to_center = false;
 };
 
 // One type's XDrawOffset ("12", "-3", empty for absent), Crater.DestroyTiberium
-// ("true"/"false", empty for absent: the [General] default then applies) and
-// DetachedReport (a voice index, empty for absent).
+// ("true"/"false", empty for absent: the [General] default then applies),
+// DetachedReport (a voice index), Tiled.Interval (a pixel height) and
+// Tiled.AlignToCenter (a bool); empty means absent.
 inline AnimTypeExtData anim_ext_from_strings(std::string const &x_offset,
                                              std::string const &crater_destroy_tiberium = std::string(),
-                                             std::string const &detached_report = std::string())
+                                             std::string const &detached_report = std::string(),
+                                             std::string const &tiled_interval = std::string(),
+                                             std::string const &tiled_align = std::string())
 {
     AnimTypeExtData out;
     if (!x_offset.empty()) {
@@ -40,6 +47,14 @@ inline AnimTypeExtData anim_ext_from_strings(std::string const &x_offset,
     if (!detached_report.empty() && detached_report != "<none>") {
         out.detached_report_present = true;
         out.detached_report = parse_int(detached_report, -1);
+    }
+    if (!tiled_interval.empty() && tiled_interval != "<none>") {
+        out.tiled_interval_present = true;
+        out.tiled_interval = parse_int(tiled_interval, 0);
+    }
+    if (!tiled_align.empty() && tiled_align != "<none>") {
+        out.tiled_align_present = true;
+        out.tiled_align_to_center = parse_bool(tiled_align, false);
     }
     return out;
 }

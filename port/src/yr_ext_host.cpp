@@ -1561,13 +1561,16 @@ int yr_ext_weapon_has_rad_type(void const *weapon_type)
 }
 
 void yr_ext_cache_anim_type(void const *type_key, char const *x_offset, char const *crater_destroy_tiberium,
-                            char const *detached_report)
+                            char const *detached_report, char const *tiled_interval,
+                            char const *tiled_align_to_center)
 {
     if (!ext_enabled() || !type_key) return;
     yr_ext::AnimTypeExtData data = yr_ext::anim_ext_from_strings(
         x_offset ? x_offset : "", crater_destroy_tiberium ? crater_destroy_tiberium : "",
-        detached_report ? detached_report : "");
-    if (data.has_x_offset || data.crater_destroy_tiberium_present || data.detached_report_present)
+        detached_report ? detached_report : "", tiled_interval ? tiled_interval : "",
+        tiled_align_to_center ? tiled_align_to_center : "");
+    if (data.has_x_offset || data.crater_destroy_tiberium_present || data.detached_report_present ||
+        data.tiled_interval_present || data.tiled_align_present)
         anim_type_ext()[type_key] = data;
     else anim_type_ext().erase(type_key);
 }
@@ -1599,6 +1602,22 @@ int yr_ext_anim_detached_report(void const *type_key)
     auto found = anim_type_ext().find(type_key);
     if (found == anim_type_ext().end() || !found->second.detached_report_present) return -1;
     return found->second.detached_report;
+}
+
+int yr_ext_anim_tiled_interval(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = anim_type_ext().find(type_key);
+    if (found == anim_type_ext().end() || !found->second.tiled_interval_present) return fallback;
+    return found->second.tiled_interval > 0 ? found->second.tiled_interval : fallback;
+}
+
+int yr_ext_anim_tiled_align_to_center(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = anim_type_ext().find(type_key);
+    if (found == anim_type_ext().end() || !found->second.tiled_align_present) return fallback;
+    return found->second.tiled_align_to_center ? 0 : fallback;
 }
 
 int yr_ext_event_persistable(int event_kind)

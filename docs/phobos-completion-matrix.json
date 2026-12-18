@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2072,
+   "mapped": 2070,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 19,
+   "host_tested": 21,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -5053,12 +5053,12 @@
    "file": "src/Ext/Anim/Hooks.cpp",
    "line": 431,
    "capability": "src/Ext/Anim",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: AnimClass::Draw_It's tiled height uses Tiled.Interval (yr/fixups.json; YR_Ext_Anim_Tiled_Interval)"
   },
   {
    "site": "0x00423660|src/Ext/Anim/Hooks.cpp|448|hook|AnimClass_DrawIt_Tiled_Center",
@@ -5068,12 +5068,12 @@
    "file": "src/Ext/Anim/Hooks.cpp",
    "line": 448,
    "capability": "src/Ext/Anim",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: AnimClass::Draw_It's tiled centering uses Tiled.AlignToCenter (yr/fixups.json; YR_Ext_Anim_Tiled_Center)"
   },
   {
    "site": "0x004236F0|src/Ext/Anim/Hooks.cpp|420|hook|AnimClass_DrawIt_Tiled_Palette",

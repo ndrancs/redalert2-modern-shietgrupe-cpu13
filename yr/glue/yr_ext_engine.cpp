@@ -137,9 +137,11 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 // engine's AnimClass objects. One anim per type name, attached to the techno,
 // its pointer remembered by the host for the later remove.
 void YR_Ext_Anim_Type_Loaded(AnimTypeClass *type, char const *x_offset, char const *crater_destroy_tiberium,
-                             char const *detached_report)
+                             char const *detached_report, char const *tiled_interval,
+                             char const *tiled_align_to_center)
 {
-	if (type) yr_ext_cache_anim_type(type, x_offset, crater_destroy_tiberium, detached_report);
+	if (type) yr_ext_cache_anim_type(type, x_offset, crater_destroy_tiberium, detached_report,
+	                                 tiled_interval, tiled_align_to_center);
 }
 
 int YR_Ext_Anim_X_Offset(AnimTypeClass *type)
@@ -159,6 +161,18 @@ int YR_Ext_Anim_Crater_Destroy_Tiberium(AnimTypeClass *type)
 int YR_Ext_Anim_Detached_Report(AnimTypeClass *type)
 {
 	return type ? yr_ext_anim_detached_report(type) : -1;
+}
+
+// Tiled.Interval / Tiled.AlignToCenter (Phobos AnimClass_DrawIt_Tiled_*): the
+// tiled draw height, and the vertical centering offset.
+int YR_Ext_Anim_Tiled_Interval(AnimTypeClass *type, int fallback)
+{
+	return type ? yr_ext_anim_tiled_interval(type, fallback) : fallback;
+}
+
+int YR_Ext_Anim_Tiled_Center(AnimTypeClass *type, int height)
+{
+	return type ? yr_ext_anim_tiled_align_to_center(type, height / 2) : height / 2;
 }
 
 // CurleyShuffle: the aircraft type's override of the rules value, read at the

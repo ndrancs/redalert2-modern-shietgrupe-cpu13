@@ -109,8 +109,8 @@ Section keys are read from the art INI section named after the type
 | `LargeFireCount/Anims/Chances/Distances` | large fire anim list | implemented + helpers | H; T (count default 1). |
 | `Crater.DestroyTiberium` | crater may destroy tiberium | integrated | H; hook 0x4250E1 wired in `AnimClass::Middle` (integrated; the host test covers the bridge). The `[General]` `AnimCraterDestroyTiberium` default is read by the host. |
 | `TheaterPalette` | use the theater anim palette | implemented (parsed) | H. Hooks 0x4226F6, 0x424807, 0x47DA74. |
-| `Tiled.Interval` | tiled draw height | implemented + helper | H `anim_tiled_interval`; T. Hook 0x423654. |
-| `Tiled.AlignToCenter` | center the tiled frame | implemented + helper | H `anim_tiled_center_offset`; T. Hook 0x423660. |
+| `Tiled.Interval` | tiled draw height | integrated | H `yr_ext_anim_tiled_interval`; hook 0x423654 wired. |
+| `Tiled.AlignToCenter` | center the tiled frame | integrated | H `yr_ext_anim_tiled_align_to_center`; hook 0x423660 wired. |
 | `CreateUnit` + `CreateUnit.*` | anim spawns a unit at the end | implemented (model) | H `AnimCreateUnitData`; T. Hooks 0x4226F0, 0x424932, 0x737F6D, 0x738807. Needs TechnoType `CreateUnit` and UnitClass creation (Techno/Unit subsystem). |
 
 Rules-global keys used by these features (the rest are missing from our rules parser):
@@ -137,8 +137,8 @@ Rules-global keys used by these features (the rest are missing from our rules pa
 | `AnimClass_DrawIt_MakeInfantry` (0x4232BF) | cell lighting for MakeInfantry anims | not started | |
 | `AnimClass_DrawIt_AltPalette` (0x4232E2) | owner colour scheme | not started | Helper in H, T. |
 | `AnimClass_DrawIt_ExtraShadow` (0x423365) | skip the extras shadow | not started | Type field in H. |
-| `AnimClass_DrawIt_Tiled_Interval` (0x423654) | tiled height | not started | Helper in H, T. |
-| `AnimClass_DrawIt_Tiled_Center` (0x423660) | tiled alignment | not started | Helper in H, T. |
+| `AnimClass_DrawIt_Tiled_Interval` (0x423654) | tiled height | integrated | `YR_Ext_Anim_Tiled_Interval`; the pure helper stays in H, T. |
+| `AnimClass_DrawIt_Tiled_Center` (0x423660) | tiled alignment | integrated | `YR_Ext_Anim_Tiled_Center`; the pure helper stays in H, T. |
 | `AnimClass_DrawIt_Tiled_Palette` (0x4236F0) | tiled palette | not started | Overlaps Ares `CustomPalette` at the draw path. |
 | `AnimClass_DrawIt_ShadowLocation` (0x423855) | shadow on the ground for airborne deploy anims | not started | |
 | `AnimClass_BounceAI_AttachedSystem` (0x423939) | deferred attached system for debris | not started | |

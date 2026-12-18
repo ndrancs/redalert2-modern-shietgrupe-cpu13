@@ -2440,13 +2440,13 @@
   {
    "file": "src/animtype.cpp",
    "old": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\n\t\treturn(true);\n",
-   "new": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\t\t{ extern void YR_Ext_Anim_Type_Loaded(AnimTypeClass *, char const *, char const *, char const *); char xdraw[64]; ini.Get_String(Name(), \"XDrawOffset\", \"\", xdraw, sizeof(xdraw)); char crater[16]; ini.Get_String(Name(), \"Crater.DestroyTiberium\", \"\", crater, sizeof(crater)); char report[16]; ini.Get_String(Name(), \"DetachedReport\", \"\", report, sizeof(report)); YR_Ext_Anim_Type_Loaded(this, xdraw, crater, report); }\n#ifdef RA2_HAVE_ARES\n\t\tif (ares::enabled) ares::anim_type_read_ini(*this, ini);\n\t\tif (ares::enabled) ares::weapons_read_anim(*this, ini);\n#endif\n\n\t\treturn(true);\n",
+   "new": "\t\tif (RandomRate.Min > RandomRate.Max) {\n\t\t\tRandomRate.Min = RandomRate.Max;\n\t\t}\n\t\t{ extern void YR_Ext_Anim_Type_Loaded(AnimTypeClass *, char const *, char const *, char const *, char const *, char const *); char xdraw[64]; ini.Get_String(Name(), \"XDrawOffset\", \"\", xdraw, sizeof(xdraw)); char crater[16]; ini.Get_String(Name(), \"Crater.DestroyTiberium\", \"\", crater, sizeof(crater)); char report[16]; ini.Get_String(Name(), \"DetachedReport\", \"\", report, sizeof(report)); char tiled[16]; ini.Get_String(Name(), \"Tiled.Interval\", \"\", tiled, sizeof(tiled)); char tcenter[16]; ini.Get_String(Name(), \"Tiled.AlignToCenter\", \"\", tcenter, sizeof(tcenter)); YR_Ext_Anim_Type_Loaded(this, xdraw, crater, report, tiled, tcenter); }\n#ifdef RA2_HAVE_ARES\n\t\tif (ares::enabled) ares::anim_type_read_ini(*this, ini);\n\t\tif (ares::enabled) ares::weapons_read_anim(*this, ini);\n#endif\n\n\t\treturn(true);\n",
    "why": "One owner of the AnimType read tail Ares edits (rows 117 and 277, owned in yr/ext_overlap.json): our XDrawOffset cache runs here, then Ares's own two calls under RA2_HAVE_ARES, so neither layer overwrites the other."
   },
   {
    "file": "src/anim.cpp",
    "old": "void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const\n{\n",
-   "new": "void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const\n{\n\textern int YR_Ext_Anim_X_Offset(AnimTypeClass *);\n",
+   "new": "void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const\n{\n\textern int YR_Ext_Anim_X_Offset(AnimTypeClass *);\n\textern int YR_Ext_Anim_Tiled_Interval(AnimTypeClass *, int);\n\textern int YR_Ext_Anim_Tiled_Center(AnimTypeClass *, int);\n",
    "why": "The AnimType XDrawOffset query, declared once for the draw sites below (the engine has YDrawOffset only). No Ares row is on the function head."
   },
   {
@@ -2544,6 +2544,18 @@
    "old": "void AnimClass::Start(void)\n{\n",
    "new": "void AnimClass::Start(void)\n{\n\n\t{ extern int YR_Ext_Anim_Detached_Report(AnimTypeClass *); int yr_report = YR_Ext_Anim_Detached_Report(Type); if (yr_report >= 0) VocClass::PlayAt(yr_report, Center_Coord(), 0); }",
    "why": "DetachedReport at AnimClass::Start (Phobos AnimClass_Start_DetachedReport): the anim plays its own voice in addition to the type Report. No Ares row is on this text."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "int frameheight = ((SHPStruct const *)shapefile)->GetFrameBounds(0).Height;",
+   "new": "int frameheight = YR_Ext_Anim_Tiled_Interval(Type, ((SHPStruct const *)shapefile)->GetFrameBounds(0).Height);",
+   "why": "Tiled.Interval at AnimClass::Draw_It (Phobos AnimClass_DrawIt_Tiled_Interval): a positive type interval replaces the frame height the tiled loop steps by. No Ares row is on this text."
+  },
+  {
+   "file": "src/anim.cpp",
+   "old": "Point2D drawpoint = origin - Point2D(0, frameheight / 2);",
+   "new": "Point2D drawpoint = origin - Point2D(0, YR_Ext_Anim_Tiled_Center(Type, frameheight));",
+   "why": "Tiled.AlignToCenter at AnimClass::Draw_It (Phobos AnimClass_DrawIt_Tiled_Center): the type may center the tiled frame instead of offsetting it by half its height. No Ares row is on this text."
   },
   {
    "file": "src/tevent.cpp",
