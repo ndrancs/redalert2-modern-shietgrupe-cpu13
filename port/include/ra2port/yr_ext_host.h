@@ -167,6 +167,12 @@ int yr_ext_techno_speed(void *techno, int speed);
 int yr_ext_techno_rof(void *techno, int rof);
 /* Returns 1 when an active AttachEffect has DisableWeapons=yes (TechnoClass::Can_Fire). */
 int yr_ext_techno_weapons_disabled(void *techno);
+/* The shield bar (Phobos DrawShieldBar): 0 when the techno has no shield type (or
+ * Pips.HideIfNoStrength hides an empty one). Writes the number of filled pips for
+ * `length`, the PIPS.SHP frame for the current condition (the engine's thresholds
+ * are the fallbacks), the empty frame and the bracket delta. */
+int yr_ext_shield_pips(void *techno, int is_building, int length, double rule_yellow, double rule_red,
+                       int *filled, int *frame, int *empty_frame, int *delta);
 
 /* Extension state in the game's save stream (PLANTOMODS M1, docs/PHOBOS-PERSISTENCE.md).
  * The state is one length-prefixed block after the engine's own data, keyed by stable

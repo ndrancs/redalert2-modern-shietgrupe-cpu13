@@ -92,7 +92,7 @@
     "tests/yr_shield_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "No shield pips/UI and no shield-specific verses beyond armor scale; AbsorbPercent, PassPercent, AbsorbOverDamage, ImmuneToCrit, SelfHealing/Rate, warhead Break/Penetrate and the HitAnim/BreakAnim one-shot anims (awaiting CI) are wired and host-tested."
+   "limitations": "No shield-specific verses beyond armor scale; AbsorbPercent, PassPercent, AbsorbOverDamage, ImmuneToCrit, SelfHealing/Rate, warhead Break/Penetrate, the HitAnim/BreakAnim one-shot anims and the shield pip bar (Pips/Pips.Building/Pips.Building.Empty/Pips.HideIfNoStrength/BracketDelta/ConditionYellow/Red at the Draw_Health_Bar seams) are wired and host-tested (awaiting CI). Pips.Background and HitFlash are not ported."
   },
   {
    "layer": "phobos",

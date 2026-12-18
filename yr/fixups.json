@@ -2424,6 +2424,18 @@
    "old": "void TechnoClass::Draw_Pre_Render(Point2D const & point, Rect const & cliprect) const\n{\n",
    "new": "void TechnoClass::Draw_Pre_Render(Point2D const & point, Rect const & cliprect) const\n{\n\t{ extern void YR_Ext_Techno_Draw_Trails(TechnoClass *); YR_Ext_Techno_Draw_Trails((TechnoClass *)this); }\n",
    "why": "LaserTrail is drawn before the object renders (Phobos LaserTrailClass::Draw): the recorded positions joined as depth-shaded lines, in the type colour or the house colour. No Ares row is in this function."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tfor (index = n; index < barlen; index++) {\n\t\t\tDraw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::PipShapes, 0, xpoint + p0 + bar + Point2D(3, 2) - Point2D(4 * index, -2 * index), cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));\n\t\t}\n",
+   "new": "\t\tfor (index = n; index < barlen; index++) {\n\t\t\tDraw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::PipShapes, 0, xpoint + p0 + bar + Point2D(3, 2) - Point2D(4 * index, -2 * index), cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));\n\t\t}\n\t\t{ extern void YR_Ext_Shield_Pips(TechnoClass *, Point2D const &, int, int, int, int, Rect const &); YR_Ext_Shield_Pips((TechnoClass *)this, xpoint + p0 + bar + Point2D(3, 2), barlen, -4, 2, 1, cliprect); }\n",
+   "why": "The shield bar of a building (Phobos DrawShieldBar_Building): the same pip row and step as the engine health pips, with the shield type frames, the fill count from the shield and BracketDelta. No Ares row is on these lines (its rows in this function are the head, the condcolor block and the unit Draw_Pips call)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tint index = 0; for(; index < n; index++) {\n\t\t\tDraw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::PipShapes, shapenum, xpoint + offset + Point2D(2 * index, 0), cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));\n\t\t}\n",
+   "new": "\t\tint index = 0; for(; index < n; index++) {\n\t\t\tDraw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::PipShapes, shapenum, xpoint + offset + Point2D(2 * index, 0), cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));\n\t\t}\n\t\t{ extern void YR_Ext_Shield_Pips(TechnoClass *, Point2D const &, int, int, int, int, Rect const &); YR_Ext_Shield_Pips((TechnoClass *)this, xpoint + offset, health_bar_count, 2, 0, 0, cliprect); }\n",
+   "why": "The shield bar of a unit or infantry (Phobos DrawShieldBar_Other): the same row as the health pips, with the shield type frames, the fill count from the shield and BracketDelta. No Ares row is on these lines."
   }
  ]
 }

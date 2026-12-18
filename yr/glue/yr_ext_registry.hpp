@@ -129,6 +129,25 @@ inline void load_shield_types(IniSource const &ini)
         type.immune_to_crit = parse_bool(field(name, "ImmuneToCrit"), type.immune_to_crit);
         type.hit_anim = field(name, "HitAnim");
         type.break_anim = field(name, "BreakAnim");
+        auto read_frames = [&](char const *key, int (&frames)[3]) {
+            std::string text = field(name, key);
+            if (text.empty()) return;
+            size_t at = 0;
+            for (int i = 0; i < 3; ++i) {
+                size_t comma = text.find(',', at);
+                std::string part = text.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+                frames[i] = parse_int(part, -1);
+                if (comma == std::string::npos) break;
+                at = comma + 1;
+            }
+        };
+        read_frames("Pips", type.pip_frame);
+        read_frames("Pips.Building", type.pip_frame_building);
+        type.pip_frame_building_empty = parse_int(field(name, "Pips.Building.Empty"), type.pip_frame_building_empty);
+        type.pips_hide_if_no_strength = parse_bool(field(name, "Pips.HideIfNoStrength"), type.pips_hide_if_no_strength);
+        type.bracket_delta = parse_int(field(name, "BracketDelta"), type.bracket_delta);
+        type.condition_yellow = parse_frac(field(name, "ConditionYellow"), type.condition_yellow);
+        type.condition_red = parse_frac(field(name, "ConditionRed"), type.condition_red);
     }
 }
 

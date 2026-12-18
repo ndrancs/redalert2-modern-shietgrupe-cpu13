@@ -34,6 +34,7 @@
 #include "_tactica.h"
 #include "anim.h"
 #include "animtype.h"
+#include "draw.hh"
 #include "vector.h"
 #include "weapon.h"
 #include "ccrand.h"
@@ -204,6 +205,27 @@ void YR_Ext_Techno_Draw_Trails(TechnoClass *techno)
 			have_previous = true;
 		}
 	}
+}
+
+// The shield bar (Phobos DrawShieldBar): the same pip row and step as the
+// health pips, with the shield type's PIPS.SHP frames, the fill count from the
+// shield strength and BracketDelta. start is the row's first pip position.
+void YR_Ext_Shield_Pips(TechnoClass *techno, Point2D const &start, int length, int step_x, int step_y,
+                        int is_building, Rect const &cliprect)
+{
+	if (!techno || length <= 0) return;
+	int filled = 0, frame = 0, empty_frame = 0, delta = 0;
+	if (!yr_ext_shield_pips(techno, is_building, length, Rule->ConditionYellow, Rule->ConditionRed,
+	                        &filled, &frame, &empty_frame, &delta)) return;
+	Point2D origin = start + Point2D(0, delta);
+	ShapeSet const *shapes = (ShapeSet const *)ObjectTypeClass::PipShapes;
+	for (int i = 0; i < filled; ++i)
+		Draw_Shape(*LogicalSurface, *NormalDrawer, shapes, frame, origin + Point2D(step_x * i, step_y * i),
+		           cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));
+	if (!is_building) return;
+	for (int i = filled; i < length; ++i)
+		Draw_Shape(*LogicalSurface, *NormalDrawer, shapes, empty_frame, origin + Point2D(step_x * i, step_y * i),
+		           cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));
 }
 
 int YR_Ext_Techno_Damage(TechnoClass *techno, TechnoClass *source, int damage)

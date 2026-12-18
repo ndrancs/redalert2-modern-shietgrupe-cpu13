@@ -829,6 +829,39 @@ int yr_ext_techno_weapons_disabled(void *techno)
     return (list && list->weapons_disabled()) ? 1 : 0;
 }
 
+int yr_ext_shield_pips(void *techno, int is_building, int length, double rule_yellow, double rule_red,
+                       int *filled, int *frame, int *empty_frame, int *delta)
+{
+    if (!ext_enabled() || !techno || length <= 0) return 0;
+    yr_ext::Shield *shield = techno_shields().find(techno);
+    if (!shield || !shield->type) return 0;
+    yr_ext::ShieldType const &type = *shield->type;
+    if (shield->current <= 0 && type.pips_hide_if_no_strength) return 0;
+    int strength = type.strength > 0 ? type.strength : 1;
+    double ratio = (double)shield->current / strength;
+    double yellow = type.condition_yellow >= 0.0 ? type.condition_yellow : rule_yellow;
+    double red = type.condition_red >= 0.0 ? type.condition_red : rule_red;
+
+    // Phobos's frame choice: above yellow x, above red y (else x), otherwise z
+    // (else x); the engine's own frames when the type names none.
+    int const *frames = is_building ? type.pip_frame_building : type.pip_frame;
+    int chosen = -1;
+    if (ratio > yellow && frames[0] >= 0) chosen = frames[0];
+    else if (ratio > red && (frames[1] >= 0 || frames[0] >= 0)) chosen = frames[1] >= 0 ? frames[1] : frames[0];
+    else if (frames[2] >= 0 || frames[0] >= 0) chosen = frames[2] >= 0 ? frames[2] : frames[0];
+    if (chosen < 0) chosen = is_building ? 5 : 16;
+
+    int count = (int)(ratio * length + 0.5);
+    if (count < 0) count = 0;
+    if (count > length) count = length;
+    if (shield->current > 0 && count < 1) count = 1;   // Phobos clamps an active bar to 1..length
+    if (filled) *filled = count;
+    if (frame) *frame = chosen;
+    if (empty_frame) *empty_frame = type.pip_frame_building_empty >= 0 ? type.pip_frame_building_empty : 0;
+    if (delta) *delta = type.bracket_delta;
+    return 1;
+}
+
 int yr_ext_armor_count(void)
 {
     return (int)yr_ext::registries().armor_types.size();

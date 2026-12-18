@@ -23,6 +23,16 @@ struct ShieldType {
     bool immune_to_crit = false;     // if true, Warhead Crit.ExtraDamage does not trigger while shield is active
     std::string hit_anim;            // HitAnim: played when the shield absorbs a hit
     std::string break_anim;          // BreakAnim: played when the shield breaks
+    // The shield bar (Phobos DrawShieldBar): the PIPS.SHP frame per condition
+    // (x above yellow, y above red, z otherwise; -1 keeps the engine's), the
+    // building bar's frames and empty frame, and where the bar sits.
+    int pip_frame[3] = {-1, -1, -1};
+    int pip_frame_building[3] = {-1, -1, -1};
+    int pip_frame_building_empty = -1;
+    bool pips_hide_if_no_strength = false;
+    int bracket_delta = 0;
+    double condition_yellow = -1.0;   // -1: the engine's ConditionYellow
+    double condition_red = -1.0;      // -1: the engine's ConditionRed
 };
 
 // One techno's shield: the type, the points left, respawn timer and self-heal timer.

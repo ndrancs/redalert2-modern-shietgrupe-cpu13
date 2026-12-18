@@ -542,6 +542,10 @@ int main(int argc, char **argv)
     put("Aegis", "SelfHealing.Rate", "2");
     put("Aegis", "HitAnim", "RING1");
     put("Aegis", "BreakAnim", "RING2");
+    put("Aegis", "Pips", "20,21,22");
+    put("Aegis", "Pips.Building", "30,31,32");
+    put("Aegis", "Pips.Building.Empty", "33");
+    put("Aegis", "BracketDelta", "4");
     put("AEGS", "ShieldType", "Aegis");
 
     put("CritWH", "Crit.Chance", "25%");
@@ -694,6 +698,17 @@ int main(int argc, char **argv)
             CHECK(yr_ext_pending_anim_take(&remove, anim_name, sizeof(anim_name), &anim) == aegis);
             CHECK(remove == 2 && std::string(anim_name) == "RING1" && anim == NULL);
         }
+        {
+            // The shield bar: 34/50 is above ConditionYellow (0.5), so the first
+            // frame; the building bar has its own frames and empty frame.
+            int filled = 0, frame = 0, empty = 0, delta = 0;
+            CHECK(yr_ext_shield_pips(aegis, 0, 17, 0.5, 0.25, &filled, &frame, &empty, &delta) == 1);
+            CHECK(frame == 20 && filled == 12 && delta == 4);
+            CHECK(yr_ext_shield_pips(aegis, 1, 10, 0.5, 0.25, &filled, &frame, &empty, &delta) == 1);
+            CHECK(frame == 30 && empty == 33);
+            // A techno with no shield has no bar.
+            CHECK(yr_ext_shield_pips(victim, 0, 17, 0.5, 0.25, &filled, &frame, &empty, &delta) == 0);
+        }
         // SelfHealing=5 every 2 frames: 1 frame -> no heal, 2nd frame -> +5 (39 left).
         yr_ext_techno_ai(aegis, &adv_shield_type_key, "AEGS");
         yr_ext_techno_ai(aegis, &adv_shield_type_key, "AEGS");
@@ -709,6 +724,12 @@ int main(int argc, char **argv)
             CHECK(yr_ext_pending_anim_count() == 1);
             CHECK(yr_ext_pending_anim_take(&remove, anim_name, sizeof(anim_name), &anim) == aegis);
             CHECK(remove == 2 && std::string(anim_name) == "RING2" && anim == NULL);
+        }
+        {
+            // The shield is broken: the lowest frame and no filled pips.
+            int filled = 0, frame = 0, empty = 0, delta = 0;
+            CHECK(yr_ext_shield_pips(aegis, 0, 17, 0.5, 0.25, &filled, &frame, &empty, &delta) == 1);
+            CHECK(frame == 22 && filled == 0);
         }
         yr_ext_techno_destroy(aegis);
 
