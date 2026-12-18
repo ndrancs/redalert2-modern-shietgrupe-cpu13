@@ -2526,6 +2526,42 @@
    "old": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n",
    "new": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
    "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/houstype.cpp",
+   "old": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/infatype.cpp",
+   "old": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/overtype.cpp",
+   "old": "bool OverlayTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool OverlayTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/ptype.cpp",
+   "old": "bool ParticleTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool ParticleTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/suprtype.cpp",
+   "old": "bool SuperWeaponTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool SuperWeaponTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
+  },
+  {
+   "file": "src/warhead.cpp",
+   "old": "bool WarheadTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+   "new": "bool WarheadTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n",
+   "why": "Class-A conversion: the type INI section is dumped into the host's generic value table (yr_ext_host.cpp), where the consumers parse typed values. The row comes from tools/ini_converter.py; no Ares row is on this line."
   }
  ]
 }
