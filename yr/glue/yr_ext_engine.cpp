@@ -429,11 +429,11 @@ TechnoClass *pending_rad_invoker = NULL;
 
 }  // namespace
 
-void YR_Ext_Radiation_Note(BulletClass *bullet)
+void YR_Ext_Radiation_Note(BulletClass *bullet, TechnoClass *invoker)
 {
 	pending_rad_weapon = bullet ? bullet->WeaponType : NULL;
-	pending_rad_house = bullet && bullet->Payback ? bullet->Payback->House : NULL;
-	pending_rad_invoker = bullet ? bullet->Payback : NULL;
+	pending_rad_house = invoker ? invoker->House : NULL;
+	pending_rad_invoker = invoker;
 }
 
 void YR_Ext_Radiation_Note_End(void)

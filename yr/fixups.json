@@ -2241,7 +2241,7 @@
   {
    "file": "src/bullet.cpp",
    "old": "\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(",
-   "new": "\t{ extern void YR_Ext_Radiation_Note(BulletClass *); YR_Ext_Radiation_Note(this); }\n\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(",
+   "new": "\t{ extern void YR_Ext_Radiation_Note(BulletClass *, TechnoClass *); YR_Ext_Radiation_Note(this, Payback); }\n\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(",
    "why": "The RadSite first cut (docs/RADSITE-INTEGRATION.md): an insertion before the engine's own radiation block remembers the detonating weapon, so the site it creates takes that weapon's RadType before Activate's first Radiate. It does not replace the block, so the Ares rows chained on those lines keep matching (PLANTOMODS M1: no location has two owners). No-op when the weapon names no RadType."
   },
   {

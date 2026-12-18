@@ -136,25 +136,31 @@ void save_and_load()
         return 1;
     };
 
+    // No RadSite state in this check: the site callbacks are the empty case.
+    auto site_id = [](void *, void *) -> unsigned long long { return 0; };
+    auto cell_xy = [](void *, int *, int *, void *) -> int { return 0; };
+    auto site_of = [](unsigned long long, void *) -> void * { return nullptr; };
+    auto cell_at = [](int, int, void *) -> void * { return nullptr; };
+
     std::string block;
-    CHECK(yr_ext_save_write(id_of, type_of, write, &block) > 4);
+    CHECK(yr_ext_save_write(id_of, type_of, site_id, cell_xy, write, &block) > 4);
     // A load begins: the per-object tables are empty, as after Clear_Scenario.
     yr_ext_save_begin();
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
     std::string remaining = block;
-    CHECK(yr_ext_save_read(find, type_of, read, &remaining) > 0);
+    CHECK(yr_ext_save_read(find, type_of, site_of, cell_at, read, &remaining) > 0);
     // The saved shield (70 hp left) is back and absorbs again.
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);
     // A saved block whose owner type no longer matches is refused as a whole.
     yr_ext_save_begin();
     std::string again = block;
     auto other_type = [](void *, void *) -> char const * { return "MTNK"; };
-    CHECK(yr_ext_save_read(find, other_type, read, &again) == 0);
+    CHECK(yr_ext_save_read(find, other_type, site_of, cell_at, read, &again) == 0);
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
     // An object the save names but that no longer exists: refused, nothing changed.
     auto no_object = [](unsigned long long, void *) -> void * { return nullptr; };
     std::string third = block;
-    CHECK(yr_ext_save_read(no_object, type_of, read, &third) == 0);
+    CHECK(yr_ext_save_read(no_object, type_of, site_of, cell_at, read, &third) == 0);
     yr_ext_techno_destroy(techno);
 }
 
