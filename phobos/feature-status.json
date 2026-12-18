@@ -481,7 +481,7 @@
     "tests/yr_attacheffect_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Only Animation= is ported: one anim per name while the effect is on, created/removed through the host queue drained by the glue. CumulativeAnimations, RestartOnChange, CountIncrement and the idle/damaged anim variants are not ported; the anims are not saved (they are recreated on the next update after a load). No gameplay validation."
+   "limitations": "Animation= and CumulativeAnimations (one anim per name while the effect is on, switched by stack count) are created/removed through the host queue drained by the glue (the cumulative part awaiting CI). RestartOnChange, CountIncrement and the idle/damaged anim variants are not ported; the anims are not saved (they are recreated on the next update after a load). No gameplay validation."
   },
   {
    "layer": "phobos",

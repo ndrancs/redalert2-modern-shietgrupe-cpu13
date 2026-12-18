@@ -93,6 +93,18 @@ inline void load_attach_effects(IniSource const &ini)
         type.rof = parse_double(field(name, "ROFMultiplier"), type.rof);
         type.disable_weapons = parse_bool(field(name, "DisableWeapons"), type.disable_weapons);
         type.animation = field(name, "Animation");
+        type.cumulative_animations.clear();
+        std::string cumulative = field(name, "CumulativeAnimations");
+        size_t at = 0;
+        while (at < cumulative.size()) {
+            size_t comma = cumulative.find(',', at);
+            if (comma == std::string::npos) comma = cumulative.size();
+            std::string item = cumulative.substr(at, comma - at);
+            size_t first = item.find_first_not_of(" \t");
+            size_t last = item.find_last_not_of(" \t");
+            if (first != std::string::npos) type.cumulative_animations.push_back(item.substr(first, last - first + 1));
+            at = comma + 1;
+        }
     }
 }
 

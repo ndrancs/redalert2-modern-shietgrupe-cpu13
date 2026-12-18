@@ -24,6 +24,7 @@ struct AttachEffectType {
     double rof = 1.0;
     bool disable_weapons = false;
     std::string animation;    // Animation: one anim shown while the effect is on
+    std::vector<std::string> cumulative_animations; // CumulativeAnimations: one per stack level
 };
 
 // One attached effect: its type and the frames left (negative: no limit).
@@ -117,13 +118,27 @@ private:
 // The animation names the list's effects ask for, once each: the engine keeps
 // one anim per name and removes it when the last effect naming it goes
 // (Phobos AttachEffectClass::CreateAnim/RemoveAnim, one anim per type name).
+// A type with CumulativeAnimations uses the entry for its stack count (the last
+// entry repeats), so a change of count changes the name.
 inline std::vector<std::string> effect_animations(AttachEffectList const &list)
 {
     std::vector<std::string> names;
+    std::vector<AttachEffectType const *> seen;
     for (int i = 0; i < list.count(); ++i) {
         AttachEffectType const *type = list.at(i).type;
-        if (!type || type->animation.empty()) continue;
-        if (std::find(names.begin(), names.end(), type->animation) == names.end()) names.push_back(type->animation);
+        if (!type) continue;
+        if (std::find(seen.begin(), seen.end(), type) != seen.end()) continue;
+        seen.push_back(type);
+        std::string name = type->animation;
+        if (!type->cumulative_animations.empty()) {
+            int count = 0;
+            for (int j = 0; j < list.count(); ++j)
+                if (list.at(j).type == type) ++count;
+            size_t index = count > 0 ? (size_t)(count - 1) : 0;
+            if (index >= type->cumulative_animations.size()) index = type->cumulative_animations.size() - 1;
+            name = type->cumulative_animations[index];
+        }
+        if (!name.empty() && std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
     }
     return names;
 }

@@ -129,6 +129,17 @@ void test_animations()
     CHECK(effect_animations(list).size() == 1);
     list.attach(&quiet);  // no Animation=
     CHECK(effect_animations(list).size() == 1);
+
+    // CumulativeAnimations: the entry for the stack count, the last one repeats.
+    AttachEffectType stack = make_type("Stack", 100, 3, -1);
+    stack.cumulative_animations = {"Ring1", "Ring2"};
+    AttachEffectList growing;
+    growing.attach(&stack);
+    CHECK(effect_animations(growing) == std::vector<std::string>{"Ring1"});
+    growing.attach(&stack);
+    CHECK(effect_animations(growing) == std::vector<std::string>{"Ring2"});
+    growing.attach(&stack);
+    CHECK(effect_animations(growing) == std::vector<std::string>{"Ring2"});
 }
 
 }  // namespace
