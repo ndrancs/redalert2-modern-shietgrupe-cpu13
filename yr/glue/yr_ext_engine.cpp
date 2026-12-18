@@ -34,7 +34,7 @@
 #include "_tactica.h"
 #include "anim.h"
 #include "animtype.h"
-#include "draw.hh"
+#include "draw.h"
 #include "_convert.h"
 #include "_surface.h"
 #include "vector.h"
