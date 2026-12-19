@@ -978,6 +978,11 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- Layer.UseObjectLayer at AnimClass::In_Which_Layer (class D): 9316b5d. An
+  owned anim takes the owner object's layer (or the type's) when the key is
+  set, else the engine's ground layer. Hook 0x00424CB0 host_tested. Host test
+  (both modes), preflight with the Ares fixups and the anim/glue/host NDK
+  objects green. CI run in flight.
 - ConsideredVehicle at BuildingTypeClass::IsVehicle (class D, function-head
   hook): 8bed547. The type overrides the engine's answer; the mass-select hook
   Ares places at the same address stays Ares's. Hook 0x00465D40 host_tested.
