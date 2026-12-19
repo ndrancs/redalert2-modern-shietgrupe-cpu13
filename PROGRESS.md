@@ -978,6 +978,12 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- Terrain IsPassable at TerrainClass::Set_Occupy_Bit (class D, function-head
+  hook): e644e62. Passable terrain sets no occupy bits: the type IsPassable,
+  else [General] Terrain.IsPassable / Tibtree.IsPassable. The decomp calls the
+  field IsTiberiumSpawn (YRpp's SpawnsTiberium), caught by the unit compile.
+  Hook 0x0071C110 host_tested. Host test (both modes), preflight with the Ares
+  fixups and the terrain/glue/host NDK objects green. CI run in flight.
 - Layer.UseObjectLayer at AnimClass::In_Which_Layer (class D): 9316b5d. An
   owned anim takes the owner object's layer (or the type's) when the key is
   set, else the engine's ground layer. Hook 0x00424CB0 host_tested. Host test
