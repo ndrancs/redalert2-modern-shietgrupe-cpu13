@@ -321,6 +321,10 @@ int yr_ext_anim_extra_shadow(void const *type_key);
 int yr_ext_fix_repair_step_cost(void);
 /* The engine's repair cost, with the fix when the flag is on (yr_repair.hpp math). */
 int yr_ext_repair_step_cost(int raw_cost, int max_strength, int repair_step, int repair_percent);
+/* TechnoType DrainMoneyAmount / DrainMoneyFrameDelay (the generic INI table), or
+ * the engine's fallback. A non-positive delay keeps the fallback. */
+int yr_ext_techno_drain_money_amount(void const *type_key, int fallback);
+int yr_ext_techno_drain_money_frame_delay(void const *type_key, int fallback);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

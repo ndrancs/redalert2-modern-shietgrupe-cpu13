@@ -200,7 +200,7 @@
   {
    "file": "src/techno.cpp",
    "old": "void TechnoClass::AI(void)\n{\n",
-   "new": "void TechnoClass::AI(void)\n{\n\t{ extern void YR_Ext_Techno_AI_Tick(TechnoClass *); YR_Ext_Techno_AI_Tick(this); }\n",
+   "new": "void TechnoClass::AI(void)\n{\n\t{ extern void YR_Ext_Techno_AI_Tick(TechnoClass *); YR_Ext_Techno_AI_Tick(this); }\n\textern int YR_Ext_Drain_Money_Amount(TechnoTypeClass const *, int);\n\textern int YR_Ext_Drain_Money_Frame_Delay(TechnoTypeClass const *, int);\n",
    "why": "The shared per-frame techno update (PLANTOMODS M1): the seam in yr/glue/yr_ext_seam.cpp ticks the Phobos AttachEffect/shield state and, in an Ares build with Ares enabled, Antares's convert/attach update - one call, independently gated by each layer's own enabled state."
   },
   {
@@ -2592,6 +2592,18 @@
    "old": "\tint cost = (Raw_Cost()/(MaxStrength/Rule->RepairStep)) * Rule->RepairPercent;",
    "new": "\tint cost = YR_Ext_Repair_Step_Cost(Raw_Cost(), MaxStrength, Rule->RepairStep, Rule->RepairPercent);",
    "why": "FixRepairStepCost (Phobos TechnoTypeClass_GetRepairStepCost 0x007120DD): the [General] flag keeps the intermediate division in floating point (off by default, the engine's integer math). No Ares row is on this text."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (DrainingMe && Techno_Type_Class()->ResourceDestination && Frame % Rule->DrainMoneyFrameDelay == 0) {",
+   "new": "\tif (DrainingMe && Techno_Type_Class()->ResourceDestination && Frame % YR_Ext_Drain_Money_Frame_Delay(DrainingMe->Techno_Type_Class(), Rule->DrainMoneyFrameDelay) == 0) {",
+   "why": "DrainMoneyFrameDelay at TechnoClass::AI (Phobos TechnoClass_AI_DrainMoney): the draining techno's type overrides the rules delay. No Ares row is on this text."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tint amount = Rule->DrainMoneyAmount;",
+   "new": "\t\tint amount = YR_Ext_Drain_Money_Amount(DrainingMe->Techno_Type_Class(), Rule->DrainMoneyAmount);",
+   "why": "DrainMoneyAmount at TechnoClass::AI (Phobos TechnoClass_AI_DrainMoney): the draining techno's type overrides the rules amount. No Ares row is on this text."
   },
   {
    "file": "src/tevent.cpp",

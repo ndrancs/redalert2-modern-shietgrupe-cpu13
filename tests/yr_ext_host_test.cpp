@@ -843,6 +843,17 @@ int main(int argc, char **argv)
     sections["General"].erase("FixRepairStepCost");
     CHECK(yr_ext_fix_repair_step_cost() == 0);
 
+    // TechnoType DrainMoney* through the generic INI table.
+    yr_ext_ini_store(&mtnk_key, "DrainMoneyAmount", "40");
+    yr_ext_ini_store(&mtnk_key, "DrainMoneyFrameDelay", "0");
+    CHECK(yr_ext_techno_drain_money_amount(&mtnk_key, 100) == 40);
+    CHECK(yr_ext_techno_drain_money_frame_delay(&mtnk_key, 7) == 7);   // 0 keeps the fallback
+    yr_ext_ini_store(&mtnk_key, "DrainMoneyFrameDelay", "3");
+    CHECK(yr_ext_techno_drain_money_frame_delay(&mtnk_key, 7) == 3);
+    yr_ext_ini_store(&mtnk_key, "DrainMoneyAmount", "");
+    yr_ext_ini_store(&mtnk_key, "DrainMoneyFrameDelay", "");
+    CHECK(yr_ext_techno_drain_money_amount(&mtnk_key, 100) == 100);
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

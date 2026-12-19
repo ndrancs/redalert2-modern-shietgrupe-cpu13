@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2066,
+   "mapped": 2065,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 25,
+   "host_tested": 26,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -25663,12 +25663,12 @@
    "file": "src/Ext/Techno/Hooks.cpp",
    "line": 172,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: TechnoClass::AI's drain-money block reads the draining techno's type DrainMoneyAmount/DrainMoneyFrameDelay (yr/fixups.json; YR_Ext_Drain_Money_Amount, YR_Ext_Drain_Money_Frame_Delay)"
   },
   {
    "site": "0x006FA33C|src/Ext/Techno/Hooks.Transport.cpp|6|hook|TechnoClass_ThreatEvals_OpenToppedOwner",

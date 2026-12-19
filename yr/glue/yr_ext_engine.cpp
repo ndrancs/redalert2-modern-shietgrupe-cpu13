@@ -203,6 +203,18 @@ int YR_Ext_Repair_Step_Cost(int raw_cost, int max_strength, int repair_step, int
 	return yr_ext_repair_step_cost(raw_cost, max_strength, repair_step, repair_percent);
 }
 
+// DrainMoneyAmount / DrainMoneyFrameDelay (Phobos TechnoClass_AI_DrainMoney):
+// the draining techno's type overrides the rules values.
+int YR_Ext_Drain_Money_Amount(TechnoTypeClass const *type, int fallback)
+{
+	return type ? yr_ext_techno_drain_money_amount(type, fallback) : fallback;
+}
+
+int YR_Ext_Drain_Money_Frame_Delay(TechnoTypeClass const *type, int fallback)
+{
+	return type ? yr_ext_techno_drain_money_frame_delay(type, fallback) : fallback;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

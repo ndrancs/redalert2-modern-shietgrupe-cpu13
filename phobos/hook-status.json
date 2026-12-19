@@ -46,6 +46,10 @@
    "note": "natively at the same address: BulletClass::AI uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
    "status": "host_tested"
   },
+  "0x006FA167": {
+   "note": "natively at the same address: TechnoClass::AI's drain-money block reads the draining techno's type DrainMoneyAmount/DrainMoneyFrameDelay (yr/fixups.json; YR_Ext_Drain_Money_Amount, YR_Ext_Drain_Money_Frame_Delay)",
+   "status": "host_tested"
+  },
   "0x006FDAA6": {
    "note": "natively at the same address: TechnoClass::Barrel_Pitch uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
    "status": "host_tested"

@@ -1654,6 +1654,21 @@ int yr_ext_repair_step_cost(int raw_cost, int max_strength, int repair_step, int
                                     yr_ext_fix_repair_step_cost() != 0);
 }
 
+int yr_ext_techno_drain_money_amount(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    std::string text = yr_ext_ini_string(type_key, "DrainMoneyAmount");
+    return text.empty() ? fallback : yr_ext::parse_int(text, fallback);
+}
+
+int yr_ext_techno_drain_money_frame_delay(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    std::string text = yr_ext_ini_string(type_key, "DrainMoneyFrameDelay");
+    int value = text.empty() ? fallback : yr_ext::parse_int(text, fallback);
+    return value > 0 ? value : fallback;   // the engine takes a modulo by it
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;

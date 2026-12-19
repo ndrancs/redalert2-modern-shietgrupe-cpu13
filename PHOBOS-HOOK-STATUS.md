@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2066 |
+| remaining | 2065 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2066 |
+| mapped | 2065 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 25 |
+| host_tested | 26 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 33 |
-| integrated or better | 31 |
-| host_tested or better | 25 |
+| implemented or better | 34 |
+| integrated or better | 32 |
+| host_tested or better | 26 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -308,7 +308,7 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 3 | 0 | 0 | 462 | 1 remaining, 8 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 4 | 0 | 0 | 461 | 1 remaining, 8 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
@@ -2270,7 +2270,7 @@ None: every sidecar entry matches a site.
 | 0x006F9D13 | hook | TechnoClass_SelectAutoTarget_AIAirTargetingFix2 | src/Misc/Hooks.BugFixes.cpp:3228 | src/techno.cpp | 3875 | agree | mapped | - | - | - | - |
 | 0x006F9E50 | hook | TechnoClass_AI | src/Ext/Techno/Hooks.cpp:30 | natively at the same address: the AttachEffect and shield update in TechnoClass::AI (yr/glue/yr_ext_engine.cpp, batches B2/B3); the rest of Phobos's hook is not ported | 0 | agree | implemented | - | - | - | - |
 | 0x006FA07A | hook | TechnoClass_AI_PromoteAnim | src/Ext/Techno/Hooks.cpp:158 | src/techno.cpp | 554 | agree | mapped | - | - | - | - |
-| 0x006FA167 | hook | TechnoClass_AI_DrainMoney | src/Ext/Techno/Hooks.cpp:172 | src/techno.cpp | 791 | agree | mapped | - | - | - | - |
+| 0x006FA167 | hook | TechnoClass_AI_DrainMoney | src/Ext/Techno/Hooks.cpp:172 | natively at the same address: TechnoClass::AI's drain-money block reads the draining techno's type DrainMoneyAmount/DrainMoneyFrameDelay (yr/fixups.json; YR_Ext_Drain_Money_Amount, YR_Ext_Drain_Money_Frame_Delay) | 791 | agree | host_tested | - | - | - | - |
 | 0x006FA33C | hook | TechnoClass_ThreatEvals_OpenToppedOwner | src/Ext/Techno/Hooks.Transport.cpp:6 | src/techno.cpp | 1260 | agree | mapped | - | - | - | - |
 | 0x006FA467 | hook | TechnoClass_AI_AttackFriendlies | src/Misc/Hooks.BugFixes.cpp:1095 | src/techno.cpp | 1559 | agree | mapped | - | - | - | - |
 | 0x006FA4D1 | jump |  | src/Ext/Unit/Body.cpp:457 | src/techno.cpp | 1665 | - | mapped | - | - | - | - |
