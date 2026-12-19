@@ -978,6 +978,12 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- BuildingOccupyROFMult / BuildingBunkerROFMult at TechnoClass::Rearm_Delay
+  (class D, two hooks): 62c1c19. The building type (the occupied one, or the
+  bunker) overrides the rules ROF multiplier through the generic INI table.
+  Hooks 0x006FD183/0x006FD1C7 host_tested. Host test (both modes), preflight
+  with the Ares fixups, and the techno/glue/host NDK objects green. CI run in
+  flight.
 - DefaultMirageDisguises at UnitClass::UpdateDisguise (class D): 002bdf0. The
   unit type's list replaces the rules list; names resolve through
   TerrainTypeClass::From_Name + TerrainTypes, and the engine lines run
