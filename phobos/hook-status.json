@@ -74,6 +74,10 @@
    "note": "natively at the same address: TechnoTypeClass::Repair_Cost keeps the intermediate division in floating point when [General] FixRepairStepCost is on (yr/fixups.json; YR_Ext_Repair_Step_Cost)",
    "status": "host_tested"
   },
+  "0x00746A30": {
+   "note": "natively at the same address: UnitClass::UpdateDisguise picks from the unit type's DefaultMirageDisguises when it has one (yr/fixups.json; YR_Ext_Default_Mirage_Disguise)",
+   "status": "host_tested"
+  },
   "0x00772A0A": {
    "note": "natively at the same address: WeaponTypeClass::Init_Max_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
    "status": "host_tested"

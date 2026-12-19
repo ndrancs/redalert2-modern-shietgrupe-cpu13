@@ -2606,6 +2606,12 @@
    "why": "DrainMoneyAmount at TechnoClass::AI (Phobos TechnoClass_AI_DrainMoney): the draining techno's type overrides the rules amount. No Ares row is on this text."
   },
   {
+   "file": "src/unit.cpp",
+   "old": "\t\t\tint index = Random_Pick(0, Rule->DefaultMirageDisguises.Count() - 1);\n\t\t\tindex = MIN(index, Rule->DefaultMirageDisguises.Count() - 1);\n\t\t\tDisguise_As_Type((ObjectTypeClass *)Rule->DefaultMirageDisguises[index]);",
+   "new": "\t\t\t{ extern TerrainTypeClass * YR_Ext_Default_Mirage_Disguise(UnitTypeClass *);\n\t\t\t  TerrainTypeClass * yr_disguise = YR_Ext_Default_Mirage_Disguise(Class);\n\t\t\t  if (yr_disguise != NULL) {\n\t\t\t\tDisguise_As_Type((ObjectTypeClass *)yr_disguise);\n\t\t\t  } else {\n\t\t\t\tint index = Random_Pick(0, Rule->DefaultMirageDisguises.Count() - 1);\n\t\t\t\tindex = MIN(index, Rule->DefaultMirageDisguises.Count() - 1);\n\t\t\t\tDisguise_As_Type((ObjectTypeClass *)Rule->DefaultMirageDisguises[index]);\n\t\t\t  } }",
+   "why": "DefaultMirageDisguises at UnitClass::UpdateDisguise (Phobos UnitClass_UpdateDisguise_DefaultMirageDisguises): the unit type's list replaces the rules list when it has one; otherwise the engine lines run unchanged. No Ares row is on this text."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

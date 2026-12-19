@@ -42,6 +42,7 @@
 #include "vector.h"
 #include "weapon.h"
 #include "ccrand.h"
+#include "terrtype.h"
 #include "ra2port/yr_ext_host.h"
 
 // The engine's weapon type list (src/_weapon.cpp): the RadType= cache walks it.
@@ -213,6 +214,18 @@ int YR_Ext_Drain_Money_Amount(TechnoTypeClass const *type, int fallback)
 int YR_Ext_Drain_Money_Frame_Delay(TechnoTypeClass const *type, int fallback)
 {
 	return type ? yr_ext_techno_drain_money_frame_delay(type, fallback) : fallback;
+}
+
+// DefaultMirageDisguises (Phobos UnitClass_UpdateDisguise_DefaultMirageDisguises):
+// the unit type's list replaces the rules list; null means use the engine's.
+TerrainTypeClass * YR_Ext_Default_Mirage_Disguise(UnitTypeClass *type)
+{
+	int count = yr_ext_default_mirage_disguise_count(type);
+	if (count <= 0) return NULL;
+	char name[64];
+	if (!yr_ext_default_mirage_disguise(type, Random_Pick(0, count - 1), name, sizeof(name))) return NULL;
+	TerrainType index = TerrainTypeClass::From_Name(name);
+	return index == TERRAIN_NONE ? NULL : TerrainTypes[index];
 }
 
 // CurleyShuffle: the aircraft type's override of the rules value, read at the

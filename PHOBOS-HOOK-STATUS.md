@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2065 |
+| remaining | 2064 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2065 |
+| mapped | 2064 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 26 |
+| host_tested | 27 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 34 |
-| integrated or better | 32 |
-| host_tested or better | 26 |
+| implemented or better | 35 |
+| integrated or better | 33 |
+| host_tested or better | 27 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -308,7 +308,7 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 4 | 0 | 0 | 461 | 1 remaining, 8 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 5 | 0 | 0 | 460 | 1 remaining, 8 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
@@ -2750,7 +2750,7 @@ None: every sidecar entry matches a site.
 | 0x007464F4 | hook | UnitClass_RemoveGunner_KeepVehicleTemporal | src/Misc/Hooks.Ares.cpp:368 | src/unit.cpp | 20 | agree | mapped | - | - | - | - |
 | 0x0074689B | hook | UnitClass_Init_Academy | src/Ext/BuildingType/Hooks.Academy.cpp:59 | src/unit.cpp | 139 | agree | mapped | - | - | - | - |
 | 0x0074691D | hook | UnitClass_UpdateDisguise_EMP | src/Ext/Techno/Hooks.Misc.cpp:628 | src/unit.cpp | 93 | agree | mapped | - | - | - | - |
-| 0x00746A30 | hook | UnitClass_UpdateDisguise_DefaultMirageDisguises | src/Ext/Techno/Hooks.Misc.cpp:613 | src/unit.cpp | 368 | agree | mapped | - | - | - | - |
+| 0x00746A30 | hook | UnitClass_UpdateDisguise_DefaultMirageDisguises | src/Ext/Techno/Hooks.Misc.cpp:613 | natively at the same address: UnitClass::UpdateDisguise picks from the unit type's DefaultMirageDisguises when it has one (yr/fixups.json; YR_Ext_Default_Mirage_Disguise) | 368 | agree | host_tested | - | - | - | - |
 | 0x007470E3 | hook | UnitTypeClass_CTOR | src/Ext/UnitType/Body.cpp:222 | src/unittype.cpp | 19 | agree | mapped | - | - | - | - |
 | 0x00747366 | hook | UnitTypeClass_DTOR | src/Ext/UnitType/Body.cpp:247 | src/unittype.cpp | 118 | agree | mapped | - | - | - | - |
 | 0x00747A2E | hook | UnitTypeClass_ReadINI_TurretShape | src/Ext/TechnoType/Hooks.cpp:142 | src/unittype.cpp | 1038 | agree | mapped | - | - | - | - |

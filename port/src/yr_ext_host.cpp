@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <set>
@@ -1667,6 +1668,25 @@ int yr_ext_techno_drain_money_frame_delay(void const *type_key, int fallback)
     std::string text = yr_ext_ini_string(type_key, "DrainMoneyFrameDelay");
     int value = text.empty() ? fallback : yr_ext::parse_int(text, fallback);
     return value > 0 ? value : fallback;   // the engine takes a modulo by it
+}
+
+int yr_ext_default_mirage_disguise_count(void const *type_key)
+{
+    if (!ext_enabled()) return 0;
+    return (int)yr_ext::split_names(yr_ext_ini_string(type_key, "DefaultMirageDisguises")).size();
+}
+
+bool yr_ext_default_mirage_disguise(void const *type_key, int index, char *out, int size)
+{
+    if (!ext_enabled() || !out || size <= 0) return false;
+    std::vector<std::string> names =
+        yr_ext::split_names(yr_ext_ini_string(type_key, "DefaultMirageDisguises"));
+    if (names.empty()) return false;
+    int count = (int)names.size();
+    std::string const &name = names[((index % count) + count) % count];
+    strncpy(out, name.c_str(), (size_t)size - 1);
+    out[size - 1] = 0;
+    return true;
 }
 
 int yr_ext_event_persistable(int event_kind)

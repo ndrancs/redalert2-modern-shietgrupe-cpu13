@@ -325,6 +325,10 @@ int yr_ext_repair_step_cost(int raw_cost, int max_strength, int repair_step, int
  * the engine's fallback. A non-positive delay keeps the fallback. */
 int yr_ext_techno_drain_money_amount(void const *type_key, int fallback);
 int yr_ext_techno_drain_money_frame_delay(void const *type_key, int fallback);
+/* UnitType DefaultMirageDisguises (the generic INI table): the count (0: no
+ * override) and the name at index (wrapped), copied into out. */
+int yr_ext_default_mirage_disguise_count(void const *type_key);
+bool yr_ext_default_mirage_disguise(void const *type_key, int index, char *out, int size);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

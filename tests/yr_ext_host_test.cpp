@@ -854,6 +854,23 @@ int main(int argc, char **argv)
     yr_ext_ini_store(&mtnk_key, "DrainMoneyFrameDelay", "");
     CHECK(yr_ext_techno_drain_money_amount(&mtnk_key, 100) == 100);
 
+    // UnitType DefaultMirageDisguises through the generic INI table.
+    {
+        int mirage_key = 5;
+        char name[16];
+        CHECK(yr_ext_default_mirage_disguise_count(&mirage_key) == 0);
+        CHECK(!yr_ext_default_mirage_disguise(&mirage_key, 0, name, sizeof name));
+        yr_ext_ini_store(&mirage_key, "DefaultMirageDisguises", "TREE01, TREE02,TREE03");
+        CHECK(yr_ext_default_mirage_disguise_count(&mirage_key) == 3);
+        CHECK(yr_ext_default_mirage_disguise(&mirage_key, 1, name, sizeof name) &&
+              std::string(name) == "TREE02");
+        CHECK(yr_ext_default_mirage_disguise(&mirage_key, 4, name, sizeof name) &&
+              std::string(name) == "TREE02");   // wraps
+        CHECK(yr_ext_default_mirage_disguise(&mirage_key, -1, name, sizeof name) &&
+              std::string(name) == "TREE03");
+        yr_ext_ini_store(&mirage_key, "DefaultMirageDisguises", "");
+    }
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);
