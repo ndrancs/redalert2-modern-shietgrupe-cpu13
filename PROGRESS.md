@@ -978,6 +978,13 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- DefaultMirageDisguises at UnitClass::UpdateDisguise (class D): 002bdf0. The
+  unit type's list replaces the rules list; names resolve through
+  TerrainTypeClass::From_Name + TerrainTypes, and the engine lines run
+  unchanged when the type has none. Two compile rounds fixed the type accessor
+  (Class, not this/Type). Hook 0x00746A30 host_tested. Host test (both modes),
+  preflight with the Ares fixups and the unit/glue/host NDK objects green.
+  CI run in flight.
 - DrainMoneyAmount / DrainMoneyFrameDelay at TechnoClass::AI (class D, two
   hooks): bdc396e. The draining techno's type overrides the rules values,
   read from the generic INI table (no new seam). Hook 0x006FA167 host_tested.
