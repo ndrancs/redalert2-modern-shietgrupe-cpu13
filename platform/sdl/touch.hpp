@@ -57,7 +57,9 @@ void set_menu(bool on);
 
 // A new dialog is another screen: a tap that began in the previous one makes no click, and
 // neither does a tap in the first kDialogGuardMs after the change (no click-through between
-// menus). now_ms is the host's clock when the top dialog changed.
+// menus). A tap at the same spot just after a menu click is dropped too, for longer across a
+// change than on one screen (a page switch may keep the dialog). now_ms is the host's clock
+// when the top dialog changed.
 void set_generation(uint64_t generation, uint64_t now_ms = 0);
 void reset(Output const &out);      // drop the gesture in progress (a band box is released)
 

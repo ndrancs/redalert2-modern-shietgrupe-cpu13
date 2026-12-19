@@ -140,16 +140,15 @@ void emit_click(Output const &out, float x, float y, int button)
         return;
     }
     // Spam tapping in a menu: a tap at the same spot a moment after a click may land on a
-    // button of the screen that click opened, at the same place (the generation guard
-    // above only covers the first 350 ms). A tap elsewhere is untouched. When the screen
-    // changed since the click (a double tap: the second tap meant the old button), the
-    // same-spot window is longer - a double tap can be up to half a second - and it does
-    // not apply to taps on the same screen, where pressing a button twice is deliberate.
+    // button of the screen that click opened (the generation guard above only covers the
+    // first 350 ms), and a transition animates while a double tap can be slow, so across a
+    // change the window is nearly a second. On one screen the window stays short: pressing
+    // the same button twice quickly is deliberate. A tap elsewhere is untouched.
     if (menu_mode && button == 0 && last_menu_click_ms) {
         uint64_t since = last_event_ms - last_menu_click_ms;
         float dx = fabsf(x - last_menu_click_x), dy = fabsf(y - last_menu_click_y);
         bool across = gesture_generation != last_menu_click_generation;
-        if ((since < 300 && dx <= 8 && dy <= 8) || (across && since < 500 && dx <= 20 && dy <= 20)) {
+        if ((since < 300 && dx <= 8 && dy <= 8) || (across && since < 900 && dx <= 24 && dy <= 24)) {
             fprintf(stderr, "touch: click dropped (the same spot %llu ms after the last menu click%s)\n",
                     (unsigned long long)since, across ? ", on the screen it opened" : "");
             return;

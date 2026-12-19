@@ -516,6 +516,21 @@ void test_double_tap_across_menu()
     touch::finger_down(4, 505, 403, 1600, out);
     touch::finger_up(4, 505, 403, 1660, out);
     CHECK(count("button", 0, true) == 3);
+    // A slow double tap across a change is dropped too: 700 ms after the click, 15 px off.
+    touch::finger_down(5, 800, 600, 2400, out);
+    touch::finger_up(5, 800, 600, 2460, out);
+    CHECK(count("button", 0, true) == 4);
+    touch::set_generation(4);                     // the tap opened a new page
+    touch::finger_down(6, 815, 612, 3160, out);
+    touch::finger_up(6, 815, 612, 3220, out);
+    CHECK(count("button", 0, true) == 4);        // 700 ms later, 19 px off: dropped
+    // On one screen the same repeat is a deliberate second press.
+    touch::finger_down(7, 900, 700, 3600, out);
+    touch::finger_up(7, 900, 700, 3660, out);
+    CHECK(count("button", 0, true) == 5);
+    touch::finger_down(8, 903, 702, 4000, out);
+    touch::finger_up(8, 903, 702, 4060, out);
+    CHECK(count("button", 0, true) == 6);
 }
 
 // A reset during a band box releases the left button.

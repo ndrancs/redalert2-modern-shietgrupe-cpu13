@@ -1043,7 +1043,7 @@ public class LauncherActivity extends Activity {
         // ---- 04 mods: the selector the game's own page only reaches mid-start, one choice
         // per game, with the requirement check visible before Play (PLAN2.md section 6).
         LinearLayout modsPanel = panel();
-        head(modsPanel, "04 / Mods", "Chosen per game");
+        head(modsPanel, "04 / Mods (Experimental)", "Chosen per game");
         modsNote = label("", 11, MUTED, false);
         modsPanel.addView(modsNote);
 
