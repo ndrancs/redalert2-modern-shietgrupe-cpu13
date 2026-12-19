@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2057 |
+| remaining | 2056 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2057 |
+| mapped | 2056 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 34 |
+| host_tested | 35 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 42 |
-| integrated or better | 40 |
-| host_tested or better | 34 |
+| implemented or better | 43 |
+| integrated or better | 41 |
+| host_tested or better | 35 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -309,7 +309,7 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 5 | 0 | 0 | 460 | 1 remaining, 8 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 6 | 0 | 0 | 459 | 1 remaining, 8 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
@@ -2486,7 +2486,7 @@ None: every sidecar entry matches a site.
 | 0x0070E92F | hook | TechnoClass_UpdateAirstrikeTint | src/Ext/Techno/Hooks.Airstrike.cpp:187 | src/techno.cpp | 15 | agree | mapped | - | - | - | - |
 | 0x0070EE5D | function_jump |  | src/Ext/Techno/Hooks.cpp:650 | src/techno.cpp | 45 | - | mapped | - | - | - | - |
 | 0x0070EE70 | function_jump |  | src/Ext/Techno/Hooks.cpp:651 | src/techno.cpp | 64 | - | mapped | - | - | - | - |
-| 0x0070EFE0 | hook | TechnoClass_GetMaxSpeed | src/Ext/Techno/Hooks.cpp:815 | src/techno.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x0070EFE0 | hook | TechnoClass_GetMaxSpeed | src/Ext/Techno/Hooks.cpp:815 | natively at the same head: TechnoClass::Get_Max_Speed returns the disguise type's MaxSpeed for a disguised unit when UseDisguiseMovementSpeed is on (yr/fixups.json; YR_Ext_Max_Speed) | 0 | agree | host_tested | - | - | - | - |
 | 0x0070F853 | hook | TechnoClass_Guard_OnLocomotorMoving | src/Misc/Hooks.BugFixes.cpp:3818 | src/techno.cpp | 3 | agree | mapped | - | - | - | - |
 | 0x0070FB73 | hook | FootClass_IsBunkerableNow_Dehardcode | src/Ext/Techno/Hooks.Misc.cpp:954 | src/techno.cpp | 35 | differ | mapped | - | - | - | - |
 | 0x0070FC90 | function_jump |  | src/Ext/Techno/Hooks.cpp:2442 | src/techno.cpp | 0 | - | mapped | - | - | - | - |

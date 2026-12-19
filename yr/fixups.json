@@ -2648,6 +2648,12 @@
    "why": "Passable TerrainTypes at CellClass::Recalc_Passability (Phobos CellClass_CheckPassability_PassableTerrain 0x00483DDF): a passable terrain occupier sets no blocking bits and the cell ends PASSABLE_LAND, as the hook's return to the final assignment does. No Ares row is on this text."
   },
   {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::Get_Max_Speed(void) const\n{\n",
+   "new": "int TechnoClass::Get_Max_Speed(void) const\n{\n\t{ extern int YR_Ext_Max_Speed(TechnoClass const *); int yr_speed = YR_Ext_Max_Speed(this); if (yr_speed >= 0) return yr_speed; }\n",
+   "why": "UseDisguiseMovementSpeed at TechnoClass::Get_Max_Speed (Phobos TechnoClass_GetMaxSpeed, a function-head hook): a disguised unit may move at its disguise type's MaxSpeed. The type value wins, else [General] UseDisguiseMovementSpeed (off). No Ares row is on this head."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

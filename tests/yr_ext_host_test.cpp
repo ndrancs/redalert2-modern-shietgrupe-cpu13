@@ -920,6 +920,18 @@ int main(int argc, char **argv)
         yr_ext_ini_store(&terrain_key, "IsPassable", "");
     }
 
+    // TechnoType UseDisguiseMovementSpeed: the type wins, else [General].
+    {
+        int speed_key = 10;
+        CHECK(yr_ext_techno_use_disguise_speed(&speed_key) == 0);
+        put("General", "UseDisguiseMovementSpeed", "yes");
+        CHECK(yr_ext_techno_use_disguise_speed(&speed_key) == 1);
+        yr_ext_ini_store(&speed_key, "UseDisguiseMovementSpeed", "no");
+        CHECK(yr_ext_techno_use_disguise_speed(&speed_key) == 0);
+        sections["General"].erase("UseDisguiseMovementSpeed");
+        yr_ext_ini_store(&speed_key, "UseDisguiseMovementSpeed", "");
+    }
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

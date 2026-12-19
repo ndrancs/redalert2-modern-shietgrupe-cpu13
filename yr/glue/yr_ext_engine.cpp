@@ -264,6 +264,27 @@ int YR_Ext_Terrain_Passable(TerrainTypeClass *type, int spawns_tiberium)
 	return type ? yr_ext_terrain_passable(type, spawns_tiberium) : 0;
 }
 
+// UseDisguiseMovementSpeed (Phobos TechnoClass_GetMaxSpeed): -1 keeps the
+// engine's speed, else a disguised unit moves at its disguise type's speed.
+int YR_Ext_Max_Speed(TechnoClass const *techno)
+{
+	if (!techno || !yr_ext_techno_use_disguise_speed(techno->Techno_Type_Class()) ||
+	    !techno->IsDisguised() || !techno->Disguise)
+		return -1;
+	TechnoTypeClass const *type = NULL;
+	switch (techno->Disguise->Fetch_RTTI()) {
+	case RTTI_UNITTYPE:
+	case RTTI_INFANTRYTYPE:
+	case RTTI_AIRCRAFTTYPE:
+	case RTTI_BUILDINGTYPE:
+		type = (TechnoTypeClass const *)techno->Disguise;
+		break;
+	default:
+		break;
+	}
+	return type ? type->MaxSpeed : -1;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

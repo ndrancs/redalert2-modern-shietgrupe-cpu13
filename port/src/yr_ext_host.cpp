@@ -1731,6 +1731,17 @@ int yr_ext_terrain_passable(void const *type_key, int spawns_tiberium)
     return 0;
 }
 
+int yr_ext_techno_use_disguise_speed(void const *type_key)
+{
+    if (!ext_enabled()) return 0;
+    std::string type_value = yr_ext_ini_string(type_key, "UseDisguiseMovementSpeed");
+    if (!type_value.empty()) return yr_ext::parse_bool(type_value, false) ? 1 : 0;
+    // Phobos RulesExt::UseDisguiseMovementSpeed (false).
+    if (rules_source())
+        return yr_ext::parse_bool(rules_source()->read("General", "UseDisguiseMovementSpeed"), false) ? 1 : 0;
+    return 0;
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;

@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2057,
+   "mapped": 2056,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 34,
+   "host_tested": 35,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -28888,12 +28888,12 @@
    "file": "src/Ext/Techno/Hooks.cpp",
    "line": 815,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same head: TechnoClass::Get_Max_Speed returns the disguise type's MaxSpeed for a disguised unit when UseDisguiseMovementSpeed is on (yr/fixups.json; YR_Ext_Max_Speed)"
   },
   {
    "site": "0x0070F853|src/Misc/Hooks.BugFixes.cpp|3818|hook|TechnoClass_Guard_OnLocomotorMoving",

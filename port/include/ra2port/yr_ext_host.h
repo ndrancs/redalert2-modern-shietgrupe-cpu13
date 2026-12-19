@@ -340,6 +340,9 @@ int yr_ext_anim_use_object_layer(void const *type_key);
 /* TerrainType IsPassable, else [General] Terrain.IsPassable / Tibtree.IsPassable
  * (tiberium-spawning terrain), else 0: may this terrain be walked over? */
 int yr_ext_terrain_passable(void const *type_key, int spawns_tiberium);
+/* TechnoType UseDisguiseMovementSpeed, else [General] UseDisguiseMovementSpeed
+ * (default off): does a disguised unit move at its disguise's speed? */
+int yr_ext_techno_use_disguise_speed(void const *type_key);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */
