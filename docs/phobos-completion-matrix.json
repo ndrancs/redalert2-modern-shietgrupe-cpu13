@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2060,
+   "mapped": 2059,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 31,
+   "host_tested": 32,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -5278,12 +5278,12 @@
    "file": "src/Ext/Anim/Hooks.cpp",
    "line": 352,
    "capability": "src/Ext/Anim",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: AnimClass::In_Which_Layer honors Layer.UseObjectLayer (the owner object's layer, or the type's) (yr/fixups.json; YR_Ext_Anim_Which_Layer)"
   },
   {
    "site": "0x00424CF1|src/Ext/Anim/Hooks.cpp|269|hook|AnimClass_Start_DetachedReport",

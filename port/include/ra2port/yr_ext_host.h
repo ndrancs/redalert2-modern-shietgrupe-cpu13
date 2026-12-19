@@ -335,6 +335,8 @@ double yr_ext_techno_occupy_rof_multiplier(void const *type_key, double fallback
 double yr_ext_techno_bunker_rof_multiplier(void const *type_key, double fallback);
 /* BuildingType ConsideredVehicle (the generic INI table): -1 absent, else 0/1. */
 int yr_ext_building_considered_vehicle(void const *type_key);
+/* AnimType Layer.UseObjectLayer (the generic INI table): -1 absent, else 0/1. */
+int yr_ext_anim_use_object_layer(void const *type_key);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

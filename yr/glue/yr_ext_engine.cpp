@@ -248,6 +248,15 @@ int YR_Ext_Considered_Vehicle(BuildingTypeClass const *type)
 	return type ? yr_ext_building_considered_vehicle(type) : -1;
 }
 
+// Layer.UseObjectLayer (Phobos AnimClass_InWhichLayer_AttachedObjectLayer):
+// -1 keeps the engine's layer (ground for an owned anim), else the chosen one.
+int YR_Ext_Anim_Which_Layer(AnimTypeClass *type, int object_layer, int type_layer)
+{
+	int use = type ? yr_ext_anim_use_object_layer(type) : -1;
+	if (use < 0) return -1;
+	return use ? object_layer : type_layer;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

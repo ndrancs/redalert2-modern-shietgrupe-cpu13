@@ -18,6 +18,10 @@
    "note": "natively at the same address: AnimClass::AI's HideIfNoOre check compares against the type's threshold (yr/fixups.json; YR_Ext_Anim_Hide_If_No_Ore)",
    "status": "host_tested"
   },
+  "0x00424CB0": {
+   "note": "natively at the same address: AnimClass::In_Which_Layer honors Layer.UseObjectLayer (the owner object's layer, or the type's) (yr/fixups.json; YR_Ext_Anim_Which_Layer)",
+   "status": "host_tested"
+  },
   "0x00424CF1": {
    "note": "natively at the same address: AnimClass::Start plays the type's DetachedReport voice (yr/fixups.json; YR_Ext_Anim_Detached_Report)",
    "status": "host_tested"

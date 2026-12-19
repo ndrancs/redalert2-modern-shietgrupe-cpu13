@@ -2630,6 +2630,12 @@
    "why": "ConsideredVehicle at BuildingTypeClass::IsVehicle (Phobos BuildingTypeClass_IsVehicle, a function-head hook): the type overrides whether the game treats it as a vehicle. The other hook at 0x465D40 (mass select) belongs to Ares and is left to it. No Ares row is on this head."
   },
   {
+   "file": "src/anim.cpp",
+   "old": "LayerType AnimClass::In_Which_Layer(void) const\n{\n\tif (OwnerObject != NULL) {\n\t\treturn(LAYER_GROUND);\n\t}",
+   "new": "LayerType AnimClass::In_Which_Layer(void) const\n{\n\tif (OwnerObject != NULL) {\n\t\t{ extern int YR_Ext_Anim_Which_Layer(AnimTypeClass *, int, int); int yr_layer = YR_Ext_Anim_Which_Layer(Type, (int)OwnerObject->In_Which_Layer(), (int)Type->Layer); if (yr_layer >= 0) return((LayerType)yr_layer); }\n\t\treturn(LAYER_GROUND);\n\t}",
+   "why": "Layer.UseObjectLayer at AnimClass::In_Which_Layer (Phobos AnimClass_InWhichLayer_AttachedObjectLayer): an owned anim may take the owner object's layer (or the type's) instead of the engine's ground layer. No Ares row is on this text."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

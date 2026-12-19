@@ -895,6 +895,17 @@ int main(int argc, char **argv)
         yr_ext_ini_store(&bt_key, "ConsideredVehicle", "");
     }
 
+    // AnimType Layer.UseObjectLayer: absent is -1, else the choice.
+    {
+        int layer_key = 8;
+        CHECK(yr_ext_anim_use_object_layer(&layer_key) == -1);
+        yr_ext_ini_store(&layer_key, "Layer.UseObjectLayer", "yes");
+        CHECK(yr_ext_anim_use_object_layer(&layer_key) == 1);
+        yr_ext_ini_store(&layer_key, "Layer.UseObjectLayer", "no");
+        CHECK(yr_ext_anim_use_object_layer(&layer_key) == 0);
+        yr_ext_ini_store(&layer_key, "Layer.UseObjectLayer", "");
+    }
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

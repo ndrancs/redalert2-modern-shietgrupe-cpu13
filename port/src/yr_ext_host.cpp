@@ -1710,6 +1710,13 @@ int yr_ext_building_considered_vehicle(void const *type_key)
     return text.empty() ? -1 : (yr_ext::parse_bool(text, false) ? 1 : 0);
 }
 
+int yr_ext_anim_use_object_layer(void const *type_key)
+{
+    if (!ext_enabled()) return -1;
+    std::string text = yr_ext_ini_string(type_key, "Layer.UseObjectLayer");
+    return text.empty() ? -1 : (yr_ext::parse_bool(text, false) ? 1 : 0);
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;
