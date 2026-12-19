@@ -994,7 +994,21 @@ Batch 2/3 receipts since the last session block:
   seam now also dumps the whole section into the generic INI host table, so
   the threshold (and future fields) need no per-key bridge arguments. Hook
   0x423B95 host_tested. Host test (both modes), preflight with the Ares fixups,
-  and the anim/animtype/glue/host NDK objects green. CI run in flight.
+  and the anim/animtype/glue/host NDK objects green; run 50514360535 green (the
+  first attempt failed only in the arm64 NDK install, an infrastructure error;
+  the failed job re-ran clean).
+- ExtraShadow at AnimClass::Draw_It (class D, both shadow draws): 64c147f.
+  Hook 0x423365 host_tested, read from the same generic INI table. The first
+  anchor attempt used the pristine decomp text, but the earlier XDrawOffset row
+  already rewrites those lines; re-anchored on the generated text. Host test
+  (both modes), preflight with the Ares fixups, and the anim/glue/host NDK
+  objects green; CI run in flight.
+- Menu double tap + launcher label: 02c8289. A tap at the same spot up to
+  900 ms after a menu click is dropped when the screen changed (the
+  transition animates and a double tap is slow); the same-screen window stays
+  300 ms because re-pressing one button is deliberate. The launcher's Mods
+  heading reads "Mods (Experimental)". touch_gestures_test and preflight
+  --host green; CI run in flight.
 - MissileSafetyAltitude at BulletClass::AI (class D, one hook): 5d4a4b6. The
   bullet type's value overrides the rules altitude through
   YR_Ext_Bullet_Safety_Altitude; the field was already modeled and parsed.
