@@ -978,6 +978,12 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- DrainMoneyAmount / DrainMoneyFrameDelay at TechnoClass::AI (class D, two
+  hooks): bdc396e. The draining techno's type overrides the rules values,
+  read from the generic INI table (no new seam). Hook 0x006FA167 host_tested.
+  Host test (both modes), preflight with the Ares fixups and the
+  techno/glue NDK objects green. The bridge takes a const TechnoTypeClass
+  (Techno_Type_Class() is const). CI run in flight.
 - FixRepairStepCost at TechnoTypeClass::Repair_Cost (class D, one hook): 71e9c60.
   A [General] flag (off by default) keeps the intermediate division in floating
   point; the math is a pure helper (yr_ext.hpp) tested in yr_ext_test, and the
