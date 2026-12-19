@@ -362,6 +362,10 @@
    "status": "integrated",
    "note": "wired via YR_Ext_Foot_Radiation in FootClass::AI (yr/fixups.json, yr/glue/yr_ext_engine.cpp)"
   },
+  "0x0050BF60": {
+   "note": "natively at the same head: HouseClass::CalculateCostMultipliers counts each factory-plant building type at most FactoryPlant.MaxCount times (yr/fixups.json; YR_Ext_Cost_Multipliers)",
+   "status": "host_tested"
+  },
   "0x0065B63E|src/Ext/RadSite/Hooks.cpp|405|hook|RadSiteClass_Activate_LightFactor": {
    "status": "integrated",
    "note": "wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json)"

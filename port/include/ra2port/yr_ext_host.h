@@ -343,6 +343,13 @@ int yr_ext_terrain_passable(void const *type_key, int spawns_tiberium);
 /* TechnoType UseDisguiseMovementSpeed, else [General] UseDisguiseMovementSpeed
  * (default off): does a disguised unit move at its disguise's speed? */
 int yr_ext_techno_use_disguise_speed(void const *type_key);
+/* BuildingType FactoryPlant.MaxCount (the generic INI table), or the fallback. */
+int yr_ext_factory_plant_max_count(void const *type_key, int fallback);
+/* The per-category counting of the factory-plant cost multipliers: begin clears
+ * the counts; counts(type_index, max_count) returns 0 when this plant is over its
+ * cap (max_count -1: unlimited) and increments the count otherwise. */
+void yr_ext_cost_multipliers_begin(void);
+int yr_ext_factory_plant_counts(int type_index, int max_count);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

@@ -2654,6 +2654,12 @@
    "why": "UseDisguiseMovementSpeed at TechnoClass::Get_Max_Speed (Phobos TechnoClass_GetMaxSpeed, a function-head hook): a disguised unit may move at its disguise type's MaxSpeed. The type value wins, else [General] UseDisguiseMovementSpeed (off). No Ares row is on this head."
   },
   {
+   "file": "src/house.cpp",
+   "old": "void HouseClass::CalculateCostMultipliers(void)\n{\n",
+   "new": "void HouseClass::CalculateCostMultipliers(void)\n{\n\t{ extern void YR_Ext_Cost_Multipliers(HouseClass *); YR_Ext_Cost_Multipliers(this); return; }\n",
+   "why": "FactoryPlant.MaxCount at HouseClass::CalculateCostMultipliers (Phobos HouseClass_CalculateCostMultipliers, a function-head hook): the same product of the plants' cost bonuses, but a building type counts at most its MaxCount (-1: no cap). No Ares row is on this head."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

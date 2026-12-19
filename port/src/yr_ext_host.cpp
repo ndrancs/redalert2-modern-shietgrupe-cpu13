@@ -1742,6 +1742,32 @@ int yr_ext_techno_use_disguise_speed(void const *type_key)
     return 0;
 }
 
+std::map<int, int> &factory_plant_counts()
+{
+    static std::map<int, int> counts;
+    return counts;
+}
+
+int yr_ext_factory_plant_max_count(void const *type_key, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    std::string text = yr_ext_ini_string(type_key, "FactoryPlant.MaxCount");
+    return text.empty() ? fallback : yr_ext::parse_int(text, fallback);
+}
+
+void yr_ext_cost_multipliers_begin(void)
+{
+    factory_plant_counts().clear();
+}
+
+int yr_ext_factory_plant_counts(int type_index, int max_count)
+{
+    int &count = factory_plant_counts()[type_index];
+    if (max_count > -1 && count >= max_count) return 0;
+    ++count;
+    return 1;
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;

@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2056 |
+| remaining | 2055 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2056 |
+| mapped | 2055 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 35 |
+| host_tested | 36 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 43 |
-| integrated or better | 41 |
-| host_tested or better | 35 |
+| implemented or better | 44 |
+| integrated or better | 42 |
+| host_tested or better | 36 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -315,7 +315,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 3 | 0 | 0 | 78 | - |
-| src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
+| src/Ext/House | 68 | 67 | 1 | 0 | 0 | 1 | 0 | 0 | 67 | 1 remaining |
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
@@ -1579,7 +1579,7 @@ None: every sidecar entry matches a site.
 | 0x0050ACAF | hook | HouseClass_AITakeover_AIPower | src/Ext/House/Hooks.AIPower.cpp:64 | src/house.cpp | 1775 | agree | mapped | - | - | - | - |
 | 0x0050AEBD | hook | HouseClass_AITakeover_AIPower | src/Ext/House/Hooks.AIPower.cpp:63 | src/house.cpp | 2301 | agree | mapped | - | - | - | - |
 | 0x0050B669 | hook | HouseClass_ShouldDisableCameo_GreyCameo | src/Ext/House/Hooks.cpp:492 | src/house.cpp | 761 | agree | mapped | - | - | - | - |
-| 0x0050BF60 | hook | HouseClass_CalculateCostMultipliers | src/Ext/House/Hooks.cpp:726 | src/house.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x0050BF60 | hook | HouseClass_CalculateCostMultipliers | src/Ext/House/Hooks.cpp:726 | natively at the same head: HouseClass::CalculateCostMultipliers counts each factory-plant building type at most FactoryPlant.MaxCount times (yr/fixups.json; YR_Ext_Cost_Multipliers) | 0 | agree | host_tested | - | - | - | - |
 | 0x0050C186 | hook | GetHouseIndexFromName_PlayerAtX | src/Ext/Scenario/Hooks.cpp:76 | src/house.cpp | 22 | differ | mapped | - | - | - | - |
 | 0x00511635 | hook | HouseTypeClass_CTOR_1 | src/Ext/HouseType/Body.cpp:80 | src/houstype.cpp | 581 | agree | mapped | - | - | - | - |
 | 0x00511643 | hook | HouseTypeClass_CTOR_2 | src/Ext/HouseType/Body.cpp:88 | src/houstype.cpp | 595 | agree | mapped | - | - | - | - |

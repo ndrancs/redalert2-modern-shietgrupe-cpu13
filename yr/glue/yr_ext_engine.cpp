@@ -285,6 +285,31 @@ int YR_Ext_Max_Speed(TechnoClass const *techno)
 	return type ? type->MaxSpeed : -1;
 }
 
+// Factory-plant cost multipliers (Phobos HouseClass_CalculateCostMultipliers):
+// the engine's product of each plant's bonuses, with a per-building-type cap.
+void YR_Ext_Cost_Multipliers(HouseClass *house)
+{
+	if (!house) return;
+	double infantry = 1.0, units = 1.0, aircraft = 1.0, buildings = 1.0, defenses = 1.0;
+	yr_ext_cost_multipliers_begin();
+	for (int index = 0; index < house->FactoryPlants.Count(); ++index) {
+		BuildingClass *plant = house->FactoryPlants[index];
+		if (!plant || !plant->Class) continue;
+		int max_count = yr_ext_factory_plant_max_count(plant->Class, -1);
+		if (!yr_ext_factory_plant_counts((int)plant->Class->HeapID, max_count)) continue;
+		infantry *= plant->Class->InfantryCostBonus;
+		units *= plant->Class->UnitsCostBonus;
+		aircraft *= plant->Class->AircraftCostBonus;
+		buildings *= plant->Class->BuildingsCostBonus;
+		defenses *= plant->Class->DefensesCostBonus;
+	}
+	house->CostInfantryMult = (float)infantry;
+	house->CostUnitsMult = (float)units;
+	house->CostAircraftMult = (float)aircraft;
+	house->CostBuildingsMult = (float)buildings;
+	house->CostDefensesMult = (float)defenses;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

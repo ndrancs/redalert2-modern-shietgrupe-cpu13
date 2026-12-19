@@ -932,6 +932,22 @@ int main(int argc, char **argv)
         yr_ext_ini_store(&speed_key, "UseDisguiseMovementSpeed", "");
     }
 
+    // FactoryPlant.MaxCount caps how many plants of one type count.
+    {
+        int plant_key = 11;
+        CHECK(yr_ext_factory_plant_max_count(&plant_key, -1) == -1);
+        yr_ext_ini_store(&plant_key, "FactoryPlant.MaxCount", "1");
+        CHECK(yr_ext_factory_plant_max_count(&plant_key, -1) == 1);
+        yr_ext_cost_multipliers_begin();
+        CHECK(yr_ext_factory_plant_counts(7, 1) == 1);    // the first counts
+        CHECK(yr_ext_factory_plant_counts(7, 1) == 0);    // the second is over the cap
+        CHECK(yr_ext_factory_plant_counts(8, -1) == 1);   // another type
+        CHECK(yr_ext_factory_plant_counts(8, -1) == 1);   // uncapped
+        yr_ext_cost_multipliers_begin();
+        CHECK(yr_ext_factory_plant_counts(7, 1) == 1);    // the counts were cleared
+        yr_ext_ini_store(&plant_key, "FactoryPlant.MaxCount", "");
+    }
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);
