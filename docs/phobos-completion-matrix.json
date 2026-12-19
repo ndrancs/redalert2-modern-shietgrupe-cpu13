@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2058,
+   "mapped": 2057,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 33,
+   "host_tested": 34,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -11068,12 +11068,12 @@
    "file": "src/Ext/TerrainType/Hooks.Passable.cpp",
    "line": 55,
    "capability": "src/Ext/TerrainType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: a passable terrain occupier in CellClass::Recalc_Passability leaves the cell PASSABLE_LAND (yr/fixups.json; YR_Ext_Terrain_Passable)"
   },
   {
    "site": "0x004872A0|src/Ext/Tiberium/Hooks.cpp|442|hook|CellClass_IncreaseTiberium_Germinate_RegisterSpread",

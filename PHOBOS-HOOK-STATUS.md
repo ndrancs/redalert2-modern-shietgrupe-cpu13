@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2058 |
+| remaining | 2057 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2058 |
+| mapped | 2057 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 33 |
+| host_tested | 34 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 41 |
-| integrated or better | 39 |
-| host_tested or better | 33 |
+| implemented or better | 42 |
+| integrated or better | 40 |
+| host_tested or better | 34 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -325,7 +325,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
 | src/Phobos.cpp | 38 | 36 | 2 | 0 | 0 | 0 | 0 | 0 | 38 | - |
 | src/Ext/Infantry | 29 | 29 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | - |
-| src/Ext/TerrainType | 28 | 28 | 0 | 0 | 0 | 1 | 0 | 0 | 27 | - |
+| src/Ext/TerrainType | 28 | 28 | 0 | 0 | 0 | 2 | 0 | 0 | 26 | - |
 | src/Ext/Foot | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 26 | - |
 | src/Ext/Tiberium | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 24 | - |
 | src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 1 integrated |
@@ -1298,7 +1298,7 @@ None: every sidecar entry matches a site.
 | 0x00483C10 | hook | CellClass_SaveLoad_Prefix | src/Ext/Cell/Body.cpp:173 | src/cell.cpp | 0 | agree | mapped | - | - | - | - |
 | 0x00483C79 | hook | CellClass_Save_Suffix | src/Ext/Cell/Body.cpp:192 | src/cell.cpp | 105 | agree | mapped | - | - | - | - |
 | 0x00483D8E | hook | CellClass_CheckPassability_DestroyableObstacle | src/Ext/Building/Hooks.cpp:558 | src/cell.cpp | 270 | agree | mapped | - | - | - | - |
-| 0x00483DDF | hook | CellClass_CheckPassability_PassableTerrain | src/Ext/TerrainType/Hooks.Passable.cpp:55 | src/cell.cpp | 351 | agree | mapped | - | - | - | - |
+| 0x00483DDF | hook | CellClass_CheckPassability_PassableTerrain | src/Ext/TerrainType/Hooks.Passable.cpp:55 | natively at the same address: a passable terrain occupier in CellClass::Recalc_Passability leaves the cell PASSABLE_LAND (yr/fixups.json; YR_Ext_Terrain_Passable) | 351 | agree | host_tested | - | - | - | - |
 | 0x004872A0 | hook | CellClass_IncreaseTiberium_Germinate_RegisterSpread | src/Ext/Tiberium/Hooks.cpp:442 | src/cell.cpp | 272 | agree | mapped | - | - | - | - |
 | 0x004873A7 | hook | CellClass_IncreaseTiberium_RampStageSupport | src/Ext/Tiberium/Hooks.cpp:467 | src/cell.cpp | 535 | agree | mapped | - | - | - | - |
 | 0x004891AF | hook | GetTotalDamage_NegativeDamageModifiers1 | src/Ext/WarheadType/Hooks.cpp:343 | src/combat.cpp | 47 | differ | mapped | - | - | - | - |
