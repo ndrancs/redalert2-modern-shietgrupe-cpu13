@@ -1717,6 +1717,20 @@ int yr_ext_anim_use_object_layer(void const *type_key)
     return text.empty() ? -1 : (yr_ext::parse_bool(text, false) ? 1 : 0);
 }
 
+int yr_ext_terrain_passable(void const *type_key, int spawns_tiberium)
+{
+    if (!ext_enabled()) return 0;
+    std::string type_value = yr_ext_ini_string(type_key, "IsPassable");
+    if (!type_value.empty()) return yr_ext::parse_bool(type_value, false) ? 1 : 0;
+    // Phobos RulesExt::Terrain_IsPassable / Tibtree_IsPassable (both false).
+    if (rules_source()) {
+        std::string value = rules_source()->read(
+            "General", spawns_tiberium ? "Tibtree.IsPassable" : "Terrain.IsPassable");
+        if (!value.empty()) return yr_ext::parse_bool(value, false) ? 1 : 0;
+    }
+    return 0;
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;

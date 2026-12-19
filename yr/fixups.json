@@ -2636,6 +2636,12 @@
    "why": "Layer.UseObjectLayer at AnimClass::In_Which_Layer (Phobos AnimClass_InWhichLayer_AttachedObjectLayer): an owned anim may take the owner object's layer (or the type's) instead of the engine's ground layer. No Ares row is on this text."
   },
   {
+   "file": "src/terrain.cpp",
+   "old": "void TerrainClass::Set_Occupy_Bit(Coord const & coord)\n{\n",
+   "new": "void TerrainClass::Set_Occupy_Bit(Coord const & coord)\n{\n\t{ extern int YR_Ext_Terrain_Passable(TerrainTypeClass *, int); if (YR_Ext_Terrain_Passable(Class, Class->IsTiberiumSpawn)) return; }\n",
+   "why": "TerrainType IsPassable at TerrainClass::Set_Occupy_Bit (Phobos TerrainClass_SetOccupyBit_PassableTerrain, a function-head hook): passable terrain sets no occupy bits. The type value wins, else [General] Terrain.IsPassable / Tibtree.IsPassable. No Ares row is on this head."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

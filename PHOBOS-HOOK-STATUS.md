@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2059 |
+| remaining | 2058 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2059 |
+| mapped | 2058 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 32 |
+| host_tested | 33 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 40 |
-| integrated or better | 38 |
-| host_tested or better | 32 |
+| implemented or better | 41 |
+| integrated or better | 39 |
+| host_tested or better | 33 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -325,7 +325,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
 | src/Phobos.cpp | 38 | 36 | 2 | 0 | 0 | 0 | 0 | 0 | 38 | - |
 | src/Ext/Infantry | 29 | 29 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | - |
-| src/Ext/TerrainType | 28 | 28 | 0 | 0 | 0 | 0 | 0 | 0 | 28 | - |
+| src/Ext/TerrainType | 28 | 28 | 0 | 0 | 0 | 1 | 0 | 0 | 27 | - |
 | src/Ext/Foot | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 26 | - |
 | src/Ext/Tiberium | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 24 | - |
 | src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 1 integrated |
@@ -2534,7 +2534,7 @@ None: every sidecar entry matches a site.
 | 0x0071B965 | hook | TerrainClass_TakeDamage_SetContext | src/Ext/TerrainType/Hooks.cpp:260 | src/terrain.cpp | 69 | agree | mapped | - | - | - | - |
 | 0x0071B98B | hook | TerrainClass_TakeDamage_RefreshDamageFrame | src/Ext/TerrainType/Hooks.cpp:269 | src/terrain.cpp | 107 | agree | mapped | - | - | - | - |
 | 0x0071BB2C | hook | TerrainClass_TakeDamage_NowDead_Add | src/Ext/TerrainType/Hooks.cpp:287 | src/terrain.cpp | 524 | agree | mapped | - | - | - | - |
-| 0x0071C110 | hook | TerrainClass_SetOccupyBit_PassableTerrain | src/Ext/TerrainType/Hooks.Passable.cpp:6 | src/terrain.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x0071C110 | hook | TerrainClass_SetOccupyBit_PassableTerrain | src/Ext/TerrainType/Hooks.Passable.cpp:6 | natively at the same head: TerrainClass::Set_Occupy_Bit sets no occupy bits for passable terrain (type IsPassable, else [General] Terrain.IsPassable / Tibtree.IsPassable) (yr/fixups.json; YR_Ext_Terrain_Passable) | 0 | agree | host_tested | - | - | - | - |
 | 0x0071C1FE | hook | TerrainClass_Draw_PickFrame | src/Ext/TerrainType/Hooks.cpp:96 | src/terrain.cpp | 78 | agree | mapped | - | - | - | - |
 | 0x0071C2BC | hook | TerrainClass_Draw_Palette | src/Ext/TerrainType/Hooks.cpp:129 | src/terrain.cpp | 268 | agree | mapped | - | - | - | - |
 | 0x0071C6EE | hook | TerrainClass_FireOut_Crumbling | src/Ext/TerrainType/Hooks.cpp:240 | src/terrain.cpp | 62 | agree | mapped | - | - | - | - |

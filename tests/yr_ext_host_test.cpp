@@ -906,6 +906,20 @@ int main(int argc, char **argv)
         yr_ext_ini_store(&layer_key, "Layer.UseObjectLayer", "");
     }
 
+    // TerrainType IsPassable: the type wins, else the [General] default for
+    // tiberium trees or ordinary terrain.
+    {
+        int terrain_key = 9;
+        CHECK(yr_ext_terrain_passable(&terrain_key, 0) == 0);
+        put("General", "Terrain.IsPassable", "yes");
+        CHECK(yr_ext_terrain_passable(&terrain_key, 0) == 1);
+        CHECK(yr_ext_terrain_passable(&terrain_key, 1) == 0);   // tiberium trees: own default
+        yr_ext_ini_store(&terrain_key, "IsPassable", "no");
+        CHECK(yr_ext_terrain_passable(&terrain_key, 0) == 0);   // the type wins
+        sections["General"].erase("Terrain.IsPassable");
+        yr_ext_ini_store(&terrain_key, "IsPassable", "");
+    }
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

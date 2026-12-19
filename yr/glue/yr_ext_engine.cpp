@@ -257,6 +257,13 @@ int YR_Ext_Anim_Which_Layer(AnimTypeClass *type, int object_layer, int type_laye
 	return use ? object_layer : type_layer;
 }
 
+// TerrainType IsPassable (Phobos TerrainClass_SetOccupyBit_PassableTerrain):
+// passable terrain does not set the cell's occupy bits.
+int YR_Ext_Terrain_Passable(TerrainTypeClass *type, int spawns_tiberium)
+{
+	return type ? yr_ext_terrain_passable(type, spawns_tiberium) : 0;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

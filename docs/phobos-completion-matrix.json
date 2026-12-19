@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2059,
+   "mapped": 2058,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 32,
+   "host_tested": 33,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -29608,12 +29608,12 @@
    "file": "src/Ext/TerrainType/Hooks.Passable.cpp",
    "line": 6,
    "capability": "src/Ext/TerrainType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same head: TerrainClass::Set_Occupy_Bit sets no occupy bits for passable terrain (type IsPassable, else [General] Terrain.IsPassable / Tibtree.IsPassable) (yr/fixups.json; YR_Ext_Terrain_Passable)"
   },
   {
    "site": "0x0071C1FE|src/Ext/TerrainType/Hooks.cpp|96|hook|TerrainClass_Draw_PickFrame",
