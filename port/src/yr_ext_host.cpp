@@ -1642,6 +1642,18 @@ int yr_ext_anim_extra_shadow(void const *type_key)
     return yr_ext::parse_bool(yr_ext_ini_string(type_key, "ExtraShadow"), true) ? 1 : 0;
 }
 
+int yr_ext_fix_repair_step_cost(void)
+{
+    if (!ext_enabled() || !rules_source()) return 0;
+    return yr_ext::parse_bool(rules_source()->read("General", "FixRepairStepCost"), false) ? 1 : 0;
+}
+
+int yr_ext_repair_step_cost(int raw_cost, int max_strength, int repair_step, int repair_percent)
+{
+    return yr_ext::repair_step_cost(raw_cost, max_strength, repair_step, repair_percent,
+                                    yr_ext_fix_repair_step_cost() != 0);
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;

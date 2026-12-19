@@ -196,6 +196,13 @@ int YR_Ext_Anim_Extra_Shadow(AnimTypeClass *type)
 	return type ? yr_ext_anim_extra_shadow(type) : 1;
 }
 
+// FixRepairStepCost (Phobos TechnoTypeClass_GetRepairStepCost): the engine's
+// repair cost formula, optionally with the intermediate division unrounded.
+int YR_Ext_Repair_Step_Cost(int raw_cost, int max_strength, int repair_step, int repair_percent)
+{
+	return yr_ext_repair_step_cost(raw_cost, max_strength, repair_step, repair_percent);
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

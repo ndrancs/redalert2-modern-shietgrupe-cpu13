@@ -835,6 +835,14 @@ int main(int argc, char **argv)
         CHECK(yr_ext_anim_extra_shadow(&anim_key) == 1);
     }
 
+    // [General] FixRepairStepCost gates the repair cost's floating-point fix.
+    CHECK(yr_ext_repair_step_cost(1000, 105, 10, 10) == 1000);   // the engine's
+    put("General", "FixRepairStepCost", "true");
+    CHECK(yr_ext_fix_repair_step_cost() == 1);
+    CHECK(yr_ext_repair_step_cost(1000, 105, 10, 10) == 952);     // fixed
+    sections["General"].erase("FixRepairStepCost");
+    CHECK(yr_ext_fix_repair_step_cost() == 0);
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

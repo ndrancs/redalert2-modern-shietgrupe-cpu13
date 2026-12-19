@@ -219,6 +219,11 @@ int main()
     test_promotable();
     test_color();
     test_type_ref();
+    // The repair cost keeps the engine's integer division unless fixed.
+    CHECK(repair_step_cost(1000, 105, 10, 10, false) == 1000);
+    CHECK(repair_step_cost(1000, 105, 10, 10, true) == 952);
+    CHECK(repair_step_cost(1000, 100, 10, 10, true) == 1000);   // an exact divisor
+    CHECK(repair_step_cost(1000, 105, 0, 10, false) == 0);      // no division by zero
     if (failures) {
         std::fprintf(stderr, "yr ext: %d check(s) failed\n", failures);
         return 1;

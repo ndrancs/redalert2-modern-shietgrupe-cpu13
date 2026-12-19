@@ -316,6 +316,11 @@ int yr_ext_anim_theater_palette(void const *type_key, int fallback);
 int yr_ext_anim_hide_if_no_ore(void const *type_key);
 /* ExtraShadow (default true): 1 to draw the extra shadow. */
 int yr_ext_anim_extra_shadow(void const *type_key);
+/* [General] FixRepairStepCost (default off): keep the repair-step division in
+ * floating point. */
+int yr_ext_fix_repair_step_cost(void);
+/* The engine's repair cost, with the fix when the flag is on (yr_repair.hpp math). */
+int yr_ext_repair_step_cost(int raw_cost, int max_strength, int repair_step, int repair_percent);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

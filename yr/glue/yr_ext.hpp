@@ -165,6 +165,21 @@ inline double parse_fraction(std::string text, double fallback)
     double value = parse_double(text, fallback);
     return percent ? value / 100.0 : value;
 }
+// Phobos TechnoTypeClass_GetRepairStepCost: the repair cost. With fix on, the
+// intermediate division stays in floating point (the engine truncates it);
+// repair_step is the engine's, which is never 0 in a valid rules file.
+inline int repair_step_cost(int raw_cost, int max_strength, int repair_step, int repair_percent, bool fix)
+{
+    if (repair_step <= 0) return 0;
+    if (!fix) {
+        int divisor = max_strength / repair_step;
+        if (divisor < 1) divisor = 1;
+        return (raw_cost / divisor) * repair_percent;   // the engine's integer math
+    }
+    double divisor = (double)max_strength / repair_step;
+    if (divisor < 1.0) divisor = 1.0;
+    return (int)(((double)raw_cost / divisor) * repair_percent);
+}
 // A colour as the game writes it: six hex digits (RRGGBB) or eight with alpha
 // (AARRGGBB), with or without 0x; -1 / <none> is the fallback.
 inline unsigned parse_color(std::string const &text, unsigned fallback)

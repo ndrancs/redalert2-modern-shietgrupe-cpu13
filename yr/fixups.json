@@ -2582,6 +2582,18 @@
    "why": "ExtraShadow at AnimClass::Draw_It (Phobos AnimClass_DrawIt_ExtraShadow): the 90 degree shadow draw is skipped when the type sets ExtraShadow=no (default on). No Ares row is on this text."
   },
   {
+   "file": "src/techtype.cpp",
+   "old": "int TechnoTypeClass::Repair_Cost(void) const\n{\n",
+   "new": "int TechnoTypeClass::Repair_Cost(void) const\n{\n\textern int YR_Ext_Repair_Step_Cost(int, int, int, int);\n",
+   "why": "The FixRepairStepCost bridge, declared once at the head of TechnoTypeClass::Repair_Cost (the row below reads it)."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\tint cost = (Raw_Cost()/(MaxStrength/Rule->RepairStep)) * Rule->RepairPercent;",
+   "new": "\tint cost = YR_Ext_Repair_Step_Cost(Raw_Cost(), MaxStrength, Rule->RepairStep, Rule->RepairPercent);",
+   "why": "FixRepairStepCost (Phobos TechnoTypeClass_GetRepairStepCost 0x007120DD): the [General] flag keeps the intermediate division in floating point (off by default, the engine's integer math). No Ares row is on this text."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

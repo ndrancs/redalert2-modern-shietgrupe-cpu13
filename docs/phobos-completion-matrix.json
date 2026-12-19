@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2067,
+   "mapped": 2066,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 24,
+   "host_tested": 25,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -29113,12 +29113,12 @@
    "file": "src/Misc/Hooks.BugFixes.cpp",
    "line": 3546,
    "capability": "src/Misc/Hooks.BugFixes.cpp",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: TechnoTypeClass::Repair_Cost keeps the intermediate division in floating point when [General] FixRepairStepCost is on (yr/fixups.json; YR_Ext_Repair_Step_Cost)"
   },
   {
    "site": "0x007128B2|src/Ext/TechnoType/Hooks.MultiWeapon.cpp|3|hook|TechnoTypeClass_ReadINI_MultiWeapon",
