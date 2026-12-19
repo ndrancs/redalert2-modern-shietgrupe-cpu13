@@ -94,7 +94,7 @@ Section keys are read from the art INI section named after the type
 | `AltPalette.ApplyLighting` | +1 palette shade | implemented + helper | H `anim_alt_palette_scheme`; T. Hook 0x4232E2. |
 | `AltPalette.UseInvokerFallback` | use the invoker house when owner is null | implemented (parsed) | H. Needs invoker plumbing + `AnimRemapUseInvokerFallback`/`AnimRemapDefaultColorScheme` rules globals. |
 | `MakeInfantryOwner` | owner of the spawned infantry | inherited (Ares) when enabled; `implemented` (parsed) | Ares `src/ares_combat.cpp` / `ares_weapons.cpp` read the same key at the same animtype row. |
-| `ExtraShadow` | draw the extras shadow | implemented (parsed) | H. Hook 0x423365. |
+| `ExtraShadow` | draw the extras shadow | integrated | H; hook 0x423365 wired (both shadow draws gated, default on). |
 | `DetachedReport` | sound when a detached anim starts | integrated | H; hook 0x424CF1 wired at `AnimClass::Start` (the type's voice index, played at the anim's coords). |
 | `VisibleTo` | who may see the anim | implemented + parse | H `parse_affected_house`; T. Hook 0x423061. |
 | `VisibleTo.ConsiderInvokerAsOwner` | invoker house counts as owner | implemented (parsed) | H. |
@@ -136,7 +136,7 @@ Rules-global keys used by these features (the rest are missing from our rules pa
 | `AnimClass_DrawIt_Translucency` (0x423183) | keyframe translucency | not started | Decision in H (`anim_translucency`), T. |
 | `AnimClass_DrawIt_MakeInfantry` (0x4232BF) | cell lighting for MakeInfantry anims | not started | |
 | `AnimClass_DrawIt_AltPalette` (0x4232E2) | owner colour scheme | not started | Helper in H, T. |
-| `AnimClass_DrawIt_ExtraShadow` (0x423365) | skip the extras shadow | not started | Type field in H. |
+| `AnimClass_DrawIt_ExtraShadow` (0x423365) | skip the extras shadow | integrated | `YR_Ext_Anim_Extra_Shadow` gates both shadow draws. |
 | `AnimClass_DrawIt_Tiled_Interval` (0x423654) | tiled height | integrated | `YR_Ext_Anim_Tiled_Interval`; the pure helper stays in H, T. |
 | `AnimClass_DrawIt_Tiled_Center` (0x423660) | tiled alignment | integrated | `YR_Ext_Anim_Tiled_Center`; the pure helper stays in H, T. |
 | `AnimClass_DrawIt_Tiled_Palette` (0x4236F0) | tiled palette | not started | Overlaps Ares `CustomPalette` at the draw path. |

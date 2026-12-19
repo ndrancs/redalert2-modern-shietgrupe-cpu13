@@ -828,6 +828,11 @@ int main(int argc, char **argv)
         CHECK(yr_ext_anim_hide_if_no_ore(&anim_key) == 5);              // the absolute threshold
         yr_ext_ini_store(&anim_key, "HideIfNoOre.Threshold", "0");
         CHECK(yr_ext_anim_hide_if_no_ore(&anim_key) == 0);
+        CHECK(yr_ext_anim_extra_shadow(&anim_key) == 1);                // default on
+        yr_ext_ini_store(&anim_key, "ExtraShadow", "no");
+        CHECK(yr_ext_anim_extra_shadow(&anim_key) == 0);
+        yr_ext_ini_store(&anim_key, "ExtraShadow", "");
+        CHECK(yr_ext_anim_extra_shadow(&anim_key) == 1);
     }
 
     // AircraftType CurleyShuffle: the type's override, else the rules value.

@@ -314,6 +314,8 @@ int yr_ext_anim_tiled_align_to_center(void const *type_key, int fallback);
 int yr_ext_anim_theater_palette(void const *type_key, int fallback);
 /* HideIfNoOre.Threshold as its absolute value (the generic INI table), 0 if absent. */
 int yr_ext_anim_hide_if_no_ore(void const *type_key);
+/* ExtraShadow (default true): 1 to draw the extra shadow. */
+int yr_ext_anim_extra_shadow(void const *type_key);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

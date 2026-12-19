@@ -1636,6 +1636,12 @@ int yr_ext_anim_hide_if_no_ore(void const *type_key)
     return threshold < 0 ? -threshold : threshold;
 }
 
+int yr_ext_anim_extra_shadow(void const *type_key)
+{
+    if (!ext_enabled()) return 1;
+    return yr_ext::parse_bool(yr_ext_ini_string(type_key, "ExtraShadow"), true) ? 1 : 0;
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;

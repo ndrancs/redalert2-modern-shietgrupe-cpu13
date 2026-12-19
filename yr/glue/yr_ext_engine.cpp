@@ -189,6 +189,13 @@ int YR_Ext_Anim_Hide_If_No_Ore(AnimTypeClass *type)
 	return type ? yr_ext_anim_hide_if_no_ore(type) : 0;
 }
 
+// ExtraShadow (Phobos AnimClass_DrawIt_ExtraShadow): the type may skip the
+// extra shadow draw (default on).
+int YR_Ext_Anim_Extra_Shadow(AnimTypeClass *type)
+{
+	return type ? yr_ext_anim_extra_shadow(type) : 1;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

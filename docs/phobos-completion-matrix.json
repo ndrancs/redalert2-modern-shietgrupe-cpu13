@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2068,
+   "mapped": 2067,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 23,
+   "host_tested": 24,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -5023,12 +5023,12 @@
    "file": "src/Ext/Anim/Hooks.cpp",
    "line": 463,
    "capability": "src/Ext/Anim",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: AnimClass::Draw_It's extra shadow draws are gated by the type's ExtraShadow (yr/fixups.json; YR_Ext_Anim_Extra_Shadow)"
   },
   {
    "site": "0x00423420|src/Ext/Techno/Hooks.Tint.cpp|151|hook|AnimClass_Draw_TintColor",

@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2068 |
+| remaining | 2067 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2068 |
+| mapped | 2067 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 23 |
+| host_tested | 24 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 31 |
-| integrated or better | 29 |
-| host_tested or better | 23 |
+| implemented or better | 32 |
+| integrated or better | 30 |
+| host_tested or better | 24 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -318,7 +318,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
-| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 6 | 0 | 0 | 39 | 1 remaining |
+| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 7 | 0 | 0 | 38 | 1 remaining |
 | src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | 1 integrated |
 | src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 1 | 0 | 0 | 40 | 3 host_tested |
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
@@ -894,7 +894,7 @@ None: every sidecar entry matches a site.
 | 0x00423183 | hook | AnimClass_DrawIt_Translucency | src/Ext/Anim/Hooks.cpp:573 | src/anim.cpp | 1251 | agree | mapped | - | - | - | - |
 | 0x004232BF | hook | AnimClass_DrawIt_MakeInfantry | src/Ext/Anim/Hooks.cpp:508 | src/anim.cpp | 1567 | agree | mapped | - | - | - | - |
 | 0x004232E2 | hook | AnimClass_DrawIt_AltPalette | src/Ext/Anim/Hooks.cpp:636 | src/anim.cpp | 1602 | agree | mapped | - | - | - | - |
-| 0x00423365 | hook | AnimClass_DrawIt_ExtraShadow | src/Ext/Anim/Hooks.cpp:463 | src/anim.cpp | 1733 | agree | mapped | - | - | - | - |
+| 0x00423365 | hook | AnimClass_DrawIt_ExtraShadow | src/Ext/Anim/Hooks.cpp:463 | natively at the same address: AnimClass::Draw_It's extra shadow draws are gated by the type's ExtraShadow (yr/fixups.json; YR_Ext_Anim_Extra_Shadow) | 1733 | agree | host_tested | - | - | - | - |
 | 0x00423420 | hook | AnimClass_Draw_TintColor | src/Ext/Techno/Hooks.Tint.cpp:151 | src/anim.cpp | 1920 | agree | mapped | - | - | - | - |
 | 0x00423654 | hook | AnimClass_DrawIt_Tiled_Interval | src/Ext/Anim/Hooks.cpp:431 | natively at the same address: AnimClass::Draw_It's tiled height uses Tiled.Interval (yr/fixups.json; YR_Ext_Anim_Tiled_Interval) | 2484 | agree | host_tested | - | - | - | - |
 | 0x00423660 | hook | AnimClass_DrawIt_Tiled_Center | src/Ext/Anim/Hooks.cpp:448 | natively at the same address: AnimClass::Draw_It's tiled centering uses Tiled.AlignToCenter (yr/fixups.json; YR_Ext_Anim_Tiled_Center) | 2496 | agree | host_tested | - | - | - | - |
