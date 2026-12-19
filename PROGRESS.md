@@ -988,8 +988,13 @@ Batch 2/3 receipts since the last session block:
   TheaterPalette at the tile anim drawer (CellClass::Recalc_Attributes): a129ee8.
   Both extend the same AnimType read seam cache; hooks 0x423654, 0x423660 and
   0x47DA74 are host_tested. Host test (both modes), preflight with the Ares
-  fixups, and the anim/animtype/cell/glue/host NDK objects green. CI run in
-  flight.
+  fixups, and the anim/animtype/cell/glue/host NDK objects green; run
+  50407703259 green (via 422ad71).
+- HideIfNoOre.Threshold at AnimClass::AI (class D): 06515ac. The AnimType read
+  seam now also dumps the whole section into the generic INI host table, so
+  the threshold (and future fields) need no per-key bridge arguments. Hook
+  0x423B95 host_tested. Host test (both modes), preflight with the Ares fixups,
+  and the anim/animtype/glue/host NDK objects green. CI run in flight.
 - MissileSafetyAltitude at BulletClass::AI (class D, one hook): 5d4a4b6. The
   bullet type's value overrides the rules altitude through
   YR_Ext_Bullet_Safety_Altitude; the field was already modeled and parsed.
