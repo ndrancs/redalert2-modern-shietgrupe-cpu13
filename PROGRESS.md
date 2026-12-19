@@ -978,6 +978,11 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- ConsideredVehicle at BuildingTypeClass::IsVehicle (class D, function-head
+  hook): 8bed547. The type overrides the engine's answer; the mass-select hook
+  Ares places at the same address stays Ares's. Hook 0x00465D40 host_tested.
+  Host test (both modes), preflight with the Ares fixups and the
+  builtype/glue/host NDK objects green. CI run in flight.
 - BuildingOccupyROFMult / BuildingBunkerROFMult at TechnoClass::Rearm_Delay
   (class D, two hooks): 62c1c19. The building type (the occupied one, or the
   bunker) overrides the rules ROF multiplier through the generic INI table.
