@@ -38,6 +38,10 @@
    "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
    "status": "host_tested"
   },
+  "0x00465D40": {
+   "note": "natively at the same head: BuildingTypeClass::IsVehicle returns the type's ConsideredVehicle when set (yr/fixups.json; YR_Ext_Considered_Vehicle). The mass-select hook Ares places at this address stays Ares's",
+   "status": "host_tested"
+  },
   "0x00466EA5": {
    "note": "natively at the same address: BulletClass::AI's safety-altitude check uses the bullet type's MissileSafetyAltitude (yr/fixups.json; YR_Ext_Bullet_Safety_Altitude)",
    "status": "host_tested"

@@ -2624,6 +2624,12 @@
    "why": "BuildingBunkerROFMult at TechnoClass::Rearm_Delay (Phobos TechnoClass_RearmDelay_BuildingBunkerROFMult): the bunker building type overrides the rules multiplier. No Ares row is on this text."
   },
   {
+   "file": "src/builtype.cpp",
+   "old": "bool BuildingTypeClass::IsVehicle(void) const\n{\n",
+   "new": "bool BuildingTypeClass::IsVehicle(void) const\n{\n\t{ extern int YR_Ext_Considered_Vehicle(BuildingTypeClass const *); int yr_vehicle = YR_Ext_Considered_Vehicle(this); if (yr_vehicle >= 0) return yr_vehicle != 0; }\n",
+   "why": "ConsideredVehicle at BuildingTypeClass::IsVehicle (Phobos BuildingTypeClass_IsVehicle, a function-head hook): the type overrides whether the game treats it as a vehicle. The other hook at 0x465D40 (mass select) belongs to Ares and is left to it. No Ares row is on this head."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

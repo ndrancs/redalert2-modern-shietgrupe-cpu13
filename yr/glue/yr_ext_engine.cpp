@@ -241,6 +241,13 @@ double YR_Ext_Bunker_ROF_Multiplier(TechnoTypeClass const *type, double fallback
 	return type ? yr_ext_techno_bunker_rof_multiplier(type, fallback) : fallback;
 }
 
+// ConsideredVehicle (Phobos BuildingTypeClass_IsVehicle): -1 keeps the engine's
+// answer, else the type's override.
+int YR_Ext_Considered_Vehicle(BuildingTypeClass const *type)
+{
+	return type ? yr_ext_building_considered_vehicle(type) : -1;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)

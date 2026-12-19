@@ -884,6 +884,17 @@ int main(int argc, char **argv)
         yr_ext_ini_store(&building_key, "BuildingBunkerROFMult", "");
     }
 
+    // BuildingType ConsideredVehicle: absent is -1, else the override.
+    {
+        int bt_key = 7;
+        CHECK(yr_ext_building_considered_vehicle(&bt_key) == -1);
+        yr_ext_ini_store(&bt_key, "ConsideredVehicle", "yes");
+        CHECK(yr_ext_building_considered_vehicle(&bt_key) == 1);
+        yr_ext_ini_store(&bt_key, "ConsideredVehicle", "no");
+        CHECK(yr_ext_building_considered_vehicle(&bt_key) == 0);
+        yr_ext_ini_store(&bt_key, "ConsideredVehicle", "");
+    }
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

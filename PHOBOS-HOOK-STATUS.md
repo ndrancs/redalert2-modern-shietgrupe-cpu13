@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2062 |
+| remaining | 2060 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2062 |
+| mapped | 2060 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 29 |
+| host_tested | 31 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 37 |
-| integrated or better | 35 |
-| host_tested or better | 29 |
+| implemented or better | 39 |
+| integrated or better | 37 |
+| host_tested or better | 31 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -101,8 +101,9 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x00465D40 (2 sites)
 
-- `src/Ext/BuildingType/Hooks.cpp:154` hook `BuildingTypeClass_IsVehicle` - mapped
-- `src/Misc/Selection.cpp:239` hook `BuildingClass_Is1x1AndUndeployable_BuildingMassSelectable` - mapped
+- `src/Ext/BuildingType/Hooks.cpp:154` hook `BuildingTypeClass_IsVehicle` - host_tested
+- `src/Misc/Selection.cpp:239` hook `BuildingClass_Is1x1AndUndeployable_BuildingMassSelectable` - host_tested
+- inherited address entry: status `host_tested`; note: natively at the same head: BuildingTypeClass::IsVehicle returns the type's ConsideredVehicle when set (yr/fixups.json; YR_Ext_Considered_Vehicle). The mass-select hook Ares places at this address stays Ares's
 
 ### 0x004666F7 (2 sites)
 
@@ -313,7 +314,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
-| src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 2 | 0 | 0 | 79 | - |
+| src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 3 | 0 | 0 | 78 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
@@ -347,7 +348,7 @@ site at that address and a site entry overrides it field by field.
 | src/Blowfish/Hooks.Blowfish.cpp | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | - |
 | src/Ext/HouseType | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | - |
 | src/Ext/Team | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 1 integrated |
-| src/Misc/Selection.cpp | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | - |
+| src/Misc/Selection.cpp | 8 | 8 | 0 | 0 | 0 | 1 | 0 | 0 | 7 | - |
 | src/Ext/TEvent | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 integrated |
 | src/Ext/Trigger | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | - |
 | src/Ext/VoxelAnimType | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | - |
@@ -1163,8 +1164,8 @@ None: every sidecar entry matches a site.
 | 0x00460285 | hook | BuildingTypeClass_LoadFromINI_Muzzle | src/Ext/BuildingType/Hooks.cpp:6 | src/builtype.cpp | 1077 | agree | mapped | - | - | - | - |
 | 0x00464749 | hook | BuildingTypeClass_ReadINI_PowerUpAnims | src/Ext/BuildingType/Hooks.Upgrade.cpp:133 | src/builtype.cpp | 18681 | agree | mapped | - | - | - | - |
 | 0x00464A49 | hook | BuildingTypeClass_LoadFromINI | src/Ext/BuildingType/Body.cpp:1070 | src/builtype.cpp | 19449 | agree | mapped | - | - | - | - |
-| 0x00465D40 | hook | BuildingTypeClass_IsVehicle | src/Ext/BuildingType/Hooks.cpp:154 | src/builtype.cpp | 0 | agree | mapped | - | - | - | - |
-| 0x00465D40 | hook | BuildingClass_Is1x1AndUndeployable_BuildingMassSelectable | src/Misc/Selection.cpp:239 | src/builtype.cpp | 0 | differ | mapped | - | - | - | - |
+| 0x00465D40 | hook | BuildingTypeClass_IsVehicle | src/Ext/BuildingType/Hooks.cpp:154 | natively at the same head: BuildingTypeClass::IsVehicle returns the type's ConsideredVehicle when set (yr/fixups.json; YR_Ext_Considered_Vehicle). The mass-select hook Ares places at this address stays Ares's | 0 | agree | host_tested | - | - | - | - |
+| 0x00465D40 | hook | BuildingClass_Is1x1AndUndeployable_BuildingMassSelectable | src/Misc/Selection.cpp:239 | natively at the same head: BuildingTypeClass::IsVehicle returns the type's ConsideredVehicle when set (yr/fixups.json; YR_Ext_Considered_Vehicle). The mass-select hook Ares places at this address stays Ares's | 0 | differ | host_tested | - | - | - | - |
 | 0x004664BA | hook | BulletClass_CTOR | src/Ext/Bullet/Body.cpp:547 | src/bullet.cpp | 314 | agree | mapped | - | - | - | - |
 | 0x00466556 | hook | BulletClass_Init | src/Ext/Bullet/Hooks.cpp:8 | src/bullet.cpp | 150 | agree | mapped | - | - | - | - |
 | 0x004665E9 | hook | BulletClass_DTOR | src/Ext/Bullet/Body.cpp:556 | src/bullet.cpp | 137 | agree | mapped | - | - | - | - |

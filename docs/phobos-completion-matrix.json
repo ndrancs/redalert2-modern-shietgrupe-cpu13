@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2062,
+   "mapped": 2060,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 29,
+   "host_tested": 31,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -9058,12 +9058,12 @@
    "file": "src/Ext/BuildingType/Hooks.cpp",
    "line": 154,
    "capability": "src/Ext/BuildingType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same head: BuildingTypeClass::IsVehicle returns the type's ConsideredVehicle when set (yr/fixups.json; YR_Ext_Considered_Vehicle). The mass-select hook Ares places at this address stays Ares's"
   },
   {
    "site": "0x00465D40|src/Misc/Selection.cpp|239|hook|BuildingClass_Is1x1AndUndeployable_BuildingMassSelectable",
@@ -9073,12 +9073,12 @@
    "file": "src/Misc/Selection.cpp",
    "line": 239,
    "capability": "src/Misc/Selection.cpp",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same head: BuildingTypeClass::IsVehicle returns the type's ConsideredVehicle when set (yr/fixups.json; YR_Ext_Considered_Vehicle). The mass-select hook Ares places at this address stays Ares's"
   },
   {
    "site": "0x004664BA|src/Ext/Bullet/Body.cpp|547|hook|BulletClass_CTOR",
