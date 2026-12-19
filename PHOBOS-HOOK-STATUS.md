@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2069 |
+| remaining | 2068 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2069 |
+| mapped | 2068 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 22 |
+| host_tested | 23 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 30 |
-| integrated or better | 28 |
-| host_tested or better | 22 |
+| implemented or better | 31 |
+| integrated or better | 29 |
+| host_tested or better | 23 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -318,7 +318,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
-| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 5 | 0 | 0 | 40 | 1 remaining |
+| src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 6 | 0 | 0 | 39 | 1 remaining |
 | src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | 1 integrated |
 | src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 1 | 0 | 0 | 40 | 3 host_tested |
 | src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
@@ -901,7 +901,7 @@ None: every sidecar entry matches a site.
 | 0x004236F0 | hook | AnimClass_DrawIt_Tiled_Palette | src/Ext/Anim/Hooks.cpp:420 | src/anim.cpp | 2640 | agree | mapped | - | - | - | - |
 | 0x00423855 | hook | AnimClass_DrawIt_ShadowLocation | src/Ext/Anim/Hooks.cpp:482 | src/anim.cpp | 2997 | agree | mapped | - | - | - | - |
 | 0x00423939 | hook | AnimClass_BounceAI_AttachedSystem | src/Ext/Anim/Hooks.cpp:201 | src/anim.cpp | 9 | agree | mapped | - | - | - | - |
-| 0x00423B95 | hook | AnimClass_AI_Early | src/Ext/Anim/Hooks.cpp:14 | src/anim.cpp | 213 | agree | mapped | - | - | - | - |
+| 0x00423B95 | hook | AnimClass_AI_Early | src/Ext/Anim/Hooks.cpp:14 | natively at the same address: AnimClass::AI's HideIfNoOre check compares against the type's threshold (yr/fixups.json; YR_Ext_Anim_Hide_If_No_Ore) | 213 | agree | host_tested | - | - | - | - |
 | 0x00423CC7 | hook | AnimClass_AI_HasExtras_Expired | src/Ext/Anim/Hooks.cpp:220 | src/anim.cpp | 519 | agree | mapped | - | - | - | - |
 | 0x004242E1 | hook | AnimClass_AI_TrailerAnim | src/Ext/Anim/Hooks.cpp:184 | src/anim.cpp | 2081 | agree | mapped | - | - | - | - |
 | 0x004243BC | hook | AnimClass_Update_VeinholeAttack | src/Misc/Hooks.VeinholeMonster.cpp:86 | src/anim.cpp | 2300 | agree | mapped | - | - | - | - |

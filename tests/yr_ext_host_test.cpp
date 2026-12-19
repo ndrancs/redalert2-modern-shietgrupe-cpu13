@@ -824,6 +824,10 @@ int main(int argc, char **argv)
         CHECK(yr_ext_anim_detached_report(&anim_key) == -1);            // cleared
         CHECK(yr_ext_anim_tiled_align_to_center(&anim_key, 15) == 15);
         CHECK(yr_ext_anim_theater_palette(&anim_key, 1) == 1);
+        yr_ext_ini_store(&anim_key, "HideIfNoOre.Threshold", "-5");
+        CHECK(yr_ext_anim_hide_if_no_ore(&anim_key) == 5);              // the absolute threshold
+        yr_ext_ini_store(&anim_key, "HideIfNoOre.Threshold", "0");
+        CHECK(yr_ext_anim_hide_if_no_ore(&anim_key) == 0);
     }
 
     // AircraftType CurleyShuffle: the type's override, else the rules value.

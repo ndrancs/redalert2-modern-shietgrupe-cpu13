@@ -10,6 +10,10 @@
    "note": "natively at the same address: AnimClass::Draw_It's tiled centering uses Tiled.AlignToCenter (yr/fixups.json; YR_Ext_Anim_Tiled_Center)",
    "status": "host_tested"
   },
+  "0x00423B95": {
+   "note": "natively at the same address: AnimClass::AI's HideIfNoOre check compares against the type's threshold (yr/fixups.json; YR_Ext_Anim_Hide_If_No_Ore)",
+   "status": "host_tested"
+  },
   "0x00424CF1": {
    "note": "natively at the same address: AnimClass::Start plays the type's DetachedReport voice (yr/fixups.json; YR_Ext_Anim_Detached_Report)",
    "status": "host_tested"

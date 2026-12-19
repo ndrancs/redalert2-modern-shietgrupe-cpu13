@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2069,
+   "mapped": 2068,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 22,
+   "host_tested": 23,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -5128,12 +5128,12 @@
    "file": "src/Ext/Anim/Hooks.cpp",
    "line": 14,
    "capability": "src/Ext/Anim",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: AnimClass::AI's HideIfNoOre check compares against the type's threshold (yr/fixups.json; YR_Ext_Anim_Hide_If_No_Ore)"
   },
   {
    "site": "0x00423CC7|src/Ext/Anim/Hooks.cpp|220|hook|AnimClass_AI_HasExtras_Expired",

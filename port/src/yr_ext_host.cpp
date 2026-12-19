@@ -1628,6 +1628,14 @@ int yr_ext_anim_theater_palette(void const *type_key, int fallback)
     return found->second.theater_palette ? 1 : 0;
 }
 
+int yr_ext_anim_hide_if_no_ore(void const *type_key)
+{
+    if (!ext_enabled()) return 0;
+    // The full section is in the generic INI table (the AnimType read seam).
+    int threshold = yr_ext::parse_int(yr_ext_ini_string(type_key, "HideIfNoOre.Threshold"), 0);
+    return threshold < 0 ? -threshold : threshold;
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;
@@ -1704,10 +1712,10 @@ void yr_ext_ini_store(void *type_key, char const *key, char const *value)
     if (found != ini_values().end()) found->second.erase(key);
 }
 
-char const *yr_ext_ini_string(void *type_key, char const *key)
+char const *yr_ext_ini_string(void const *type_key, char const *key)
 {
     if (!type_key || !key) return "";
-    auto found = ini_values().find(type_key);
+    auto found = ini_values().find((void *)type_key);   // the table is keyed by the engine pointer
     if (found == ini_values().end()) return "";
     auto item = found->second.find(key);
     return item == found->second.end() ? "" : item->second.c_str();

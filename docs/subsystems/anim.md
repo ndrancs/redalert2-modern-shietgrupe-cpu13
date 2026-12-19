@@ -77,7 +77,7 @@ Section keys are read from the art INI section named after the type
 | `YDrawOffset.InvertBracketShift` | mirror bracket shift | implemented (parsed) | H. |
 | `YDrawOffset.BracketAdjust` | extra bracket offset | implemented (parsed) | H. |
 | `YDrawOffset.BracketAdjust.Buildings` | building bracket override | implemented (parsed, Nullable) | H. |
-| `HideIfNoOre.Threshold` | hide while contained tiberium <= abs(threshold) | implemented + helper | H `anim_hide_if_no_ore`; T. Engine has binary `HideIfNoOre` (`animtype.h:76`). Hook 0x423B95 not wired. |
+| `HideIfNoOre.Threshold` | hide while contained tiberium <= abs(threshold) | integrated | H `anim_hide_if_no_ore`; T. Hook 0x423B95 wired at `AnimClass::AI`; the threshold comes from the generic INI table. |
 | `Layer.UseObjectLayer` | attached anim takes the object's layer | implemented (parsed) | H. Engine `In_Which_Layer` already returns ground for attached anims. Hook 0x424CB0 not wired. |
 | `AttachedAnimPosition` | Default / Center / Ground placement | implemented + parse | H; T. Engine `_GetCenterCoords`/`Attach_To` already place attached anims. Hooks 0x424C3D + vtable 0x7E339C not wired. |
 | `Weapon` | detonate a weapon instead of the type warhead | implemented (name) | H. Needs `WeaponTypeExt::DetonateAt` (Weapon subsystem). Hook 0x42453E not wired. |
@@ -142,7 +142,7 @@ Rules-global keys used by these features (the rest are missing from our rules pa
 | `AnimClass_DrawIt_Tiled_Palette` (0x4236F0) | tiled palette | not started | Overlaps Ares `CustomPalette` at the draw path. |
 | `AnimClass_DrawIt_ShadowLocation` (0x423855) | shadow on the ground for airborne deploy anims | not started | |
 | `AnimClass_BounceAI_AttachedSystem` (0x423939) | deferred attached system for debris | not started | |
-| `AnimClass_AI_Early` (0x423B95) | firing-anim update, HideIfNoOre threshold | not started | `anim_hide_if_no_ore` in H, T. |
+| `AnimClass_AI_Early` (0x423B95) | firing-anim update, HideIfNoOre threshold | partly | HideIfNoOre.Threshold is integrated (`YR_Ext_Anim_Hide_If_No_Ore`); the firing-anim update is not started. |
 | `AnimClass_AI_HasExtras_Expired` (0x423CC7) | debris impact: expire/wake/splash anims | not started | Type fields in H. |
 | `AnimClass_AI_TrailerAnim` (0x4242E1) | trailer anim keeps owner/invoker | not started | Engine already creates `Type->TrailerAnim` in `AI` (`anim.cpp:562`). |
 | `AnimClass_AI_Damage` (patch 0x424538 + hook 0x42453E) | Weapon / Damage.Delay / invoker / firepower | not started | `anim_damage_step` in H, T. The patch replaces Ares's damage hook. |

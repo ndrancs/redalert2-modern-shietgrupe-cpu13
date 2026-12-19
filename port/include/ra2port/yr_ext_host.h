@@ -312,6 +312,8 @@ int yr_ext_anim_tiled_interval(void const *type_key, int fallback);
 int yr_ext_anim_tiled_align_to_center(void const *type_key, int fallback);
 /* TheaterPalette: 1 to use the theater palette (the default), 0 to keep the type's. */
 int yr_ext_anim_theater_palette(void const *type_key, int fallback);
+/* HideIfNoOre.Threshold as its absolute value (the generic INI table), 0 if absent. */
+int yr_ext_anim_hide_if_no_ore(void const *type_key);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */
@@ -341,7 +343,7 @@ void yr_ext_house_factory_clear(void *house, int category, void *factory);
  * whole INI section, the consumers parse typed values. Storing an empty value
  * erases the key. */
 void yr_ext_ini_store(void *type_key, char const *key, char const *value);
-char const *yr_ext_ini_string(void *type_key, char const *key);
+char const *yr_ext_ini_string(void const *type_key, char const *key);
 int yr_ext_ini_int(void *type_key, char const *key, int fallback);
 double yr_ext_ini_double(void *type_key, char const *key, double fallback);
 int yr_ext_ini_bool(void *type_key, char const *key, int fallback);

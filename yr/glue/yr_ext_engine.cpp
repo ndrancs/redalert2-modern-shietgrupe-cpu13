@@ -182,6 +182,13 @@ int YR_Ext_Anim_Theater_Palette(AnimTypeClass *type)
 	return type ? yr_ext_anim_theater_palette(type, 1) : 1;
 }
 
+// HideIfNoOre.Threshold (Phobos AnimClass_AI_Early): the absolute threshold the
+// cell's contained tiberium value is compared against.
+int YR_Ext_Anim_Hide_If_No_Ore(AnimTypeClass *type)
+{
+	return type ? yr_ext_anim_hide_if_no_ore(type) : 0;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)
