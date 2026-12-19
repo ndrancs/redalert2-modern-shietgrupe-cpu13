@@ -978,6 +978,13 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- FactoryPlant.MaxCount at HouseClass::CalculateCostMultipliers (class D,
+  function-head hook): 3a71e87. The engine's product of the plants' cost
+  bonuses, but a building type counts at most its MaxCount (-1 uncapped);
+  the counting is host-side and the loop is glue. The decomp names the type id
+  HeapID (YRpp's ArrayIndex), caught by the unit compile. Hook 0x0050BF60
+  host_tested. Host test (both modes), preflight with the Ares fixups and the
+  house/glue/host NDK objects green. CI run in flight.
 - UseDisguiseMovementSpeed at TechnoClass::Get_Max_Speed (class D,
   function-head hook): 5030b1b. A disguised unit takes its disguise type's
   MaxSpeed when the type or [General] enables it; an RTTI switch decides
