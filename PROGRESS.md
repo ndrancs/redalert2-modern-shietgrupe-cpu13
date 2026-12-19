@@ -978,6 +978,14 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- UseDisguiseMovementSpeed at TechnoClass::Get_Max_Speed (class D,
+  function-head hook): 5030b1b. A disguised unit takes its disguise type's
+  MaxSpeed when the type or [General] enables it; an RTTI switch decides
+  whether the disguise is a techno type. Hook 0x0070EFE0 host_tested. Host
+  test (both modes), preflight with the Ares fixups and the techno/glue/host
+  NDK objects green. CI run in flight.
+- Passable TerrainTypes at CellClass::Recalc_Passability: 227a9e1, run
+  50530528324 green (the cell ends PASSABLE_LAND for a passable occupier).
 - Terrain IsPassable at TerrainClass::Set_Occupy_Bit (class D, function-head
   hook): e644e62. Passable terrain sets no occupy bits: the type IsPassable,
   else [General] Terrain.IsPassable / Tibtree.IsPassable. The decomp calls the
