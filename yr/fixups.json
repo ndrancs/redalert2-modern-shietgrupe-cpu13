@@ -2612,6 +2612,18 @@
    "why": "DefaultMirageDisguises at UnitClass::UpdateDisguise (Phobos UnitClass_UpdateDisguise_DefaultMirageDisguises): the unit type's list replaces the rules list when it has one; otherwise the engine lines run unchanged. No Ares row is on this text."
   },
   {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (Rule->OccupyROFMultiplier > 0.0f) {\n\t\t\tdelay = delay / Rule->OccupyROFMultiplier;\n\t\t}",
+   "new": "\t\t{ extern double YR_Ext_Occupy_ROF_Multiplier(TechnoTypeClass const *, double); double yr_rof = YR_Ext_Occupy_ROF_Multiplier(Techno_Type_Class(), Rule->OccupyROFMultiplier); if (yr_rof > 0.0f) { delay = delay / yr_rof; } }",
+   "why": "BuildingOccupyROFMult at TechnoClass::Rearm_Delay (Phobos TechnoClass_RearmDelay_BuildingOccupyROFMult): the occupying building type overrides the rules multiplier. No Ares row is on this text."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (Rule->BunkerROFMultiplier != 0.0f) {\n\t\t\tdelay = delay / Rule->BunkerROFMultiplier;\n\t\t}",
+   "new": "\t\t{ extern double YR_Ext_Bunker_ROF_Multiplier(TechnoTypeClass const *, double); double yr_rof = YR_Ext_Bunker_ROF_Multiplier(BunkerLinkedItem->Techno_Type_Class(), Rule->BunkerROFMultiplier); if (yr_rof > 0.0f) { delay = delay / yr_rof; } }",
+   "why": "BuildingBunkerROFMult at TechnoClass::Rearm_Delay (Phobos TechnoClass_RearmDelay_BuildingBunkerROFMult): the bunker building type overrides the rules multiplier. No Ares row is on this text."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

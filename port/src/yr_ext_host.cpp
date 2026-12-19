@@ -1689,6 +1689,20 @@ bool yr_ext_default_mirage_disguise(void const *type_key, int index, char *out, 
     return true;
 }
 
+double yr_ext_techno_occupy_rof_multiplier(void const *type_key, double fallback)
+{
+    if (!ext_enabled()) return fallback;
+    std::string text = yr_ext_ini_string(type_key, "BuildingOccupyROFMult");
+    return text.empty() ? fallback : yr_ext::parse_double(text, fallback);
+}
+
+double yr_ext_techno_bunker_rof_multiplier(void const *type_key, double fallback)
+{
+    if (!ext_enabled()) return fallback;
+    std::string text = yr_ext_ini_string(type_key, "BuildingBunkerROFMult");
+    return text.empty() ? fallback : yr_ext::parse_double(text, fallback);
+}
+
 int yr_ext_event_persistable(int event_kind)
 {
     if (!ext_enabled()) return -1;

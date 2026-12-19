@@ -50,6 +50,14 @@
    "note": "natively at the same address: TechnoClass::AI's drain-money block reads the draining techno's type DrainMoneyAmount/DrainMoneyFrameDelay (yr/fixups.json; YR_Ext_Drain_Money_Amount, YR_Ext_Drain_Money_Frame_Delay)",
    "status": "host_tested"
   },
+  "0x006FD183": {
+   "note": "natively at the same address: TechnoClass::Rearm_Delay's occupied-building ROF uses the building type's BuildingOccupyROFMult (yr/fixups.json; YR_Ext_Occupy_ROF_Multiplier)",
+   "status": "host_tested"
+  },
+  "0x006FD1C7": {
+   "note": "natively at the same address: TechnoClass::Rearm_Delay's bunker ROF uses the bunker building type's BuildingBunkerROFMult (yr/fixups.json; YR_Ext_Bunker_ROF_Multiplier)",
+   "status": "host_tested"
+  },
   "0x006FDAA6": {
    "note": "natively at the same address: TechnoClass::Barrel_Pitch uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
    "status": "host_tested"

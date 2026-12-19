@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2064 |
+| remaining | 2062 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2064 |
+| mapped | 2062 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 27 |
+| host_tested | 29 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 35 |
-| integrated or better | 33 |
-| host_tested or better | 27 |
+| implemented or better | 37 |
+| integrated or better | 35 |
+| host_tested or better | 29 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -313,7 +313,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
-| src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 0 | 0 | 0 | 81 | - |
+| src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 2 | 0 | 0 | 79 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 0 | 0 | 0 | 68 | 1 remaining |
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
@@ -2318,8 +2318,8 @@ None: every sidecar entry matches a site.
 | 0x006FD054 | hook | TechnoClass_RearmDelay_ForceFullDelay | src/Ext/Techno/Hooks.Firing.cpp:1192 | src/techno.cpp | 180 | agree | mapped | - | - | - | - |
 | 0x006FD05E | hook | TechnoClass_RearmDelay_BurstDelays | src/Ext/Techno/Hooks.Firing.cpp:1209 | src/techno.cpp | 190 | agree | mapped | - | - | - | - |
 | 0x006FD0B5 | hook | TechnoClass_RearmDelay_ROF | src/Ext/Techno/Hooks.Firing.cpp:1173 | src/techno.cpp | 277 | agree | mapped | - | - | - | - |
-| 0x006FD183 | hook | TechnoClass_RearmDelay_BuildingOccupyROFMult | src/Ext/BuildingType/Hooks.cpp:302 | src/techno.cpp | 483 | agree | mapped | - | - | - | - |
-| 0x006FD1C7 | hook | TechnoClass_RearmDelay_BuildingBunkerROFMult | src/Ext/BuildingType/Hooks.cpp:320 | src/techno.cpp | 551 | agree | mapped | - | - | - | - |
+| 0x006FD183 | hook | TechnoClass_RearmDelay_BuildingOccupyROFMult | src/Ext/BuildingType/Hooks.cpp:302 | natively at the same address: TechnoClass::Rearm_Delay's occupied-building ROF uses the building type's BuildingOccupyROFMult (yr/fixups.json; YR_Ext_Occupy_ROF_Multiplier) | 483 | agree | host_tested | - | - | - | - |
+| 0x006FD1C7 | hook | TechnoClass_RearmDelay_BuildingBunkerROFMult | src/Ext/BuildingType/Hooks.cpp:320 | natively at the same address: TechnoClass::Rearm_Delay's bunker ROF uses the bunker building type's BuildingBunkerROFMult (yr/fixups.json; YR_Ext_Bunker_ROF_Multiplier) | 551 | agree | host_tested | - | - | - | - |
 | 0x006FD210 | hook | TechnoClass_LaserZap_SetTrackingContext | src/Misc/Hooks.LaserDraw.cpp:269 | src/techno.cpp | 0 | agree | mapped | - | - | - | - |
 | 0x006FD38D | hook | TechnoClass_DrawSth_DrawToInvisoFlakScatterLocation | src/Ext/Techno/Hooks.WeaponEffects.cpp:197 | src/techno.cpp | 381 | agree | mapped | - | - | - | - |
 | 0x006FD3FD | hook | TechnoClass_LaserZap_ZAdjust | src/Misc/Hooks.LaserDraw.cpp:53 | src/techno.cpp | 493 | agree | mapped | - | - | - | - |

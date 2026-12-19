@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2064,
+   "mapped": 2062,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 27,
+   "host_tested": 29,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -26383,12 +26383,12 @@
    "file": "src/Ext/BuildingType/Hooks.cpp",
    "line": 302,
    "capability": "src/Ext/BuildingType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: TechnoClass::Rearm_Delay's occupied-building ROF uses the building type's BuildingOccupyROFMult (yr/fixups.json; YR_Ext_Occupy_ROF_Multiplier)"
   },
   {
    "site": "0x006FD1C7|src/Ext/BuildingType/Hooks.cpp|320|hook|TechnoClass_RearmDelay_BuildingBunkerROFMult",
@@ -26398,12 +26398,12 @@
    "file": "src/Ext/BuildingType/Hooks.cpp",
    "line": 320,
    "capability": "src/Ext/BuildingType",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: TechnoClass::Rearm_Delay's bunker ROF uses the bunker building type's BuildingBunkerROFMult (yr/fixups.json; YR_Ext_Bunker_ROF_Multiplier)"
   },
   {
    "site": "0x006FD210|src/Misc/Hooks.LaserDraw.cpp|269|hook|TechnoClass_LaserZap_SetTrackingContext",

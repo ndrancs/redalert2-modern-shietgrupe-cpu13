@@ -871,6 +871,19 @@ int main(int argc, char **argv)
         yr_ext_ini_store(&mirage_key, "DefaultMirageDisguises", "");
     }
 
+    // BuildingType Occupied/Bunker ROF multipliers through the generic INI table.
+    {
+        int building_key = 6;
+        CHECK(yr_ext_techno_occupy_rof_multiplier(&building_key, 1.0) == 1.0);
+        yr_ext_ini_store(&building_key, "BuildingOccupyROFMult", "0.75");
+        yr_ext_ini_store(&building_key, "BuildingBunkerROFMult", "2.0");
+        CHECK(yr_ext_techno_occupy_rof_multiplier(&building_key, 1.0) == 0.75);
+        CHECK(yr_ext_techno_bunker_rof_multiplier(&building_key, 1.0) == 2.0);
+        CHECK(yr_ext_techno_occupy_rof_multiplier(&plain_key, 1.0) == 1.0);
+        yr_ext_ini_store(&building_key, "BuildingOccupyROFMult", "");
+        yr_ext_ini_store(&building_key, "BuildingBunkerROFMult", "");
+    }
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

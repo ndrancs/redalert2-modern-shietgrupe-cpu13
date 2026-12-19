@@ -329,6 +329,10 @@ int yr_ext_techno_drain_money_frame_delay(void const *type_key, int fallback);
  * override) and the name at index (wrapped), copied into out. */
 int yr_ext_default_mirage_disguise_count(void const *type_key);
 bool yr_ext_default_mirage_disguise(void const *type_key, int index, char *out, int size);
+/* BuildingType BuildingOccupyROFMult / BuildingBunkerROFMult (the generic INI
+ * table), or the engine's fallback. */
+double yr_ext_techno_occupy_rof_multiplier(void const *type_key, double fallback);
+double yr_ext_techno_bunker_rof_multiplier(void const *type_key, double fallback);
 
 /* AircraftType CurleyShuffle (yr/glue/yr_aircraft.hpp): the type's override of
  * the rules value, cached by the type pass, or the engine's fallback. */

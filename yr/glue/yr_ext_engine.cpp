@@ -228,6 +228,19 @@ TerrainTypeClass * YR_Ext_Default_Mirage_Disguise(UnitTypeClass *type)
 	return index == TERRAIN_NONE ? NULL : TerrainTypes[index];
 }
 
+// BuildingOccupyROFMult / BuildingBunkerROFMult (Phobos
+// TechnoClass_RearmDelay_Building*ROFMult): the building type overrides the
+// rules ROF multiplier.
+double YR_Ext_Occupy_ROF_Multiplier(TechnoTypeClass const *type, double fallback)
+{
+	return type ? yr_ext_techno_occupy_rof_multiplier(type, fallback) : fallback;
+}
+
+double YR_Ext_Bunker_ROF_Multiplier(TechnoTypeClass const *type, double fallback)
+{
+	return type ? yr_ext_techno_bunker_rof_multiplier(type, fallback) : fallback;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)
