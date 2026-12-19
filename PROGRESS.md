@@ -978,6 +978,12 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- FixRepairStepCost at TechnoTypeClass::Repair_Cost (class D, one hook): 71e9c60.
+  A [General] flag (off by default) keeps the intermediate division in floating
+  point; the math is a pure helper (yr_ext.hpp) tested in yr_ext_test, and the
+  host flag in yr_ext_host_test. Hook 0x007120DD host_tested. preflight with
+  the Ares fixups and the techtype/glue/host NDK objects green. CI run in
+  flight.
 - DetachedReport at AnimClass::Start (class D): ccd760e. The AnimType read seam
   caches the voice index; YR_Ext_Anim_Detached_Report plays it at the anim's
   coords when >= 0. First attempt inserted the line before an `else` and the
