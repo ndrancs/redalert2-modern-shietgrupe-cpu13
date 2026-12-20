@@ -1144,3 +1144,10 @@ fixup and Ares overlap checks passed. `wave/class-d-bullet-projectile`
 60b994a, CI run 50604963053 green (arm64, combined, Ares+Phobos). Regenerated
 the hook map, completion matrix and census: 2,099 sites, 7 integrated, 38
 host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
+
+## Android diagnostics follow-up and B4 naming (2026-12-20)
+
+- Checked the 19:22, 19:23, and 19:24 native sessions. The 19:22 D-Day run aborted on YR-to-RA2 handoff after `released for the next engine`; the stack includes `engine_teardown::finalize`. The 19:23 Rise of the East session ended in `std::bad_alloc`; no named missing API or stable callsite was reported. The 19:24 RA2 session reached the background pause and had no crash marker in its current log. None reports the prior `OffsetRect` trap.
+- Added pre-call logging for each engine teardown callback and host coverage of callback observation order. The next Android trace will show the last callback started before an abort. No Phobos hook sites were emitted or masked by this runtime diagnostic (0/0); hook census unchanged.
+- Wave `wave/class-f-engine-teardown` passed arm64, host regression, ASan/UBSan, combined, and Ares+Phobos CI: run 50619289670. Merged to `android-port`; current census is 2,099 sites: 7 integrated, 38 host tested, 15 unsupported, 2,037 remaining, 0 gameplay validated. No new fixup rows or collisions; existing overlap check remains 20 rows across 15 seams.
+- Set the next Android candidate label to `0.1.4-android B4` / versionCode 4, following the B3 release page. This receipt records the diagnostic wave; a B4 APK will be built after android-port integration CI is green.
