@@ -2920,7 +2920,7 @@
   {
    "file": "src/polygon.cpp",
    "old": "\t\tif (min_y != max_y) {\n\t\t\tint cur_vertex = min_vertex;",
-   "new": "\t\tlong long total_down = 0;\n\t\tfor (int i = 0; i < vertex_count; ++i) {\n\t\t\tconst long long y = vertices[i].Y;\n\t\t\tconst long long next_y = vertices[(i + 1) % vertex_count].Y;\n\t\t\tif (next_y > y) total_down += next_y - y;\n\t\t}\n\t\tif (total_down != static_cast<long long>(max_y) - min_y) return;\n\n\t\tif (min_y != max_y) {\n\t\t\tint cur_vertex = min_vertex;",
+   "new": "\t\tlong long total_down = 0;\n\t\tfor (int polygon_index = 0; polygon_index < vertex_count; ++polygon_index) {\n\t\t\tconst long long y = vertices[polygon_index].Y;\n\t\t\tconst long long next_y = vertices[(polygon_index + 1) % vertex_count].Y;\n\t\t\tif (next_y > y) total_down += next_y - y;\n\t\t}\n\t\tif (total_down != static_cast<long long>(max_y) - min_y) return;\n\n\t\tif (min_y != max_y) {\n\t\t\tint cur_vertex = min_vertex;",
    "why": "Phobos WaveClass_RasterizePolygon_NonMonotoneFix (0x63F080) skips Y-non-monotone polygons because the rasterizer allocates maxY-minY spans and walks each side once; a folded polygon can write beyond that span buffer. This checks the exact Rasterize_Polygon implementation (0x63F080) after its existing min/max scan and returns before allocating or writing spans when the total downward Y travel differs from the Y range."
   }
  ]
