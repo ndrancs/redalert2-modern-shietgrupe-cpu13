@@ -445,6 +445,11 @@ int main(int argc, char **argv)
         put("ArmorTypes", "alpha", "wood");
         ra2port::ext_configure(false, false);
         CHECK(ra2port::ext_configured());
+        {
+            int minimum = -1, maximum = -1;
+            yr_ext_weapon_rof_random_delay(&rad_weapon_key, &minimum, &maximum);
+            CHECK(minimum == 0 && maximum == 2); // disabled layer preserves the engine draw
+        }
         yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
         CHECK(yr_ext_armor_index("alpha") == -1);
         ra2port::ext_configure(true, false);
@@ -525,6 +530,8 @@ int main(int argc, char **argv)
     put("Hot", "RadHasInvoker", "yes");
     put("RADW", "RadType", "Hot");
     put("RADW", "ChargeTurret.Delays", "10,20");
+    put("CombatDamage", "ROF.RandomDelay", "4,6");
+    put("RADW", "ROF.RandomDelay", "8,10");
     put("RADW2", "RadType", "Radiation");
 
     // ROFMultiplier, DisableWeapons, advanced Shield, and Warhead combat extensions.
@@ -609,6 +616,15 @@ int main(int argc, char **argv)
     yr_ext_cache_bullet_type(&bullet_key, "120MM");
     yr_ext_cache_weapon_type(&rad_weapon_key, "RADW");
     yr_ext_cache_weapon_type(&rad_weapon2_key, "RADW2");
+    {
+        int minimum = 0, maximum = 0;
+        yr_ext_weapon_rof_random_delay(&rad_weapon_key, &minimum, &maximum);
+        CHECK(minimum == 8 && maximum == 10); // weapon override
+        yr_ext_weapon_rof_random_delay(&rad_weapon2_key, &minimum, &maximum);
+        CHECK(minimum == 4 && maximum == 6); // CombatDamage fallback
+        yr_ext_weapon_rof_random_delay(nullptr, &minimum, &maximum);
+        CHECK(minimum == 4 && maximum == 6);
+    }
     yr_ext_cache_warhead(&rad_warhead_key, "RadWH");
     yr_ext_cache_type(&rof_type_key, "ROFU");
     yr_ext_cache_type(&disarm_type_key, "DISU");

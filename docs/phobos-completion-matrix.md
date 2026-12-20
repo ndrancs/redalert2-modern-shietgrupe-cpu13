@@ -17,15 +17,15 @@ The upstream tree is `present`.
 | capabilities | 167 |
 | hooks | 2099 |
 | ini_keys | 2603 |
-| features | 26 |
+| features | 27 |
 | dependencies | 57 |
 | tests | 15 |
 
 | hook state | hooks |
 |---|---:|
-| mapped | 2037 |
+| mapped | 2036 |
 | implemented | 2 |
-| integrated | 7 |
+| integrated | 8 |
 | host_tested | 38 |
 | gameplay_validated | 0 |
 | unsupported | 15 |
@@ -35,7 +35,7 @@ The upstream tree is `present`.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 13 |
+| integrated | 14 |
 | host_tested | 10 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -162,7 +162,7 @@ claim that the whole family is implemented.
 | src/Ext/ParticleSystemType | phobos | 3 | 1 | `src/Ext/ParticleType` `src/Utilities` | remaining | - | - |
 | src/Ext/ParticleType | phobos | 4 | 4 | `src/Ext/ObjectType` `src/Utilities` | remaining | - | - |
 | src/Ext/RadSite | phobos | 19 | 0 | `src/Ext/Bullet` `src/Ext/Cell` `src/Ext/Rules` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | integrated | Radiation types (multi-type fields, per-type level, delay, colour, damage) (integrated) | - |
-| src/Ext/Rules | phobos | 20 | 685 | `src/Ext/TechnoType` `src/Ext/Tiberium` `src/New/Type` `src/Utilities` | remaining | - | - |
+| src/Ext/Rules | phobos | 20 | 685 | `src/Ext/TechnoType` `src/Ext/Tiberium` `src/New/Type` `src/Utilities` | integrated | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (integrated) | - |
 | src/Ext/SWType | phobos | 18 | 155 | `src/Ext/Building` `src/Ext/House` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | remaining | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
 | src/Ext/Scenario | phobos | 45 | 3 | `src/Ext/House` `src/Ext/Techno` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
 | src/Ext/Script | phobos | 11 | 0 | `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/BulletType` `src/Ext/House` `src/Ext/Scenario` `src/Ext/Team` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/WeaponType` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
@@ -172,7 +172,7 @@ claim that the whole family is implemented.
 | src/Ext/TEvent | phobos | 7 | 0 | `src/Ext/Scenario` `src/New/Entity` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
 | src/Ext/Team | phobos | 8 | 0 | `src/Ext/Scenario` `src/Ext/TeamType` `src/Ext/Techno` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
 | src/Ext/TeamType | phobos | 5 | 2 | `src/Ext/AbstractType` `src/Utilities` | remaining | - | - |
-| src/Ext/Techno | phobos | 467 | 0 | `src/Ext/Aircraft` `src/Ext/Anim` `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/Bullet` `src/Ext/Event` `src/Ext/Foot` `src/Ext/House` `src/Ext/HouseType` `src/Ext/Infantry` `src/Ext/InfantryType` `src/Ext/ParticleSystemType` `src/Ext/Radio` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/TEvent` `src/Ext/TechnoType` `src/Ext/Unit` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/Interop` `src/Misc` `src/New/Entity` `src/New/Type` `src/Utilities` | remaining | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested), Custom armor types (ArmorTypes) and warhead Versus (host_tested), Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested), Extension state teardown at session boundaries (host_tested), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested), TechnoClass::AI integration (effect tick and shield update once per update) (host_tested), Type conversion replaces the old type's effects and shield (host_tested), Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested), Shield and AttachEffect UI (pips, tooltips, animation) (remaining) | - |
+| src/Ext/Techno | phobos | 467 | 0 | `src/Ext/Aircraft` `src/Ext/Anim` `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/Bullet` `src/Ext/Event` `src/Ext/Foot` `src/Ext/House` `src/Ext/HouseType` `src/Ext/Infantry` `src/Ext/InfantryType` `src/Ext/ParticleSystemType` `src/Ext/Radio` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/TEvent` `src/Ext/TechnoType` `src/Ext/Unit` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/Interop` `src/Misc` `src/New/Entity` `src/New/Type` `src/Utilities` | remaining | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested), Custom armor types (ArmorTypes) and warhead Versus (host_tested), Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested), Extension state teardown at session boundaries (host_tested), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested), TechnoClass::AI integration (effect tick and shield update once per update) (host_tested), Type conversion replaces the old type's effects and shield (host_tested), Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested), Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (integrated), Shield and AttachEffect UI (pips, tooltips, animation) (remaining) | - |
 | src/Ext/TechnoType | phobos | 49 | 529 | `src/Ext/Aircraft` `src/Ext/AircraftType` `src/Ext/Anim` `src/Ext/AnimType` `src/Ext/BuildingType` `src/Ext/BulletType` `src/Ext/Foot` `src/Ext/House` `src/Ext/InfantryType` `src/Ext/ObjectType` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/UnitType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | remaining | - | - |
 | src/Ext/TerrainType | phobos | 28 | 20 | `src/Ext/Anim` `src/Ext/ObjectType` `src/Ext/Rules` `src/Utilities` | remaining | - | - |
 | src/Ext/Tiberium | phobos | 24 | 2 | `src/Ext/AbstractType` `src/Utilities` | remaining | - | - |
@@ -182,7 +182,7 @@ claim that the whole family is implemented.
 | src/Ext/VoxelAnim | phobos | 5 | 0 | `src/Ext/Anim` `src/Ext/Object` `src/Ext/VoxelAnimType` `src/New/Entity` | remaining | - | - |
 | src/Ext/VoxelAnimType | phobos | 7 | 11 | `src/Ext/ObjectType` `src/New/Type` `src/Utilities` | remaining | - | - |
 | src/Ext/WarheadType | phobos | 41 | 371 | `src/Ext/Anim` `src/Ext/Bullet` `src/Ext/CaptureManager` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Techno` `src/Misc` `src/New/Type` `src/Utilities` | host_tested | Custom armor types (ArmorTypes) and warhead Versus (host_tested), Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested), Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested) | - |
-| src/Ext/WeaponType | phobos | 11 | 170 | `src/Ext/AbstractType` `src/Ext/Bullet` `src/Ext/BulletType` `src/Ext/Techno` `src/New/Type` `src/Utilities` | remaining | OmniFire.TurnToTarget (integrated), Weapon burst delays (integrated), Weapon laser thickness and single colour (integrated), laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
+| src/Ext/WeaponType | phobos | 11 | 170 | `src/Ext/AbstractType` `src/Ext/Bullet` `src/Ext/BulletType` `src/Ext/Techno` `src/New/Type` `src/Utilities` | remaining | OmniFire.TurnToTarget (integrated), Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (integrated), Weapon burst delays (integrated), Weapon laser thickness and single colour (integrated), laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
 | src/Misc/ExceptionHandler.cpp | phobos | 2 | 0 | `src/Utilities` | remaining | - | - |
 | src/Misc/Hooks.AlphaImage.cpp | phobos | 3 | 0 | `src/Ext/Building` `src/Utilities` | remaining | - | - |
 | src/Misc/Hooks.Ares.cpp | phobos | 4 | 0 | `src/Ext/Aircraft` `src/Ext/Building` `src/Ext/CaptureManager` `src/Ext/EBolt` `src/Ext/HouseType` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Sidebar` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/New/Entity` `src/Utilities` | remaining | - | - |
@@ -287,7 +287,7 @@ claim that the whole family is implemented.
 | `tests/yr_aiext_test.cpp` | host | yes | AI/scripting extensions (script ranges, waypoint names, variables, team type) |
 | `tests/yr_attacheffect_test.cpp` | host | yes | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations |
 | `tests/yr_ebolt_test.cpp` | host | yes | EBolt arcs, strand colours and per-bolt lifetime |
-| `tests/yr_ext_host_test.cpp` | host | yes | AnimType XDrawOffset, AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations, AttachEffect, shield and timer persistence in saves, Damage interception ordering (shields first, then armor multipliers, after the engine's rejections), Extension state teardown at session boundaries, Projectile trajectories (B4), Radiation types (multi-type fields, per-type level, delay, colour, damage), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate), TechnoClass::AI integration (effect tick and shield update once per update), Type conversion replaces the old type's effects and shield, Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) |
+| `tests/yr_ext_host_test.cpp` | host | yes | AnimType XDrawOffset, AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations, AttachEffect, shield and timer persistence in saves, Damage interception ordering (shields first, then armor multipliers, after the engine's rejections), Extension state teardown at session boundaries, Projectile trajectories (B4), Radiation types (multi-type fields, per-type level, delay, colour, damage), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate), TechnoClass::AI integration (effect tick and shield update once per update), Type conversion replaces the old type's effects and shield, Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove), Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) |
 | `tests/yr_ext_registry_test.cpp` | host | yes | Custom armor types (ArmorTypes) and warhead Versus, INI vocabulary and type registries |
 | `tests/yr_ext_save_test.cpp` | host | yes | AttachEffect, shield and timer persistence in saves |
 | `tests/yr_ini_inherit_test.cpp` | host | yes | INI vocabulary and type registries |

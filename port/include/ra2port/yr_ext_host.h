@@ -74,6 +74,8 @@ int yr_ext_weapon_laser_thickness(void const *type_key, int fallback);
 int yr_ext_weapon_single_color(void const *type_key);
 /* Burst.Delays for one shot: -1 means the engine's own logic. */
 int yr_ext_weapon_burst_delay(void const *type_key, int burst_index);
+/* ROF.RandomDelay, falling back to the CombatDamage rules range. */
+void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *maximum);
 /* OmniFire.TurnToTarget for a weapon that already has OmniFire=yes. */
 int yr_ext_weapon_omni_turn(void const *type_key);
 /* ChargeTurret.Delays for one burst shot (the last repeats): the engine's

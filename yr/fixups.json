@@ -2203,6 +2203,18 @@
    "why": "The extension block is read once every object exists and its id is restored, before Post_Load_Game creates or destroys objects; a missing or foreign block leaves the state the engine rebuilt."
   },
   {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::Rearm_Delay(int which) const\n{\n",
+   "new": "int TechnoClass::Rearm_Delay(int which) const\n{\n\textern int YR_Ext_Weapon_ROF_Random_Delay(WeaponTypeClass const *);\n",
+   "why": "ROF.RandomDelay (Phobos TechnoClass_RearmDelay_ROF): use the per-weapon range or CombatDamage rules range while preserving the engine ROF and house-bias calculation."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "int delay = weapon->ROF * House->ROFBias + Random_Pick(0, 2);",
+   "new": "int delay = weapon->ROF * House->ROFBias + YR_Ext_Weapon_ROF_Random_Delay(weapon);",
+   "why": "ROF.RandomDelay (Phobos TechnoClass_RearmDelay_ROF): the extension only replaces the engine's inclusive 0..2 random component."
+  },
+  {
    "file": "src/bullet.cpp",
    "old": "BulletClass::~BulletClass(void)\n{\n\tDetach_This_From_All(this, true);",
    "new": "BulletClass::~BulletClass(void)\n{\n\t{ extern void YR_Ext_Bullet_Destroy(BulletClass *); YR_Ext_Bullet_Destroy(this); }\n\tDetach_This_From_All(this, true);",

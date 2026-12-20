@@ -590,6 +590,14 @@ int YR_Ext_Weapon_BurstDelay(WeaponTypeClass const *weapon, int burst_index)
 	return weapon ? yr_ext_weapon_burst_delay(weapon, burst_index) : -1;
 }
 
+int YR_Ext_Weapon_ROF_Random_Delay(WeaponTypeClass const *weapon)
+{
+	int minimum = 0;
+	int maximum = 2;
+	yr_ext_weapon_rof_random_delay(weapon, &minimum, &maximum);
+	return minimum >= maximum ? minimum : Random_Pick(minimum, maximum);
+}
+
 int YR_Ext_Weapon_ExtraWarhead(WeaponTypeClass const *weapon, int weapon_damage, int *damage, int *full);
 char const *YR_Ext_Weapon_ExtraWarheadName(WeaponTypeClass const *weapon, int index);
 

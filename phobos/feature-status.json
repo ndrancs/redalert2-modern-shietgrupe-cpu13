@@ -364,6 +364,28 @@
   },
   {
    "layer": "phobos",
+   "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
+   "modules": [
+    "src/Ext/WeaponType",
+    "src/Ext/Rules",
+    "src/Ext/Techno"
+   ],
+   "status": "integrated",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/fixups.json",
+    "yr/glue/yr_weapon.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias. CI host verification is pending."
+  },
+  {
+   "layer": "phobos",
    "name": "Weapon laser thickness and single colour",
    "status": "integrated",
    "modules": [

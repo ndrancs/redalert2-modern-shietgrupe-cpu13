@@ -113,6 +113,18 @@ struct RofRandomDelay {
     int max = 0;
 };
 
+// The Phobos RulesExt default is {0, 2}; a weapon type can override it.
+inline RofRandomDelay read_rof_random_delay(IniSource const &ini, std::string const &section)
+{
+    RofRandomDelay out;
+    std::vector<std::string> parts = split_names(ini.read(section, "ROF.RandomDelay"));
+    if (parts.empty()) return out;
+    out.present = true;
+    out.min = std::atoi(parts[0].c_str());
+    out.max = parts.size() > 1 ? std::atoi(parts[1].c_str()) : out.min;
+    return out;
+}
+
 // One random roll for the rearm delay: the range's inclusive integer draw, or
 // the single value when only one number was listed (GeneralUtils::
 // GetRangedRandomOrSingleValue).

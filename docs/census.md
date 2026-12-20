@@ -13,7 +13,7 @@ hooks, E needs a missing engine function (STOP), F UI/render/platform.
 | A | 47 | 47 | 0 | 0 | 0 | the Phobos type/entity source and the section name; emits the MODEL field, the HOST cache call and one Read_INI fixup row | partly: yr_units.py + the existing Read_INI seams already own many rows; a generator would add the remaining types |
 | B | 132 | 131 | 0 | 1 | 0 | the Ext class source and its engine base; emits the MODEL state, the HOST side table and a ctor/dtor/load/save seam | partly: the save stream and the ctor/dtor side tables exist; a generator would template new Ext classes onto them |
 | C | 223 | 165 | 0 | 0 | 58 | the function symbol and line from symbols.tsv plus its decomp source; emits a head/tail call with a typed bridge | yes for the mechanics: fixup rows + ext_overlap; a generator must supply the call text per function |
-| D | 1374 | 1318 | 7 | 32 | 17 | an agent: the decomp body, the registers read and the return address must be understood by hand | no: the Ares pipeline only supplies the fixup row, not the logic |
+| D | 1374 | 1317 | 8 | 32 | 17 | an agent: the decomp body, the registers read and the return address must be understood by hand | no: the Ares pipeline only supplies the fixup row, not the logic |
 | E | 21 | 21 | 0 | 0 | 0 | an engine function the pinned subset lacks - STOP until it is reconstructed | no: blocked before the pipeline |
 | F | 302 | 297 | 0 | 5 | 0 | a UI/render lane: the draw surface, shapes and layout, not the simulation | no: separate lane |
 
@@ -21,7 +21,7 @@ Total sites: 2099.
 
 Ranked by unblocked work (remaining sites a generator could convert):
 
-1. class D - 1318 remaining of 1374.
+1. class D - 1317 remaining of 1374.
 2. class F - 297 remaining of 302.
 3. class C - 165 remaining of 223.
 4. class B - 131 remaining of 132.
