@@ -30,6 +30,10 @@
    "note": "natively at the same address: AnimClass::Middle's crater branch consults Crater.DestroyTiberium (AnimType) or [General] AnimCraterDestroyTiberium before reducing tiberium (yr/fixups.json; yr/glue/yr_ext_engine.cpp YR_Ext_Anim_Crater_Destroy_Tiberium)",
    "status": "host_tested"
   },
+  "0x0044BD38": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_REPAIR uses the building type's Units_RepairRate for the repair stage (yr/fixups.json; YR_Ext_Units_Repair_Rate)",
+   "status": "host_tested"
+  },
   "0x0044D074": {
    "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
    "status": "host_tested"

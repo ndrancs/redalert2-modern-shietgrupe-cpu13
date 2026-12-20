@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2055,
+   "mapped": 2054,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 36,
+   "host_tested": 37,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -7963,12 +7963,12 @@
    "file": "src/Ext/Building/Hooks.cpp",
    "line": 630,
    "capability": "src/Ext/Building",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same address: BuildingClass::Do_MISSION_REPAIR uses the building type's Units_RepairRate for the repair stage (yr/fixups.json; YR_Ext_Units_Repair_Rate)"
   },
   {
    "site": "0x0044C836|src/Ext/Building/Hooks.cpp|579|hook|BuildingClass_Mission_Repair_UnitReload",

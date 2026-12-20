@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2055 |
+| remaining | 2054 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2055 |
+| mapped | 2054 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 36 |
+| host_tested | 37 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 44 |
-| integrated or better | 42 |
-| host_tested or better | 36 |
+| implemented or better | 45 |
+| integrated or better | 43 |
+| host_tested or better | 37 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -311,7 +311,7 @@ site at that address and a site entry overrides it field by field.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 6 | 0 | 0 | 459 | 1 remaining, 8 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
-| src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | - |
+| src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 3 | 0 | 0 | 78 | - |
@@ -1091,7 +1091,7 @@ None: every sidecar entry matches a site.
 | 0x0044B6C7 | hook | BuildingClass_Mission_Attack_TurretAnim | src/Ext/Building/Hooks.cpp:1327 | src/building.cpp | 2519 | agree | mapped | - | - | - | - |
 | 0x0044B7AE | hook | BuildingClass_Mission_Repair_ProductionAnim | src/Ext/Building/Hooks.cpp:1150 | src/building.cpp | 46 | agree | mapped | - | - | - | - |
 | 0x0044B8F1 | hook | BuildingClass_Mission_Repair_Hospital | src/Ext/Building/Hooks.cpp:617 | src/building.cpp | 369 | agree | mapped | - | - | - | - |
-| 0x0044BD38 | hook | BuildingClass_Mission_Repair_UnitRepair | src/Ext/Building/Hooks.cpp:630 | src/building.cpp | 1464 | agree | mapped | - | - | - | - |
+| 0x0044BD38 | hook | BuildingClass_Mission_Repair_UnitRepair | src/Ext/Building/Hooks.cpp:630 | natively at the same address: BuildingClass::Do_MISSION_REPAIR uses the building type's Units_RepairRate for the repair stage (yr/fixups.json; YR_Ext_Units_Repair_Rate) | 1464 | agree | host_tested | - | - | - | - |
 | 0x0044C836 | hook | BuildingClass_Mission_Repair_UnitReload | src/Ext/Building/Hooks.cpp:579 | src/building.cpp | 4278 | agree | mapped | - | - | - | - |
 | 0x0044C976 | hook | BuildingClass_Mission_Repair_TankBunker | src/Ext/Building/Hooks.cpp:1470 | src/building.cpp | 4598 | agree | mapped | - | - | - | - |
 | 0x0044CABA | hook | BuildingClass_Mission_Missile_BulletParams | src/Misc/Hooks.BugFixes.cpp:471 | src/building.cpp | 314 | agree | mapped | - | - | - | - |

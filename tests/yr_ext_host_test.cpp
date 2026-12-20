@@ -948,6 +948,12 @@ int main(int argc, char **argv)
         yr_ext_ini_store(&plant_key, "FactoryPlant.MaxCount", "");
     }
 
+    // BuildingType Units_RepairRate through the generic INI table.
+    yr_ext_ini_store(&mtnk_key, "Units_RepairRate", "2.5");
+    CHECK(yr_ext_building_units_repair_rate(&mtnk_key, 1.0) == 2.5);
+    yr_ext_ini_store(&mtnk_key, "Units_RepairRate", "");
+    CHECK(yr_ext_building_units_repair_rate(&mtnk_key, 1.0) == 1.0);
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

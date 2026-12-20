@@ -1755,6 +1755,13 @@ int yr_ext_factory_plant_max_count(void const *type_key, int fallback)
     return text.empty() ? fallback : yr_ext::parse_int(text, fallback);
 }
 
+double yr_ext_building_units_repair_rate(void const *type_key, double fallback)
+{
+    if (!ext_enabled()) return fallback;
+    std::string text = yr_ext_ini_string(type_key, "Units_RepairRate");
+    return text.empty() ? fallback : yr_ext::parse_double(text, fallback);
+}
+
 void yr_ext_cost_multipliers_begin(void)
 {
     factory_plant_counts().clear();

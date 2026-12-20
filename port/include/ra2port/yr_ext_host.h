@@ -345,6 +345,8 @@ int yr_ext_terrain_passable(void const *type_key, int spawns_tiberium);
 int yr_ext_techno_use_disguise_speed(void const *type_key);
 /* BuildingType FactoryPlant.MaxCount (the generic INI table), or the fallback. */
 int yr_ext_factory_plant_max_count(void const *type_key, int fallback);
+/* BuildingType Units_RepairRate (the generic INI table), or the fallback. */
+double yr_ext_building_units_repair_rate(void const *type_key, double fallback);
 /* The per-category counting of the factory-plant cost multipliers: begin clears
  * the counts; counts(type_index, max_count) returns 0 when this plant is over its
  * cap (max_count -1: unlimited) and increments the count otherwise. */

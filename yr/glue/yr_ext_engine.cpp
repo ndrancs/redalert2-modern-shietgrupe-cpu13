@@ -310,6 +310,13 @@ void YR_Ext_Cost_Multipliers(HouseClass *house)
 	house->CostDefensesMult = (float)defenses;
 }
 
+// Units_RepairRate (Phobos BuildingClass_Mission_Repair_UnitRepair): the
+// building type overrides the rules repair rate.
+double YR_Ext_Units_Repair_Rate(TechnoTypeClass const *type, double fallback)
+{
+	return type ? yr_ext_building_units_repair_rate(type, fallback) : fallback;
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)
