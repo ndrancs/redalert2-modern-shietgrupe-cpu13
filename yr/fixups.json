@@ -2215,6 +2215,12 @@
    "why": "ROF.RandomDelay (Phobos TechnoClass_RearmDelay_ROF): the extension only replaces the engine's inclusive 0..2 random component."
   },
   {
+   "file": "src/disklaser.cpp",
+   "old": "void DiskLaserClass::AI(void)\n{\n",
+   "new": "void DiskLaserClass::AI(void)\n{\n\textern void YR_Ext_DiskLaser_Radius(WeaponTypeClass const *);\n\tYR_Ext_DiskLaser_Radius(Weapon);\n",
+   "why": "DiskLaser.Radius (Phobos DiskLaser_Circle at 0x4A757B): recompute the engine's 16-point drawing table for the active weapon before this disk laser draws; default radius remains 240."
+  },
+  {
    "file": "src/bullet.cpp",
    "old": "BulletClass::~BulletClass(void)\n{\n\tDetach_This_From_All(this, true);",
    "new": "BulletClass::~BulletClass(void)\n{\n\t{ extern void YR_Ext_Bullet_Destroy(BulletClass *); YR_Ext_Bullet_Destroy(this); }\n\tDetach_This_From_All(this, true);",

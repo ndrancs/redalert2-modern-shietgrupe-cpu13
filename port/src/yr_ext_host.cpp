@@ -1041,6 +1041,15 @@ void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *max
     if (maximum) *maximum = range->max;
 }
 
+double yr_ext_weapon_disk_laser_radius(void const *type_key, double fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = weapon_ext().find(type_key);
+    return found != weapon_ext().end() && found->second.disk_laser_radius >= 0.0
+        ? found->second.disk_laser_radius
+        : fallback;
+}
+
 int yr_ext_weapon_charge_turret(void const *type_key, int burst_index, int fallback)
 {
     if (!ext_enabled()) return fallback;

@@ -19,13 +19,13 @@
   "capabilities": 167,
   "hooks": 2099,
   "ini_keys": 2603,
-  "features": 27,
+  "features": 28,
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2036,
+   "mapped": 2035,
    "implemented": 2,
-   "integrated": 7,
+   "integrated": 8,
    "host_tested": 39,
    "gameplay_validated": 0,
    "unsupported": 15
@@ -34,7 +34,7 @@
    "remaining": 3,
    "mapped": 0,
    "implemented": 0,
-   "integrated": 13,
+   "integrated": 14,
    "host_tested": 11,
    "gameplay_validated": 0,
    "unsupported": 0
@@ -2526,6 +2526,10 @@
     },
     {
      "name": "OmniFire.TurnToTarget",
+     "status": "integrated"
+    },
+    {
+     "name": "Weapon DiskLaser.Radius",
      "status": "integrated"
     },
     {
@@ -11816,12 +11820,12 @@
    "file": "src/Ext/WeaponType/Hooks.DiskLaserRadius.cpp",
    "line": 23,
    "capability": "src/Ext/WeaponType",
-   "status": "mapped",
+   "status": "integrated",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "DiskLaser.Radius updates DiskLaserClass::DrawCoords from the active weapon type at the start of DiskLaserClass::AI (yr/fixups.json); CI verification pending."
   },
   {
    "site": "0x004A7696|src/Misc/Hooks.LaserDraw.cpp|336|hook|DiskLaser_Update_ActivateMainBeam_Tracking",
@@ -77811,6 +77815,7 @@
     "TechnoClass::AI integration (effect tick and shield update once per update)",
     "Type conversion replaces the old type's effects and shield",
     "Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove)",
+    "Weapon DiskLaser.Radius",
     "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)"
    ]
   },
@@ -78299,6 +78304,28 @@
     "tests/yr_ext_host_test.cpp"
    ],
    "limitations": "Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported.",
+   "reason": "",
+   "impact": ""
+  },
+  {
+   "name": "Weapon DiskLaser.Radius",
+   "layer": "phobos",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/WeaponType"
+   ],
+   "families": [],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/fixups.json",
+    "yr/glue/yr_ext_engine.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Uses the active weapon's configured radius to update the engine's shared 16-point table at DiskLaserClass::AI. CI verification is pending.",
    "reason": "",
    "impact": ""
   },

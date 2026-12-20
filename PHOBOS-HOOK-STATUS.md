@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2036 |
+| remaining | 2035 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,9 +27,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2036 |
+| mapped | 2035 |
 | implemented | 2 |
-| integrated | 7 |
+| integrated | 8 |
 | host_tested | 39 |
 | gameplay_validated | 0 |
 | unsupported | 15 |
@@ -40,8 +40,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2084 |
-| implemented or better | 48 |
-| integrated or better | 46 |
+| implemented or better | 49 |
+| integrated or better | 47 |
 | host_tested or better | 39 |
 | gameplay_validated or better | 0 |
 
@@ -338,7 +338,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
 | src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 integrated |
-| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 3 | 0 | 0 | 8 | 1 remaining, 3 integrated, 1 host_tested |
+| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 1 | 3 | 0 | 0 | 7 | 1 remaining, 4 integrated, 1 host_tested |
 | src/Ext/Cell | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/PhobosToolTip.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
@@ -394,7 +394,7 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 13 |
+| integrated | 14 |
 | host_tested | 11 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
@@ -424,6 +424,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | TechnoClass::AI integration (effect tick and shield update once per update) | host_tested | - | YR_Ext_Techno_AI_Tick | `src/Ext/Techno` | `yr/glue/yr_ext_engine.cpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated. |
 | phobos | Type conversion replaces the old type's effects and shield | host_tested | - | - | `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Tested at the host table level; a real Convert.Water/Land scenario is not validated. |
 | phobos | Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) | host_tested | - | - | `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_warhead.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported. |
+| phobos | Weapon DiskLaser.Radius | integrated | - | - | `src/Ext/WeaponType` | `yr/fixups.json` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Uses the active weapon's configured radius to update the engine's shared 16-point table at DiskLaserClass::AI. CI verification is pending. |
 | phobos | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) | host_tested | - | - | `src/Ext/WeaponType` `src/Ext/Rules` `src/Ext/Techno` | `yr/fixups.json` `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Host-tested with weapon and CombatDamage ranges, including disabled mode. Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias; gameplay validation remains. |
 | phobos | Weapon burst delays | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | Only Burst.Delays is read; Burst.FireWithinSequence is not. |
 | phobos | Weapon laser thickness and single colour | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | The beam colour falloff rewrite is not ported; the value applies to every laser CreateLaser builds (Phobos only to simulated bullet lasers). One shared seam owns Ares row 280. |
@@ -475,7 +476,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Side | 12 | remaining | - | - |
 | src/Ext/Script | 11 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
-| src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon DiskLaser.Radius (integrated); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Cell | 10 | remaining | - | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | remaining | - | - |
 | src/Misc/PhobosToolTip.cpp | 10 | remaining | - | - |
@@ -1348,7 +1349,7 @@ None: every sidecar entry matches a site.
 | 0x004A3E8A | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1760 | src/ddraw.cpp | 74 | - | mapped | - | - | - | - |
 | 0x004A3EB7 | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1761 | src/ddraw.cpp | 119 | - | mapped | - | - | - | - |
 | 0x004A3F7C | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1762 | src/ddraw.cpp | 316 | - | mapped | - | - | - | - |
-| 0x004A757B | hook | DiskLaser_Circle | src/Ext/WeaponType/Hooks.DiskLaserRadius.cpp:23 | src/disklaser.cpp | 571 | agree | mapped | - | - | - | - |
+| 0x004A757B | hook | DiskLaser_Circle | src/Ext/WeaponType/Hooks.DiskLaserRadius.cpp:23 | DiskLaser.Radius updates DiskLaserClass::DrawCoords from the active weapon type at the start of DiskLaserClass::AI (yr/fixups.json); CI verification pending. | 571 | agree | integrated | - | - | - | - |
 | 0x004A7696 | hook | DiskLaser_Update_ActivateMainBeam_Tracking | src/Misc/Hooks.LaserDraw.cpp:336 | src/disklaser.cpp | 854 | agree | mapped | - | - | - | - |
 | 0x004A8F3E | hook | DisplayClass_BuildingProximityCheck_BeforeChecks | src/Ext/BuildingType/Hooks.cpp:203 | src/display.cpp | 142 | agree | mapped | - | - | - | - |
 | 0x004A8FD7 | hook | DisplayClass_BuildingProximityCheck_BuildArea | src/Ext/BuildingType/Hooks.cpp:236 | src/display.cpp | 295 | agree | mapped | - | - | - | - |

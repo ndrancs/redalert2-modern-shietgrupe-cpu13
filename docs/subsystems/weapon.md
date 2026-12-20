@@ -65,7 +65,7 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | `Beam.Color`, `Beam.Duration`, `Beam.Amplitude`, `Beam.IsHouseColor` | **host_tested** | parsed into `BeamData`; the beam colour-falloff rewrite (`Hooks.LaserDraw.cpp` `LaserDrawClass_DrawInHouseColor_BetterDrawing`) is not ported |
 | `LaserZAdjust`, `LaserPositionUpdate`, `LaserPositionUpdate.StopOnFirerConvert` | **host_tested** | parsed; needs a `TechnoClass::LaserZap` seam (`0x6FD210/0x6FD3FD/0x6FD446`) |
 | `EBoltZAdjust`, `EBoltZAdjust.ClampInitialDepthForBuilding` | **host_tested** | parsed; needs the `TechnoClass::FireEBolt` z-adjust seam (`0x6FD4E4/0x6FD4ED`) |
-| `DiskLaser.Radius` | **host_tested** | parsed (`disk_laser_radius`); needs `DiskLaserClass::DrawCoords` rewrite at `src/disklaser.cpp:58` (`0x4A757B`) |
+| `DiskLaser.Radius` | **integrated** | updates the engine's 16-point `DrawCoords` table from the active weapon at the start of `DiskLaserClass::AI`; default remains 240 |
 | `VisualScatter` | **host_tested** | parsed flag; needs the bullet draw seam |
 
 ### 2.2 Bolt (EBolt) keys - see also section 5
@@ -127,7 +127,7 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | `0x469363` | `BulletClass_DetonateAt_PlantIvanBombs` | **unsupported** |
 | `0x4393F2` | `BombClass_SDDTOR` | **unsupported** |
 | `0x438D44` | `BombListClass_AI_Visibility` | **unsupported** |
-| `0x4A757B` | `DiskLaser_Circle` | **unsupported** (`DiskLaser.Radius` model parsed; anchor `disklaser.cpp:58`) |
+| `0x4A757B` | `DiskLaser_Circle` | **integrated** (updates `DiskLaserClass::DrawCoords` from the active weapon in `DiskLaserClass::AI`) |
 
 ## 3. WarheadType capability matrix
 

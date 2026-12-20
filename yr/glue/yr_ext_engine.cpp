@@ -25,6 +25,7 @@
 #include "house.h"
 #include "bullet.h"
 #include "bullettype.h"
+#include "disklaser.h"
 #include "combat.h"
 #include "cell.h"
 #include "conquer.h"
@@ -596,6 +597,33 @@ int YR_Ext_Weapon_ROF_Random_Delay(WeaponTypeClass const *weapon)
 	int maximum = 2;
 	yr_ext_weapon_rof_random_delay(weapon, &minimum, &maximum);
 	return minimum >= maximum ? minimum : Random_Pick(minimum, maximum);
+}
+
+// Phobos DiskLaser_Circle changes the shared 16-point table when the firing
+// weapon's type radius changes. Update it at the start of each DiskLaser AI,
+// where the exact weapon pointer is available (no saved-class state added).
+void YR_Ext_DiskLaser_Radius(WeaponTypeClass const *weapon)
+{
+	static double const cosine[16] = {
+		0.0, 0.37460659341591196, 0.7071067811865474, 0.9205048534524403,
+		1.0, 0.9271838545667874, 0.7071067811865476, 0.3907311284892737,
+		0.0, -0.37460659341591207, -0.7071067811865475, -0.9205048534524404,
+		-1.0, -0.9271838545667874, -0.5735764363510464, -0.22495105434386525
+	};
+	static double const sine[16] = {
+		-1.0, -0.9271838545667874, -0.7071067811865477, -0.3907311284892739,
+		0.0, 0.374606593415912, 0.7071067811865476, 0.9205048534524404,
+		1.0, 0.9271838545667874, 0.7071067811865476, 0.39073112848927377,
+		0.0, -0.37460659341591207, -0.8191520442889916, -0.9743700647852351
+	};
+	double radius = weapon ? yr_ext_weapon_disk_laser_radius(weapon, 240.0) : 240.0;
+	static double last_radius = 240.0;
+	if (radius == last_radius) return;
+	for (int i = 0; i < 16; ++i) {
+		DiskLaserClass::DrawCoords[i].X = (int)(cosine[i] * radius);
+		DiskLaserClass::DrawCoords[i].Y = (int)(sine[i] * radius);
+	}
+	last_radius = radius;
 }
 
 int YR_Ext_Weapon_ExtraWarhead(WeaponTypeClass const *weapon, int weapon_damage, int *damage, int *full);

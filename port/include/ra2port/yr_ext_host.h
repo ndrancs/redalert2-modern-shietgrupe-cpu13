@@ -76,6 +76,8 @@ int yr_ext_weapon_single_color(void const *type_key);
 int yr_ext_weapon_burst_delay(void const *type_key, int burst_index);
 /* ROF.RandomDelay, falling back to the CombatDamage rules range. */
 void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *maximum);
+/* DiskLaser.Radius; the caller supplies the engine's 240-pixel default. */
+double yr_ext_weapon_disk_laser_radius(void const *type_key, double fallback);
 /* OmniFire.TurnToTarget for a weapon that already has OmniFire=yes. */
 int yr_ext_weapon_omni_turn(void const *type_key);
 /* ChargeTurret.Delays for one burst shot (the last repeats): the engine's
