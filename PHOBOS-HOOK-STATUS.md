@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2038 |
+| remaining | 2037 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,9 +27,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2038 |
+| mapped | 2037 |
 | implemented | 2 |
-| integrated | 6 |
+| integrated | 7 |
 | host_tested | 38 |
 | gameplay_validated | 0 |
 | unsupported | 15 |
@@ -40,8 +40,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2084 |
-| implemented or better | 46 |
-| integrated or better | 44 |
+| implemented or better | 47 |
+| integrated or better | 45 |
 | host_tested or better | 38 |
 | gameplay_validated or better | 0 |
 
@@ -316,7 +316,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
 | src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 3 | 0 | 0 | 78 | - |
 | src/Ext/House | 68 | 67 | 1 | 0 | 0 | 1 | 0 | 0 | 67 | 1 remaining |
-| src/Ext/Bullet | 64 | 64 | 0 | 0 | 0 | 10 | 0 | 0 | 54 | 1 host_tested |
+| src/Ext/Bullet | 64 | 64 | 0 | 0 | 1 | 10 | 0 | 0 | 53 | 1 host_tested |
 | src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 8 | 0 | 0 | 37 | 1 remaining |
@@ -1201,7 +1201,7 @@ None: every sidecar entry matches a site.
 | 0x00468E9F | hook | BulletClass_Explode_TargetSnapChecks2 | src/Ext/Bullet/Hooks.cpp:495 | src/bullet.cpp | 287 | agree | mapped | - | - | - | - |
 | 0x00468EB3 | hook | BulletClass_Explodes_AirburstCheck1 | src/Ext/Bullet/Hooks.DetonateLogics.cpp:712 | src/bullet.cpp | 307 | agree | mapped | - | - | - | - |
 | 0x00468FF4 | hook | BulletClass_Explodes_AirburstCheck2 | src/Ext/Bullet/Hooks.DetonateLogics.cpp:724 | src/bullet.cpp | 628 | agree | mapped | - | - | - | - |
-| 0x0046902C | hook | BulletClass_Explode_Cluster | src/Ext/Bullet/Hooks.cpp:401 | src/bullet.cpp | 684 | agree | mapped | - | - | - | - |
+| 0x0046902C | hook | BulletClass_Explode_Cluster | src/Ext/Bullet/Hooks.cpp:401 | BulletClass::Bullet_Explodes uses the cached BulletType ClusterScatter.Min/Max range via YR_Ext_Bullet_Cluster_Scatter (yr/fixups.json). | 684 | agree | integrated | - | - | - | - |
 | 0x004690C1 | hook | BulletClass_Logics_DetonateOnAllMapObjects | src/Ext/Bullet/Hooks.DetonateLogics.cpp:80 | src/bullet.cpp | 17 | agree | mapped | - | - | - | - |
 | 0x004690D4 | hook | BulletClass_Logics_NewChecks | src/Ext/Bullet/Hooks.DetonateLogics.cpp:9 | src/bullet.cpp | 36 | agree | mapped | - | - | - | - |
 | 0x00469150 | hook | BulletClass_Detonate_ApplyRadiation | src/Ext/RadSite/Hooks.cpp:35 | src/bullet.cpp | 160 | agree | mapped | - | - | - | - |

@@ -367,6 +367,7 @@ double yr_ext_unit_harvester_dump_rate(void const *type_key, double fallback);
 double yr_ext_unit_harvester_load_rate(void const *type_key, double fallback);
 /* Bullet Gravity= (and the floater half): the adjusted gravity, or the engine's. */
 double yr_ext_bullet_gravity(void const *type_key, double fallback, int floater);
+void yr_ext_bullet_cluster_scatter_bounds(void const *type_key, int *minimum, int *maximum);
 /* BulletType AAOnly: this bullet may only engage air targets. */
 int yr_ext_bullet_aa_only(void const *type_key);
 /* BulletType MissileSafetyAltitude: the altitude below which a missile is not

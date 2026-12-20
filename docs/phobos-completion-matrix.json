@@ -23,9 +23,9 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2038,
+   "mapped": 2037,
    "implemented": 2,
-   "integrated": 6,
+   "integrated": 7,
    "host_tested": 38,
    "gameplay_validated": 0,
    "unsupported": 15
@@ -9613,12 +9613,12 @@
    "file": "src/Ext/Bullet/Hooks.cpp",
    "line": 401,
    "capability": "src/Ext/Bullet",
-   "status": "mapped",
+   "status": "integrated",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "BulletClass::Bullet_Explodes uses the cached BulletType ClusterScatter.Min/Max range via YR_Ext_Bullet_Cluster_Scatter (yr/fixups.json)."
   },
   {
    "site": "0x004690C1|src/Ext/Bullet/Hooks.DetonateLogics.cpp|80|hook|BulletClass_Logics_DetonateOnAllMapObjects",

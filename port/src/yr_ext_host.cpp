@@ -1816,6 +1816,16 @@ double yr_ext_bullet_gravity(void const *type_key, double fallback, int floater)
     return yr_ext::adjusted_gravity(found->second, fallback, floater != 0);
 }
 
+void yr_ext_bullet_cluster_scatter_bounds(void const *type_key, int *minimum, int *maximum)
+{
+    if (!minimum || !maximum) return;
+    auto found = bullet_ext().find(type_key);
+    yr_ext::BulletExtData defaults;
+    yr_ext::BulletExtData const &data = ext_enabled() && found != bullet_ext().end() ? found->second : defaults;
+    *minimum = data.cluster_scatter_min;
+    *maximum = data.cluster_scatter_max;
+}
+
 int yr_ext_bullet_aa_only(void const *type_key)
 {
     if (!ext_enabled()) return 0;
