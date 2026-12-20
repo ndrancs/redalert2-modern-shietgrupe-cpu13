@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2024 |
+| remaining | 2023 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2024 |
+| mapped | 2023 |
 | implemented | 4 |
 | integrated | 7 |
-| host_tested | 40 |
+| host_tested | 41 |
 | gameplay_validated | 0 |
 | unsupported | 24 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2075 |
-| implemented or better | 51 |
-| integrated or better | 47 |
-| host_tested or better | 40 |
+| implemented or better | 52 |
+| integrated or better | 48 |
+| host_tested or better | 41 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -310,7 +310,7 @@ site at that address and a site entry overrides it field by field.
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 8 | 0 | 0 | 457 | 1 remaining, 9 host_tested |
-| src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
+| src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 2 | 0 | 0 | 294 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
@@ -2793,7 +2793,7 @@ None: every sidecar entry matches a site.
 | 0x0075D1A9 | hook | WarheadTypeClass_CTOR | src/Ext/WarheadType/Body.cpp:904 | src/warhead.cpp | 745 | agree | mapped | - | - | - | - |
 | 0x0075DEA0 | hook | WarheadTypeClass_LoadFromINI | src/Ext/WarheadType/Body.cpp:923 | src/warhead.cpp | 2816 | agree | mapped | - | - | - | - |
 | 0x0075E5C8 | hook | WarheadTypeClass_SDDTOR | src/Ext/WarheadType/Body.cpp:913 | src/warhead.cpp | 184 | agree | mapped | - | - | - | - |
-| 0x0075EE49 | hook | WaveClass_DrawSonic_CrashFix | src/Misc/Hooks.BugFixes.cpp:1878 | src/wave.cpp | 89 | agree | mapped | - | - | - | - |
+| 0x0075EE49 | hook | WaveClass_DrawSonic_CrashFix | src/Misc/Hooks.BugFixes.cpp:1878 | WaveClass::Set_Sonic_Pixel bounds its RadiusTable index by the pinned array extent and clamps the color index to 12; the shared Ares seam then applies Wave.Color. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661552970. | 89 | agree | host_tested | - | - | - | - |
 | 0x0075F39D | hook | WaveClass_DamageAI_AmbientDamageWarhead | src/Ext/Techno/Hooks.WeaponEffects.cpp:150 | src/wave.cpp | 109 | agree | mapped | - | - | - | - |
 | 0x0075F415 | hook | WaveClass_DamageAI_AmbientDamageIgnoreTarget | src/Ext/Techno/Hooks.WeaponEffects.cpp:163 | src/wave.cpp | 229 | agree | mapped | - | - | - | - |
 | 0x0075F635 | hook | WaveClass_PointerExpired_TargetFix | src/Misc/Hooks.BugFixes.cpp:1796 | src/wave.cpp | 37 | agree | mapped | - | - | - | - |

@@ -15,14 +15,14 @@ hooks, E needs a missing engine function (STOP), F UI/render/platform.
 | C | 223 | 165 | 0 | 0 | 58 | the function symbol and line from symbols.tsv plus its decomp source; emits a head/tail call with a typed bridge | yes for the mechanics: fixup rows + ext_overlap; a generator must supply the call text per function |
 | D | 1374 | 1314 | 7 | 34 | 19 | an agent: the decomp body, the registers read and the return address must be understood by hand | no: the Ares pipeline only supplies the fixup row, not the logic |
 | E | 21 | 21 | 0 | 0 | 0 | an engine function the pinned subset lacks - STOP until it is reconstructed | no: blocked before the pipeline |
-| F | 302 | 288 | 0 | 5 | 9 | a UI/render lane: the draw surface, shapes and layout, not the simulation | no: separate lane |
+| F | 302 | 287 | 0 | 6 | 9 | a UI/render lane: the draw surface, shapes and layout, not the simulation | no: separate lane |
 
 Total sites: 2099.
 
 Ranked by unblocked work (remaining sites a generator could convert):
 
 1. class D - 1314 remaining of 1374.
-2. class F - 288 remaining of 302.
+2. class F - 287 remaining of 302.
 3. class C - 165 remaining of 223.
 4. class B - 131 remaining of 132.
 5. class A - 47 remaining of 47.

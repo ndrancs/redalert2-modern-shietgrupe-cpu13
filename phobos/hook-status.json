@@ -18,6 +18,10 @@
    "note": "Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::GetRefund anchor through the engine and host side tables. CI compile required before this state advances.",
    "status": "implemented"
   },
+  "0x0075EE49|src/Misc/Hooks.BugFixes.cpp|1878|hook|WaveClass_DrawSonic_CrashFix": {
+   "note": "WaveClass::Set_Sonic_Pixel bounds its RadiusTable index by the pinned array extent and clamps the color index to 12; the shared Ares seam then applies Wave.Color. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661552970.",
+   "status": "host_tested"
+  },
   "0x00423365": {
    "note": "natively at the same address: AnimClass::Draw_It's extra shadow draws are gated by the type's ExtraShadow (yr/fixups.json; YR_Ext_Anim_Extra_Shadow)",
    "status": "host_tested"
