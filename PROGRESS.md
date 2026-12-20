@@ -1167,3 +1167,7 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 ## Startup/menu unsupported sweep
 
 - `wave/class-f-ui-startup` (`76bbea8`) passed arm64, combined, and Ares+Phobos CI: run 50637156088. It marks nine startup/briefing/preview hooks unsupported because their addresses map to unrelated reconstructed functions or require unverified Win32 UI contracts; no engine fixups were emitted. Hook delta: 0 emitted, 9 masked. Ares overlap remains 20 rows across 15 shared seams. Merged to `android-port`; census: 2,099 sites, 7 integrated, 40 host-tested, 24 unsupported, 2,026 remaining, 0 gameplay-validated. Class E STOP list remains 21 entries. One separate FactoryPlant cost collision with Ares row 7176 remains documented and blocked pending resolution.
+
+## B5 candidate preparation
+
+- Advanced the Android candidate to `0.1.4-android B5` / versionCode 5 on the integrated head after run 50638093748 passed arm64, combined, Ares+Phobos, and standard APK packaging. B5 remains pending its final-head CI and private Ares+Phobos APK receipt. The FactoryPlant restricted-cost wave remains blocked by Ares row 7176; gameplay validation stays 0.
