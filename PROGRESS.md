@@ -978,6 +978,11 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- AttackMove.IgnoreWeaponCheck at TechnoTypeClass::CanAttackMove (class D,
+  function-head hook): e55c6cc. With the [General] flag on, a type without a
+  primary weapon may still attack-move (PreventAttackMove still decides).
+  Hook 0x00711E90 host_tested. Host test (both modes), preflight with the Ares
+  fixups and the techtype/glue/host NDK objects green. CI run in flight.
 - Units_RepairRate at BuildingClass::Do_MISSION_REPAIR (class D): c19138a.
   The building type overrides the rules URepairRate the repair stage counts
   against; the two identical IRepairRate lines stay untouched (ambiguous
