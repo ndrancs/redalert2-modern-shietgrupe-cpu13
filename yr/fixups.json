@@ -2910,6 +2910,12 @@
    "old": "\tptr = List.First();\n\twhile (ptr->Is_Valid()) {\n\t\tSubBlock * block;\n\n\t\tblock = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);",
    "new": "\t// [Sources] archives take precedence for this entry; absent names fall back to List order.\n\tfor (int source = 0; ; ++source) {\n\t\tchar const * archive = NULL;\n\t\tif (!ra2port_mod_source(filename, source, &archive)) break;\n\t\tbool matched = false;\n\t\tptr = List.First();\n\t\twhile (ptr->Is_Valid()) {\n\t\t\tif (MixFileNameEquals(ptr->Filename, archive)) {\n\t\t\t\tmatched = true;\n\t\t\t\tSubBlock * block = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);\n\t\t\t\tif (block != NULL) {\n\t\t\t\t\tif (mixfile != NULL) *mixfile = ptr;\n\t\t\t\t\tif (size != NULL) *size = block->Size;\n\t\t\t\t\tif (realptr != NULL) *realptr = NULL;\n\t\t\t\t\tif (offset != NULL) *offset = block->Offset;\n\t\t\t\t\tif (realptr != NULL && ptr->Data != NULL) *realptr = (char *)ptr->Data + block->Offset;\n\t\t\t\t\tif (ptr->Data == NULL && offset != NULL) *offset += ptr->DataStart;\n\t\t\t\t\treturn(true);\n\t\t\t\t}\n\t\t\t}\n\t\t\tptr = ptr->Next();\n\t\t}\n\t\tif (!matched) fprintf(stderr, \"mod: [Sources] archive %s for %s is not loaded; using normal MIX order\\n\", archive, filename);\n\t}\n\n\tptr = List.First();\n\twhile (ptr->Is_Valid()) {\n\t\tSubBlock * block;\n\n\t\tblock = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);",
    "why": "Native mod support: honor the mod.ini [Sources] preference before the engine?s normal MixFileClass::List walk, and log a missing archive before the documented fallback. The exact Offset signature and Filename member are from the pinned decomp; no saved class layout changes."
+  },
+  {
+   "file": "src/wave.cpp",
+   "old": "\tint amplitude = abs(SineTable[WaveEC + radius]);\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];",
+   "new": "\tint amplitude = MIN(12, abs(SineTable[WaveEC + radius]));\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];",
+   "why": "Phobos WaveClass_DrawSonic_CrashFix (0x75EE49) clamps the sonic wave color index to 12 because index 13 is uninitialized and the 14-entry color buffer must not be read past. This verified source expression computes that exact index in WaveClass::Set_Sonic_Pixel (0x75EDF0); the amplitude table access and intensity lookup are thereby bounded without changing saved layouts."
   }
  ]
 }
