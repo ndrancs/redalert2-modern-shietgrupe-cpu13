@@ -40,6 +40,11 @@ extern "C" bool ra2port_mod_string(int index, char const **label, char const **t
 
 int main()
 {
+    ra2port::set_mod_dir("/tmp/previous-mod");
+    CHECK(ra2port::mod_dir() && std::string(ra2port::mod_dir()) == "/tmp/previous-mod");
+    ra2port::set_mod_dir(nullptr); // a vanilla/game swap drops the previous mod root
+    CHECK(ra2port::mod_dir() == nullptr);
+
     char const *label = nullptr;
     char const *text = nullptr;
     CHECK(!ra2port_mod_string(0, &label, &text));          // nothing set yet
