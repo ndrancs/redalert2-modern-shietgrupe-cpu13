@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2053 |
+| remaining | 2040 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,19 +27,19 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2053 |
+| mapped | 2040 |
 | implemented | 2 |
 | integrated | 6 |
 | host_tested | 38 |
 | gameplay_validated | 0 |
-| unsupported | 0 |
+| unsupported | 13 |
 | **total** | **2099** |
 
 ### Cumulative milestones (at least this state)
 
 | milestone | hooks |
 |---|---:|
-| mapped or better | 2099 |
+| mapped or better | 2086 |
 | implemented or better | 46 |
 | integrated or better | 44 |
 | host_tested or better | 38 |
@@ -52,7 +52,7 @@ regression test, and `gameplay_validated` a real gameplay run. Compilation never
 past integrated. `remaining` is the hooks still at `mapped` only; `unsupported` is its
 own state and is not remaining.
 
-Blocked: 0 (see the reason/impact columns)
+Blocked: 13 (see the reason/impact columns)
 
 ## Shared addresses (several hook sites at one address)
 
@@ -71,12 +71,12 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x0041AA80 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:466` hook `AircraftClass_AssignDestination_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:466` hook `AircraftClass_AssignDestination_SyncLog` - unsupported
 - `src/Phobos.cpp:460` apply `(unnamed)` - mapped
 
 ### 0x0041BB30 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:512` hook `AircraftClass_OverrideMission_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:512` hook `AircraftClass_OverrideMission_SyncLog` - unsupported
 - `src/Phobos.cpp:472` apply `(unnamed)` - mapped
 
 ### 0x0043B150 (2 sites)
@@ -91,12 +91,12 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x00443B90 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:439` hook `BuildingClass_AssignTarget_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:439` hook `BuildingClass_AssignTarget_SyncLog` - unsupported
 - `src/Phobos.cpp:454` apply `(unnamed)` - mapped
 
 ### 0x00455D50 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:477` hook `BuildingClass_AssignDestination_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:477` hook `BuildingClass_AssignDestination_SyncLog` - unsupported
 - `src/Phobos.cpp:463` apply `(unnamed)` - mapped
 
 ### 0x00465D40 (2 sites)
@@ -137,7 +137,7 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x004C9300 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:416` hook `FacingClass_Set_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:416` hook `FacingClass_Set_SyncLog` - unsupported
 - `src/Phobos.cpp:448` apply `(unnamed)` - mapped
 
 ### 0x004D4203 (2 sites)
@@ -157,7 +157,7 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x004D8F40 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:523` hook `FootClass_OverrideMission_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:523` hook `FootClass_OverrideMission_SyncLog` - unsupported
 - `src/Phobos.cpp:475` apply `(unnamed)` - mapped
 
 ### 0x004F7877 (2 sites)
@@ -172,12 +172,12 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x0051AA40 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:488` hook `InfantryClass_AssignDestination_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:488` hook `InfantryClass_AssignDestination_SyncLog` - unsupported
 - `src/Phobos.cpp:466` apply `(unnamed)` - mapped
 
 ### 0x0051B1F0 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:428` hook `InfantryClass_AssignTarget_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:428` hook `InfantryClass_AssignTarget_SyncLog` - unsupported
 - `src/Phobos.cpp:451` apply `(unnamed)` - mapped
 
 ### 0x0051BFA2 (2 sites)
@@ -217,12 +217,12 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x0065C7D0 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:392` hook `Random2Class_Random_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:392` hook `Random2Class_Random_SyncLog` - unsupported
 - `src/Phobos.cpp:442` apply `(unnamed)` - mapped
 
 ### 0x0065C88A (2 sites)
 
-- `src/Misc/SyncLogging.cpp:402` hook `Random2Class_RandomRanged_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:402` hook `Random2Class_RandomRanged_SyncLog` - unsupported
 - `src/Phobos.cpp:445` apply `(unnamed)` - mapped
 
 ### 0x00679CAF (2 sites)
@@ -257,7 +257,7 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x006FCDB0 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:450` hook `TechnoClass_AssignTarget_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:450` hook `TechnoClass_AssignTarget_SyncLog` - unsupported
 - `src/Phobos.cpp:457` apply `(unnamed)` - mapped
 
 ### 0x006FD446 (2 sites)
@@ -277,7 +277,7 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x007013A0 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:534` hook `TechnoClass_OverrideMission_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:534` hook `TechnoClass_OverrideMission_SyncLog` - unsupported
 - `src/Phobos.cpp:478` apply `(unnamed)` - mapped
 
 ### 0x0071067B (2 sites)
@@ -297,7 +297,7 @@ site at that address and a site entry overrides it field by field.
 
 ### 0x00741970 (2 sites)
 
-- `src/Misc/SyncLogging.cpp:499` hook `UnitClass_AssignDestination_SyncLog` - mapped
+- `src/Misc/SyncLogging.cpp:499` hook `UnitClass_AssignDestination_SyncLog` - unsupported
 - `src/Phobos.cpp:469` apply `(unnamed)` - mapped
 
 ### 0x0074A70E (2 sites)
@@ -334,7 +334,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/RadSite | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 0 | 13 | 1 integrated |
 | src/Ext/SWType | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 remaining |
 | src/Ext/Sidebar | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 remaining |
-| src/Misc/SyncLogging.cpp | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | - |
+| src/Misc/SyncLogging.cpp | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 13 | 4 | - |
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
 | src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 integrated |
@@ -854,7 +854,7 @@ None: every sidecar entry matches a site.
 | 0x0041A5C7 | hook | AircraftClass_Mission_Guard_StartAreaGuard | src/Ext/Aircraft/Hooks.cpp:797 | src/aircraft.cpp | 7 | agree | mapped | - | - | - | - |
 | 0x0041A96C | hook | AircraftClass_Mission_AreaGuard | src/Ext/Aircraft/Hooks.cpp:821 | src/aircraft.cpp | 44 | agree | mapped | - | - | - | - |
 | 0x0041A982 | hook | AircraftClass_Mission_AreaGuard | src/Ext/Aircraft/Hooks.cpp:820 | src/aircraft.cpp | 66 | agree | mapped | - | - | - | - |
-| 0x0041AA80 | hook | AircraftClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:466 | src/aircraft.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x0041AA80 | hook | AircraftClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:466 | src/aircraft.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x0041AA80 | apply |  | src/Phobos.cpp:460 | src/aircraft.cpp | 0 | - | mapped | - | - | - | - |
 | 0x0041AB09 | function_jump |  | src/Ext/Aircraft/Hooks.cpp:567 | src/aircraft.cpp | 137 | - | mapped | - | - | - | - |
 | 0x0041AC0A | function_jump |  | src/Ext/Aircraft/Hooks.cpp:568 | src/aircraft.cpp | 394 | - | mapped | - | - | - | - |
@@ -863,7 +863,7 @@ None: every sidecar entry matches a site.
 | 0x0041AC68 | function_jump |  | src/Ext/Aircraft/Hooks.cpp:571 | src/aircraft.cpp | 488 | - | mapped | - | - | - | - |
 | 0x0041ACB9 | function_jump |  | src/Ext/Aircraft/Hooks.cpp:572 | src/aircraft.cpp | 569 | - | mapped | - | - | - | - |
 | 0x0041AE00 | hook | AircraftClass_See_DynamicSight | src/Ext/Techno/Hooks.cpp:2105 | src/aircraft.cpp | 16 | agree | mapped | - | - | - | - |
-| 0x0041BB30 | hook | AircraftClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:512 | src/aircraft.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x0041BB30 | hook | AircraftClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:512 | src/aircraft.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x0041BB30 | apply |  | src/Phobos.cpp:472 | src/aircraft.cpp | 0 | - | mapped | - | - | - | - |
 | 0x0041C8C0 | hook | AircraftTypeClass_CTOR | src/Ext/AircraftType/Body.cpp:97 | src/airctype.cpp | 16 | agree | mapped | - | - | - | - |
 | 0x0041CA96 | hook | AircraftTypeClass_DTOR | src/Ext/AircraftType/Body.cpp:122 | src/airctype.cpp | 118 | agree | mapped | - | - | - | - |
@@ -1022,7 +1022,7 @@ None: every sidecar entry matches a site.
 | 0x00443A9A | jump |  | src/Ext/Building/Hooks.Selling.cpp:59 | src/building.cpp | 570 | - | mapped | - | - | - | - |
 | 0x00443AB0 | hook | TechnoClass_AllowDeployControlledMCV | src/Ext/Unit/Hooks.DeploysInto.cpp:12 | src/building.cpp | 592 | differ | mapped | - | - | - | - |
 | 0x00443B1C | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:56 | src/building.cpp | 700 | differ | mapped | - | - | - | - |
-| 0x00443B90 | hook | BuildingClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:439 | src/building.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x00443B90 | hook | BuildingClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:439 | src/building.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x00443B90 | apply |  | src/Phobos.cpp:454 | src/building.cpp | 0 | - | mapped | - | - | - | - |
 | 0x00443C81 | hook | BuildingClass_ExitObject_InitialClonedHealth | src/Ext/Building/Hooks.cpp:87 | src/building.cpp | 33 | agree | mapped | - | - | - | - |
 | 0x00443CCA | hook | BuildingClass_KickOutUnit_AircraftType_Phobos | src/Ext/Building/Hooks.Production.cpp:221 | src/building.cpp | 106 | agree | mapped | - | - | - | - |
@@ -1138,7 +1138,7 @@ None: every sidecar entry matches a site.
 | 0x00454BF1 | hook | BuildingClass_UpdatePoweredAnim_Temporal | src/Misc/Hooks.BugFixes.cpp:3809 | src/building.cpp | 577 | agree | mapped | - | - | - | - |
 | 0x004555E4 | hook | BuildingClass_IsPowerOnline_Overpower | src/Ext/Building/Hooks.cpp:953 | src/building.cpp | 20 | agree | mapped | - | - | - | - |
 | 0x0045563B | hook | BuildingClass_IsPowerOnline_Overpower | src/Ext/Building/Hooks.cpp:952 | src/building.cpp | 107 | agree | mapped | - | - | - | - |
-| 0x00455D50 | hook | BuildingClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:477 | src/building.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x00455D50 | hook | BuildingClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:477 | src/building.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x00455D50 | apply |  | src/Phobos.cpp:463 | src/building.cpp | 0 | - | mapped | - | - | - | - |
 | 0x0045670D | hook | BuildingClass_GetRadialIndicatorRange_Extras | src/Ext/Building/Hooks.cpp:1253 | src/building.cpp | 93 | agree | mapped | - | - | - | - |
 | 0x00456776 | hook | BuildingClass_DrawRadialIndicator_Visibility | src/Misc/Hooks.UI.cpp:295 | src/building.cpp | 38 | agree | mapped | - | - | - | - |
@@ -1417,7 +1417,7 @@ None: every sidecar entry matches a site.
 | 0x004C77E4 | hook | EventClass_Execute_DeployCommand | src/Ext/Unit/Hooks.cpp:82 | src/event.cpp | 2868 | agree | mapped | - | - | - | - |
 | 0x004C7859 | hook | EventClass_RespondToEvent_CheckControllability | src/Ext/Techno/Hooks.Misc.cpp:1169 | src/event.cpp | 2985 | agree | mapped | - | - | - | - |
 | 0x004C7D5B | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:93 | src/event.cpp | 4267 | agree | mapped | - | - | - | - |
-| 0x004C9300 | hook | FacingClass_Set_SyncLog | src/Misc/SyncLogging.cpp:416 | src/facing.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x004C9300 | hook | FacingClass_Set_SyncLog | src/Misc/SyncLogging.cpp:416 | src/facing.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x004C9300 | apply |  | src/Phobos.cpp:448 | src/facing.cpp | 0 | - | mapped | - | - | - | - |
 | 0x004C9C7B | hook | FactoryClass_QueueProduction_ForceCheckBuilding | src/Ext/Building/Hooks.cpp:700 | src/factory.cpp | 11 | agree | mapped | - | - | - | - |
 | 0x004CA016 | jump |  | src/Ext/Building/Hooks.Production.cpp:123 | src/factory.cpp | 38 | - | mapped | - | - | - | - |
@@ -1468,7 +1468,7 @@ None: every sidecar entry matches a site.
 | 0x004D77BD | hook | FootClass_ObjectClickedAction_NoMove | src/Misc/Hooks.BugFixes.cpp:1392 | src/foot.cpp | 733 | agree | mapped | - | - | - | - |
 | 0x004D7EB5 | hook | FootClass_ActiveClickWith_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:244 | src/foot.cpp | 357 | agree | mapped | - | - | - | - |
 | 0x004D8606 | hook | FootClass_UpdatePosition_Sensors | src/Misc/Hooks.BugFixes.cpp:1556 | src/foot.cpp | 54 | agree | mapped | - | - | - | - |
-| 0x004D8F40 | hook | FootClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:523 | src/foot.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x004D8F40 | hook | FootClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:523 | src/foot.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x004D8F40 | apply |  | src/Phobos.cpp:475 | src/foot.cpp | 0 | - | mapped | - | - | - | - |
 | 0x004D92BF | hook | FootClass_Mission_Enter_CheckLink | src/Ext/Techno/Hooks.Transport.cpp:488 | src/foot.cpp | 47 | agree | mapped | - | - | - | - |
 | 0x004D9510 | hook | FootClass_SetDestination_OpenToppedFireWhileMoving | src/Ext/Techno/Hooks.Transport.cpp:938 | src/foot.cpp | 96 | agree | mapped | - | - | - | - |
@@ -1621,11 +1621,11 @@ None: every sidecar entry matches a site.
 | 0x0051A298 | hook | InfantryClass_UpdatePosition_EnterBuilding_CheckSize | src/Misc/Hooks.BugFixes.cpp:2177 | src/infantry.cpp | 3176 | agree | mapped | - | - | - | - |
 | 0x0051A304 | hook | InfantryClass_UpdatePosition_EnterBioReactor | src/Misc/Hooks.BugFixes.cpp:2125 | src/infantry.cpp | 3284 | agree | mapped | - | - | - | - |
 | 0x0051A996 | hook | InfantryClass_PerCellProcess_KillOnImpassable | src/Misc/Hooks.BugFixes.cpp:648 | src/infantry.cpp | 4966 | agree | mapped | - | - | - | - |
-| 0x0051AA40 | hook | InfantryClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:488 | src/infantry.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x0051AA40 | hook | InfantryClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:488 | src/infantry.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x0051AA40 | apply |  | src/Phobos.cpp:466 | src/infantry.cpp | 0 | - | mapped | - | - | - | - |
 | 0x0051AA84 | hook | InfantryClass_AssignDestination_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:44 | src/infantry.cpp | 68 | agree | mapped | - | - | - | - |
 | 0x0051AB5C | hook | InfantryClass_SetDestination_JJInfFix | src/Misc/Hooks.BugFixes.cpp:2834 | src/infantry.cpp | 284 | agree | mapped | - | - | - | - |
-| 0x0051B1F0 | hook | InfantryClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:428 | src/infantry.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x0051B1F0 | hook | InfantryClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:428 | src/infantry.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x0051B1F0 | apply |  | src/Phobos.cpp:451 | src/infantry.cpp | 0 | - | mapped | - | - | - | - |
 | 0x0051B20E | hook | InfantryClass_AssignTarget_FireOnce | src/Ext/Techno/Hooks.Misc.cpp:884 | src/infantry.cpp | 30 | agree | mapped | - | - | - | - |
 | 0x0051B2BD | hook | InfantryClass_UpdateTarget_IsControlledByHuman | src/Ext/Infantry/Hooks.cpp:53 | src/infantry.cpp | 205 | agree | mapped | - | - | - | - |
@@ -1917,9 +1917,9 @@ None: every sidecar entry matches a site.
 | 0x0065BB67 | hook | RadSite_Deactivate | src/Ext/RadSite/Hooks.cpp:453 | src/ramfile.cpp | 23 | agree | mapped | - | - | - | - |
 | 0x0065BC6E | hook | RadSiteClass_UpdateLevel | src/Ext/RadSite/Hooks.cpp:465 | src/ramfile.cpp | 286 | agree | mapped | - | - | - | - |
 | 0x0065BE01 | hook | RadSiteClass_UpdateLevel | src/Ext/RadSite/Hooks.cpp:464 | src/ramfile.cpp | 257 | agree | mapped | - | - | - | - |
-| 0x0065C7D0 | hook | Random2Class_Random_SyncLog | src/Misc/SyncLogging.cpp:392 | src/random.cpp | 80 | agree | mapped | - | - | - | - |
+| 0x0065C7D0 | hook | Random2Class_Random_SyncLog | src/Misc/SyncLogging.cpp:392 | src/random.cpp | 80 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x0065C7D0 | apply |  | src/Phobos.cpp:442 | src/random.cpp | 80 | - | mapped | - | - | - | - |
-| 0x0065C88A | hook | Random2Class_RandomRanged_SyncLog | src/Misc/SyncLogging.cpp:402 | src/random.cpp | 170 | agree | mapped | - | - | - | - |
+| 0x0065C88A | hook | Random2Class_RandomRanged_SyncLog | src/Misc/SyncLogging.cpp:402 | src/random.cpp | 170 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x0065C88A | apply |  | src/Phobos.cpp:445 | src/random.cpp | 170 | - | mapped | - | - | - | - |
 | 0x0065DBD0 | hook | TeamTypeClass_CreateInstance_Plane | src/Ext/TeamType/Hooks.cpp:3 | src/reinf.cpp | 752 | agree | mapped | - | - | - | - |
 | 0x0065DE82 | hook | TeamTypeClass_CreateTeamMembers_Veterancy | src/Misc/Hooks.BugFixes.cpp:3273 | src/reinf.cpp | 338 | agree | mapped | - | - | - | - |
@@ -2311,7 +2311,7 @@ None: every sidecar entry matches a site.
 | 0x006FCBE6 | hook | TechnoClass_CanFire_BridgeAAFix | src/Ext/Techno/Hooks.Firing.cpp:573 | src/techno.cpp | 2870 | agree | mapped | - | - | - | - |
 | 0x006FCD1D | hook | TechnoClass_CanFire_OpenTopCloakFix | src/Ext/Techno/Hooks.Cloak.cpp:201 | src/techno.cpp | 3181 | agree | mapped | - | - | - | - |
 | 0x006FCD95 | hook | SetDisappearContext | src/Misc/Hooks.BugFixes.cpp:1817 | src/techno.cpp | 85 | differ | mapped | - | - | - | - |
-| 0x006FCDB0 | hook | TechnoClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:450 | src/techno.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x006FCDB0 | hook | TechnoClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:450 | src/techno.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x006FCDB0 | apply |  | src/Phobos.cpp:457 | src/techno.cpp | 0 | - | mapped | - | - | - | - |
 | 0x006FCDD2 | hook | TechnoClass_AssignTarget_DisallowMoving_ResetTarget | src/Ext/Foot/Hooks.DisallowMoving.cpp:339 | src/techno.cpp | 34 | agree | mapped | - | - | - | - |
 | 0x006FCF3E | hook | TechnoClass_SetTarget_After | src/Ext/Techno/Hooks.cpp:1170 | src/techno.cpp | 398 | agree | mapped | - | - | - | - |
@@ -2380,7 +2380,7 @@ None: every sidecar entry matches a site.
 | 0x0070107A | hook | TechnoClass_CanDeploySlashUnload_AmphibiousUnload | src/Ext/Techno/Hooks.Transport.cpp:646 | src/techno.cpp | 810 | agree | mapped | - | - | - | - |
 | 0x007010C1 | hook | TechnoClass_CanShowDeployCursor_UnitsAndAircraft | src/Ext/Techno/Hooks.cpp:1474 | src/techno.cpp | 881 | agree | mapped | - | - | - | - |
 | 0x007012C2 | hook | TechnoClass_WeaponRange | src/Ext/Techno/Hooks.WeaponRange.cpp:5 | src/techno.cpp | 2 | agree | mapped | - | - | - | - |
-| 0x007013A0 | hook | TechnoClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:534 | src/techno.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x007013A0 | hook | TechnoClass_OverrideMission_SyncLog | src/Misc/SyncLogging.cpp:534 | src/techno.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x007013A0 | apply |  | src/Phobos.cpp:478 | src/techno.cpp | 0 | - | mapped | - | - | - | - |
 | 0x007015A2 | hook | TechnoClass_SetOwningHouse_RefreshSidebar | src/Misc/Hooks.BugFixes.cpp:3709 | src/techno.cpp | 258 | agree | mapped | - | - | - | - |
 | 0x007015C9 | hook | TechnoClass_Captured_UpdateTracking | src/Ext/House/Hooks.cpp:198 | src/techno.cpp | 297 | agree | mapped | - | - | - | - |
@@ -2731,7 +2731,7 @@ None: every sidecar entry matches a site.
 | 0x0074132B | hook | UnitClass_GetFireError_DisallowMoving | src/Ext/Foot/Hooks.DisallowMoving.cpp:200 | src/unit.cpp | 859 | agree | mapped | - | - | - | - |
 | 0x00741406 | jump |  | src/Ext/Unit/Hooks.Firing.cpp:5 | src/unit.cpp | 198 | - | mapped | - | - | - | - |
 | 0x00741941 | hook | UnitClass_OverrunSquare_TiltWhenCrushes | src/Ext/Unit/Hooks.Crushing.cpp:23 | src/unit.cpp | 673 | agree | mapped | - | - | - | - |
-| 0x00741970 | hook | UnitClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:499 | src/unit.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x00741970 | hook | UnitClass_AssignDestination_SyncLog | src/Misc/SyncLogging.cpp:499 | src/unit.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x00741970 | apply |  | src/Phobos.cpp:469 | src/unit.cpp | 0 | - | mapped | - | - | - | - |
 | 0x00741A66 | hook | UnitClass_SetDestination_JJVehFix | src/Misc/Hooks.BugFixes.cpp:2857 | src/unit.cpp | 246 | agree | mapped | - | - | - | - |
 | 0x00741A96 | hook | UnitClass_SetDestination_ResetFiringFrame | src/Ext/Unit/Hooks.Firing.cpp:152 | src/unit.cpp | 294 | agree | mapped | - | - | - | - |
