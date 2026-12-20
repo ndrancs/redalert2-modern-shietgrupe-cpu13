@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2054,
+   "mapped": 2053,
    "implemented": 2,
    "integrated": 6,
-   "host_tested": 37,
+   "host_tested": 38,
    "gameplay_validated": 0,
    "unsupported": 0
   },
@@ -29068,12 +29068,12 @@
    "file": "src/Ext/Techno/Hooks.cpp",
    "line": 1270,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "natively at the same head: TechnoTypeClass::CanAttackMove ignores the primary-weapon check when [General] AttackMove.IgnoreWeaponCheck is on (yr/fixups.json; YR_Ext_AttackMove_Ignore_Weapon_Check)"
   },
   {
    "site": "0x00711F39|src/Ext/TechnoType/Hooks.cpp|98|hook|TechnoTypeClass_CostOf_FactoryPlant",

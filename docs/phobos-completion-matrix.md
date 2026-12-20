@@ -23,10 +23,10 @@ The upstream tree is `present`.
 
 | hook state | hooks |
 |---|---:|
-| mapped | 2054 |
+| mapped | 2053 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 37 |
+| host_tested | 38 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 

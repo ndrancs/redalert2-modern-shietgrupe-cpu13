@@ -2672,6 +2672,12 @@
    "why": "Units_RepairRate at BuildingClass::Do_MISSION_REPAIR (Phobos BuildingClass_Mission_Repair_UnitRepair 0x0044BD38): the building type overrides the rules rate the repair stage counts against. No Ares row is on this text."
   },
   {
+   "file": "src/techtype.cpp",
+   "old": "bool TechnoTypeClass::CanAttackMove(void) const\n{\n\tif (Weapons[0].Weapon != NULL) {",
+   "new": "bool TechnoTypeClass::CanAttackMove(void) const\n{\n\textern int YR_Ext_AttackMove_Ignore_Weapon_Check(void);\n\tif (Weapons[0].Weapon != NULL || YR_Ext_AttackMove_Ignore_Weapon_Check()) {",
+   "why": "AttackMove.IgnoreWeaponCheck at TechnoTypeClass::CanAttackMove (Phobos TechnoTypeClass_CanAttackMove_IgnoreWeapon, a function-head hook): with the [General] flag on, a type without a primary weapon may still attack-move (PreventAttackMove still decides). No Ares row is on this text."
+  },
+  {
    "file": "src/tevent.cpp",
    "old": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n",
    "new": "bool TEventClass::Is_To_Flag_As_Tripped(void) const\n{\n\t{ extern int YR_Ext_TEvent_Persistable(TEventClass *); int yr_persist = YR_Ext_TEvent_Persistable((TEventClass *)this); if (yr_persist >= 0) return yr_persist != 0; }\n",

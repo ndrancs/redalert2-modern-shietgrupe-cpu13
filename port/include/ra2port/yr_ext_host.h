@@ -347,6 +347,9 @@ int yr_ext_techno_use_disguise_speed(void const *type_key);
 int yr_ext_factory_plant_max_count(void const *type_key, int fallback);
 /* BuildingType Units_RepairRate (the generic INI table), or the fallback. */
 double yr_ext_building_units_repair_rate(void const *type_key, double fallback);
+/* [General] AttackMove.IgnoreWeaponCheck (default off): may a type attack-move
+ * without a primary weapon? */
+int yr_ext_attack_move_ignore_weapon_check(void);
 /* The per-category counting of the factory-plant cost multipliers: begin clears
  * the counts; counts(type_index, max_count) returns 0 when this plant is over its
  * cap (max_count -1: unlimited) and increments the count otherwise. */

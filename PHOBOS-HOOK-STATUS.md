@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2054 |
+| remaining | 2053 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2054 |
+| mapped | 2053 |
 | implemented | 2 |
 | integrated | 6 |
-| host_tested | 37 |
+| host_tested | 38 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2099 |
-| implemented or better | 45 |
-| integrated or better | 43 |
-| host_tested or better | 37 |
+| implemented or better | 46 |
+| integrated or better | 44 |
+| host_tested or better | 38 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -309,7 +309,7 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 6 | 0 | 0 | 459 | 1 remaining, 8 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 7 | 0 | 0 | 458 | 1 remaining, 8 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
@@ -2498,7 +2498,7 @@ None: every sidecar entry matches a site.
 | 0x0071067B | hook | TechnoClass_EnterTransport_LaserTrails | src/Ext/Techno/Hooks.cpp:715 | src/techno.cpp | 11 | agree | mapped | - | - | - | - |
 | 0x007115AE | hook | TechnoTypeClass_CTOR_JumpjetControls | src/Ext/Rules/Body.cpp:1357 | src/techtype.cpp | 2750 | agree | mapped | - | - | - | - |
 | 0x00711835 | hook | TechnoTypeClass_CTOR | src/Ext/TechnoType/Body.cpp:1945 | src/techtype.cpp | 3397 | agree | mapped | - | - | - | - |
-| 0x00711E90 | hook | TechnoTypeClass_CanAttackMove_IgnoreWeapon | src/Ext/Techno/Hooks.cpp:1270 | src/techtype.cpp | 0 | agree | mapped | - | - | - | - |
+| 0x00711E90 | hook | TechnoTypeClass_CanAttackMove_IgnoreWeapon | src/Ext/Techno/Hooks.cpp:1270 | natively at the same head: TechnoTypeClass::CanAttackMove ignores the primary-weapon check when [General] AttackMove.IgnoreWeaponCheck is on (yr/fixups.json; YR_Ext_AttackMove_Ignore_Weapon_Check) | 0 | agree | host_tested | - | - | - | - |
 | 0x00711F39 | hook | TechnoTypeClass_CostOf_FactoryPlant | src/Ext/TechnoType/Hooks.cpp:98 | src/techtype.cpp | 57 | agree | mapped | - | - | - | - |
 | 0x00711FDF | hook | TechnoTypeClass_RefundAmount_FactoryPlant | src/Ext/TechnoType/Hooks.cpp:112 | src/techtype.cpp | 127 | agree | mapped | - | - | - | - |
 | 0x007120DD | hook | TechnoTypeClass_GetRepairStepCost | src/Misc/Hooks.BugFixes.cpp:3546 | natively at the same address: TechnoTypeClass::Repair_Cost keeps the intermediate division in floating point when [General] FixRepairStepCost is on (yr/fixups.json; YR_Ext_Repair_Step_Cost) | 13 | agree | host_tested | - | - | - | - |

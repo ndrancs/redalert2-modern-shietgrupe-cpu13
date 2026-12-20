@@ -1762,6 +1762,12 @@ double yr_ext_building_units_repair_rate(void const *type_key, double fallback)
     return text.empty() ? fallback : yr_ext::parse_double(text, fallback);
 }
 
+int yr_ext_attack_move_ignore_weapon_check(void)
+{
+    if (!ext_enabled() || !rules_source()) return 0;
+    return yr_ext::parse_bool(rules_source()->read("General", "AttackMove.IgnoreWeaponCheck"), false) ? 1 : 0;
+}
+
 void yr_ext_cost_multipliers_begin(void)
 {
     factory_plant_counts().clear();

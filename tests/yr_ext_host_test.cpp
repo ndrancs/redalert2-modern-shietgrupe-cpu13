@@ -954,6 +954,12 @@ int main(int argc, char **argv)
     yr_ext_ini_store(&mtnk_key, "Units_RepairRate", "");
     CHECK(yr_ext_building_units_repair_rate(&mtnk_key, 1.0) == 1.0);
 
+    // [General] AttackMove.IgnoreWeaponCheck.
+    CHECK(yr_ext_attack_move_ignore_weapon_check() == 0);
+    put("General", "AttackMove.IgnoreWeaponCheck", "yes");
+    CHECK(yr_ext_attack_move_ignore_weapon_check() == 1);
+    sections["General"].erase("AttackMove.IgnoreWeaponCheck");
+
     // AircraftType CurleyShuffle: the type's override, else the rules value.
     CHECK(yr_ext_aircraft_curley_shuffle(&curley_type_key, 0) == 1);
     CHECK(yr_ext_unit_harvester_dump_rate(&mtnk_key, 1.0) == 7.5);

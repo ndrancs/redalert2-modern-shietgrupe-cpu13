@@ -94,6 +94,10 @@
    "note": "natively at the same head: TechnoClass::Get_Max_Speed returns the disguise type's MaxSpeed for a disguised unit when UseDisguiseMovementSpeed is on (yr/fixups.json; YR_Ext_Max_Speed)",
    "status": "host_tested"
   },
+  "0x00711E90": {
+   "note": "natively at the same head: TechnoTypeClass::CanAttackMove ignores the primary-weapon check when [General] AttackMove.IgnoreWeaponCheck is on (yr/fixups.json; YR_Ext_AttackMove_Ignore_Weapon_Check)",
+   "status": "host_tested"
+  },
   "0x007120DD": {
    "note": "natively at the same address: TechnoTypeClass::Repair_Cost keeps the intermediate division in floating point when [General] FixRepairStepCost is on (yr/fixups.json; YR_Ext_Repair_Step_Cost)",
    "status": "host_tested"

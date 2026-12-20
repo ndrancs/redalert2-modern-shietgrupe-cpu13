@@ -317,6 +317,13 @@ double YR_Ext_Units_Repair_Rate(TechnoTypeClass const *type, double fallback)
 	return type ? yr_ext_building_units_repair_rate(type, fallback) : fallback;
 }
 
+// AttackMove.IgnoreWeaponCheck (Phobos TechnoTypeClass_CanAttackMove_IgnoreWeapon):
+// the weapon check before the PreventAttackMove check is skipped when on.
+int YR_Ext_AttackMove_Ignore_Weapon_Check(void)
+{
+	return yr_ext_attack_move_ignore_weapon_check();
+}
+
 // CurleyShuffle: the aircraft type's override of the rules value, read at the
 // four places AircraftClass::Do_MISSION_ATTACK uses it (Phobos's four hooks).
 int YR_Ext_Aircraft_CurleyShuffle(TechnoClass *techno, int fallback)
