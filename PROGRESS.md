@@ -1187,3 +1187,8 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Merged `wave/class-d-mod-sources` (`af394eb`) after green run `50648589481` (arm64, host, ASan/UBSan, combined, Ares+Phobos). `mod.ini [Sources]` now selects ordered MIX sources in YR `MixFileClass::Offset`, with a logged normal-order fallback for archives that are not loaded.
 - Hook delta: 0 Phobos hooks emitted or masked; no Ares collision. Existing Ares ownership remains 22 rows across 16 seams. Census: 2,099 sites, 7 integrated, 40 host-tested, 24 unsupported, 2,024 remaining, 0 gameplay-validated.
 - Advanced the next candidate to `0.1.4-android B6` / versionCode 6 for the combined FactoryPlant and mod-resource changes. Class E STOP list remains open (21 entries); no new collision.
+
+## Mod root reset on game launch
+
+- Merged `wave/class-f-mod-dir-reset` (`7762983`) after green GitHub run `50658444106` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos). Normal and debug launch paths now clear the previous mod directory together with the other per-mod resource state; added regression coverage for clearing it.
+- Hook delta: 0 emitted, 0 masked; no new fixup rows or Ares collisions. Overlap remains 22 rows across 16 shared seams. Regenerated hook map, completion matrix, and census: 2,099 sites, 7 integrated, 40 host-tested, 24 unsupported, 2,024 remaining, 0 gameplay-validated.
