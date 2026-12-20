@@ -273,6 +273,12 @@ std::map<void const *, yr_ext::WeaponExtData> &weapon_ext()
     return all;
 }
 
+yr_ext::RofRandomDelay &rules_rof_random_delay()
+{
+    static yr_ext::RofRandomDelay value{true, 0, 2};
+    return value;
+}
+
 // Each AnimType's extension data (XDrawOffset), keyed by AnimTypeClass.
 std::map<void const *, yr_ext::AnimTypeExtData> &anim_type_ext()
 {
@@ -460,6 +466,7 @@ void ext_reset()
     pending_anims().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
+    rules_rof_random_delay() = yr_ext::RofRandomDelay{true, 0, 2};
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
     anim_type_ext().clear();
@@ -507,6 +514,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     bullet_ext().clear();
     weapon_rad_types().clear();
     weapon_ext().clear();
+    rules_rof_random_delay() = yr_ext::RofRandomDelay{true, 0, 2};
     anim_type_ext().clear();
     aircraft_ext().clear();
     unit_dump_rate().clear();
@@ -525,6 +533,9 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     rules_source() = std::make_unique<EngineIniSource>(read, entries, context,
                                                       overlay().empty() ? nullptr : &overlay());
     yr_ext::IniSource const &ini = *rules_source();
+    rules_rof_random_delay() = yr_ext::read_rof_random_delay(ini, "CombatDamage");
+    if (!rules_rof_random_delay().present)
+        rules_rof_random_delay() = yr_ext::RofRandomDelay{true, 0, 2};
 
     std::vector<std::string> engine_names;
     for (int i = 0; i < armor_count; ++i) {
@@ -1013,6 +1024,21 @@ int yr_ext_weapon_burst_delay(void const *type_key, int burst_index)
 {
     auto found = weapon_ext().find(type_key);
     return found == weapon_ext().end() ? -1 : yr_ext::burst_delay(found->second.burst_delays, burst_index);
+}
+
+void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *maximum)
+{
+    if (!ext_enabled()) {
+        if (minimum) *minimum = 0;
+        if (maximum) *maximum = 2;
+        return;
+    }
+    yr_ext::RofRandomDelay const *range = &rules_rof_random_delay();
+    auto found = weapon_ext().find(type_key);
+    if (found != weapon_ext().end() && found->second.rof_random_delay.present)
+        range = &found->second.rof_random_delay;
+    if (minimum) *minimum = range->min;
+    if (maximum) *maximum = range->max;
 }
 
 int yr_ext_weapon_charge_turret(void const *type_key, int burst_index, int fallback)
