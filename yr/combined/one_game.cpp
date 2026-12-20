@@ -422,7 +422,11 @@ void finalize_linked(int game, int generation = -1)
 #if defined(__ANDROID__)
     // bionic: the exit handlers registered by this engine generation (engine_teardown.hpp),
     // newest first, exactly once. No global finalize, no range finalizer.
-    int ran = engine_teardown::finalize(game, generation);
+    auto log_handler = [](engine_teardown::Handler const &handler, int index, int count) {
+        ONE_LOG("one-game: %s teardown handler %d/%d callback %p arg %p start\n", game_key(handler.engine),
+                index + 1, count, (void *)handler.call, handler.arg);
+    };
+    int ran = engine_teardown::finalize(game, generation, log_handler);
     ONE_LOG("one-game: %s teardown: %d exit handler(s) run\n", game_key(game), ran);
 #else
     Linked const &l = linked[game];

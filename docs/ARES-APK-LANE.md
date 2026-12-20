@@ -41,8 +41,8 @@ APK to a different output directory. The build type leaves `debug` and
 
 - `applicationId io.github.ra2native.RA2` (no suffix): it upgrades the installed
   app in place instead of installing beside it;
-- `versionCode 1` and `versionName 0.1.4-android` (the owner's bump policy is
-  shared by every variant; the lane never decreases them);
+- `versionCode 4` and `versionName 0.1.4-android B4` (the owner's bump policy
+  is shared by every variant; each organized B release increments both);
 - the checked-in debug keystore (the installed app's signer,
   SHA-256 `f511ff32e75cf345a415254a1a4596f04693ce438f143c696698a15ce1219e6a`),
   so `adb install -r` accepts it and imported game files survive;
@@ -144,8 +144,8 @@ phobos_revision 6878a...
 sdl 3.4.2 sha256 ef39...
 ndk 27.2.12479018
 package io.github.ra2native.RA2
-version_code 1
-version_name 0.1.4-android
+version_code 4
+version_name 0.1.4-android B4
 apk RA2Native-ares-phobos-<sha>.apk
 sha256 <APK SHA-256>
 signer_sha256 <APK signer cert SHA-256>

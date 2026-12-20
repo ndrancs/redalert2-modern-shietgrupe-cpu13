@@ -19,11 +19,18 @@ static int failures = 0;
     } while (0)
 
 static std::vector<std::string> ran;
+static std::vector<std::string> observed;
 static void record_a(void *) { ran.push_back("a"); }
 static void record_b(void *) { ran.push_back("b"); }
 static void record_c(void *) { ran.push_back("c"); }
 static void record_yr(void *) { ran.push_back("yr"); }
 static void record_host(void *) { ran.push_back("host"); }
+static void observe(et::Handler const &handler, int index, int count)
+{
+    CHECK(index >= 0 && index < count);
+    observed.push_back(handler.call == record_c ? "c" : handler.call == record_b ? "b" :
+                       handler.call == record_a ? "a" : handler.call == record_yr ? "yr" : "?");
+}
 
 static std::vector<std::string> forwarded;
 static int real_register(void (*call)(void *), void *, void *)
@@ -48,7 +55,8 @@ int main()
 
     CHECK(forwarded.size() == 1 && forwarded[0] == "host");
 
-    CHECK(et::finalize(0, ra2_gen) == 3);
+    CHECK(et::finalize(0, ra2_gen, observe) == 3);
+    CHECK((observed == std::vector<std::string>{"c", "b", "a"}));
     CHECK((ran == std::vector<std::string>{"c", "b", "a"}));   // reverse order
     CHECK(et::finalize(0) == 0);                               // exactly once
     CHECK(ran.size() == 3);                                    // YR's handler untouched
