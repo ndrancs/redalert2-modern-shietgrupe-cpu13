@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Mirrors the previous workflow step exactly (see docs/BATCH2-PLAN.md history).
 TESTS = [
     dict(name='import_support_test'),
+    dict(name='win32_rect_test', flags=['-I', 'port/include']),
     dict(name='touch_gestures_test', flags=['-I', 'platform/sdl'], sources=['platform/sdl/touch.cpp']),
     dict(name='controls_rules_test'),
     dict(name='command_rail_test', flags=['-I', 'platform/sdl'], sources=['platform/sdl/command_rail.cpp']),

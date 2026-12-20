@@ -39,6 +39,22 @@ typedef intptr_t (*DLGPROC)(HWND, UINT, WPARAM, LPARAM);
 
 struct POINT { LONG x, y; };
 struct RECT { LONG left, top, right, bottom; };
+
+namespace ra2port {
+// Win32 RECT operation used by the Ares UI path. Kept here as a small host
+// primitive so its behavior can be covered without linking the window system.
+inline BOOL offset_rect(RECT *rect, int dx, int dy)
+{
+    if (!rect) return 0;
+    rect->left += dx;
+    rect->right += dx;
+    rect->top += dy;
+    rect->bottom += dy;
+    return 1;
+}
+}
+
+extern "C" BOOL OffsetRect(RECT *rect, int dx, int dy);
 struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; POINT pt; };
 struct FILETIME { DWORD dwLowDateTime, dwHighDateTime; };
 struct SYSTEMTIME { WORD wYear, wMonth, wDayOfWeek, wDay, wHour, wMinute, wSecond, wMilliseconds; };
