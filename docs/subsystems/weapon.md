@@ -84,7 +84,7 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | `Burst.Delays` | **integrated** | `burst_delay()`; `TechnoClass_RearmDelay_BurstDelays` seam |
 | `Burst.FireWithinSequence`, `Burst.NoDelay`, `FireOnce.ResetSequence`, `TurretRecoil.Suppress` | **host_tested** | parsed flags; firing code is in `Ext/Techno/Hooks.Firing.cpp`, outside this subsystem's seam set |
 | `ChargeTurret.Delays` | **host_tested** | parsed + `charge_turret_delay()`; needs the charge-turret firing seam |
-| `ROF.RandomDelay` | **integrated** | weapon override and CombatDamage default now replace the engine's random component at `TechnoClass::Rearm_Delay`; CI verification pending |
+| `ROF.RandomDelay` | **host_tested** | weapon override and CombatDamage default replace the engine's random component at `TechnoClass::Rearm_Delay`; host and Ares+Phobos CI passed |
 | `OmniFire.TurnToTarget` | **integrated** | feature matrix; turretless/non-spinning/non-moving units only |
 
 ### 2.4 Target filters and range

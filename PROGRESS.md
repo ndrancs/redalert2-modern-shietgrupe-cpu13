@@ -1151,3 +1151,9 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Added pre-call logging for each engine teardown callback and host coverage of callback observation order. The next Android trace will show the last callback started before an abort. No Phobos hook sites were emitted or masked by this runtime diagnostic (0/0); hook census unchanged.
 - Wave `wave/class-f-engine-teardown` passed arm64, host regression, ASan/UBSan, combined, and Ares+Phobos CI: run 50619289670. Merged to `android-port`; current census is 2,099 sites: 7 integrated, 38 host tested, 15 unsupported, 2,037 remaining, 0 gameplay validated. No new fixup rows or collisions; existing overlap check remains 20 rows across 15 seams.
 - Set the next Android candidate label to `0.1.4-android B4` / versionCode 4, following the B3 release page. This receipt records the diagnostic wave; a B4 APK will be built after android-port integration CI is green.
+
+## ROF.RandomDelay support wave
+
+- `wave/class-d-rof-random-delay` (`46669a0`) passed CI run `50627697145`: arm64, host regression, ASan/UBSan, combined, and Ares+Phobos. Its Ares APK job was skipped as required for wave branches.
+- Integrated `WeaponType.ROF.RandomDelay` and the `CombatDamage` fallback at `TechnoClass::Rearm_Delay`, preserving the engine's ROF/house bias and inclusive RNG. Host tests cover weapon override, rules fallback, null weapon, and extension-disabled behavior.
+- Hook delta: 1 emitted, 0 masked, 0 collisions. Ares overlap remains 20 rows across 15 shared seams. Census: 2,099 sites; 7 integrated, 39 host-tested, 15 unsupported, 2,036 remaining, 0 gameplay-validated. No red wave branches or open STOPs.

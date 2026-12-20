@@ -29,8 +29,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 |---|---:|
 | mapped | 2036 |
 | implemented | 2 |
-| integrated | 8 |
-| host_tested | 38 |
+| integrated | 7 |
+| host_tested | 39 |
 | gameplay_validated | 0 |
 | unsupported | 15 |
 | **total** | **2099** |
@@ -42,7 +42,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | mapped or better | 2084 |
 | implemented or better | 48 |
 | integrated or better | 46 |
-| host_tested or better | 38 |
+| host_tested or better | 39 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -309,7 +309,7 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 1 | 7 | 0 | 0 | 457 | 1 remaining, 1 integrated, 8 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 8 | 0 | 0 | 457 | 1 remaining, 9 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
@@ -329,7 +329,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Foot | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 26 | - |
 | src/Ext/Tiberium | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 24 | - |
 | src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 1 integrated |
-| src/Ext/Rules | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 1 integrated |
+| src/Ext/Rules | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 1 host_tested |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
 | src/Ext/RadSite | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 0 | 13 | 1 integrated |
 | src/Ext/SWType | 18 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 remaining |
@@ -338,7 +338,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
 | src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 integrated |
-| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 3 | 0 | 0 | 8 | 1 remaining, 4 integrated |
+| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 3 | 0 | 0 | 8 | 1 remaining, 3 integrated, 1 host_tested |
 | src/Ext/Cell | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/PhobosToolTip.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
@@ -394,8 +394,8 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 14 |
-| host_tested | 10 |
+| integrated | 13 |
+| host_tested | 11 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 
@@ -424,7 +424,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | TechnoClass::AI integration (effect tick and shield update once per update) | host_tested | - | YR_Ext_Techno_AI_Tick | `src/Ext/Techno` | `yr/glue/yr_ext_engine.cpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated. |
 | phobos | Type conversion replaces the old type's effects and shield | host_tested | - | - | `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Tested at the host table level; a real Convert.Water/Land scenario is not validated. |
 | phobos | Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) | host_tested | - | - | `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_warhead.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported. |
-| phobos | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) | integrated | - | - | `src/Ext/WeaponType` `src/Ext/Rules` `src/Ext/Techno` | `yr/fixups.json` `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias. CI host verification is pending. |
+| phobos | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) | host_tested | - | - | `src/Ext/WeaponType` `src/Ext/Rules` `src/Ext/Techno` | `yr/fixups.json` `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Host-tested with weapon and CombatDamage ranges, including disabled mode. Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias; gameplay validation remains. |
 | phobos | Weapon burst delays | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | Only Burst.Delays is read; Burst.FireWithinSequence is not. |
 | phobos | Weapon laser thickness and single colour | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | The beam colour falloff rewrite is not ported; the value applies to every laser CreateLaser builds (Phobos only to simulated bullet lasers). One shared seam owns Ares row 280. |
 | phobos | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes | remaining | - | - | `src/Misc/Hooks.LaserDraw.cpp` `src/Ext/Anim` `src/Ext/WeaponType` `src/Ext/SWType` `src/Ext/House` `src/Ext/Sidebar` `src/Misc/Hooks.UI.cpp` `src/Misc/Hooks.BugFixes.cpp` | - | - | Most of the 2,099 hook sites. The mapped addresses are a location inventory, not progress. |
@@ -446,7 +446,7 @@ feature row; it is never a claim that the whole family is implemented.
 
 | family | hooks | status | inherited | feature |
 |---|---:|---|---|---|
-| src/Ext/Techno | 467 | remaining | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Extension state teardown at session boundaries (host_tested); Shield and AttachEffect UI (pips, tooltips, animation) (remaining); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested); TechnoClass::AI integration (effect tick and shield update once per update) (host_tested); Type conversion replaces the old type's effects and shield (host_tested); Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (integrated) |
+| src/Ext/Techno | 467 | remaining | - | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested); Custom armor types (ArmorTypes) and warhead Versus (host_tested); Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested); Extension state teardown at session boundaries (host_tested); Shield and AttachEffect UI (pips, tooltips, animation) (remaining); Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested); TechnoClass::AI integration (effect tick and shield update once per update) (host_tested); Type conversion replaces the old type's effects and shield (host_tested); Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested) |
 | src/Misc/Hooks.BugFixes.cpp | 296 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Building | 117 | remaining | - | - |
 | src/Ext/Unit | 92 | integrated | - | OmniFire.TurnToTarget (integrated) |
@@ -466,7 +466,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/Foot | 26 | remaining | - | - |
 | src/Ext/Tiberium | 24 | remaining | - | - |
 | src/Ext/EBolt | 21 | integrated | - | EBolt arcs, strand colours and per-bolt lifetime (integrated) |
-| src/Ext/Rules | 20 | integrated | - | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (integrated) |
+| src/Ext/Rules | 20 | host_tested | - | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested) |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | remaining | - | - |
 | src/Ext/RadSite | 19 | integrated | - | Radiation types (multi-type fields, per-type level, delay, colour, damage) (integrated) |
 | src/Ext/SWType | 18 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
@@ -475,7 +475,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Side | 12 | remaining | - | - |
 | src/Ext/Script | 11 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
-| src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (integrated); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Cell | 10 | remaining | - | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | remaining | - | - |
 | src/Misc/PhobosToolTip.cpp | 10 | remaining | - | - |
@@ -2319,7 +2319,7 @@ None: every sidecar entry matches a site.
 | 0x006FCFE0 | hook | TechnoClass_RearmDelay_CanCloakDuringRearm | src/Ext/Techno/Hooks.Firing.cpp:1163 | src/techno.cpp | 64 | agree | mapped | - | - | - | - |
 | 0x006FD054 | hook | TechnoClass_RearmDelay_ForceFullDelay | src/Ext/Techno/Hooks.Firing.cpp:1192 | src/techno.cpp | 180 | agree | mapped | - | - | - | - |
 | 0x006FD05E | hook | TechnoClass_RearmDelay_BurstDelays | src/Ext/Techno/Hooks.Firing.cpp:1209 | src/techno.cpp | 190 | agree | mapped | - | - | - | - |
-| 0x006FD0B5 | hook | TechnoClass_RearmDelay_ROF | src/Ext/Techno/Hooks.Firing.cpp:1173 | ROF.RandomDelay uses the weapon value or CombatDamage default through TechnoClass::Rearm_Delay (yr/fixups.json); CI verification pending. | 277 | agree | integrated | - | - | - | - |
+| 0x006FD0B5 | hook | TechnoClass_RearmDelay_ROF | src/Ext/Techno/Hooks.Firing.cpp:1173 | ROF.RandomDelay uses the weapon value or CombatDamage default through TechnoClass::Rearm_Delay (yr/fixups.json); host test and Ares+Phobos CI passed. | 277 | agree | host_tested | - | - | - | - |
 | 0x006FD183 | hook | TechnoClass_RearmDelay_BuildingOccupyROFMult | src/Ext/BuildingType/Hooks.cpp:302 | natively at the same address: TechnoClass::Rearm_Delay's occupied-building ROF uses the building type's BuildingOccupyROFMult (yr/fixups.json; YR_Ext_Occupy_ROF_Multiplier) | 483 | agree | host_tested | - | - | - | - |
 | 0x006FD1C7 | hook | TechnoClass_RearmDelay_BuildingBunkerROFMult | src/Ext/BuildingType/Hooks.cpp:320 | natively at the same address: TechnoClass::Rearm_Delay's bunker ROF uses the bunker building type's BuildingBunkerROFMult (yr/fixups.json; YR_Ext_Bunker_ROF_Multiplier) | 551 | agree | host_tested | - | - | - | - |
 | 0x006FD210 | hook | TechnoClass_LaserZap_SetTrackingContext | src/Misc/Hooks.LaserDraw.cpp:269 | src/techno.cpp | 0 | agree | mapped | - | - | - | - |

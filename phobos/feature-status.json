@@ -370,7 +370,7 @@
     "src/Ext/Rules",
     "src/Ext/Techno"
    ],
-   "status": "integrated",
+   "status": "host_tested",
    "inherited": "",
    "seam_owner": "",
    "evidence": [
@@ -382,7 +382,7 @@
    "tests": [
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias. CI host verification is pending."
+   "limitations": "Host-tested with weapon and CombatDamage ranges, including disabled mode. Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias; gameplay validation remains."
   },
   {
    "layer": "phobos",

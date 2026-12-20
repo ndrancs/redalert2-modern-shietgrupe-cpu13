@@ -25,8 +25,8 @@
   "hook_states": {
    "mapped": 2036,
    "implemented": 2,
-   "integrated": 8,
-   "host_tested": 38,
+   "integrated": 7,
+   "host_tested": 39,
    "gameplay_validated": 0,
    "unsupported": 15
   },
@@ -34,8 +34,8 @@
    "remaining": 3,
    "mapped": 0,
    "implemented": 0,
-   "integrated": 14,
-   "host_tested": 10,
+   "integrated": 13,
+   "host_tested": 11,
    "gameplay_validated": 0,
    "unsupported": 0
   }
@@ -1968,18 +1968,18 @@
     "src/New/Type",
     "src/Utilities"
    ],
-   "status": "integrated",
+   "status": "host_tested",
    "inherited": "",
    "seam_owner": "",
    "features": [
     {
      "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
-     "status": "integrated"
+     "status": "host_tested"
     }
    ],
    "reason": "",
    "impact": "",
-   "limitations": "Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias. CI host verification is pending."
+   "limitations": "Host-tested with weapon and CombatDamage ranges, including disabled mode. Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias; gameplay validation remains."
   },
   {
    "id": "src/Ext/SWType",
@@ -2277,7 +2277,7 @@
     },
     {
      "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
-     "status": "integrated"
+     "status": "host_tested"
     },
     {
      "name": "Shield and AttachEffect UI (pips, tooltips, animation)",
@@ -2521,11 +2521,11 @@
    "seam_owner": "",
    "features": [
     {
-     "name": "OmniFire.TurnToTarget",
-     "status": "integrated"
+     "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
+     "status": "host_tested"
     },
     {
-     "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
+     "name": "OmniFire.TurnToTarget",
      "status": "integrated"
     },
     {
@@ -26381,12 +26381,12 @@
    "file": "src/Ext/Techno/Hooks.Firing.cpp",
    "line": 1173,
    "capability": "src/Ext/Techno",
-   "status": "integrated",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": "ROF.RandomDelay uses the weapon value or CombatDamage default through TechnoClass::Rearm_Delay (yr/fixups.json); CI verification pending."
+   "note": "ROF.RandomDelay uses the weapon value or CombatDamage default through TechnoClass::Rearm_Delay (yr/fixups.json); host test and Ares+Phobos CI passed."
   },
   {
    "site": "0x006FD183|src/Ext/BuildingType/Hooks.cpp|302|hook|TechnoClass_RearmDelay_BuildingOccupyROFMult",
@@ -34806,7 +34806,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIAllToHunt",
@@ -34825,7 +34825,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIAttackMoveTargetingDelay",
@@ -34871,7 +34871,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIBiasSpawnCell",
@@ -34890,7 +34890,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIChronoSphereSW",
@@ -34909,7 +34909,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIChronoWarpSW",
@@ -34928,7 +34928,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AICleanWallNode",
@@ -34947,7 +34947,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIFireSale",
@@ -34966,7 +34966,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIFireSaleDelay",
@@ -34985,7 +34985,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIForbidConYard",
@@ -35004,7 +35004,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AIGuardAreaTargetingDelay",
@@ -35050,7 +35050,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AINormalTargetingDelay",
@@ -35123,7 +35123,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AISuperWeaponDelay",
@@ -35142,7 +35142,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AI_BasePlan_Rebuild",
@@ -35568,7 +35568,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Adjacent_Allowed",
@@ -35814,7 +35814,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AffectsInvokerOnly.Reverse",
@@ -35850,7 +35850,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AffectsInvokerOnly_Reverse",
@@ -35974,7 +35974,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Airburst.RandomClusters",
@@ -36340,7 +36340,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AircraftDockingDir",
@@ -36409,7 +36409,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AircraftLevelLightMultiplier",
@@ -36428,7 +36428,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AircraftRetreatToEdge",
@@ -36447,7 +36447,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AircraftSpawnFromEdge",
@@ -36466,7 +36466,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AircraftWeapon.KickOutPassengers",
@@ -36478,7 +36478,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AircraftWeapon_KickOutPassengers",
@@ -36495,7 +36495,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Aircraft_DefaultDigitalDisplayTypes",
@@ -36512,7 +36512,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AirstrikeLineColor",
@@ -36558,7 +36558,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AirstrikeTargets",
@@ -36634,7 +36634,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AllowBerzerkOnAllies",
@@ -36653,7 +36653,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AllowChatBoxInSinglePlayer",
@@ -36672,7 +36672,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AllowDamageOnSelf",
@@ -36699,7 +36699,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AllowDeployControlledMCV",
@@ -36718,7 +36718,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AllowParallelAIQueues",
@@ -36737,7 +36737,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AllowRamps",
@@ -37598,7 +37598,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Anim.Update",
@@ -37629,7 +37629,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AnimDamage.ApplyFirepowerMult",
@@ -37641,7 +37641,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AnimDamage.DealtByInvoker",
@@ -37653,7 +37653,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AnimDamage_ApplyFirepowerMult",
@@ -37670,7 +37670,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AnimDamage_DealtByInvoker",
@@ -37687,7 +37687,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AnimList.CreateAll",
@@ -37851,7 +37851,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AnimRemapUseInvokerFallback",
@@ -37870,7 +37870,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AnimZAdjust",
@@ -37906,7 +37906,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Anim_Update",
@@ -38203,7 +38203,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ApplyPerTargetEffectsOnDetonate",
@@ -38230,7 +38230,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ApplyRangeModifiers",
@@ -39173,7 +39173,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AttachEffect_RequiredMaxCounts",
@@ -39287,7 +39287,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AttachEffects_AttachOnOwnerChange",
@@ -39485,7 +39485,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AttackMove.PursuitTarget",
@@ -39617,7 +39617,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AttackMove_UpdateTarget",
@@ -40319,7 +40319,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AutoTarget.InsignificantWhenMindControlled",
@@ -40331,7 +40331,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AutoTarget.IronCurtained",
@@ -40357,7 +40357,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AutoTargetAI.NoThreatBuildings",
@@ -40369,7 +40369,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AutoTargetAI_NoThreatBuildings",
@@ -40386,7 +40386,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AutoTargetOwnPosition",
@@ -40451,7 +40451,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AutoTarget_IronCurtained",
@@ -40492,7 +40492,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "AutoUpgrade",
@@ -40617,7 +40617,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BarracksExitCell",
@@ -40827,7 +40827,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BerzerkTargeting",
@@ -40846,7 +40846,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Bolt.Arcs",
@@ -41575,7 +41575,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BuildingOccupyDamageMult",
@@ -41628,7 +41628,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BuildingRadioLink.SyncOwner",
@@ -41745,7 +41745,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BuildingStartFacing.Random",
@@ -41757,7 +41757,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BuildingTypeSelectable",
@@ -41776,7 +41776,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BuildingUndeploy",
@@ -41843,7 +41843,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Buildings.DefaultDigitalDisplayTypes",
@@ -41855,7 +41855,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Buildings_DefaultDigitalDisplayTypes",
@@ -41872,7 +41872,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "BunkerDamageMultiplier",
@@ -42398,7 +42398,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CanTargetAI_IronCurtained",
@@ -42415,7 +42415,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CanTargetHouses",
@@ -42758,7 +42758,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ChronoSparkleDisplayDelay",
@@ -42777,7 +42777,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ChronoSphereDelay",
@@ -43209,7 +43209,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert",
@@ -43248,7 +43248,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert.EVA",
@@ -43272,7 +43272,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert.Interval",
@@ -43284,7 +43284,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert.MakeAVoice",
@@ -43296,7 +43296,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert.NotBuilding",
@@ -43332,7 +43332,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert.SuppressIfInScreen",
@@ -43344,7 +43344,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert.UseAttackVoice",
@@ -43403,7 +43403,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert_EVA",
@@ -43437,7 +43437,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert_Interval",
@@ -43454,7 +43454,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert_MakeAVoice",
@@ -43471,7 +43471,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert_NotBuilding",
@@ -43522,7 +43522,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert_SuppressIfInScreen",
@@ -43539,7 +43539,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatAlert_UseAttackVoice",
@@ -43657,7 +43657,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatLightDetailLevel.CheckColored",
@@ -43671,7 +43671,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CombatLightDetailLevel_CheckColored",
@@ -43695,7 +43695,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ConditionRed",
@@ -43745,7 +43745,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ConditionYellow_Terrain",
@@ -43762,7 +43762,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ConfineAtHeight",
@@ -43831,7 +43831,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Conventional_IgnoreUnits",
@@ -43855,7 +43855,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Convert",
@@ -44137,7 +44137,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CrashROT",
@@ -44233,7 +44233,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crater.DestroyTiberium",
@@ -44289,7 +44289,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "CreateGap",
@@ -44679,7 +44679,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit.ApplyChancePerTarget",
@@ -44693,7 +44693,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit.Chance",
@@ -44755,7 +44755,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit.Multiplier",
@@ -44781,7 +44781,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit.Warhead",
@@ -44982,7 +44982,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit_ApplyChancePerTarget",
@@ -45006,7 +45006,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit_Chance",
@@ -45098,7 +45098,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit_Multiplier",
@@ -45139,7 +45139,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Crit_Warhead",
@@ -45617,7 +45617,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageAlliesMultiplier.Berzerk",
@@ -45631,7 +45631,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageAlliesMultiplier.NotAffectsEnemies",
@@ -45643,7 +45643,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageAlliesMultiplier_Berzerk",
@@ -45667,7 +45667,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageAlliesMultiplier_NotAffectsEnemies",
@@ -45684,7 +45684,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageEnemiesMultiplier",
@@ -45711,7 +45711,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageEnemiesMultiplier.Berzerk",
@@ -45725,7 +45725,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageEnemiesMultiplier_Berzerk",
@@ -45749,7 +45749,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageOwnerMultiplier",
@@ -45776,7 +45776,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageOwnerMultiplier.Berzerk",
@@ -45790,7 +45790,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageOwnerMultiplier.NotAffectsEnemies",
@@ -45802,7 +45802,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageOwnerMultiplier_Berzerk",
@@ -45826,7 +45826,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageOwnerMultiplier_NotAffectsEnemies",
@@ -45843,7 +45843,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DamageSourceHealthMultiplier",
@@ -46007,7 +46007,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DebrisAnims",
@@ -46115,7 +46115,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DecloakAnims",
@@ -46169,7 +46169,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultDisguise",
@@ -46207,7 +46207,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultLS640BkgdName",
@@ -46262,7 +46262,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultLandingAnim.Carryall",
@@ -46274,7 +46274,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultLandingAnim.Dropship",
@@ -46286,7 +46286,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultLandingAnim_Carryall",
@@ -46303,7 +46303,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultLandingAnim_Dropship",
@@ -46320,7 +46320,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultMirageDisguises",
@@ -46358,7 +46358,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DefaultToGuardArea.AIModes",
@@ -46435,7 +46435,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Delay",
@@ -46914,7 +46914,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Deploy_NoPassenger",
@@ -47797,7 +47797,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DisableWeapons",
@@ -48377,7 +48377,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DisguiseBlinkingVisibility",
@@ -48472,7 +48472,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DisplayIncome.Delay",
@@ -48529,7 +48529,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DisplayIncome_Delay",
@@ -48633,7 +48633,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DistributeTargetingFrame_AIOnly",
@@ -48650,7 +48650,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Drain.Amount",
@@ -48966,7 +48966,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia.AdjustPos.BuildingsAnchor",
@@ -48978,7 +48978,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia.AdjustPos.Infantry",
@@ -48990,7 +48990,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia.AdjustPos.Units",
@@ -49002,7 +49002,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia.OnlyOnSelected",
@@ -49014,7 +49014,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia.UsePixelSelectionBracketDelta",
@@ -49026,7 +49026,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia_AdjustPos_Buildings",
@@ -49043,7 +49043,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia_AdjustPos_BuildingsAnchor",
@@ -49060,7 +49060,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia_AdjustPos_Infantry",
@@ -49077,7 +49077,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia_AdjustPos_Units",
@@ -49094,7 +49094,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia_OnlyOnSelected",
@@ -49111,7 +49111,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawInsignia_UsePixelSelectionBracketDelta",
@@ -49128,7 +49128,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawTurretShadow",
@@ -49147,7 +49147,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DrawType",
@@ -49185,7 +49185,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DriverKilled.KeptPassengers",
@@ -49455,7 +49455,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "DroppodOnly",
@@ -50144,7 +50144,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "EnemyInsignia",
@@ -50163,7 +50163,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "EnemyUIName",
@@ -50667,7 +50667,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ExtendedHealthBarDrawing",
@@ -50686,7 +50686,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ExtendedPlayerRepair",
@@ -50705,7 +50705,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ExtraBarrelCount",
@@ -50792,7 +50792,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ExtraRange_FirerMoving",
@@ -50905,7 +50905,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ExtraShadow",
@@ -51673,7 +51673,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "FeedbackWeapon",
@@ -51819,7 +51819,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "FiringAnim_Update",
@@ -51836,7 +51836,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "FiringForceScatter",
@@ -51874,7 +51874,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Flash.Duration",
@@ -51961,7 +51961,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues.Building",
@@ -51973,7 +51973,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues.Infantry",
@@ -51985,7 +51985,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues.Navy",
@@ -51997,7 +51997,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues.Vehicle",
@@ -52009,7 +52009,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues_Aircraft",
@@ -52026,7 +52026,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues_Building",
@@ -52043,7 +52043,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues_Infantry",
@@ -52060,7 +52060,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues_Navy",
@@ -52077,7 +52077,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForbidParallelAIQueues_Vehicle",
@@ -52094,7 +52094,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForceAAWeapon.Aircraft",
@@ -52320,7 +52320,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForceShield.ExtraTintIntensity",
@@ -52332,7 +52332,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForceShield.KeptOnDeploy",
@@ -52358,7 +52358,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForceShield.KillWarhead",
@@ -52404,7 +52404,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForceShield_ExtraTintIntensity",
@@ -52421,7 +52421,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForceShield_KeptOnDeploy",
@@ -52462,7 +52462,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ForceShield_KillWarhead",
@@ -52982,7 +52982,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "FreeMCV_CreditsThreshold",
@@ -52999,7 +52999,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "FromTypes",
@@ -53035,7 +53035,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "GainSelfHealFromAllies",
@@ -53054,7 +53054,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "GainSelfHealFromPlayerControl",
@@ -53073,7 +53073,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Gas.MaxDriftSpeed",
@@ -53121,7 +53121,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Gravity",
@@ -53836,7 +53836,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "HealthBar.Hide",
@@ -53988,7 +53988,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "HeightShadowScaling.MinScale",
@@ -54000,7 +54000,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "HeightShadowScaling_MinScale",
@@ -54017,7 +54017,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "HideIfNoOre.Threshold",
@@ -54351,7 +54351,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IdleActionFrequency",
@@ -54625,7 +54625,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "InfantryAutoDeploy",
@@ -54671,7 +54671,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Infantry_DefaultDigitalDisplayTypes",
@@ -54688,7 +54688,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "InflictLocomotor",
@@ -55331,7 +55331,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Interceptor_GuardRange_IsCylindrical",
@@ -55348,7 +55348,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IronCurtain.Effect",
@@ -55372,7 +55372,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IronCurtain.ExtraTintIntensity",
@@ -55384,7 +55384,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IronCurtain.KeptOnDeploy",
@@ -55410,7 +55410,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IronCurtain.KillWarhead",
@@ -55456,7 +55456,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IronCurtain_ExtraTintIntensity",
@@ -55473,7 +55473,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IronCurtain_KeptOnDeploy",
@@ -55514,7 +55514,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IronCurtain_KillWarhead",
@@ -55818,7 +55818,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IvanBomb.Detonate",
@@ -55921,7 +55921,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "IvanBomb_Detonate",
@@ -56059,7 +56059,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "JumpjetAccel",
@@ -56143,7 +56143,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "JumpjetClimbWithoutCutOut",
@@ -56162,7 +56162,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "JumpjetCrash",
@@ -56188,7 +56188,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "JumpjetDeviation",
@@ -56245,7 +56245,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "JumpjetNoWobbles",
@@ -56271,7 +56271,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "JumpjetRotateOnCrash",
@@ -56564,7 +56564,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive.Buildings",
@@ -56576,7 +56576,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive.Defenses",
@@ -56588,7 +56588,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive.Infantry",
@@ -56600,7 +56600,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive.Units",
@@ -56612,7 +56612,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive_Aircraft",
@@ -56629,7 +56629,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive_Buildings",
@@ -56646,7 +56646,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive_Defenses",
@@ -56663,7 +56663,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive_Infantry",
@@ -56680,7 +56680,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepAlive_Units",
@@ -56697,7 +56697,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "KeepRange",
@@ -57791,7 +57791,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "LevelDelay",
@@ -57895,7 +57895,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "LimboDelivery.IDs",
@@ -58251,7 +58251,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Message.Activated.Allies",
@@ -58540,7 +58540,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "MindControl.ThreatDelay",
@@ -58554,7 +58554,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "MindControlLink.VisibleToHouse",
@@ -58630,7 +58630,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "MindControlSize",
@@ -58707,7 +58707,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "MindControl_ThreatDelay",
@@ -58731,7 +58731,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "MinimapColor",
@@ -58888,7 +58888,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Missile_Cruise",
@@ -58951,7 +58951,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Money.Amount",
@@ -59316,7 +59316,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "NoQueueUpToEnter_BoardDistance",
@@ -59357,7 +59357,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "NoQueueUpToUnload",
@@ -59396,7 +59396,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "NoQueueUpToUnload_Buildings",
@@ -59413,7 +59413,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "NoRearm.Temporal",
@@ -59663,7 +59663,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Nonprovocative",
@@ -61073,7 +61073,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Parasite.GrappleAnim",
@@ -61087,7 +61087,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Parasite.ParticleSystem",
@@ -61164,7 +61164,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Parasite_GrappleAnim",
@@ -61188,7 +61188,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Parasite_ParticleSystem",
@@ -62049,7 +62049,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Ammo.Size",
@@ -62061,7 +62061,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Background",
@@ -62109,7 +62109,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Generic.Size",
@@ -62121,7 +62121,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.HideIfNoStrength",
@@ -62145,7 +62145,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.SelfHeal.Buildings.Offset",
@@ -62157,7 +62157,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.SelfHeal.Infantry",
@@ -62169,7 +62169,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.SelfHeal.Infantry.Offset",
@@ -62181,7 +62181,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.SelfHeal.Units",
@@ -62193,7 +62193,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.SelfHeal.Units.Offset",
@@ -62205,7 +62205,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Shield",
@@ -62217,7 +62217,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Shield.Background",
@@ -62229,7 +62229,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Shield.Building",
@@ -62241,7 +62241,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Shield.Building.Empty",
@@ -62253,7 +62253,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Tiberiums.DisplayOrder",
@@ -62265,7 +62265,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Tiberiums.EmptyFrame",
@@ -62277,7 +62277,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Tiberiums.Frames",
@@ -62289,7 +62289,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Tiberiums.WeedEmptyFrame",
@@ -62301,7 +62301,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips.Tiberiums.WeedFrame",
@@ -62313,7 +62313,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Ammo_Buildings_Size",
@@ -62330,7 +62330,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Ammo_Size",
@@ -62347,7 +62347,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Background",
@@ -62415,7 +62415,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Generic_Size",
@@ -62432,7 +62432,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_HideIfNoStrength",
@@ -62466,7 +62466,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_SelfHeal_Buildings_Offset",
@@ -62483,7 +62483,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_SelfHeal_Infantry",
@@ -62500,7 +62500,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_SelfHeal_Infantry_Offset",
@@ -62517,7 +62517,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_SelfHeal_Units",
@@ -62534,7 +62534,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_SelfHeal_Units_Offset",
@@ -62551,7 +62551,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Shield",
@@ -62568,7 +62568,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Shield_Background",
@@ -62585,7 +62585,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Shield_Building",
@@ -62602,7 +62602,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Shield_Building_Empty",
@@ -62619,7 +62619,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Tiberiums_DisplayOrder",
@@ -62636,7 +62636,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Tiberiums_EmptyFrame",
@@ -62653,7 +62653,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Tiberiums_Frames",
@@ -62670,7 +62670,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Tiberiums_WeedEmptyFrame",
@@ -62687,7 +62687,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Pips_Tiberiums_WeedFrame",
@@ -62704,7 +62704,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PlacementGrid.Translucency",
@@ -62716,7 +62716,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PlacementGrid.TranslucencyWithPreview",
@@ -62728,7 +62728,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PlacementGrid_TranslucencyWithPreview",
@@ -62745,7 +62745,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PlacementPreview",
@@ -63033,7 +63033,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PoseDir.Production",
@@ -63045,7 +63045,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PoseDir_Field",
@@ -63062,7 +63062,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PoseDir_Production",
@@ -63079,7 +63079,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Power",
@@ -63296,7 +63296,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PowerSurplus_ScaleToDrainAmount",
@@ -63313,7 +63313,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Powered",
@@ -63521,7 +63521,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ProjectileRange",
@@ -63761,7 +63761,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ProneSpeed.NoCrawls",
@@ -63773,7 +63773,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ProneSpeed_Crawls",
@@ -63790,7 +63790,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ProneSpeed_NoCrawls",
@@ -63807,7 +63807,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ProximityAllies",
@@ -63957,7 +63957,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Psychedelic_StackingMode",
@@ -63981,7 +63981,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "PsychicDetectable",
@@ -64129,7 +64129,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "RadBuildingDamageMaxCount",
@@ -64333,7 +64333,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "RadSiteWarhead_Detonate_Full",
@@ -64350,7 +64350,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "RadTintFactor",
@@ -64530,7 +64530,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "RandomBuffer",
@@ -64675,7 +64675,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ReadyToNextMission_MovingCheck",
@@ -64692,7 +64692,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ReceivedDamage.Maximum",
@@ -65213,7 +65213,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "RemoveMindControl_Silent",
@@ -65237,7 +65237,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "RemoveParasite",
@@ -65718,7 +65718,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ReturnWarhead.Chance",
@@ -65812,7 +65812,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ReturnWarhead_Chance",
@@ -66438,7 +66438,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Rubble.Intact",
@@ -67590,7 +67590,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "SelfHealGainType",
@@ -67847,7 +67847,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ShadowIndex.Frame",
@@ -67946,7 +67946,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Shape",
@@ -68162,7 +68162,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Shield.ConditionYellow",
@@ -68174,7 +68174,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Shield.HitAnim",
@@ -68577,7 +68577,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ShieldType",
@@ -68732,7 +68732,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Shield_ConditionYellow",
@@ -68749,7 +68749,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Shield_HitAnim",
@@ -69346,7 +69346,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ShowDesignatorRange",
@@ -69392,7 +69392,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ShowPowerPlantEnhancerRange",
@@ -69411,7 +69411,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "ShowSpawnsPips",
@@ -70515,7 +70515,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "SpawnDistanceFromTarget",
@@ -71724,7 +71724,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Storage_TiberiumIndex",
@@ -71741,7 +71741,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Strafing",
@@ -72130,7 +72130,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "SuperWeaponSidebar.BottomPCX",
@@ -72236,7 +72236,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "SuperWeaponSidebar_Significance",
@@ -72265,7 +72265,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "SuperWeaponTimer_Percentage",
@@ -72282,7 +72282,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "SuperWeapons",
@@ -72587,7 +72587,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "TeamDelays_Count",
@@ -72604,7 +72604,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "TeamDelays_DynamicType",
@@ -72621,7 +72621,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "TeamMember.ConsideredAs",
@@ -72664,7 +72664,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Temporal.ApplyVersus",
@@ -72678,7 +72678,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Temporal.KillPoweredAnim",
@@ -72690,7 +72690,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Temporal_ApplyMultiplier",
@@ -72714,7 +72714,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Temporal_ApplyVersus",
@@ -72738,7 +72738,7 @@
     "src/Ext/Rules",
     "src/Ext/WarheadType"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Temporal_KillPoweredAnim",
@@ -72755,7 +72755,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Terrain.CanBeBuiltOn",
@@ -72767,7 +72767,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Terrain.IsPassable",
@@ -72779,7 +72779,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Terrain_CanBeBuiltOn",
@@ -72796,7 +72796,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Terrain_IsPassable",
@@ -72813,7 +72813,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Text.Background",
@@ -73065,7 +73065,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Tibtree.IsPassable",
@@ -73077,7 +73077,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Tibtree_CanBeBuiltOn",
@@ -73094,7 +73094,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Tibtree_IsPassable",
@@ -73111,7 +73111,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Tiled.AlignToCenter",
@@ -73246,7 +73246,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Tint.Color",
@@ -74836,7 +74836,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "UIDescription",
@@ -74911,7 +74911,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "UnitSell",
@@ -74997,7 +74997,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "UnitsUnsellable",
@@ -75016,7 +75016,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Units_RepairPercent",
@@ -75303,7 +75303,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "UseGlobalRadApplicationDelay",
@@ -75322,7 +75322,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "UseRetintFix",
@@ -75341,7 +75341,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "UseSidebarRadarOffsetFix",
@@ -75360,7 +75360,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "UseWeeds",
@@ -75531,7 +75531,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Vehicles_DefaultDigitalDisplayTypes",
@@ -75548,7 +75548,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "VeinholeWarhead",
@@ -75567,7 +75567,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Vertical",
@@ -75911,7 +75911,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "VisualScatter.Min",
@@ -75923,7 +75923,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "VisualScatter_Max",
@@ -75940,7 +75940,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "VisualScatter_Min",
@@ -75957,7 +75957,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "VoiceCreated",
@@ -76086,7 +76086,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Wake",
@@ -76227,7 +76227,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Warhead.Detonate",
@@ -76253,7 +76253,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "WarheadAnimZAdjust",
@@ -76272,7 +76272,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "WarheadParticleAlphaImageIsLightFlash",
@@ -76291,7 +76291,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "Warhead_Detonate",
@@ -76332,7 +76332,7 @@
    "capabilities": [
     "src/Ext/Rules"
    ],
-   "status": "integrated"
+   "status": "host_tested"
   },
   {
    "key": "WarpAway",
@@ -78305,7 +78305,7 @@
   {
    "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
    "layer": "phobos",
-   "status": "integrated",
+   "status": "host_tested",
    "modules": [
     "src/Ext/WeaponType",
     "src/Ext/Rules",
@@ -78323,7 +78323,7 @@
    "tests": [
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias. CI host verification is pending.",
+   "limitations": "Host-tested with weapon and CombatDamage ranges, including disabled mode. Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias; gameplay validation remains.",
    "reason": "",
    "impact": ""
   },
