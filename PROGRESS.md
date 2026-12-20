@@ -1180,3 +1180,10 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Routed FactoryPlant cost and refund multipliers through the shared Ares/Phobos seam; rows 1192 and 1193 are now owned by `YR_Ext_Factory_Plant_Cost_Multiplier`. No saved-class layout changes.
 - Regenerated hook map, completion matrix, and census. Census: 2,099 sites, 7 integrated, 40 host-tested, 24 unsupported, 2,024 remaining, 0 gameplay-validated. Ares overlap: 22 rows across 16 seams.
 - Hook delta: 2 Ares rows handled, 0 masked; no new collision. Class E STOP list remains open.
+
+
+## Mod archive Sources and B6 candidate
+
+- Merged `wave/class-d-mod-sources` (`af394eb`) after green run `50648589481` (arm64, host, ASan/UBSan, combined, Ares+Phobos). `mod.ini [Sources]` now selects ordered MIX sources in YR `MixFileClass::Offset`, with a logged normal-order fallback for archives that are not loaded.
+- Hook delta: 0 Phobos hooks emitted or masked; no Ares collision. Existing Ares ownership remains 22 rows across 16 seams. Census: 2,099 sites, 7 integrated, 40 host-tested, 24 unsupported, 2,024 remaining, 0 gameplay-validated.
+- Advanced the next candidate to `0.1.4-android B6` / versionCode 6 for the combined FactoryPlant and mod-resource changes. Class E STOP list remains open (21 entries); no new collision.
