@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2035 |
+| remaining | 2026 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,19 +27,19 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2035 |
+| mapped | 2026 |
 | implemented | 2 |
 | integrated | 7 |
 | host_tested | 40 |
 | gameplay_validated | 0 |
-| unsupported | 15 |
+| unsupported | 24 |
 | **total** | **2099** |
 
 ### Cumulative milestones (at least this state)
 
 | milestone | hooks |
 |---|---:|
-| mapped or better | 2084 |
+| mapped or better | 2075 |
 | implemented or better | 49 |
 | integrated or better | 47 |
 | host_tested or better | 40 |
@@ -52,7 +52,7 @@ regression test, and `gameplay_validated` a real gameplay run. Compilation never
 past integrated. `remaining` is the hooks still at `mapped` only; `unsupported` is its
 own state and is not remaining.
 
-Blocked: 15 (see the reason/impact columns)
+Blocked: 24 (see the reason/impact columns)
 
 ## Shared addresses (several hook sites at one address)
 
@@ -322,7 +322,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 8 | 0 | 0 | 37 | 1 remaining |
 | src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | 1 integrated |
 | src/Ext/WarheadType | 41 | 41 | 0 | 0 | 0 | 1 | 0 | 0 | 40 | 3 host_tested |
-| src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 1 remaining |
+| src/Misc/Hooks.UI.cpp | 40 | 40 | 0 | 0 | 0 | 0 | 0 | 9 | 31 | 1 remaining |
 | src/Phobos.cpp | 38 | 36 | 2 | 0 | 0 | 0 | 0 | 0 | 38 | - |
 | src/Ext/Infantry | 29 | 29 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | - |
 | src/Ext/TerrainType | 28 | 28 | 0 | 0 | 0 | 2 | 0 | 0 | 26 | - |
@@ -1341,7 +1341,7 @@ None: every sidecar entry matches a site.
 | 0x0048CA48 | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:57 | src/conquer.cpp | 408 | differ | mapped | - | - | - | - |
 | 0x0048CAC9 | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:58 | src/conquer.cpp | 537 | differ | mapped | - | - | - | - |
 | 0x0048CBC5 | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:59 | src/conquer.cpp | 789 | differ | mapped | - | - | - | - |
-| 0x0048CE85 | hook | MainGame_ShowBriefing | src/Misc/Hooks.UI.cpp:375 | src/conquer.cpp | 453 | differ | mapped | - | - | - | - |
+| 0x0048CE85 | hook | MainGame_ShowBriefing | src/Misc/Hooks.UI.cpp:375 | src/conquer.cpp | 453 | differ | unsupported | - | - | The pinned decomp has no verified ShowBriefing function or portable dialog entry point for this main-loop hook. | Campaign briefing presentation is unavailable at the main game transition; native main and skirmish menus continue to use their existing flow. |
 | 0x0048DC90 | hook | MapClass_UnselectAll_ClearLimboLaunchers | src/Ext/WarheadType/Hooks.cpp:673 | src/conquer.cpp | 0 | differ | mapped | - | - | - | - |
 | 0x004A25E0 | hook | CreditsClass_GraphicLogic_HarvesterCounter | src/Misc/Hooks.UI.cpp:101 | src/credits.cpp | 624 | differ | mapped | - | - | - | - |
 | 0x004A26E8 | hook | CreditClass_AI_SmoothDisable | src/Misc/Hooks.UI.cpp:78 | src/credits.cpp | 232 | agree | mapped | - | - | - | - |
@@ -1768,7 +1768,7 @@ None: every sidecar entry matches a site.
 | 0x0055B5FF | hook | LogicClass_AI_UpdateObjects | src/Misc/Hooks.BugFixes.cpp:3345 | src/logic.cpp | 1615 | agree | mapped | - | - | - | - |
 | 0x0055BB09 | hook | LogicClass_RemoveObject_FixIndex | src/Misc/Hooks.BugFixes.cpp:3364 | src/logic.cpp | 41 | agree | mapped | - | - | - | - |
 | 0x0055CFFE | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:66 | src/mainloop.cpp | 46 | differ | mapped | - | - | - | - |
-| 0x0055D14F | hook | AuxLoop_ShowBriefing | src/Misc/Hooks.UI.cpp:388 | src/mainloop.cpp | 383 | differ | mapped | - | - | - | - |
+| 0x0055D14F | hook | AuxLoop_ShowBriefing | src/Misc/Hooks.UI.cpp:388 | src/mainloop.cpp | 383 | differ | unsupported | - | - | The pinned decomp has no verified ShowBriefing function or portable dialog entry point for this auxiliary-loop hook. | Campaign briefing presentation after clearing a scenario is unavailable. |
 | 0x0055D360 | hook | MainLoop_FrameStep_Begin | src/Commands/FrameByFrame.cpp:85 | src/mainloop.cpp | 0 | differ | mapped | - | - | - | - |
 | 0x0055D77A | apply |  | src/Phobos.INI.cpp:142 | src/mainloop.cpp | 1050 | - | mapped | - | - | - | - |
 | 0x0055D78D | apply |  | src/Phobos.INI.cpp:143 | src/mainloop.cpp | 1069 | - | mapped | - | - | - | - |
@@ -1838,7 +1838,7 @@ None: every sidecar entry matches a site.
 | 0x005FE3AF | hook | OverlayTypeClass_CTOR | src/Ext/OverlayType/Body.cpp:73 | src/overtype.cpp | 351 | agree | mapped | - | - | - | - |
 | 0x005FEA11 | hook | OverlayTypeClass_LoadFromINI | src/Ext/OverlayType/Body.cpp:93 | src/overtype.cpp | 673 | agree | mapped | - | - | - | - |
 | 0x005FEF61 | hook | OverlayTypeClass_SDDTOR | src/Ext/OverlayType/Body.cpp:83 | src/overtype.cpp | 49 | agree | mapped | - | - | - | - |
-| 0x00604985 | hook | GetDialogUIStatusLabels_ShowBriefing | src/Misc/Hooks.UI.cpp:437 | src/ownrdraw.cpp | 2261 | differ | mapped | - | - | - | - |
+| 0x00604985 | hook | GetDialogUIStatusLabels_ShowBriefing | src/Misc/Hooks.UI.cpp:437 | src/ownrdraw.cpp | 2261 | differ | unsupported | - | - | The hook reads a Win32 owner-draw dialog label path with no verified SDL/native equivalent. | The custom briefing resume status label is unavailable. |
 | 0x0061510E | hook | WWUI_NewEditCtrl | src/Misc/TextInput.cpp:34 | src/ownrdraw.cpp | 1502 | differ | mapped | - | - | - | - |
 | 0x00623A9F | hook | DSurface_sub_623880_DrawBitFontStrings | src/Misc/MessageColumn.cpp:1096 | src/ownrdraw.cpp | 543 | differ | mapped | - | - | - | - |
 | 0x006298CC | hook | ParasiteClass_AI_GrippleAnim | src/Ext/Techno/Hooks.cpp:952 | src/parasite.cpp | 220 | agree | mapped | - | - | - | - |
@@ -1869,8 +1869,8 @@ None: every sidecar entry matches a site.
 | 0x0063F080 | hook | WaveClass_RasterizePolygon_NonMonotoneFix | src/Misc/Hooks.BugFixes.cpp:1911 | src/polygon.cpp | 0 | differ | mapped | - | - | - | - |
 | 0x0063FB5D | hook | PowerClass_DrawIt | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:65 | src/power.cpp | 61 | agree | mapped | - | - | - | - |
 | 0x006403DF | hook | PowerClass_InitGUI | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:72 | src/power.cpp | 63 | agree | mapped | - | - | - | - |
-| 0x00640B8D | hook | LoadingScreen_DisableEmptySpawnPositions | src/Misc/Hooks.UI.cpp:29 | src/preview.cpp | 333 | differ | mapped | - | - | - | - |
-| 0x00641B41 | hook | LoadingScreen_SkipPreview | src/Misc/Hooks.UI.cpp:45 | src/preview.cpp | 65 | differ | mapped | - | - | - | - |
+| 0x00640B8D | hook | LoadingScreen_DisableEmptySpawnPositions | src/Misc/Hooks.UI.cpp:29 | src/preview.cpp | 333 | differ | unsupported | - | - | The hook address maps to preview.cpp:333, an unrelated map-preview radar-color operation; the register/branch site has no exact native source seam. | Empty multiplayer/skirmish spawn positions are not filtered by this Phobos option. |
+| 0x00641B41 | hook | LoadingScreen_SkipPreview | src/Misc/Hooks.UI.cpp:45 | src/preview.cpp | 65 | differ | unsupported | - | - | The mapped preview.cpp:65 location has no matching function body or verified register contract for this hook. | Zero-size map previews may still follow the engine?s existing rejection path. |
 | 0x00641EE0 | hook | PreviewClass_ReadPreview | src/Misc/Hooks.UI.cpp:55 | src/preview.cpp | 0 | agree | mapped | - | - | - | - |
 | 0x00642213 | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1763 | src/preview.cpp | 227 | - | mapped | - | - | - | - |
 | 0x006423D6 | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1764 | src/preview.cpp | 678 | - | mapped | - | - | - | - |
@@ -1933,7 +1933,7 @@ None: every sidecar entry matches a site.
 | 0x0065E997 | hook | HouseClass_SendAirstrike_PlaceAircraft | src/Ext/House/Hooks.cpp:399 | src/reinf.cpp | 327 | agree | mapped | - | - | - | - |
 | 0x0065EB2D | hook | HouseClass_SendSpyPlane_PickEdgeCell | src/Ext/House/Hooks.cpp:351 | src/reinf.cpp | 125 | agree | mapped | - | - | - | - |
 | 0x0065EB8D | hook | HouseClass_SendSpyPlane_PlaceAircraft | src/Ext/House/Hooks.cpp:369 | src/reinf.cpp | 221 | agree | mapped | - | - | - | - |
-| 0x0065F764 | hook | BriefingDialog_ShowBriefing | src/Misc/Hooks.UI.cpp:423 | src/restate.cpp | 84 | differ | mapped | - | - | - | - |
+| 0x0065F764 | hook | BriefingDialog_ShowBriefing | src/Misc/Hooks.UI.cpp:423 | src/restate.cpp | 84 | differ | unsupported | - | - | The hook uses Win32 dialog controls (GetDlgItem/SendMessageA); the Android SDL UI has no verified equivalent dialog-control API. | The custom briefing resume button and its label are unavailable. |
 | 0x00662354 | hook | RocketLocomotionClass_Process_CruiseMissileCheck | src/Ext/Techno/Hooks.cpp:2223 | src/rocket.cpp | 148 | agree | mapped | - | - | - | - |
 | 0x006623FC | hook | RocketLocomotionClass_Process_CustomSmokeInterval | src/Ext/Techno/Hooks.cpp:2239 | src/rocket.cpp | 316 | agree | mapped | - | - | - | - |
 | 0x006624FB | hook | RocketLocomotionClass_Process_CustomMissileTakeoff | src/Ext/Techno/Hooks.cpp:2254 | src/rocket.cpp | 571 | agree | mapped | - | - | - | - |
@@ -1973,16 +1973,16 @@ None: every sidecar entry matches a site.
 | 0x0067FD9D | hook | LoadOptionsClass_GetFileInfo | src/Phobos.Ext.cpp:430 | src/saveload.cpp | 125 | differ | mapped | - | - | - | - |
 | 0x0067FDB1 | hook | LoadOptionsClass_GetFileInfo | src/Phobos.Ext.cpp:431 | src/saveload.cpp | 145 | differ | mapped | - | - | - | - |
 | 0x00683549 | hook | ScenarioClass_CTOR | src/Ext/Scenario/Body.cpp:221 | src/scenario.cpp | 649 | agree | mapped | - | - | - | - |
-| 0x00683E41 | hook | ScenarioClass_Start_ShowBriefing | src/Misc/Hooks.UI.cpp:345 | src/scenario.cpp | 913 | differ | mapped | - | - | - | - |
+| 0x00683E41 | hook | ScenarioClass_Start_ShowBriefing | src/Misc/Hooks.UI.cpp:345 | src/scenario.cpp | 913 | differ | unsupported | - | - | The mapped source location is scenario.cpp:913, which is the IsMoneyTiberium conversion loop, not the briefing branch; no exact native hook body is verified. | Per-scenario ShowBriefing and BriefingTheme behavior is unavailable. |
 | 0x00683E7F | hook | ScenarioClass_Start_Optimizations | src/Phobos.cpp:313 | src/scenario.cpp | 975 | differ | mapped | - | - | - | - |
-| 0x00683F66 | hook | PauseGame_ShowBriefing | src/Misc/Hooks.UI.cpp:401 | src/scenario.cpp | 182 | differ | mapped | - | - | - | - |
+| 0x00683F66 | hook | PauseGame_ShowBriefing | src/Misc/Hooks.UI.cpp:401 | src/scenario.cpp | 182 | differ | unsupported | - | - | The hook depends on Phobos BriefingTemp state and the absent ShowBriefing dialog path; the pinned native subset has no matching portable entry point. | The briefing resume flow from pause is unavailable. |
 | 0x00684CB7 | hook | Scen_Waypoint_Call_1 | src/Ext/Scenario/Hooks.Waypoints.cpp:221 | src/scenario.cpp | 135 | differ | mapped | - | - | - | - |
 | 0x00685354 | hook | ClearLotsOfShit_GlobalVariable | src/Ext/Scenario/Hooks.Variables.cpp:62 | src/scenario.cpp | 356 | differ | mapped | - | - | - | - |
 | 0x006855E4 | hook | Scen_Waypoint_Call_2 | src/Ext/Scenario/Hooks.Waypoints.cpp:231 | src/scenario.cpp | 1012 | agree | mapped | - | - | - | - |
 | 0x00685659 | hook | Scenario_ClearClasses | src/Phobos.Ext.cpp:354 | src/scenario.cpp | 1129 | agree | mapped | - | - | - | - |
 | 0x006857EA | hook | PhobosSaveVariables | src/Ext/Scenario/Hooks.Variables.cpp:105 | src/scenario.cpp | 378 | differ | mapped | - | - | - | - |
 | 0x00685A38 | jump |  | src/Ext/Scenario/Hooks.Variables.cpp:190 | src/scenario.cpp | 968 | - | mapped | - | - | - | - |
-| 0x00685D95 | hook | DoWin_ShowBriefing | src/Misc/Hooks.UI.cpp:412 | src/scenario.cpp | 1829 | differ | mapped | - | - | - | - |
+| 0x00685D95 | hook | DoWin_ShowBriefing | src/Misc/Hooks.UI.cpp:412 | src/scenario.cpp | 1829 | differ | unsupported | - | - | The hook depends on Phobos BriefingTemp state and the absent ShowBriefing dialog path; the pinned native subset has no matching portable entry point. | The briefing resume flow after a win is unavailable. |
 | 0x00685EB1 | hook | PhobosSaveVariables | src/Ext/Scenario/Hooks.Variables.cpp:106 | src/scenario.cpp | 241 | differ | mapped | - | - | - | - |
 | 0x00686092 | hook | DoLose_RetryDialogForCampaigns | src/Misc/RetryDialog.cpp:21 | src/scenario.cpp | 722 | differ | mapped | - | - | - | - |
 | 0x00686D85 | hook | ReadScenario_MissionINI_FixCasing | src/Ext/Scenario/Hooks.cpp:23 | src/scenario.cpp | 613 | differ | mapped | - | - | - | - |

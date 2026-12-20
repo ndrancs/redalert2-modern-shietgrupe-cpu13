@@ -500,6 +500,51 @@
    "status": "unsupported",
    "reason": "Phobos patches out a diagnostic sound-buffer logging call; the native port has no corresponding debug logger.",
    "impact": "Sound-buffer debug logging is unavailable; audio and simulation behavior are unchanged."
+  },
+  "0x0048CE85|src/Misc/Hooks.UI.cpp|375|hook|MainGame_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The pinned decomp has no verified ShowBriefing function or portable dialog entry point for this main-loop hook.",
+   "impact": "Campaign briefing presentation is unavailable at the main game transition; native main and skirmish menus continue to use their existing flow."
+  },
+  "0x0055D14F|src/Misc/Hooks.UI.cpp|388|hook|AuxLoop_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The pinned decomp has no verified ShowBriefing function or portable dialog entry point for this auxiliary-loop hook.",
+   "impact": "Campaign briefing presentation after clearing a scenario is unavailable."
+  },
+  "0x00604985|src/Misc/Hooks.UI.cpp|437|hook|GetDialogUIStatusLabels_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook reads a Win32 owner-draw dialog label path with no verified SDL/native equivalent.",
+   "impact": "The custom briefing resume status label is unavailable."
+  },
+  "0x00640B8D|src/Misc/Hooks.UI.cpp|29|hook|LoadingScreen_DisableEmptySpawnPositions": {
+   "status": "unsupported",
+   "reason": "The hook address maps to preview.cpp:333, an unrelated map-preview radar-color operation; the register/branch site has no exact native source seam.",
+   "impact": "Empty multiplayer/skirmish spawn positions are not filtered by this Phobos option."
+  },
+  "0x00641B41|src/Misc/Hooks.UI.cpp|45|hook|LoadingScreen_SkipPreview": {
+   "status": "unsupported",
+   "reason": "The mapped preview.cpp:65 location has no matching function body or verified register contract for this hook.",
+   "impact": "Zero-size map previews may still follow the engine?s existing rejection path."
+  },
+  "0x0065F764|src/Misc/Hooks.UI.cpp|423|hook|BriefingDialog_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook uses Win32 dialog controls (GetDlgItem/SendMessageA); the Android SDL UI has no verified equivalent dialog-control API.",
+   "impact": "The custom briefing resume button and its label are unavailable."
+  },
+  "0x00683E41|src/Misc/Hooks.UI.cpp|345|hook|ScenarioClass_Start_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The mapped source location is scenario.cpp:913, which is the IsMoneyTiberium conversion loop, not the briefing branch; no exact native hook body is verified.",
+   "impact": "Per-scenario ShowBriefing and BriefingTheme behavior is unavailable."
+  },
+  "0x00683F66|src/Misc/Hooks.UI.cpp|401|hook|PauseGame_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook depends on Phobos BriefingTemp state and the absent ShowBriefing dialog path; the pinned native subset has no matching portable entry point.",
+   "impact": "The briefing resume flow from pause is unavailable."
+  },
+  "0x00685D95|src/Misc/Hooks.UI.cpp|412|hook|DoWin_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook depends on Phobos BriefingTemp state and the absent ShowBriefing dialog path; the pinned native subset has no matching portable entry point.",
+   "impact": "The briefing resume flow after a win is unavailable."
   }
  },
  "phobos_revision": "6878a4949cc54e19cf998b7b7656091779485d0f"
