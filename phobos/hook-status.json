@@ -413,6 +413,71 @@
   "0x007027E6|src/Ext/WarheadType/Hooks.cpp|531|hook|TechnoClass_ReceiveDamage_Nonprovocative": {
    "status": "host_tested",
    "note": "Nonprovocative and TransactMoney wired via YR_Ext_Warhead_Post_Damage in TechnoClass::Take_Damage (yr/fixups.json, tests/yr_ext_host_test.cpp)"
+  },
+  "0x0041AA80|src/Misc/SyncLogging.cpp|466|hook|AircraftClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0041BB30|src/Misc/SyncLogging.cpp|512|hook|AircraftClass_OverrideMission_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x00443B90|src/Misc/SyncLogging.cpp|439|hook|BuildingClass_AssignTarget_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x00455D50|src/Misc/SyncLogging.cpp|477|hook|BuildingClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x004C9300|src/Misc/SyncLogging.cpp|416|hook|FacingClass_Set_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x004D8F40|src/Misc/SyncLogging.cpp|523|hook|FootClass_OverrideMission_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0051AA40|src/Misc/SyncLogging.cpp|488|hook|InfantryClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0051B1F0|src/Misc/SyncLogging.cpp|428|hook|InfantryClass_AssignTarget_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0065C7D0|src/Misc/SyncLogging.cpp|392|hook|Random2Class_Random_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0065C88A|src/Misc/SyncLogging.cpp|402|hook|Random2Class_RandomRanged_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x006FCDB0|src/Misc/SyncLogging.cpp|450|hook|TechnoClass_AssignTarget_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x007013A0|src/Misc/SyncLogging.cpp|534|hook|TechnoClass_OverrideMission_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x00741970|src/Misc/SyncLogging.cpp|499|hook|UnitClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
   }
  },
  "phobos_revision": "6878a4949cc54e19cf998b7b7656091779485d0f"
