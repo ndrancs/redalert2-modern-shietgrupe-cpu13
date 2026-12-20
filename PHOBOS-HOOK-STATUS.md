@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2040 |
+| remaining | 2038 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,19 +27,19 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2040 |
+| mapped | 2038 |
 | implemented | 2 |
 | integrated | 6 |
 | host_tested | 38 |
 | gameplay_validated | 0 |
-| unsupported | 13 |
+| unsupported | 15 |
 | **total** | **2099** |
 
 ### Cumulative milestones (at least this state)
 
 | milestone | hooks |
 |---|---:|
-| mapped or better | 2086 |
+| mapped or better | 2084 |
 | implemented or better | 46 |
 | integrated or better | 44 |
 | host_tested or better | 38 |
@@ -52,7 +52,7 @@ regression test, and `gameplay_validated` a real gameplay run. Compilation never
 past integrated. `remaining` is the hooks still at `mapped` only; `unsupported` is its
 own state and is not remaining.
 
-Blocked: 13 (see the reason/impact columns)
+Blocked: 15 (see the reason/impact columns)
 
 ## Shared addresses (several hook sites at one address)
 
@@ -378,7 +378,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.Timers.cpp | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | - |
 | src/Misc/TextInput.cpp | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | - |
 | src/New/Type | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 4 host_tested |
-| src/Utilities/Debug.cpp | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 host_tested |
+| src/Utilities/Debug.cpp | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 2 host_tested |
 | src/Ext/Beacon | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | - |
 | src/Misc/ExceptionHandler.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | - |
 | src/Misc/Hooks.BriefingText.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | - |
@@ -776,8 +776,8 @@ None: every sidecar entry matches a site.
 
 | address | kind | name | phobos file:line | mapped to | offset | check | status | inherited | seam owner | reason | impact |
 |---|---|---|---|---|---:|---|---|---|---|---|---|
-| 0x0040A55D | jump |  | src/Utilities/Debug.cpp:236 | src/wpaudio/drv_dsnd.cpp | 541 | - | mapped | - | - | - | - |
-| 0x0040A5BC | jump |  | src/Utilities/Debug.cpp:237 | src/wpaudio/drv_dsnd.cpp | 636 | - | mapped | - | - | - | - |
+| 0x0040A55D | jump |  | src/Utilities/Debug.cpp:236 | src/wpaudio/drv_dsnd.cpp | 541 | - | unsupported | - | - | Phobos patches out a diagnostic sound-buffer logging call; the native port has no corresponding debug logger. | Sound-buffer debug logging is unavailable; audio and simulation behavior are unchanged. |
+| 0x0040A5BC | jump |  | src/Utilities/Debug.cpp:237 | src/wpaudio/drv_dsnd.cpp | 636 | - | unsupported | - | - | Phobos patches out a diagnostic sound-buffer logging call; the native port has no corresponding debug logger. | Sound-buffer debug logging is unavailable; audio and simulation behavior are unchanged. |
 | 0x0040F271 | patch |  | src/Ext/TechnoType/Hooks.MatrixOp.cpp:525 | src/_voxel.cpp | 1 | - | mapped | - | - | - | - |
 | 0x004103D0 | hook | AbstractClass_Load_ClearExtensionSlot | src/Phobos.Ext.cpp:388 | src/abstract.cpp | 80 | agree | mapped | - | - | - | - |
 | 0x00412B40 | hook | AircraftTrackerClass_FillCurrentVector | src/Misc/Hooks.BugFixes.cpp:909 | src/ahandle2.cpp | 0 | agree | mapped | - | - | - | - |
