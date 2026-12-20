@@ -1215,6 +1215,7 @@ BOOL CharToOemBuffA(const char *src, char *dst, DWORD n) { if (src != dst) memmo
 // ---- rectangles and strings ----------------------------------------------
 
 BOOL SetRect(RECT *r, int l, int t, int rr, int b) { if (!r) return 0; *r = {l, t, rr, b}; return 1; }
+extern "C" BOOL OffsetRect(RECT *r, int dx, int dy) { return ra2port::offset_rect(r, dx, dy); }
 BOOL IntersectRect(RECT *out, const RECT *a, const RECT *b)
 {
     RECT r = {a->left > b->left ? a->left : b->left, a->top > b->top ? a->top : b->top,
