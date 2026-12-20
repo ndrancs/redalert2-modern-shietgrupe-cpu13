@@ -1125,3 +1125,9 @@ gameplay_validated stays 0.
 Unsupported sync logging sweep: merged `wave/unsupported-sync-logs` (064cfaf, run 50593065000 green). Marked 13 `SyncLog` hook sites unsupported with diagnostic-only impact; regenerated PHOBOS-HOOK-STATUS.md, docs/phobos-completion-matrix.{json,md}, and docs/census.md. Census: 2,099 sites, 13 unsupported, 38 host_tested, 0 gameplay_validated.
 
 Unsupported debug logging sweep: merged `wave/unsupported-debug-logs` (3cdc158, run 50593858739 green). Marked two `Utilities/Debug.cpp` diagnostic jump sites unsupported with debug-only impact; regenerated PHOBOS-HOOK-STATUS.md, docs/phobos-completion-matrix.{json,md}, and docs/census.md. Census: 2,099 sites, 15 unsupported, 38 host_tested, 0 gameplay_validated.
+
+Drive diagnostics follow-up: both 2026-12-20 16:12 and 16:13 captures reproduce
+`unrecovered OffsetRect` after a menu tap. Added the Win32-compatible host API
+and focused bounds/null test in `wave/class-f-rect-api` (ffdd4f4); CI run
+50601324662 green (arm64, combined, Ares+Phobos). No Ares fixup rows added;
+the Ares overlap check remains 20 external rows / 15 shared seams.
