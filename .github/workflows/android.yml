@@ -745,6 +745,18 @@ jobs:
           fi
           echo "SIGNER_SHA256=$signer" >> "$GITHUB_ENV"
           echo "APK_SHA256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
+          package_info=$("$aapt" dump badging "$apk" | grep -m1 '^package:')
+          version_code=$(printf '%s\n' "$package_info" | grep -o "versionCode='[^']*'" | cut -d "'" -f 2)
+          version_name=$(printf '%s\n' "$package_info" | grep -o "versionName='[^']*'" | cut -d "'" -f 2)
+          if [ -z "$version_code" ] || [ -z "$version_name" ]; then
+            echo "could not read version metadata from packaged APK"
+            exit 1
+          fi
+          echo "APK version: $version_code ($version_name)"
+          echo "APK_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "APK_VERSION_NAME=$version_name" >> "$GITHUB_ENV"
           echo "APK verified: $expected"
       - name: Deliver APK privately to RA2ModernFiles
         env:
@@ -786,8 +798,8 @@ jobs:
             echo "sdl $SDL_VERSION sha256 $SDL_SHA256"
             echo "ndk $NDK_VERSION"
             echo "package io.github.ra2native.RA2"
-            echo "version_code 4"
-            echo "version_name 0.1.4-android B4"
+            echo "version_code $APK_VERSION_CODE"
+            echo "version_name $APK_VERSION_NAME"
             echo "apk $name"
             echo "sha256 $APK_SHA256"
             echo "signer_sha256 $SIGNER_SHA256"
