@@ -2928,6 +2928,20 @@
    "old": "\tint radius = RadiusTable[y][abs(x - WaveStartMiddle.X - xoff)];\n\tint amplitude = abs(SineTable[WaveEC + radius]);\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];\n\tint mult = IntensityTable[amplitude];\n",
    "new": "\tint radius_index = y * _RADIUS_TABLE_SIZE + abs(x - WaveStartMiddle.X - xoff);\n\tconst int radius_count = sizeof(RadiusTable) / sizeof(RadiusTable[0][0]);\n\tif (radius_index >= radius_count) radius_index = radius_count - 1;\n\tint radius = (&RadiusTable[0][0])[radius_index];\n\tint amplitude = MIN(12, abs(SineTable[WaveEC + radius]));\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];\n\tint mult = IntensityTable[amplitude];\n\textern bool YR_Ext_Wave_Sonic_Tint(unsigned short, int, unsigned short *);\n\tif (YR_Ext_Wave_Sonic_Tint(color, mult, buffer)) return;\n",
    "why": "Phobos WaveClass_DrawSonic_CrashFix (0x75EE49) clamps the sonic wave color index to 12 because index 13 is uninitialized, while the pinned decomp declares RadiusTable as a 300 by 300 array read by WaveClass::Set_Sonic_Pixel (0x75EDF0). The source-local radius bound uses that verified array extent, then clamps amplitude before the 14-entry color lookup. Ares rows 328 and 1010 touching this block are routed through the documented shared seam; its Wave.Color helper runs after safe lookups. No saved layout changes."
+  },
+  {
+   "file": "src/wave.cpp",
+   "regex": true,
+   "old": "if \\(y >= cliprect\\.Y \\+ 2 && y <= cliprect\\.Y \\+ cliprect\\.Height - 2\\) \\{\\n\\t{7}points = &DrawData\\.Points\\[index\\];\\n\\t{7}xstop = MIN\\(xoff \\+ points->Y, cliprect\\.X \\+ cliprect\\.Width - 2\\);\\n\\t{7}xleft = MAX\\(points->X \\+ xoff, cliprect\\.X \\+ 2\\);(?=(?s:.{0,1500}?Set_Sonic_Pixel\\(x, xoff, ypos, dest\\);))",
+   "new": "if (y >= cliprect.Y + 3 && y <= cliprect.Y + cliprect.Height - 3) {\n\t\t\t\t\t\t\tpoints = &DrawData.Points[index];\n\t\t\t\t\t\t\txstop = MIN(xoff + points->Y, cliprect.X + cliprect.Width - 3);\n\t\t\t\t\t\t\txleft = MAX(points->X + xoff, cliprect.X + 3);",
+   "why": "Phobos's four wrapping-ZBuffer sonic patches at 0x75FD24, 0x75FD33, 0x75FD54, and 0x75FD78 widen only the sonic fallback loop's clipping margin from two pixels to three. This anchored source pattern matches the exact top-down Sonic branch and requires its following Set_Sonic_Pixel call, leaving the magnetron loop unchanged."
+  },
+  {
+   "file": "src/wave.cpp",
+   "regex": true,
+   "old": "if \\(y >= cliprect\\.Y \\+ 2 && y <= cliprect\\.Y \\+ cliprect\\.Height - 2\\) \\{\\n\\t{7}points = &DrawData\\.Points\\[index\\];\\n\\t{7}xstop = MIN\\(points->Y \\+ xoff, cliprect\\.X \\+ cliprect\\.Width - 2\\);\\n\\t{7}xleft = MAX\\(xoff \\+ points->X, cliprect\\.X \\+ 2\\);(?=(?s:.{0,1500}?Set_Sonic_Pixel\\(x, xoff, ypos, dest\\);))",
+   "new": "if (y >= cliprect.Y + 3 && y <= cliprect.Y + cliprect.Height - 3) {\n\t\t\t\t\t\t\tpoints = &DrawData.Points[index];\n\t\t\t\t\t\t\txstop = MIN(points->Y + xoff, cliprect.X + cliprect.Width - 3);\n\t\t\t\t\t\t\txleft = MAX(xoff + points->X, cliprect.X + 3);",
+   "why": "Phobos's four wrapping-ZBuffer sonic patches at 0x760035, 0x760044, 0x760069, and 0x76007C widen only the sonic fallback loop's clipping margin from two pixels to three. This anchored source pattern matches the exact bottom-up Sonic branch and requires its following Set_Sonic_Pixel call, leaving the magnetron loop unchanged."
   }
  ]
 }

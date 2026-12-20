@@ -1204,3 +1204,10 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Merged `wave/class-d-sonic-clamp` (`1edc75f`) after green code run `50661552970` and tracker run `50662894336` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos).
 - `WaveClass::Set_Sonic_Pixel` now bounds its radius-table index using the pinned 300x300 array extent and clamps amplitude to 12 before its color-table lookup. Ares `Wave.Color` remains active through `YR_Ext_Wave_Sonic_Tint`; pinned rows 328 and 1010 are owned by that shared seam.
 - Hook delta: 1 emitted, 0 masked; two Ares rows handled in one documented seam, with no unresolved collision. Regenerated trackers: 2,099 sites, 7 integrated, 42 host-tested, 24 unsupported, 2,022 remaining, 0 gameplay-validated; Ares overlap 24 rows across 17 seams. The 21 Class E STOP entries remain open.
+
+## Sonic-wave wrapped clipping margin and B7 candidate
+
+- Merged `wave/class-d-sonic-clip-margin` (`93239a5`) after green gameplay code run `50662745673` (Ares+Phobos passed after rerunning a transient NDK `Premature EOF`) and tracker run `50664997931` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos).
+- The eight Phobos patch sites at `0x75FD24`, `0x75FD33`, `0x75FD54`, `0x75FD78`, `0x760035`, `0x760044`, `0x760069`, and `0x76007C` now keep both wrapping-ZBuffer sonic loops three pixels inside the clip bounds. They are mapped to the pinned sonic source branches; the magnetron loops remain unchanged.
+- Hook delta: 8 emitted, 0 masked; no new Ares collisions. Census: 2,099 sites, 7 integrated, 50 host-tested, 24 unsupported, 2,014 remaining, 0 gameplay-validated. Ares overlap remains 24 rows across 17 shared seams; the 21 Class E STOP entries remain open.
+- Advanced the next private APK candidate to `0.1.4-android B7` / versionCode 7 after four additional integration batches since B6. Gameplay validation remains 0.

@@ -19,7 +19,39 @@
    "status": "implemented"
   },
   "0x0075EE49|src/Misc/Hooks.BugFixes.cpp|1878|hook|WaveClass_DrawSonic_CrashFix": {
-   "note": "WaveClass::Set_Sonic_Pixel bounds its RadiusTable index by the pinned array extent and clamps the color index to 12; the shared Ares seam then applies Wave.Color. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661552970.",
+   "note": "WaveClass::Set_Sonic_Pixel bounds its radius-table index and clamps its color index to 12 before lookup, then dispatches Ares Wave.Color through the shared seam. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD24|src/Misc/Hooks.BugFixes.cpp|1895|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD33|src/Misc/Hooks.BugFixes.cpp|1896|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD54|src/Misc/Hooks.BugFixes.cpp|1897|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD78|src/Misc/Hooks.BugFixes.cpp|1898|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x00760035|src/Misc/Hooks.BugFixes.cpp|1900|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x00760044|src/Misc/Hooks.BugFixes.cpp|1901|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x00760069|src/Misc/Hooks.BugFixes.cpp|1902|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0076007C|src/Misc/Hooks.BugFixes.cpp|1903|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
    "status": "host_tested"
   },
   "0x00423365": {
