@@ -1121,3 +1121,5 @@ class-D ranking docs/class-d-ranking.md; dependencies
 docs/subsystems/class-d-dependencies.md; YRpp shim surveyed
 (docs/subsystems/yrpp-shim.md) but blocked by the empty YRpp submodule.
 gameplay_validated stays 0.
+
+Unsupported sync logging sweep: merged `wave/unsupported-sync-logs` (064cfaf, run 50593065000 green). Marked 13 `SyncLog` hook sites unsupported with diagnostic-only impact; regenerated PHOBOS-HOOK-STATUS.md, docs/phobos-completion-matrix.{json,md}, and docs/census.md. Census: 2,099 sites, 13 unsupported, 38 host_tested, 0 gameplay_validated.
