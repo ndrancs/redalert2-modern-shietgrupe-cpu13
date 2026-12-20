@@ -23,12 +23,12 @@
   "dependencies": 57,
   "tests": 15,
   "hook_states": {
-   "mapped": 2040,
+   "mapped": 2038,
    "implemented": 2,
    "integrated": 6,
    "host_tested": 38,
    "gameplay_validated": 0,
-   "unsupported": 13
+   "unsupported": 15
   },
   "feature_states": {
    "remaining": 3,
@@ -3238,9 +3238,9 @@
    "file": "src/Utilities/Debug.cpp",
    "line": 236,
    "capability": "src/Utilities/Debug.cpp",
-   "status": "mapped",
-   "reason": "",
-   "impact": "",
+   "status": "unsupported",
+   "reason": "Phobos patches out a diagnostic sound-buffer logging call; the native port has no corresponding debug logger.",
+   "impact": "Sound-buffer debug logging is unavailable; audio and simulation behavior are unchanged.",
    "inherited": "",
    "seam_owner": "",
    "note": ""
@@ -3253,9 +3253,9 @@
    "file": "src/Utilities/Debug.cpp",
    "line": 237,
    "capability": "src/Utilities/Debug.cpp",
-   "status": "mapped",
-   "reason": "",
-   "impact": "",
+   "status": "unsupported",
+   "reason": "Phobos patches out a diagnostic sound-buffer logging call; the native port has no corresponding debug logger.",
+   "impact": "Sound-buffer debug logging is unavailable; audio and simulation behavior are unchanged.",
    "inherited": "",
    "seam_owner": "",
    "note": ""
