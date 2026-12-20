@@ -107,7 +107,8 @@ localization fixture.
   pushed/tested. A08's shared-object interaction remains open.
 ## A02 ownership audit (run 49067537492, archived partial objects)
 
-llvm-nm on a2-engine-one.o[.local] and yr-engine-one.o[.local]:
+llvm-nm on 
+a2-engine-one.o[.local] and yr-engine-one.o[.local]:
 - __cxa_finalize_ranges: no definition anywhere (the host's call; A06, Apple-only API).
 - _Z12FUN_006CFD40i, _Z12FUN_0040A7A0v, _Z12FUN_0050DAC0P10HouseClass,
   _Z12FUN_0050DA80P10HouseClass: referenced **U** by the YR engine object only.
@@ -1171,3 +1172,11 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 ## B5 candidate preparation
 
 - Advanced the Android candidate to `0.1.4-android B5` / versionCode 5 on the integrated head after run 50638093748 passed arm64, combined, Ares+Phobos, and standard APK packaging. B5 remains pending its final-head CI and private Ares+Phobos APK receipt. The FactoryPlant restricted-cost wave remains blocked by Ares row 7176; gameplay validation stays 0.
+
+
+## FactoryPlant Ares/Phobos integration
+
+- Merged `wave/class-d-house-tech-tree` (`4e1c1ad`) after green GitHub run `50647084193` (arm64, host, ASan/UBSan, combined, Ares+Phobos).
+- Routed FactoryPlant cost and refund multipliers through the shared Ares/Phobos seam; rows 1192 and 1193 are now owned by `YR_Ext_Factory_Plant_Cost_Multiplier`. No saved-class layout changes.
+- Regenerated hook map, completion matrix, and census. Census: 2,099 sites, 7 integrated, 40 host-tested, 24 unsupported, 2,024 remaining, 0 gameplay-validated. Ares overlap: 22 rows across 16 seams.
+- Hook delta: 2 Ares rows handled, 0 masked; no new collision. Class E STOP list remains open.

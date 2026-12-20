@@ -1,16 +1,15 @@
 # Batched Phobos / Ares fixup collisions
 
-This file records the collision found in `wave/class-d-house-tech-tree` before
-the wave can merge into `android-port`. The pinned Ares tree remains external;
-no Ares source or fixups are copied here.
+The pinned Ares tree remains external; no Ares source or fixups are copied
+into this repository. The FactoryPlant cost overlap is owned by one local
+shared seam and filtered from Ares's generated units.
 
-| Phobos behaviour | Phobos engine line | Ares row | Collision | Candidate handling |
-| --- | --- | ---: | --- | --- |
-| `FactoryPlant.AllowTypes`, `DisallowTypes`, and per-type `FactoryPlant.Multiplier` at `TechnoTypeClass::Cost_Of` | `src/techtype.cpp`: `return(Raw_Cost() * b * a);` | 7176 | Ares replaces the surrounding `float b` / return block to call `ares::build_cost_mult(this, b)`. The Phobos return-line fixup therefore matches zero after Ares rows are applied, so the `ares-phobos` configure lane fails. | Route both behaviours through one shared cost seam, after verifying the exact Ares multiplier contract; or keep Ares's multiplier and mask the Phobos restricted-plant behaviour in combined builds. |
+| Phobos behaviour | Engine source | Ares rows | Resolution |
+| --- | --- | ---: | --- |
+| `FactoryPlant.AllowTypes`, `DisallowTypes`, `MaxCount`, and per-product `FactoryPlant.Multiplier` | `src/techtype.cpp`, `TechnoTypeClass::Cost_Of` and `GetRefund` | 1192, 1193 | `YR_Ext_Factory_Plant_Cost_Multiplier` calls the pinned Ares `build_cost_mult(type, multiplier)` first, then multiplies the Phobos restricted-plant factor. `yr/ext_overlap.json` assigns both Ares rows to this seam, so generated Ares+Phobos units have exactly one owner for each multiplier. |
 
-The refund fixup is a separate line from Ares row 7178 and passes the generated
-unit transformation. It is held with the cost row because the behaviour must
-remain consistent between cost and refund.
-
-Preflight still reports the existing 20 Ares rows owned by 15 shared seams;
-the new `Cost_Of` collision is not yet represented in `yr/ext_overlap.json`.
+The refund seam runs before the `Soylent` return, matching Ares's source
+ordering. The Phobos restricted factor is applied only on the normal refund
+calculation, matching Phobos's hook location. Exact signatures are taken from
+pinned `ares_hooks.h` and reconstructed engine source; no Ares code is copied
+into the port.

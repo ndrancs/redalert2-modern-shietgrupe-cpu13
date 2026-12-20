@@ -2886,6 +2886,18 @@
    "old": "\t\t\tcoord = Coord_Scatter(newcoord, Random_Pick(CELL_LEPTON, CELL_LEPTON * 2));",
    "new": "\t\t\t{ extern int YR_Ext_Bullet_Cluster_Scatter(BulletTypeClass const *); coord = Coord_Scatter(newcoord, YR_Ext_Bullet_Cluster_Scatter(Class)); }",
    "why": "BulletType ClusterScatter.Min/Max at BulletClass::Bullet_Explodes (Phobos BulletClass_Explode_Cluster): the configured inclusive distance range replaces the fixed 1-2-cell range."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "int TechnoTypeClass::Cost_Of(HouseClass * house) const\n{\n\tif (house != NULL) {\n\t\tfloat a = house->FUN_0050BDF0(this);\n\t\tfloat b = house->FUN_0050BEB0(this);\n",
+   "new": "int TechnoTypeClass::Cost_Of(HouseClass * house) const\n{\n\textern float YR_Ext_Factory_Plant_Cost_Multiplier(HouseClass *, TechnoTypeClass const *, float);\n\tif (house != NULL) {\n\t\tfloat a = house->FUN_0050BDF0(this);\n\t\tfloat b = YR_Ext_Factory_Plant_Cost_Multiplier(house, this, house->FUN_0050BEB0(this));\n",
+   "why": "FactoryPlant cost multiplier shared seam: the exact Cost_Of parameters and order are from vendor/ra2-decomp/src/techtype.cpp. The seam preserves Ares's build_cost_mult before applying Phobos restricted plants."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "int TechnoTypeClass::GetRefund(HouseClass * house, bool unknown) const\n{\n\tfloat refund = Rule->RefundPercent;\n\tif (unknown) {\n\t\trefund = 1.0f;\n\t}\n\tif (house != NULL) {\n\t\tfloat a = house->FUN_0050BDF0(this);\n\t\tfloat b = house->FUN_0050BEB0(this);\n",
+   "new": "int TechnoTypeClass::GetRefund(HouseClass * house, bool unknown) const\n{\n\textern float YR_Ext_Factory_Plant_Cost_Multiplier(HouseClass *, TechnoTypeClass const *, float);\n\tfloat refund = Rule->RefundPercent;\n\tif (unknown) {\n\t\trefund = 1.0f;\n\t}\n\tif (house != NULL) {\n\t\tfloat a = house->FUN_0050BDF0(this);\n\t\tfloat b = YR_Ext_Factory_Plant_Cost_Multiplier(house, this, house->FUN_0050BEB0(this));\n",
+   "why": "FactoryPlant refund multiplier shared seam: exact GetRefund parameters and ordering are from vendor/ra2-decomp/src/techtype.cpp. The seam runs before the Soylent branch, matching Ares; the restricted factor affects only the normal cost refund as in Phobos."
   }
  ]
 }

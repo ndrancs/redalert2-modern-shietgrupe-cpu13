@@ -36,6 +36,7 @@ void YR_Ext_Techno_AI(TechnoClass *techno);
 // The weapon extension reads (yr/glue/yr_ext_engine.cpp).
 int YR_Ext_Weapon_LaserThickness(WeaponTypeClass const *weapon, int fallback);
 int YR_Ext_Weapon_SingleColor(WeaponTypeClass const *weapon);
+float YR_Ext_Restricted_Factory_Plant_Multiplier(HouseClass *house, TechnoTypeClass const *type);
 
 namespace {
 // The targeting flags that follow from a versus value when the layer has no
@@ -65,6 +66,17 @@ bool same_name(char const *first, char const *second)
 }
 #endif
 }  // namespace
+
+// Cost_Of/GetRefund share the engine's factory multiplier input with Ares.
+// Ares's build_cost_mult composes its type multiplier with the engine-wide
+// factor; Phobos then multiplies the restricted-plant factor onto that result.
+float YR_Ext_Factory_Plant_Cost_Multiplier(HouseClass *house, TechnoTypeClass const *type, float multiplier)
+{
+#ifdef RA2_HAVE_ARES
+	if (ares_on()) multiplier = ares::build_cost_mult(type, multiplier);
+#endif
+	return multiplier * YR_Ext_Restricted_Factory_Plant_Multiplier(house, type);
+}
 
 // The one warhead-versus value for this run. With Ares enabled its registry is
 // the authority (a custom armor may be past the engine's eleven); otherwise the

@@ -17,14 +17,14 @@ The upstream tree is `present`.
 | capabilities | 167 |
 | hooks | 2099 |
 | ini_keys | 2603 |
-| features | 28 |
+| features | 29 |
 | dependencies | 57 |
-| tests | 15 |
+| tests | 16 |
 
 | hook state | hooks |
 |---|---:|
-| mapped | 2026 |
-| implemented | 2 |
+| mapped | 2024 |
+| implemented | 4 |
 | integrated | 7 |
 | host_tested | 40 |
 | gameplay_validated | 0 |
@@ -34,7 +34,7 @@ The upstream tree is `present`.
 |---|---:|
 | remaining | 3 |
 | mapped | 0 |
-| implemented | 0 |
+| implemented | 1 |
 | integrated | 12 |
 | host_tested | 13 |
 | gameplay_validated | 0 |
@@ -146,7 +146,7 @@ claim that the whole family is implemented.
 | src/Ext/AnimType | phobos | 3 | 72 | `src/Ext/Anim` `src/Ext/ObjectType` `src/Ext/TechnoType` `src/New/Type` `src/Utilities` | integrated | AnimType XDrawOffset (integrated) | - |
 | src/Ext/Beacon | phobos | 2 | 0 | `src/Ext/Rules` | remaining | - | - |
 | src/Ext/Building | phobos | 117 | 0 | `src/Ext/Anim` `src/Ext/BuildingType` `src/Ext/House` `src/Ext/SWType` `src/Ext/Techno` `src/Ext/TechnoType` `src/Ext/WarheadType` `src/Misc` `src/Utilities` | remaining | - | - |
-| src/Ext/BuildingType | phobos | 81 | 181 | `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/House` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Techno` `src/Ext/TechnoType` `src/Ext/TerrainType` `src/Ext/Unit` `src/Utilities` | remaining | - | - |
+| src/Ext/BuildingType | phobos | 81 | 181 | `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/House` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Techno` `src/Ext/TechnoType` `src/Ext/TerrainType` `src/Ext/Unit` `src/Utilities` | implemented | Restricted factory plant cost and refund multipliers (implemented) | - |
 | src/Ext/Bullet | phobos | 64 | 122 | `src/Ext/Anim` `src/Ext/Bullet` `src/Ext/BulletType` `src/Ext/CaptureManager` `src/Ext/Cell` `src/Ext/EBolt` `src/Ext/Object` `src/Ext/RadSite` `src/Ext/Scenario` `src/Ext/Techno` `src/Ext/TechnoType` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/New/Entity` `src/Utilities` | host_tested | Projectile trajectories (B4) (host_tested) | - |
 | src/Ext/BulletType | phobos | 3 | 92 | `src/Ext/Bullet` `src/Ext/ObjectType` `src/New/Type` `src/Utilities` | remaining | - | - |
 | src/Ext/CaptureManager | phobos | 9 | 0 | `src/Ext/Techno` `src/Utilities` | remaining | - | - |
@@ -154,7 +154,7 @@ claim that the whole family is implemented.
 | src/Ext/EBolt | phobos | 21 | 0 | `src/Ext/Techno` `src/Ext/WeaponType` `src/Utilities` | host_tested | EBolt arcs, strand colours and per-bolt lifetime (host_tested) | - |
 | src/Ext/Event | phobos | 48 | 0 | `src/Ext/House` `src/Ext/Rules` `src/Utilities` | remaining | - | - |
 | src/Ext/Foot | phobos | 26 | 0 | `src/Ext/Aircraft` `src/Ext/Anim` `src/Ext/BulletType` `src/Ext/House` `src/Ext/Scenario` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/UnitType` `src/Ext/WeaponType` `src/Misc` `src/Utilities` | remaining | - | - |
-| src/Ext/House | phobos | 68 | 1 | `src/Ext/Aircraft` `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/Event` `src/Ext/HouseType` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Techno` `src/Utilities` | remaining | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
+| src/Ext/House | phobos | 68 | 1 | `src/Ext/Aircraft` `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/Event` `src/Ext/HouseType` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Techno` `src/Utilities` | remaining | Restricted factory plant cost and refund multipliers (implemented), laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
 | src/Ext/HouseType | phobos | 8 | 8 | `src/Ext/AbstractType` `src/Ext/Scenario` `src/Ext/Side` `src/New/Type` `src/Utilities` | remaining | - | - |
 | src/Ext/Infantry | phobos | 29 | 0 | `src/Ext/BuildingType` `src/Ext/Foot` `src/Ext/InfantryType` `src/Ext/WeaponType` `src/Utilities` | remaining | - | - |
 | src/Ext/InfantryType | phobos | 4 | 15 | `src/Ext/TechnoType` `src/Utilities` | remaining | - | - |
@@ -173,7 +173,7 @@ claim that the whole family is implemented.
 | src/Ext/Team | phobos | 8 | 0 | `src/Ext/Scenario` `src/Ext/TeamType` `src/Ext/Techno` `src/Utilities` | integrated | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) | - |
 | src/Ext/TeamType | phobos | 5 | 2 | `src/Ext/AbstractType` `src/Utilities` | remaining | - | - |
 | src/Ext/Techno | phobos | 467 | 0 | `src/Ext/Aircraft` `src/Ext/Anim` `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/Bullet` `src/Ext/Event` `src/Ext/Foot` `src/Ext/House` `src/Ext/HouseType` `src/Ext/Infantry` `src/Ext/InfantryType` `src/Ext/ParticleSystemType` `src/Ext/Radio` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/TEvent` `src/Ext/TechnoType` `src/Ext/Unit` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/Interop` `src/Misc` `src/New/Entity` `src/New/Type` `src/Utilities` | remaining | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry) (host_tested), Custom armor types (ArmorTypes) and warhead Versus (host_tested), Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested), Extension state teardown at session boundaries (host_tested), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) (host_tested), TechnoClass::AI integration (effect tick and shield update once per update) (host_tested), Type conversion replaces the old type's effects and shield (host_tested), Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested), Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested), Shield and AttachEffect UI (pips, tooltips, animation) (remaining) | - |
-| src/Ext/TechnoType | phobos | 49 | 529 | `src/Ext/Aircraft` `src/Ext/AircraftType` `src/Ext/Anim` `src/Ext/AnimType` `src/Ext/BuildingType` `src/Ext/BulletType` `src/Ext/Foot` `src/Ext/House` `src/Ext/InfantryType` `src/Ext/ObjectType` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/UnitType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | remaining | - | - |
+| src/Ext/TechnoType | phobos | 49 | 529 | `src/Ext/Aircraft` `src/Ext/AircraftType` `src/Ext/Anim` `src/Ext/AnimType` `src/Ext/BuildingType` `src/Ext/BulletType` `src/Ext/Foot` `src/Ext/House` `src/Ext/InfantryType` `src/Ext/ObjectType` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/UnitType` `src/Ext/WeaponType` `src/New/Type` `src/Utilities` | implemented | Restricted factory plant cost and refund multipliers (implemented) | - |
 | src/Ext/TerrainType | phobos | 28 | 20 | `src/Ext/Anim` `src/Ext/ObjectType` `src/Ext/Rules` `src/Utilities` | remaining | - | - |
 | src/Ext/Tiberium | phobos | 24 | 2 | `src/Ext/AbstractType` `src/Utilities` | remaining | - | - |
 | src/Ext/Trigger | phobos | 7 | 0 | `src/Ext/Scenario` `src/Ext/TEvent` | remaining | - | - |
@@ -287,9 +287,10 @@ claim that the whole family is implemented.
 | `tests/yr_aiext_test.cpp` | host | yes | AI/scripting extensions (script ranges, waypoint names, variables, team type) |
 | `tests/yr_attacheffect_test.cpp` | host | yes | AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations |
 | `tests/yr_ebolt_test.cpp` | host | yes | EBolt arcs, strand colours and per-bolt lifetime |
-| `tests/yr_ext_host_test.cpp` | host | yes | AnimType XDrawOffset, AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations, AttachEffect, shield and timer persistence in saves, Damage interception ordering (shields first, then armor multipliers, after the engine's rejections), EBolt arcs, strand colours and per-bolt lifetime, Extension state teardown at session boundaries, Projectile trajectories (B4), Radiation types (multi-type fields, per-type level, delay, colour, damage), Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate), TechnoClass::AI integration (effect tick and shield update once per update), Type conversion replaces the old type's effects and shield, Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove), Weapon DiskLaser.Radius, Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) |
+| `tests/yr_ext_host_test.cpp` | host | yes | AnimType XDrawOffset, AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry), AttachEffect animations, AttachEffect, shield and timer persistence in saves, Damage interception ordering (shields first, then armor multipliers, after the engine's rejections), EBolt arcs, strand colours and per-bolt lifetime, Extension state teardown at session boundaries, Projectile trajectories (B4), Radiation types (multi-type fields, per-type level, delay, colour, damage), Restricted factory plant cost and refund multipliers, Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate), TechnoClass::AI integration (effect tick and shield update once per update), Type conversion replaces the old type's effects and shield, Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove), Weapon DiskLaser.Radius, Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) |
 | `tests/yr_ext_registry_test.cpp` | host | yes | Custom armor types (ArmorTypes) and warhead Versus, INI vocabulary and type registries |
 | `tests/yr_ext_save_test.cpp` | host | yes | AttachEffect, shield and timer persistence in saves |
+| `tests/yr_house_test.cpp` | host | yes | Restricted factory plant cost and refund multipliers |
 | `tests/yr_ini_inherit_test.cpp` | host | yes | INI vocabulary and type registries |
 | `tests/yr_lasertrail_test.cpp` | host | yes | LaserTrail |
 | `tests/yr_radsite_test.cpp` | host | yes | Radiation types (multi-type fields, per-type level, delay, colour, damage) |
