@@ -64,6 +64,7 @@ std::string &write_root() { static std::string d; return d; }
 // is EXPANDMO##.MIX). Writes resolve through the same path (host_path_write),
 // so they follow the mod's name too, as the reference does.
 modres::RenameTable &mod_renames() { static modres::RenameTable t; return t; }
+modres::SourceTable &mod_sources() { static modres::SourceTable t; return t; }
 std::string &mod_root() { static std::string d; return d; }
 const Host *current_host = nullptr;
 const uintptr_t HANDLE_BASE = 0x100;
@@ -342,6 +343,29 @@ void set_mod_strings(const std::string &ini_text)
     std::string why;
     if (!modres::add_strings_ini(ini_text, mod_strings(), &why))
         fprintf(stderr, "mod: [Strings] not used: %s\n", why.c_str());
+}
+
+void set_mod_sources(const std::string &ini_text)
+{
+    mod_sources() = modres::SourceTable{};
+    if (ini_text.empty()) return;
+    std::string why;
+    if (!modres::add_sources_ini(ini_text, mod_sources(), &why))
+        fprintf(stderr, "mod: [Sources] not used: %s\n", why.c_str());
+}
+
+// The YR MIX lookup asks for the preferred archive names in mod.ini order.
+// Pointers refer to the active table and remain valid for the current run.
+extern "C" bool ra2port_mod_source(const char *file, int index, const char **archive)
+{
+    if (!file || index < 0 || !archive) return false;
+    const std::vector<std::string> entries = mod_sources().archives(file);
+    if (static_cast<size_t>(index) >= entries.size()) return false;
+    // Keep the returned pointer stable in the table rather than a temporary list.
+    static thread_local std::string selected;
+    selected = entries[static_cast<size_t>(index)];
+    *archive = selected.c_str();
+    return true;
 }
 
 // The C symbol Ares's CSF glue calls: entry `index` of the mod's [Strings]
