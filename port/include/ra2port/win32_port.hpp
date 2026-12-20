@@ -104,6 +104,8 @@ void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &ren
 // The mod's [Strings] (mod.ini), merged into the CSF table by Ares through
 // ra2port_mod_string. Cleared by an empty text.
 void set_mod_strings(const std::string &ini_text);
+// The mod's [Sources] archive preferences. Cleared by an empty mod.ini.
+void set_mod_sources(const std::string &ini_text);
 const char *mod_dir();
 std::vector<std::string> layer_dirs(const std::string &host_dir);
 const char *write_dir();

@@ -146,7 +146,7 @@ Map packs | merged listing includes mod-only maps (`maps/b.map`); `MAPS*.MIX` op
 CSF strings | loose `strings/ra2md.csf` override proved; mod `STRINGS/RA2MD.CSF` wins | no CSF content/merge test; no custom-string mechanism; MO's CSF lives in a MIX
 SHP/VXL/HVA, audio, theater | the same loose/MIX mechanism applies | no per-type fixtures or tests
 Custom MIX names | a mod-only `expandmo97.mix` resolves; wildcard MIX listing merges | the base engine never opens `EXPANDMO##.MIX`; custom names are not registered
-Archive remaps (`[Sources]`) | none | missing (Lastowl has `[Sources]`)
+Archive remaps (`[Sources]`) | `wave/class-d-mod-sources` loads the bounded `SourceTable` from mod.ini and applies its ordered preferences in `MixFileClass::Offset`, logging an unavailable archive before normal-list fallback | per-mod engine fixture and asset precedence are not yet verified
 Nested lookup and original asset fallback | resolver falls back to the installation (proved); `mod_root_of` resolves nested imports | no engine-level nested-MIX test
 Synthetic same-name collisions loose/MIX | loose collisions proved; MIX file collision proved | no loose-vs-MIX-entry collision test
 Mod-only and base-only assets | proved at resolver level | engine-level untested
@@ -204,8 +204,11 @@ IR-2. Make bootstrap MIX registration follow IR-1 (or explicitly open
 per logical name, in a documented order, and never both the base and the mod
 copy. Keep `MixFileClass::List` order deterministic and covered by a test.
 
-IR-3. Add a `[Sources]`-style archive preference at `MixFileClass::Offset` for a
-named file, with a defined fallback when the named archive lacks the entry.
+IR-3. Implemented in `wave/class-d-mod-sources`: apply the mod's ordered
+`[Sources]` archive preference at `MixFileClass::Offset` before the normal
+archive-list walk. If an archive is not registered, log it and keep the normal
+walk as fallback. Per-mod engine fixtures still need to verify actual entry
+precedence and menu assets.
 
 IR-4. Add a CSF override hook: mod CSF tables from the mod folder and from its
 MIX archives loaded after the base tables, plus `[Strings]` over all of them,

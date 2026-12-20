@@ -597,6 +597,7 @@ int main(int argc, char **argv)
         mod_error.clear();
         ra2port::set_mod_renames({});   // no mod: no renames (a swapped engine keeps nothing)
         ra2port::set_mod_strings({});
+        ra2port::set_mod_sources({});
         if (mod && *mod) {
             mod_found = find_mod(mod, data);
             if (mod_found.empty()) {
@@ -627,6 +628,7 @@ int main(int argc, char **argv)
                     std::string mod_ini;
                     mods::mod_ini_text(mod_found, mod_ini);
                     ra2port::set_mod_strings(mod_ini);
+                    ra2port::set_mod_sources(mod_ini);
                     // The mod's own file names ([Renames]): the resolver reads
                     // EXPANDMO##.MIX when the engine asks for EXPANDMD##.MIX.
                     std::vector<std::pair<std::string, std::string>> renames;
@@ -780,6 +782,7 @@ int main(int argc, char **argv)
 #endif
     if (data) ra2port::set_data_dir(data);
     ra2port::set_mod_renames({});   // no mod: no renames (a swapped engine keeps nothing)
+    ra2port::set_mod_sources({});
     if (mod && *mod) {
         // A mod (lane C16): a folder given as it is, else Mods/<name> beside the app's settings
         // (the app) or in the installation (any case for the folder names).
@@ -821,6 +824,7 @@ int main(int argc, char **argv)
             std::string mod_ini;
             mods::mod_ini_text(found, mod_ini);
             ra2port::set_mod_strings(mod_ini);
+            ra2port::set_mod_sources(mod_ini);
             std::vector<std::pair<std::string, std::string>> renames;
             if (mods::mod_renames(found, renames)) {
                 ra2port::set_mod_renames(renames);

@@ -2255,7 +2255,7 @@
    "old": "\t\tSwizzle_Pointer(&NextAnim);",
    "new": "\t\tSwizzle_Pointer(&NextAnim);\n\t\t{ extern void YR_Ext_Bullet_Load_End(BulletClass *); YR_Ext_Bullet_Load_End(this); }",
    "why": "After every pointer is swizzled, the trajectory is re-created from the saved Class, TargetCoords and Location: guidance restarts deterministically (the first-cut persistence choice in docs/TRAJECTORY-INTEGRATION.md), keyed by the new object identity."
-   },
+  },
   {
    "file": "src/bullet.cpp",
    "old": "\tif (WeaponType != NULL && WeaponType->RadLevel > 0) {\n\t\tApplyRadiationToCell(",
@@ -2898,6 +2898,18 @@
    "old": "int TechnoTypeClass::GetRefund(HouseClass * house, bool unknown) const\n{\n\tfloat refund = Rule->RefundPercent;\n\tif (unknown) {\n\t\trefund = 1.0f;\n\t}\n\tif (house != NULL) {\n\t\tfloat a = house->FUN_0050BDF0(this);\n\t\tfloat b = house->FUN_0050BEB0(this);\n",
    "new": "int TechnoTypeClass::GetRefund(HouseClass * house, bool unknown) const\n{\n\textern float YR_Ext_Factory_Plant_Cost_Multiplier(HouseClass *, TechnoTypeClass const *, float);\n\tfloat refund = Rule->RefundPercent;\n\tif (unknown) {\n\t\trefund = 1.0f;\n\t}\n\tif (house != NULL) {\n\t\tfloat a = house->FUN_0050BDF0(this);\n\t\tfloat b = YR_Ext_Factory_Plant_Cost_Multiplier(house, this, house->FUN_0050BEB0(this));\n",
    "why": "FactoryPlant refund multiplier shared seam: exact GetRefund parameters and ordering are from vendor/ra2-decomp/src/techtype.cpp. The seam runs before the Soylent branch, matching Ares; the restricted factor affects only the normal cost refund as in Phobos."
+  },
+  {
+   "file": "src/mixfile.cpp",
+   "old": "#include \"mixfile.h\"",
+   "new": "#include \"mixfile.h\"\n#include <string.h>\n#include <stdio.h>\n\nextern \"C\" bool ra2port_mod_source(char const * file, int index, char const ** archive);\n\nstatic bool MixFileNameEquals(char const * path, char const * name)\n{\n\tif (path == NULL || name == NULL) return(false);\n\tchar const * base = strrchr(path, '/');\n\tchar const * back = strrchr(path, '\\\\');\n\tif (back != NULL && (base == NULL || back > base)) base = back;\n\tif (base != NULL) path = base + 1;\n\tchar left[_MAX_PATH];\n\tchar right[_MAX_PATH];\n\tstrncpy(left, path, sizeof(left) - 1);\n\tleft[sizeof(left) - 1] = '\\0';\n\tstrncpy(right, name, sizeof(right) - 1);\n\tright[sizeof(right) - 1] = '\\0';\n\tstrupr(left);\n\tstrupr(right);\n\treturn(strcmp(left, right) == 0);\n}",
+   "why": "Native mod support: use the verified MixFileClass::Filename field and the host-owned [Sources] table to match archive names case-insensitively. No saved class layout changes."
+  },
+  {
+   "file": "src/mixfile.cpp",
+   "old": "\tptr = List.First();\n\twhile (ptr->Is_Valid()) {\n\t\tSubBlock * block;\n\n\t\tblock = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);",
+   "new": "\t// [Sources] archives take precedence for this entry; absent names fall back to List order.\n\tfor (int source = 0; ; ++source) {\n\t\tchar const * archive = NULL;\n\t\tif (!ra2port_mod_source(filename, source, &archive)) break;\n\t\tbool matched = false;\n\t\tptr = List.First();\n\t\twhile (ptr->Is_Valid()) {\n\t\t\tif (MixFileNameEquals(ptr->Filename, archive)) {\n\t\t\t\tmatched = true;\n\t\t\t\tSubBlock * block = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);\n\t\t\t\tif (block != NULL) {\n\t\t\t\t\tif (mixfile != NULL) *mixfile = ptr;\n\t\t\t\t\tif (size != NULL) *size = block->Size;\n\t\t\t\t\tif (realptr != NULL) *realptr = NULL;\n\t\t\t\t\tif (offset != NULL) *offset = block->Offset;\n\t\t\t\t\tif (realptr != NULL && ptr->Data != NULL) *realptr = (char *)ptr->Data + block->Offset;\n\t\t\t\t\tif (ptr->Data == NULL && offset != NULL) *offset += ptr->DataStart;\n\t\t\t\t\treturn(true);\n\t\t\t\t}\n\t\t\t}\n\t\t\tptr = ptr->Next();\n\t\t}\n\t\tif (!matched) fprintf(stderr, \"mod: [Sources] archive %s for %s is not loaded; using normal MIX order\\n\", archive, filename);\n\t}\n\n\tptr = List.First();\n\twhile (ptr->Is_Valid()) {\n\t\tSubBlock * block;\n\n\t\tblock = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);",
+   "why": "Native mod support: honor the mod.ini [Sources] preference before the engine?s normal MixFileClass::List walk, and log a missing archive before the documented fallback. The exact Offset signature and Filename member are from the pinned decomp; no saved class layout changes."
   }
  ]
 }
