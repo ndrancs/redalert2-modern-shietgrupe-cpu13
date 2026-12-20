@@ -19,3 +19,4 @@ __pycache__/
 *.SAV
 # The binary release (packaging/make_release.sh)
 /dist/
+/android/.gradle/

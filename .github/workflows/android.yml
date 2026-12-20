@@ -74,99 +74,10 @@ jobs:
       # anything expensive (tools/preflight.py).
       - name: Preflight (fixups, tracker, matrix)
         run: python3 -B tools/preflight.py --python
-      - name: Host regression tests (importer, touch gestures, control schemes, command rail)
-        run: |
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/import_support_test" tests/import_support_test.cpp
-          "$RUNNER_TEMP/import_support_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/touch_gestures_test" \
-            tests/touch_gestures_test.cpp platform/sdl/touch.cpp
-          "$RUNNER_TEMP/touch_gestures_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/controls_rules_test" tests/controls_rules_test.cpp
-          "$RUNNER_TEMP/controls_rules_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/command_rail_test" \
-            tests/command_rail_test.cpp platform/sdl/command_rail.cpp
-          "$RUNNER_TEMP/command_rail_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/perf_stats_test" \
-            tests/perf_stats_test.cpp
-          "$RUNNER_TEMP/perf_stats_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/mod_catalog_test" tests/mod_catalog_test.cpp
-          "$RUNNER_TEMP/mod_catalog_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -o "$RUNNER_TEMP/mod_archive_test" tests/mod_archive_test.cpp
-          "$RUNNER_TEMP/mod_archive_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -I tests -o "$RUNNER_TEMP/mod_extract_test" \
-            tests/mod_extract_test.cpp platform/sdl/mod_extract.cpp -DRA2_MODS_ZLIB=1 -lz
-          "$RUNNER_TEMP/mod_extract_test"
-          g++ -std=c++17 -Wall -Wextra -I platform/sdl -I tests -I port/include -o "$RUNNER_TEMP/mod_import_fs_test" \
-            tests/mod_import_fs_test.cpp platform/sdl/mod_import.cpp platform/sdl/mod_extract.cpp port/src/mod_resources.cpp -DRA2_MODS_ZLIB=1 -lz
-          "$RUNNER_TEMP/mod_import_fs_test"
-          g++ -std=c++17 -Wall -Wextra -I port/include -I port/src -o "$RUNNER_TEMP/mod_asset_precedence_test" \
-            tests/mod_asset_precedence_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp
-          "$RUNNER_TEMP/mod_asset_precedence_test"
-          g++ -std=c++17 -Wall -Wextra -I port/include -o "$RUNNER_TEMP/mod_resources_test" \
-            tests/mod_resources_test.cpp port/src/mod_resources.cpp
-          "$RUNNER_TEMP/mod_resources_test"
-          g++ -std=c++17 -Wall -Wextra -I port/include -o "$RUNNER_TEMP/mod_strings_test" \
-            tests/mod_strings_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp
-          "$RUNNER_TEMP/mod_strings_test"
-          # The extension hook tracker is generated: a batch that changes the
-          # evidence must regenerate and commit it (phobos/feature-status.json,
-          # phobos/hook-status.json, ares/fixups-summary.json).
-          python3 -B tests/phobos_map_test.py
-          python3 -B tests/phobos_completion_matrix_test.py
-          python3 -B tools/phobos_map.py --check
-          # The capability contract and strict boolean parsing, built three ways
-          # (PLANTOMODS M0.1): vanilla, Phobos-only and Ares+Phobos.
-          for mode in "" "-DRA2_CAP_PHOBOS=1" "-DRA2_CAP_PHOBOS=1 -DRA2_CAP_ARES=1"; do
-            g++ -std=c++17 -Wall -Wextra -I platform/sdl -I port/include $mode \
-              -o "$RUNNER_TEMP/capabilities_test" tests/capabilities_test.cpp
-            "$RUNNER_TEMP/capabilities_test"
-          done
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/zoom_steps_test" tests/zoom_steps_test.cpp
-          "$RUNNER_TEMP/zoom_steps_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_test" tests/yr_ext_test.cpp
-          "$RUNNER_TEMP/yr_ext_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_registry_test" tests/yr_ext_registry_test.cpp
-          "$RUNNER_TEMP/yr_ext_registry_test"
-          g++ -std=c++17 -Wall -Wextra -I port/include -I yr/glue -o "$RUNNER_TEMP/yr_ext_host_test" \
-            tests/yr_ext_host_test.cpp port/src/yr_ext_host.cpp
-          "$RUNNER_TEMP/yr_ext_host_test"
-          "$RUNNER_TEMP/yr_ext_host_test" off
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_warhead_test" tests/yr_warhead_test.cpp
-          "$RUNNER_TEMP/yr_warhead_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_attacheffect_test" tests/yr_attacheffect_test.cpp
-          "$RUNNER_TEMP/yr_attacheffect_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_shield_test" tests/yr_shield_test.cpp
-          "$RUNNER_TEMP/yr_shield_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_trajectory_test" tests/yr_trajectory_test.cpp
-          "$RUNNER_TEMP/yr_trajectory_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ini_inherit_test" tests/yr_ini_inherit_test.cpp
-          "$RUNNER_TEMP/yr_ini_inherit_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_map_test" tests/yr_ext_map_test.cpp
-          "$RUNNER_TEMP/yr_ext_map_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ext_save_test" tests/yr_ext_save_test.cpp
-          "$RUNNER_TEMP/yr_ext_save_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_weapon_test" tests/yr_weapon_test.cpp
-          "$RUNNER_TEMP/yr_weapon_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_ebolt_test" tests/yr_ebolt_test.cpp
-          "$RUNNER_TEMP/yr_ebolt_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_bullet_test" tests/yr_bullet_test.cpp
-          "$RUNNER_TEMP/yr_bullet_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_lasertrail_test" tests/yr_lasertrail_test.cpp
-          "$RUNNER_TEMP/yr_lasertrail_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_house_test" tests/yr_house_test.cpp
-          "$RUNNER_TEMP/yr_house_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_swtype_test" tests/yr_swtype_test.cpp
-          "$RUNNER_TEMP/yr_swtype_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_anim_test" tests/yr_anim_test.cpp
-          "$RUNNER_TEMP/yr_anim_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_sidebar_ui_test" tests/yr_sidebar_ui_test.cpp
-          "$RUNNER_TEMP/yr_sidebar_ui_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_digital_display_test" tests/yr_digital_display_test.cpp
-          "$RUNNER_TEMP/yr_digital_display_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_tooltip_text_test" tests/yr_tooltip_text_test.cpp
-          "$RUNNER_TEMP/yr_tooltip_text_test"
-          g++ -std=c++17 -Wall -Wextra -o "$RUNNER_TEMP/yr_aiext_test" tests/yr_aiext_test.cpp
-          "$RUNNER_TEMP/yr_aiext_test"
+      - name: Host regression tests
+        run: python3 -B tools/preflight.py --host
+      - name: Extension tests under ASan and UBSan
+        run: python3 -B tools/preflight.py --san
 
       # The launcher's mod list has its own reader (ModsCatalog.java, a mirror of
       # platform/sdl/mod_catalog.hpp): the same rules, checked here with javac/java.
@@ -180,21 +91,6 @@ jobs:
             tests/ModsCatalogTest.java tests/DiagnosticBundleTest.java
           java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.ModsCatalogTest
           java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.DiagnosticBundleTest
-
-      # The same extension tests under ASan and UBSan (PLAN2.md P1's gate).
-      - name: Extension tests under ASan and UBSan
-        run: |
-          set -euo pipefail
-          for t in yr_ext_test yr_ext_registry_test yr_warhead_test yr_attacheffect_test \
-                   yr_shield_test yr_ext_map_test yr_ext_save_test yr_weapon_test yr_ebolt_test yr_bullet_test yr_lasertrail_test yr_house_test yr_swtype_test yr_anim_test yr_ini_inherit_test yr_trajectory_test \
-                   yr_sidebar_ui_test yr_digital_display_test yr_tooltip_text_test yr_aiext_test; do
-            g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -o "$RUNNER_TEMP/${t}_san" "tests/$t.cpp"
-            "$RUNNER_TEMP/${t}_san"
-          done
-          g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I port/include -I yr/glue \
-            -o "$RUNNER_TEMP/yr_ext_host_test_san" tests/yr_ext_host_test.cpp port/src/yr_ext_host.cpp
-          "$RUNNER_TEMP/yr_ext_host_test_san"
-          "$RUNNER_TEMP/yr_ext_host_test_san" off
 
       - name: ccache
         run: |

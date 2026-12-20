@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Checks every fixup's 'old' against its vendor source: it must match, and say
 # how many times (a fixup replaces every occurrence).
 import json

@@ -97,6 +97,7 @@ public class RA2Activity extends SDLActivity {
      *     --es ra2_env "RA2_NATIVE_INPUT_SCRIPT=/sdcard/Documents/Ra2Native/test.txt"
      */
     private static void applyTestEnvironment(Intent intent) {
+        if (!BuildConfig.DEBUG) return;
         String spec = intent != null ? intent.getStringExtra("ra2_env") : null;
         if (spec == null || spec.isEmpty()) {
             return;
