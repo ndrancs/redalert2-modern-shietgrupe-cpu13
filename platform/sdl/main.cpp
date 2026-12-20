@@ -595,6 +595,7 @@ int main(int argc, char **argv)
         refused_names.clear();
         static std::string mod_error;   // why an explicitly chosen mod does not start
         mod_error.clear();
+        ra2port::set_mod_dir(nullptr);   // no mod: clear a previous engine's resource root
         ra2port::set_mod_renames({});   // no mod: no renames (a swapped engine keeps nothing)
         ra2port::set_mod_strings({});
         ra2port::set_mod_sources({});
@@ -781,6 +782,7 @@ int main(int argc, char **argv)
     }
 #endif
     if (data) ra2port::set_data_dir(data);
+    ra2port::set_mod_dir(nullptr);   // no mod: a debug game swap must not inherit its predecessor
     ra2port::set_mod_renames({});   // no mod: no renames (a swapped engine keeps nothing)
     ra2port::set_mod_sources({});
     if (mod && *mod) {
