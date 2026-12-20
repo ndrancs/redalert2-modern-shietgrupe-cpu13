@@ -137,6 +137,15 @@
    "file": "src/techtype.cpp",
    "owner": "YR_Ext_Factory_Plant_Cost_Multiplier",
    "why": "Ares build_cost_mult and Phobos restricted FactoryPlant bonuses share the TechnoTypeClass::Cost_Of/GetRefund multiplier. The seam calls Ares's exact pinned helper first, then applies the Phobos side-table factor."
+  },
+  {
+   "indices": [
+    328,
+    1010
+   ],
+   "file": "src/wave.cpp",
+   "owner": "YR_Ext_Wave_Sonic_Tint",
+   "why": "Ares Wave.Color and the Phobos sonic color-index safety fix both touch WaveClass::Set_Sonic_Pixel. The local seam clamps the index before lookup, then dispatches to Ares's exact pinned wave_tint helper when Ares is enabled."
   }
  ]
 }

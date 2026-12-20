@@ -2913,9 +2913,9 @@
   },
   {
    "file": "src/wave.cpp",
-   "old": "\tint amplitude = abs(SineTable[WaveEC + radius]);\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];",
-   "new": "\tint amplitude = MIN(12, abs(SineTable[WaveEC + radius]));\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];",
-   "why": "Phobos WaveClass_DrawSonic_CrashFix (0x75EE49) clamps the sonic wave color index to 12 because index 13 is uninitialized and the 14-entry color buffer must not be read past. This verified source expression computes that exact index in WaveClass::Set_Sonic_Pixel (0x75EDF0); the amplitude table access and intensity lookup are thereby bounded without changing saved layouts."
+   "old": "\tint radius = RadiusTable[y][abs(x - WaveStartMiddle.X - xoff)];\n\tint amplitude = abs(SineTable[WaveEC + radius]);\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];\n\tint mult = IntensityTable[amplitude];\n",
+   "new": "\tint radius_index = y * _RADIUS_TABLE_SIZE + abs(x - WaveStartMiddle.X - xoff);\n\tconst int radius_count = sizeof(RadiusTable) / sizeof(RadiusTable[0][0]);\n\tif (radius_index >= radius_count) radius_index = radius_count - 1;\n\tint radius = (&RadiusTable[0][0])[radius_index];\n\tint amplitude = MIN(12, abs(SineTable[WaveEC + radius]));\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];\n\tint mult = IntensityTable[amplitude];\n\textern bool YR_Ext_Wave_Sonic_Tint(unsigned short, int, unsigned short *);\n\tif (YR_Ext_Wave_Sonic_Tint(color, mult, buffer)) return;\n",
+   "why": "Phobos WaveClass_DrawSonic_CrashFix (0x75EE49) clamps the sonic wave color index to 12 because index 13 is uninitialized, while the pinned decomp declares RadiusTable as a 300 by 300 array read by WaveClass::Set_Sonic_Pixel (0x75EDF0). The source-local radius bound uses that verified array extent, then clamps amplitude before the 14-entry color lookup. Ares rows 328 and 1010 touching this block are routed through the documented shared seam; its Wave.Color helper runs after safe lookups. No saved layout changes."
   }
  ]
 }

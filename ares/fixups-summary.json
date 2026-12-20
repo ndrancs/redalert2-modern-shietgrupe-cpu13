@@ -118,6 +118,7 @@
   "src/techno.cpp": 12,
   "src/techtype.cpp": 2,
   "src/tevent.cpp": 1,
+  "src/wave.cpp": 2,
   "src/xsurface.cpp": 1
  }
 }

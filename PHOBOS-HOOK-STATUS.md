@@ -636,8 +636,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 22 |
-| remaining (not ported) | 1346 |
+| rows owned by our shared seams | 24 |
+| remaining (not ported) | 1344 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -664,7 +664,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | src/objtype.cpp | 15 | 0 |
 | src/rules.cpp | 15 | 0 |
 | src/cell.cpp | 14 | 0 |
-| src/wave.cpp | 14 | 0 |
+| src/wave.cpp | 14 | 2 |
 | src/weapon.cpp | 14 | 0 |
 | src/gdlgsupp.cpp | 13 | 0 |
 | src/object.cpp | 13 | 0 |
@@ -767,6 +767,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | YR_Ext_EBolt_Draw (the EBolt draw seam) | 1 | src/ebolt.cpp (1) |
 | YR_Ext_EBolt_Removed (the EBolt lifetime seam) | 1 | src/ebolt.cpp (1) |
 | YR_Ext_Factory_Plant_Cost_Multiplier | 2 | src/techtype.cpp (2) |
+| YR_Ext_Wave_Sonic_Tint | 2 | src/wave.cpp (2) |
 
 Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree's
 row is dropped and ours applies instead. Owning a row is integration, not test:
