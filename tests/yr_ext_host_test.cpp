@@ -481,6 +481,8 @@ int main(int argc, char **argv)
     put("MTNK", "HarvesterLoadRate", "3.5");
     put("120MM", "Gravity", "4.0");
     put("120MM", "AAOnly", "yes");
+    put("120MM", "ClusterScatter.Min", "120");
+    put("120MM", "ClusterScatter.Max", "320");
     put("120MM", "MissileSafetyAltitude", "150");
     put("ShieldTypes", "0", "Test");
     put("Test", "Strength", "100");
@@ -968,6 +970,11 @@ int main(int argc, char **argv)
     CHECK(yr_ext_bullet_gravity(&bullet_key, 6.0, 0) == 4.0);
     CHECK(yr_ext_bullet_gravity(&bullet_key, 6.0, 1) == 2.0);
     CHECK(yr_ext_bullet_gravity(&plain_key, 6.0, 0) == 6.0);
+    int scatter_min = -1, scatter_max = -1;
+    yr_ext_bullet_cluster_scatter_bounds(&bullet_key, &scatter_min, &scatter_max);
+    CHECK(scatter_min == 120 && scatter_max == 320);
+    yr_ext_bullet_cluster_scatter_bounds(&plain_key, &scatter_min, &scatter_max);
+    CHECK(scatter_min == 256 && scatter_max == 512);
     CHECK(yr_ext_bullet_aa_only(&bullet_key) == 1);
     CHECK(yr_ext_bullet_aa_only(&plain_key) == 0);
     CHECK(yr_ext_bullet_safety_altitude(&bullet_key, 30) == 150);

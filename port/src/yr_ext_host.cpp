@@ -1816,12 +1816,14 @@ double yr_ext_bullet_gravity(void const *type_key, double fallback, int floater)
     return yr_ext::adjusted_gravity(found->second, fallback, floater != 0);
 }
 
-int yr_ext_bullet_cluster_scatter(void const *type_key, double roll)
+void yr_ext_bullet_cluster_scatter_bounds(void const *type_key, int *minimum, int *maximum)
 {
-    if (!ext_enabled()) return yr_ext::cluster_scatter(yr_ext::BulletExtData{}, roll);
+    if (!minimum || !maximum) return;
     auto found = bullet_ext().find(type_key);
-    if (found == bullet_ext().end()) return yr_ext::cluster_scatter(yr_ext::BulletExtData{}, roll);
-    return yr_ext::cluster_scatter(found->second, roll);
+    yr_ext::BulletExtData defaults;
+    yr_ext::BulletExtData const &data = ext_enabled() && found != bullet_ext().end() ? found->second : defaults;
+    *minimum = data.cluster_scatter_min;
+    *maximum = data.cluster_scatter_max;
 }
 
 int yr_ext_bullet_aa_only(void const *type_key)
