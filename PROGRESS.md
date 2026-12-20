@@ -1131,3 +1131,16 @@ Drive diagnostics follow-up: both 2026-12-20 16:12 and 16:13 captures reproduce
 and focused bounds/null test in `wave/class-f-rect-api` (ffdd4f4); CI run
 50601324662 green (arm64, combined, Ares+Phobos). No Ares fixup rows added;
 the Ares overlap check remains 20 external rows / 15 shared seams.
+
+Follow-up Ares+Phobos test APK at d317b42: run 50603203498 green; private
+nightly asset `RA2Native-ares-phobos-d317b42b3086.apk`, SHA256
+`48f8a92d210a399cea450f5ff53a63f93618da81f8a4f7ef11e873fc3974f67a`, verified
+against its downloaded receipt.
+
+Bullet wave: `ClusterScatter.Min/Max` now feeds `BulletClass::Bullet_Explodes`
+through the existing engine `Random_Pick` path (preserves RNG behavior when
+extensions are off). Added bounds coverage to `yr_ext_host_test.cpp`; exact
+fixup and Ares overlap checks passed. `wave/class-d-bullet-projectile`
+60b994a, CI run 50604963053 green (arm64, combined, Ares+Phobos). Regenerated
+the hook map, completion matrix and census: 2,099 sites, 7 integrated, 38
+host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
