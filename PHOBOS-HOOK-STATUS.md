@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2024 |
+| remaining | 2023 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2024 |
+| mapped | 2023 |
 | implemented | 4 |
 | integrated | 7 |
-| host_tested | 40 |
+| host_tested | 41 |
 | gameplay_validated | 0 |
 | unsupported | 24 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2075 |
-| implemented or better | 51 |
-| integrated or better | 47 |
-| host_tested or better | 40 |
+| implemented or better | 52 |
+| integrated or better | 48 |
+| host_tested or better | 41 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -310,7 +310,7 @@ site at that address and a site entry overrides it field by field.
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 8 | 0 | 0 | 457 | 1 remaining, 9 host_tested |
-| src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 1 | 0 | 0 | 295 | 1 remaining |
+| src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 2 | 0 | 0 | 294 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
@@ -1868,7 +1868,7 @@ None: every sidecar entry matches a site.
 | 0x0063B17F | function_jump |  | src/Misc/Hooks.UI.cpp:462 | src/planmgr.cpp | 47 | - | mapped | - | - | - | - |
 | 0x0063B1BA | function_jump |  | src/Misc/Hooks.UI.cpp:463 | src/planmgr.cpp | 106 | - | mapped | - | - | - | - |
 | 0x0063B2CE | function_jump |  | src/Misc/Hooks.UI.cpp:464 | src/planmgr.cpp | 382 | - | mapped | - | - | - | - |
-| 0x0063F080 | hook | WaveClass_RasterizePolygon_NonMonotoneFix | src/Misc/Hooks.BugFixes.cpp:1911 | src/polygon.cpp | 0 | differ | mapped | - | - | - | - |
+| 0x0063F080 | hook | WaveClass_RasterizePolygon_NonMonotoneFix | src/Misc/Hooks.BugFixes.cpp:1911 | Rasterize_Polygon rejects fewer-than-three or Y-non-monotone spans before allocating/writing, matching the pinned Phobos crash guard. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661439736. | 0 | differ | host_tested | - | - | - | - |
 | 0x0063FB5D | hook | PowerClass_DrawIt | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:65 | src/power.cpp | 61 | agree | mapped | - | - | - | - |
 | 0x006403DF | hook | PowerClass_InitGUI | src/Ext/Side/Hooks.SidebarGDIPositions.cpp:72 | src/power.cpp | 63 | agree | mapped | - | - | - | - |
 | 0x00640B8D | hook | LoadingScreen_DisableEmptySpawnPositions | src/Misc/Hooks.UI.cpp:29 | src/preview.cpp | 333 | differ | unsupported | - | - | The hook address maps to preview.cpp:333, an unrelated map-preview radar-color operation; the register/branch site has no exact native source seam. | Empty multiplayer/skirmish spawn positions are not filtered by this Phobos option. |

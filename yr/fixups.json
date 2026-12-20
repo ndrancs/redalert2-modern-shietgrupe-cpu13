@@ -2910,6 +2910,18 @@
    "old": "\tptr = List.First();\n\twhile (ptr->Is_Valid()) {\n\t\tSubBlock * block;\n\n\t\tblock = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);",
    "new": "\t// [Sources] archives take precedence for this entry; absent names fall back to List order.\n\tfor (int source = 0; ; ++source) {\n\t\tchar const * archive = NULL;\n\t\tif (!ra2port_mod_source(filename, source, &archive)) break;\n\t\tbool matched = false;\n\t\tptr = List.First();\n\t\twhile (ptr->Is_Valid()) {\n\t\t\tif (MixFileNameEquals(ptr->Filename, archive)) {\n\t\t\t\tmatched = true;\n\t\t\t\tSubBlock * block = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);\n\t\t\t\tif (block != NULL) {\n\t\t\t\t\tif (mixfile != NULL) *mixfile = ptr;\n\t\t\t\t\tif (size != NULL) *size = block->Size;\n\t\t\t\t\tif (realptr != NULL) *realptr = NULL;\n\t\t\t\t\tif (offset != NULL) *offset = block->Offset;\n\t\t\t\t\tif (realptr != NULL && ptr->Data != NULL) *realptr = (char *)ptr->Data + block->Offset;\n\t\t\t\t\tif (ptr->Data == NULL && offset != NULL) *offset += ptr->DataStart;\n\t\t\t\t\treturn(true);\n\t\t\t\t}\n\t\t\t}\n\t\t\tptr = ptr->Next();\n\t\t}\n\t\tif (!matched) fprintf(stderr, \"mod: [Sources] archive %s for %s is not loaded; using normal MIX order\\n\", archive, filename);\n\t}\n\n\tptr = List.First();\n\twhile (ptr->Is_Valid()) {\n\t\tSubBlock * block;\n\n\t\tblock = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, key);",
    "why": "Native mod support: honor the mod.ini [Sources] preference before the engine?s normal MixFileClass::List walk, and log a missing archive before the documented fallback. The exact Offset signature and Filename member are from the pinned decomp; no saved class layout changes."
+  },
+  {
+   "file": "src/polygon.cpp",
+   "old": "\tif (vertex_count) {\n\t\tint min_vertex = 0;",
+   "new": "\tif (vertex_count < 3) return;\n\n\tif (vertex_count) {\n\t\tint min_vertex = 0;",
+   "why": "Phobos WaveClass_RasterizePolygon_NonMonotoneFix (0x63F080) returns for polygons with fewer than three vertices before reading them as a closed shape. The pinned Rasterize_Polygon takes its vertex count from PolygonShapeStruct::Count; this guards the same exact function entry without changing object storage."
+  },
+  {
+   "file": "src/polygon.cpp",
+   "old": "\t\tif (min_y != max_y) {\n\t\t\tint cur_vertex = min_vertex;",
+   "new": "\t\tlong long total_down = 0;\n\t\tfor (int polygon_index = 0; polygon_index < vertex_count; ++polygon_index) {\n\t\t\tconst long long y = vertices[polygon_index].Y;\n\t\t\tconst long long next_y = vertices[(polygon_index + 1) % vertex_count].Y;\n\t\t\tif (next_y > y) total_down += next_y - y;\n\t\t}\n\t\tif (total_down != static_cast<long long>(max_y) - min_y) return;\n\n\t\tif (min_y != max_y) {\n\t\t\tint cur_vertex = min_vertex;",
+   "why": "Phobos WaveClass_RasterizePolygon_NonMonotoneFix (0x63F080) skips Y-non-monotone polygons because the rasterizer allocates maxY-minY spans and walks each side once; a folded polygon can write beyond that span buffer. This checks the exact Rasterize_Polygon implementation (0x63F080) after its existing min/max scan and returns before allocating or writing spans when the total downward Y travel differs from the Y range."
   }
  ]
 }

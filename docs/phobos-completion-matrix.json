@@ -8,7 +8,7 @@
  },
  "inputs": {
   "phobos_tree": true,
-  "phobos": ".reference\\Phobos",
+  "phobos": "E:\\RA2DEC-android-port\\.reference\\Phobos",
   "inventory": "phobos\\hooks.json",
   "features": "phobos\\feature-status.json",
   "hook_status": "phobos\\hook-status.json",
@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 16,
   "hook_states": {
-   "mapped": 2024,
+   "mapped": 2023,
    "implemented": 4,
    "integrated": 7,
-   "host_tested": 40,
+   "host_tested": 41,
    "gameplay_validated": 0,
    "unsupported": 24
   },
@@ -19589,12 +19589,12 @@
    "file": "src/Misc/Hooks.BugFixes.cpp",
    "line": 1911,
    "capability": "src/Misc/Hooks.BugFixes.cpp",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "Rasterize_Polygon rejects fewer-than-three or Y-non-monotone spans before allocating/writing, matching the pinned Phobos crash guard. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661439736."
   },
   {
    "site": "0x0063FB5D|src/Ext/Side/Hooks.SidebarGDIPositions.cpp|65|hook|PowerClass_DrawIt",

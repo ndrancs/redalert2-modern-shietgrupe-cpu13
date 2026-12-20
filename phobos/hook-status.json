@@ -390,6 +390,10 @@
    "note": "natively at the same head: HouseClass::CalculateCostMultipliers counts each factory-plant building type at most FactoryPlant.MaxCount times (yr/fixups.json; YR_Ext_Cost_Multipliers)",
    "status": "host_tested"
   },
+  "0x0063F080|src/Misc/Hooks.BugFixes.cpp|1911|hook|WaveClass_RasterizePolygon_NonMonotoneFix": {
+   "note": "Rasterize_Polygon rejects fewer-than-three or Y-non-monotone spans before allocating/writing, matching the pinned Phobos crash guard. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661439736.",
+   "status": "host_tested"
+  },
   "0x0065B63E|src/Ext/RadSite/Hooks.cpp|405|hook|RadSiteClass_Activate_LightFactor": {
    "status": "integrated",
    "note": "wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json)"
