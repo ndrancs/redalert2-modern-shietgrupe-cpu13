@@ -296,6 +296,7 @@ void YR_Ext_Cost_Multipliers(HouseClass *house)
 	for (int index = 0; index < house->FactoryPlants.Count(); ++index) {
 		BuildingClass *plant = house->FactoryPlants[index];
 		if (!plant || !plant->Class) continue;
+		if (yr_ext_factory_plant_is_restricted(plant->Class)) continue;
 		int max_count = yr_ext_factory_plant_max_count(plant->Class, -1);
 		if (!yr_ext_factory_plant_counts((int)plant->Class->HeapID, max_count)) continue;
 		infantry *= plant->Class->InfantryCostBonus;
@@ -309,6 +310,53 @@ void YR_Ext_Cost_Multipliers(HouseClass *house)
 	house->CostAircraftMult = (float)aircraft;
 	house->CostBuildingsMult = (float)buildings;
 	house->CostDefensesMult = (float)defenses;
+}
+
+// FactoryPlant.AllowTypes / DisallowTypes are product-specific, so those
+// plants are excluded from HouseClass::CalculateCostMultipliers above and
+// applied here at the exact TechnoTypeClass cost/refund functions instead.
+float YR_Ext_Restricted_Factory_Plant_Multiplier(HouseClass *house, TechnoTypeClass const *type)
+{
+	if (!house || !type || !type->Name()) return 1.0f;
+	int category = -1;
+	switch (type->Fetch_RTTI()) {
+	case RTTI_INFANTRYTYPE: category = 0; break;
+	case RTTI_UNITTYPE: category = 1; break;
+	case RTTI_AIRCRAFTTYPE: category = 2; break;
+	case RTTI_BUILDINGTYPE:
+		category = ((BuildingTypeClass const *)type)->BuildCat == 5 ? 4 : 3;
+		break;
+	default: return 1.0f;
+	}
+
+	float product = 1.0f;
+	for (int index = 0; index < house->Buildings.Count(); ++index) {
+		BuildingClass *plant = house->Buildings[index];
+		if (!plant || !plant->Class || !plant->Class->FactoryPlant ||
+			!yr_ext_factory_plant_applies(plant->Class, type->Name())) continue;
+
+		int max_count = yr_ext_factory_plant_max_count(plant->Class, -1);
+		if (max_count > -1) {
+			int eligible_before = 0;
+			for (int prior = 0; prior < index; ++prior) {
+				BuildingClass *previous = house->Buildings[prior];
+				if (previous && previous->Class && previous->Class->FactoryPlant &&
+					previous->Class->HeapID == plant->Class->HeapID &&
+					yr_ext_factory_plant_applies(previous->Class, type->Name())) ++eligible_before;
+			}
+			if (eligible_before >= max_count) continue;
+		}
+
+		switch (category) {
+		case 0: product *= plant->Class->InfantryCostBonus; break;
+		case 1: product *= plant->Class->UnitsCostBonus; break;
+		case 2: product *= plant->Class->AircraftCostBonus; break;
+		case 3: product *= plant->Class->BuildingsCostBonus; break;
+		case 4: product *= plant->Class->DefensesCostBonus; break;
+		}
+	}
+	double type_multiplier = yr_ext_techno_factory_plant_multiplier(type);
+	return (float)(1.0 - ((1.0 - product) * type_multiplier));
 }
 
 // Units_RepairRate (Phobos BuildingClass_Mission_Repair_UnitRepair): the

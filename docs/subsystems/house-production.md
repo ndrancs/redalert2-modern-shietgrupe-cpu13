@@ -120,9 +120,9 @@ Legend for "Status":
 | `SellBuildupLength` | remaining | animation timing |
 | `IsDestroyableObstacle` | remaining | needs the obstacle/pathfinding seam |
 | `Explodes.DuringBuildup` | remaining | needs the buildup state |
-| `FactoryPlant.AllowTypes` | model | `factory_plant_multiplier` |
-| `FactoryPlant.DisallowTypes` | model | `factory_plant_multiplier` |
-| `FactoryPlant.MaxCount` | model | `factory_plant_multiplier` |
+| `FactoryPlant.AllowTypes` | implemented | `yr_ext_factory_plant_applies` at cost/refund |
+| `FactoryPlant.DisallowTypes` | implemented | `yr_ext_factory_plant_applies` at cost/refund |
+| `FactoryPlant.MaxCount` | host_tested | `factory_plant_multiplier`; restricted plants also enforce the cap per product |
 | `Units.RepairRate` | remaining | repair depot |
 | `Units.RepairStep` | remaining | repair depot |
 | `Units.RepairPercent` | remaining | repair depot |
@@ -236,7 +236,7 @@ Legend for "Status":
 | `BuildLimitGroup.ExtraLimit.Nums` | model | `effective_build_limits` |
 | `BuildLimitGroup.ExtraLimit.MaxCount` | model | `effective_build_limits` |
 | `BuildLimitGroup.ExtraLimit.MaxNum` | model | `effective_build_limits` |
-| `FactoryPlant.Multiplier` | model | `factory_plant_multiplier` |
+| `FactoryPlant.Multiplier` | implemented | blended with the restricted plant product at cost/refund |
 | `DropCrate` | remaining | crate spawning on death |
 | `CrateGoodie.RerollChance` | remaining | crate goodie selection |
 | `[CrateRules] CrateOnlyOnLand` | remaining | crate placement |

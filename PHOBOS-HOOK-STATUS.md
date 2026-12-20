@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2035 |
+| remaining | 2033 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,8 +27,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2035 |
-| implemented | 2 |
+| mapped | 2033 |
+| implemented | 4 |
 | integrated | 7 |
 | host_tested | 40 |
 | gameplay_validated | 0 |
@@ -40,7 +40,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2084 |
-| implemented or better | 49 |
+| implemented or better | 51 |
 | integrated or better | 47 |
 | host_tested or better | 40 |
 | gameplay_validated or better | 0 |
@@ -314,10 +314,10 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
-| src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 3 | 0 | 0 | 78 | - |
-| src/Ext/House | 68 | 67 | 1 | 0 | 0 | 1 | 0 | 0 | 67 | 1 remaining |
+| src/Ext/BuildingType | 81 | 81 | 0 | 0 | 0 | 3 | 0 | 0 | 78 | 1 implemented |
+| src/Ext/House | 68 | 67 | 1 | 0 | 0 | 1 | 0 | 0 | 67 | 1 remaining, 1 implemented |
 | src/Ext/Bullet | 64 | 64 | 0 | 0 | 1 | 10 | 0 | 0 | 53 | 1 host_tested |
-| src/Ext/TechnoType | 49 | 46 | 3 | 0 | 0 | 0 | 0 | 0 | 49 | - |
+| src/Ext/TechnoType | 49 | 46 | 3 | 2 | 0 | 0 | 0 | 0 | 47 | 1 implemented |
 | src/Ext/Event | 48 | 48 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | - |
 | src/Ext/Anim | 45 | 44 | 1 | 0 | 0 | 8 | 0 | 0 | 37 | 1 remaining |
 | src/Ext/Scenario | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 45 | 1 integrated |
@@ -393,7 +393,7 @@ site at that address and a site entry overrides it field by field.
 |---|---:|
 | remaining | 3 |
 | mapped | 0 |
-| implemented | 0 |
+| implemented | 1 |
 | integrated | 12 |
 | host_tested | 13 |
 | gameplay_validated | 0 |
@@ -419,6 +419,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | OmniFire.TurnToTarget | integrated | - | - | `src/Ext/WeaponType` `src/Ext/Unit` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_weapon_test.cpp` | First cut: turretless, non-spinning, non-moving units; the NoTurret_TrackTarget REARM option, warping check and jumpjet locomotion facing are not ported. No Ares row is in the anchor. |
 | phobos | Projectile trajectories (B4) | host_tested | - | - | `src/Ext/Bullet` | `yr/glue/yr_trajectory.hpp` `yr/glue/yr_trajectory_core.hpp` `yr/glue/yr_trajectory_engine.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_trajectory_test.cpp` `tests/yr_ext_host_test.cpp` | Straight, Parabola (all 6 OpenFireModes, DetonationAngle, DetonationHeight) and Bombard (Height, FallPercent, FallSpeed) are wired and host-tested for ROT=0 non-vertical bullets; Meteor/Vertical/obstacle bounces and gameplay validation remain. |
 | phobos | Radiation types (multi-type fields, per-type level, delay, colour, damage) | integrated | - | - | `src/Ext/RadSite` | `yr/glue/yr_radsite.hpp` `yr/glue/yr_ext_registry.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_radsite_test.cpp` `tests/yr_ext_host_test.cpp` | Per-type fields, delays, colour, duration multiple, foot/building damage, several sites on one base cell, owner/invoker attribution and save/load of site type and per-cell levels are wired (the last three awaiting CI); the RadSiteWarhead.Detonate flags remain. No gameplay validation. |
+| phobos | Restricted factory plant cost and refund multipliers | implemented | - | - | `src/Ext/House` `src/Ext/BuildingType` `src/Ext/TechnoType` | `yr/glue/yr_house.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_house_test.cpp` `tests/yr_ext_host_test.cpp` | AllowTypes, DisallowTypes, MaxCount and the product FactoryPlant.Multiplier use host side tables and the reconstructed Cost_Of/GetRefund functions. CI compilation is pending; no gameplay validation. |
 | phobos | Shield and AttachEffect UI (pips, tooltips, animation) | remaining | - | - | `src/Ext/Techno` | - | - | - |
 | phobos | Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate) | host_tested | - | - | `src/New/Type` `src/New/Entity` `src/Ext/Techno` | `yr/glue/yr_shield.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` | `tests/yr_shield_test.cpp` `tests/yr_ext_host_test.cpp` | No shield-specific verses beyond armor scale; AbsorbPercent, PassPercent, AbsorbOverDamage, ImmuneToCrit, SelfHealing/Rate, warhead Break/Penetrate, the HitAnim/BreakAnim one-shot anims and the shield pip bar (Pips/Pips.Building/Pips.Building.Empty/Pips.HideIfNoStrength/BracketDelta/ConditionYellow/Red at the Draw_Health_Bar seams) are wired and host-tested (awaiting CI). Pips.Background and HitFlash are not ported. |
 | phobos | TechnoClass::AI integration (effect tick and shield update once per update) | host_tested | - | YR_Ext_Techno_AI_Tick | `src/Ext/Techno` | `yr/glue/yr_ext_engine.cpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated. |
@@ -452,10 +453,10 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/Building | 117 | remaining | - | - |
 | src/Ext/Unit | 92 | integrated | - | OmniFire.TurnToTarget (integrated) |
 | src/Ext/Aircraft | 85 | remaining | - | - |
-| src/Ext/BuildingType | 81 | remaining | - | - |
-| src/Ext/House | 68 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/BuildingType | 81 | implemented | - | Restricted factory plant cost and refund multipliers (implemented) |
+| src/Ext/House | 68 | remaining | - | Restricted factory plant cost and refund multipliers (implemented); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Bullet | 64 | host_tested | - | Projectile trajectories (B4) (host_tested) |
-| src/Ext/TechnoType | 49 | remaining | - | - |
+| src/Ext/TechnoType | 49 | implemented | - | Restricted factory plant cost and refund multipliers (implemented) |
 | src/Ext/Event | 48 | remaining | - | - |
 | src/Ext/Anim | 45 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Scenario | 45 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
@@ -2501,8 +2502,8 @@ None: every sidecar entry matches a site.
 | 0x007115AE | hook | TechnoTypeClass_CTOR_JumpjetControls | src/Ext/Rules/Body.cpp:1357 | src/techtype.cpp | 2750 | agree | mapped | - | - | - | - |
 | 0x00711835 | hook | TechnoTypeClass_CTOR | src/Ext/TechnoType/Body.cpp:1945 | src/techtype.cpp | 3397 | agree | mapped | - | - | - | - |
 | 0x00711E90 | hook | TechnoTypeClass_CanAttackMove_IgnoreWeapon | src/Ext/Techno/Hooks.cpp:1270 | natively at the same head: TechnoTypeClass::CanAttackMove ignores the primary-weapon check when [General] AttackMove.IgnoreWeaponCheck is on (yr/fixups.json; YR_Ext_AttackMove_Ignore_Weapon_Check) | 0 | agree | host_tested | - | - | - | - |
-| 0x00711F39 | hook | TechnoTypeClass_CostOf_FactoryPlant | src/Ext/TechnoType/Hooks.cpp:98 | src/techtype.cpp | 57 | agree | mapped | - | - | - | - |
-| 0x00711FDF | hook | TechnoTypeClass_RefundAmount_FactoryPlant | src/Ext/TechnoType/Hooks.cpp:112 | src/techtype.cpp | 127 | agree | mapped | - | - | - | - |
+| 0x00711F39 | hook | TechnoTypeClass_CostOf_FactoryPlant | src/Ext/TechnoType/Hooks.cpp:98 | Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::Cost_Of anchor through the engine and host side tables. CI compile required before this state advances. | 57 | agree | implemented | - | - | - | - |
+| 0x00711FDF | hook | TechnoTypeClass_RefundAmount_FactoryPlant | src/Ext/TechnoType/Hooks.cpp:112 | Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::GetRefund anchor through the engine and host side tables. CI compile required before this state advances. | 127 | agree | implemented | - | - | - | - |
 | 0x007120DD | hook | TechnoTypeClass_GetRepairStepCost | src/Misc/Hooks.BugFixes.cpp:3546 | natively at the same address: TechnoTypeClass::Repair_Cost keeps the intermediate division in floating point when [General] FixRepairStepCost is on (yr/fixups.json; YR_Ext_Repair_Step_Cost) | 13 | agree | host_tested | - | - | - | - |
 | 0x007128B2 | hook | TechnoTypeClass_ReadINI_MultiWeapon | src/Ext/TechnoType/Hooks.MultiWeapon.cpp:3 | src/techtype.cpp | 1858 | agree | mapped | - | - | - | - |
 | 0x0071464A | hook | TechnoTypeClass_ReadINI_Speed | src/Ext/TechnoType/Hooks.cpp:126 | src/techtype.cpp | 9434 | agree | mapped | - | - | - | - |

@@ -351,6 +351,12 @@ int yr_ext_terrain_passable(void const *type_key, int spawns_tiberium);
 int yr_ext_techno_use_disguise_speed(void const *type_key);
 /* BuildingType FactoryPlant.MaxCount (the generic INI table), or the fallback. */
 int yr_ext_factory_plant_max_count(void const *type_key, int fallback);
+/* Per-product restrictions for Phobos FactoryPlant.AllowTypes / DisallowTypes.
+ * Restricted plants are evaluated by TechnoTypeClass::Cost_Of/GetRefund; they
+ * must not also enter the house-wide category multiplier. */
+int yr_ext_factory_plant_is_restricted(void const *type_key);
+int yr_ext_factory_plant_applies(void const *type_key, char const *product_name);
+double yr_ext_techno_factory_plant_multiplier(void const *type_key);
 /* BuildingType Units_RepairRate (the generic INI table), or the fallback. */
 double yr_ext_building_units_repair_rate(void const *type_key, double fallback);
 /* [General] AttackMove.IgnoreWeaponCheck (default off): may a type attack-move

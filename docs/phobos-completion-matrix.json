@@ -19,12 +19,12 @@
   "capabilities": 167,
   "hooks": 2099,
   "ini_keys": 2603,
-  "features": 28,
+  "features": 29,
   "dependencies": 57,
-  "tests": 15,
+  "tests": 16,
   "hook_states": {
-   "mapped": 2035,
-   "implemented": 2,
+   "mapped": 2033,
+   "implemented": 4,
    "integrated": 7,
    "host_tested": 40,
    "gameplay_validated": 0,
@@ -33,7 +33,7 @@
   "feature_states": {
    "remaining": 3,
    "mapped": 0,
-   "implemented": 0,
+   "implemented": 1,
    "integrated": 12,
    "host_tested": 13,
    "gameplay_validated": 0,
@@ -1613,13 +1613,18 @@
     "src/Ext/Unit",
     "src/Utilities"
    ],
-   "status": "remaining",
+   "status": "implemented",
    "inherited": "",
    "seam_owner": "",
-   "features": [],
+   "features": [
+    {
+     "name": "Restricted factory plant cost and refund multipliers",
+     "status": "implemented"
+    }
+   ],
    "reason": "",
    "impact": "",
-   "limitations": ""
+   "limitations": "AllowTypes, DisallowTypes, MaxCount and the product FactoryPlant.Multiplier use host side tables and the reconstructed Cost_Of/GetRefund functions. CI compilation is pending; no gameplay validation."
   },
   {
    "id": "src/Ext/Bullet",
@@ -1805,6 +1810,10 @@
    "inherited": "",
    "seam_owner": "",
    "features": [
+    {
+     "name": "Restricted factory plant cost and refund multipliers",
+     "status": "implemented"
+    },
     {
      "name": "laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes",
      "status": "remaining"
@@ -2312,13 +2321,18 @@
     "src/New/Type",
     "src/Utilities"
    ],
-   "status": "remaining",
+   "status": "implemented",
    "inherited": "",
    "seam_owner": "",
-   "features": [],
+   "features": [
+    {
+     "name": "Restricted factory plant cost and refund multipliers",
+     "status": "implemented"
+    }
+   ],
    "reason": "",
    "impact": "",
-   "limitations": ""
+   "limitations": "AllowTypes, DisallowTypes, MaxCount and the product FactoryPlant.Multiplier use host side tables and the reconstructed Cost_Of/GetRefund functions. CI compilation is pending; no gameplay validation."
   },
   {
    "id": "src/Ext/TerrainType",
@@ -29100,12 +29114,12 @@
    "file": "src/Ext/TechnoType/Hooks.cpp",
    "line": 98,
    "capability": "src/Ext/TechnoType",
-   "status": "mapped",
+   "status": "implemented",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::Cost_Of anchor through the engine and host side tables. CI compile required before this state advances."
   },
   {
    "site": "0x00711FDF|src/Ext/TechnoType/Hooks.cpp|112|hook|TechnoTypeClass_RefundAmount_FactoryPlant",
@@ -29115,12 +29129,12 @@
    "file": "src/Ext/TechnoType/Hooks.cpp",
    "line": 112,
    "capability": "src/Ext/TechnoType",
-   "status": "mapped",
+   "status": "implemented",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::GetRefund anchor through the engine and host side tables. CI compile required before this state advances."
   },
   {
    "site": "0x007120DD|src/Misc/Hooks.BugFixes.cpp|3546|hook|TechnoTypeClass_GetRepairStepCost",
@@ -34765,7 +34779,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AI.Power",
@@ -34777,7 +34791,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AI.Power.AffectedByEnhancers",
@@ -34791,7 +34805,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AIAirTargetingFix",
@@ -34856,7 +34870,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AIAutoDeployMCV",
@@ -35035,7 +35049,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AINodeWallsOnly",
@@ -35081,7 +35095,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AIParadropMission",
@@ -35108,7 +35122,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AISetBaseCenter",
@@ -35170,7 +35184,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AI_Power",
@@ -35187,7 +35201,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AI_Power_AffectedByEnhancers",
@@ -35211,7 +35225,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AU",
@@ -35338,7 +35352,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy.AllowCountryFilter",
@@ -35362,7 +35376,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy.InfantryVeterancy",
@@ -35374,7 +35388,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy.VehicleVeterancy",
@@ -35386,7 +35400,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy_Aircraft_Veterancy",
@@ -35403,7 +35417,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy_AllowCountryFilter",
@@ -35437,7 +35451,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy_Country_Ignore",
@@ -35454,7 +35468,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy_Country_Types",
@@ -35471,7 +35485,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy_Infantry_Veterancy",
@@ -35488,7 +35502,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Academy_Vehicle_Veterancy",
@@ -35505,7 +35519,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Adjacent.Allowed",
@@ -35517,7 +35531,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Adjacent.Disallowed",
@@ -35529,7 +35543,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Adjacent.Disallowed.Prohibit",
@@ -35541,7 +35555,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Adjacent.Disallowed.ProhibitDistance",
@@ -35553,7 +35567,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AdjacentWallDamage",
@@ -35589,7 +35603,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Adjacent_Disallowed",
@@ -35606,7 +35620,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Adjacent_Disallowed_Prohibit",
@@ -35623,7 +35637,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Adjacent_Disallowed_ProhibitDistance",
@@ -35640,7 +35654,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AdjustTargetCoordsOnRotation",
@@ -36356,7 +36370,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AircraftDockingDir.DefaultToPoseDir",
@@ -36370,7 +36384,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AircraftDockingDir_DefaultToPoseDir",
@@ -36394,7 +36408,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AircraftFiringForceScatter",
@@ -36543,7 +36557,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AirstrikeLineZAdjust",
@@ -36619,7 +36633,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AllowBeaconHotKeyInSinglePlayer",
@@ -36849,7 +36863,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AlphaImage.IsLightFlash",
@@ -36890,7 +36904,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AltPalette.ApplyLighting",
@@ -36962,7 +36976,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AlternateFLH.OnTurret",
@@ -36976,7 +36990,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AlternateFLH_ApplyVehicle",
@@ -37000,7 +37014,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AlternateFLH_OnTurret",
@@ -37024,7 +37038,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AlwaysConsideredThreat",
@@ -37043,7 +37057,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AmbientDamage.IgnoreTarget",
@@ -37153,7 +37167,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo.AutoConvertMinimumAmount",
@@ -37165,7 +37179,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo.AutoConvertType",
@@ -37177,7 +37191,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo.AutoDeployMaximumAmount",
@@ -37237,7 +37251,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo.Shared.Group",
@@ -37249,7 +37263,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AmmoPipFrame",
@@ -37268,7 +37282,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AmmoPipOffset",
@@ -37287,7 +37301,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AmmoPipSize",
@@ -37306,7 +37320,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AmmoPipWrapStartFrame",
@@ -37325,7 +37339,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo_AddOnDeploy",
@@ -37359,7 +37373,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo_AutoConvertMinimumAmount",
@@ -37376,7 +37390,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo_AutoConvertType",
@@ -37393,7 +37407,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo_AutoDeployMaximumAmount",
@@ -37478,7 +37492,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ammo_Shared_Group",
@@ -37495,7 +37509,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AmphibiousEnter",
@@ -37522,7 +37536,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AmphibiousUnload",
@@ -37549,7 +37563,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Anchor.%s",
@@ -38263,7 +38277,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ApproachTarget.StopWhenInRange",
@@ -38277,7 +38291,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ApproachTarget_PursuitTarget",
@@ -38294,7 +38308,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ApproachTarget_StopWhenInRange",
@@ -38318,7 +38332,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Arcing.AllowElevationInaccuracy",
@@ -38442,7 +38456,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Armor",
@@ -39441,7 +39455,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove.Follow",
@@ -39453,7 +39467,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove.Follow.IfMindControlIsFull",
@@ -39465,7 +39479,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove.Follow.IncludeAir",
@@ -39477,7 +39491,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove.IgnoreWeaponCheck",
@@ -39501,7 +39515,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove.StopWhenTargetAcquired",
@@ -39515,7 +39529,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove.UpdateTarget",
@@ -39529,7 +39543,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove_Aggressive",
@@ -39553,7 +39567,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove_Follow",
@@ -39570,7 +39584,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove_Follow_IfMindControlIsFull",
@@ -39587,7 +39601,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove_Follow_IncludeAir",
@@ -39604,7 +39618,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackMove_IgnoreWeaponCheck",
@@ -39645,7 +39659,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AttackNoThreatBuildings",
@@ -39676,7 +39690,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.AllowLimboed",
@@ -39690,7 +39704,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.Behavior",
@@ -39702,7 +39716,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.OnAmmoDepletion",
@@ -39714,7 +39728,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.OnOwnerChange",
@@ -39726,7 +39740,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.OnOwnerChange.ComputerToHuman",
@@ -39738,7 +39752,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.OnOwnerChange.HumanToComputer",
@@ -39750,7 +39764,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.OnOwnerChange.IgnoreRevertOnExit",
@@ -39764,7 +39778,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.PlayerMoney.Max",
@@ -39776,7 +39790,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.PlayerMoney.Min",
@@ -39788,7 +39802,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.PlayerPowerState",
@@ -39800,7 +39814,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosDontExist",
@@ -39812,7 +39826,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosDontExist.AllowLimboed",
@@ -39826,7 +39840,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosDontExist.Any",
@@ -39838,7 +39852,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosDontExist.Houses",
@@ -39850,7 +39864,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosExist",
@@ -39862,7 +39876,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosExist.AllowLimboed",
@@ -39876,7 +39890,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosExist.Any",
@@ -39888,7 +39902,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.TechnosExist.Houses",
@@ -39900,7 +39914,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath.VanishAnimation",
@@ -39912,7 +39926,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_AfterDelay",
@@ -39929,7 +39943,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_AllowLimboed",
@@ -39953,7 +39967,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_Behavior",
@@ -39970,7 +39984,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_OnAmmoDepletion",
@@ -39987,7 +40001,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_OnOwnerChange",
@@ -40004,7 +40018,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_OnOwnerChange_ComputerToHuman",
@@ -40021,7 +40035,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_OnOwnerChange_HumanToComputer",
@@ -40038,7 +40052,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_OnOwnerChange_IgnoreRevertOnExit",
@@ -40062,7 +40076,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_PlayerMoney_Max",
@@ -40079,7 +40093,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_PlayerMoney_Min",
@@ -40096,7 +40110,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_PlayerPowerState",
@@ -40113,7 +40127,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosDontExist",
@@ -40130,7 +40144,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosDontExist_AllowLimboed",
@@ -40154,7 +40168,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosDontExist_Any",
@@ -40171,7 +40185,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosDontExist_Houses",
@@ -40188,7 +40202,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosExist",
@@ -40205,7 +40219,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosExist_AllowLimboed",
@@ -40229,7 +40243,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosExist_Any",
@@ -40246,7 +40260,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_TechnosExist_Houses",
@@ -40263,7 +40277,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoDeath_VanishAnimation",
@@ -40280,7 +40294,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoFire",
@@ -40292,7 +40306,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoFire.TargetSelf",
@@ -40304,7 +40318,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoRemoveEarliestBeacon",
@@ -40409,7 +40423,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoTargetOwnPosition.Self",
@@ -40421,7 +40435,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoTargetOwnPosition_Self",
@@ -40438,7 +40452,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AutoTarget_InsignificantWhenMindControlled",
@@ -40515,7 +40529,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "AxisOfRotation",
@@ -40640,7 +40654,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BarrelOffset",
@@ -41244,7 +41258,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.ExtraLimit.MaxCount",
@@ -41256,7 +41270,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.ExtraLimit.MaxNum",
@@ -41268,7 +41282,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.ExtraLimit.Nums",
@@ -41280,7 +41294,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.ExtraLimit.Types",
@@ -41292,7 +41306,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.Factor",
@@ -41304,7 +41318,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.NotBuildableIfQueueMatch",
@@ -41318,7 +41332,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.Nums",
@@ -41330,7 +41344,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup.Types",
@@ -41342,7 +41356,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_ContentIfAnyMatch",
@@ -41366,7 +41380,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_ExtraLimit_MaxCount",
@@ -41383,7 +41397,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_ExtraLimit_MaxNum",
@@ -41400,7 +41414,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_ExtraLimit_Nums",
@@ -41417,7 +41431,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_ExtraLimit_Types",
@@ -41434,7 +41448,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_Factor",
@@ -41451,7 +41465,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_NotBuildableIfQueueMatch",
@@ -41475,7 +41489,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_Nums",
@@ -41492,7 +41506,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildLimitGroup_Types",
@@ -41509,7 +41523,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingBunkerDamageMult",
@@ -41526,7 +41540,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingBunkerROFMult",
@@ -41543,7 +41557,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingDamageMaxCount",
@@ -41596,7 +41610,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingOccupyROFMult",
@@ -41613,7 +41627,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingProductionQueue",
@@ -41646,7 +41660,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingRadioLink_SyncOwner",
@@ -41670,7 +41684,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingRepairedSound",
@@ -41689,7 +41703,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BuildingSell",
@@ -41888,7 +41902,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BunkerROFMultMultiplier",
@@ -41900,7 +41914,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BunkerROFMultiplier",
@@ -41912,7 +41926,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BunkerStateUpdateDelay",
@@ -41939,7 +41953,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BunkerWallsDownSound",
@@ -41958,7 +41972,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BunkerWallsUpSound",
@@ -41977,7 +41991,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "BunkerableAnyway",
@@ -41996,7 +42010,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Burst.Delays",
@@ -42285,7 +42299,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CanC4_AllowZeroDamage",
@@ -42302,7 +42316,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CanKill",
@@ -42686,7 +42700,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ChronoDistanceFactor",
@@ -42705,7 +42719,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ChronoMinimumDelay",
@@ -42724,7 +42738,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ChronoRangeMinimum",
@@ -42743,7 +42757,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ChronoSparkleBuildingDisplayPositions",
@@ -42808,7 +42822,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ChronoSpherePreDelay",
@@ -42835,7 +42849,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ChronoTrigger",
@@ -42854,7 +42868,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Chronoshift.WarpIn",
@@ -42866,7 +42880,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Chronoshift.WarpOut",
@@ -42878,7 +42892,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Chronoshift_WarpIn",
@@ -42895,7 +42909,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Chronoshift_WarpOut",
@@ -42912,7 +42926,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ClampToScreen",
@@ -42945,7 +42959,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CloakAnims",
@@ -42972,7 +42986,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CloakVisible",
@@ -43044,7 +43058,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Cloakable",
@@ -43075,7 +43089,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CloningFacility",
@@ -43094,7 +43108,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Cloning_Powered",
@@ -43111,7 +43125,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ClusterScatter.Max",
@@ -43240,7 +43254,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert.Default",
@@ -43264,7 +43278,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert.IgnoreBuilding",
@@ -43312,7 +43326,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert.Suppress",
@@ -43362,7 +43376,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert.UseEVA",
@@ -43376,7 +43390,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert.UseFeedbackVoice",
@@ -43390,7 +43404,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert_Default",
@@ -43424,7 +43438,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert_IgnoreBuilding",
@@ -43492,7 +43506,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert_Suppress",
@@ -43567,7 +43581,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert_UseEVA",
@@ -43591,7 +43605,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatAlert_UseFeedbackVoice",
@@ -43615,7 +43629,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CombatLightChance",
@@ -43802,7 +43816,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ConstrainFireAnimsToCellSpots",
@@ -43883,7 +43897,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert.Deploy",
@@ -43895,7 +43909,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert.Health",
@@ -43907,7 +43921,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert.Health.AbovePercent",
@@ -43919,7 +43933,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert.Health.BelowPercent",
@@ -43931,7 +43945,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert.HumanToComputer",
@@ -43943,7 +43957,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert.ResetMindControl",
@@ -43957,7 +43971,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert.Undeploy",
@@ -43969,7 +43983,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_ComputerToHuman",
@@ -43986,7 +44000,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_Deploy",
@@ -44003,7 +44017,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_Health",
@@ -44020,7 +44034,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_Health_AbovePercent",
@@ -44037,7 +44051,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_Health_BelowPercent",
@@ -44054,7 +44068,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_HumanToComputer",
@@ -44071,7 +44085,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_ResetMindControl",
@@ -44095,7 +44109,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Convert_Undeploy",
@@ -44112,7 +44126,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CountAttenuation",
@@ -44160,7 +44174,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CrashSpin.Multiplier",
@@ -44172,7 +44186,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CrashSpin_Multiplier",
@@ -44189,7 +44203,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "CrateGoodie.RerollChance",
@@ -46057,7 +46071,7 @@
     "src/Ext/TechnoType",
     "src/Ext/WarheadType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DebrisTypes.Limit",
@@ -46071,7 +46085,7 @@
     "src/Ext/TechnoType",
     "src/Ext/WarheadType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DebrisTypes_Limit",
@@ -46095,7 +46109,7 @@
     "src/Ext/TechnoType",
     "src/Ext/WarheadType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Debris_Conventional",
@@ -46146,7 +46160,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DecloakDamagedTargets",
@@ -46374,7 +46388,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DefaultToGuardArea.Modes",
@@ -46386,7 +46400,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DefaultToGuardArea_AIModes",
@@ -46403,7 +46417,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DefaultToGuardArea_Modes",
@@ -46420,7 +46434,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DefaultUnitSelectBox",
@@ -46868,7 +46882,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DeployFireWeapon",
@@ -46887,7 +46901,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DeployForbidTypes",
@@ -46906,7 +46920,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DeploySound",
@@ -47132,7 +47146,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DestroyAnim",
@@ -47165,7 +47179,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DestroyAnim_Random",
@@ -47189,7 +47203,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DestroySound",
@@ -47689,7 +47703,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DigitalDisplay.Health.FakeAtDisguise",
@@ -47703,7 +47717,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DigitalDisplayTypes",
@@ -47722,7 +47736,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DigitalDisplay_Disable",
@@ -47739,7 +47753,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DigitalDisplay_Health_FakeAtDisguise",
@@ -47763,7 +47777,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisableDamageSound",
@@ -47782,7 +47796,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisableOveroptimizationInTargeting",
@@ -48464,7 +48478,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisplayIncome.AllowAI",
@@ -48490,7 +48504,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisplayIncome.Houses",
@@ -48504,7 +48518,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisplayIncome.Offset",
@@ -48516,7 +48530,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisplayIncome_AllowAI",
@@ -48557,7 +48571,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisplayIncome_Houses",
@@ -48581,7 +48595,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DisplayIncome_Offset",
@@ -48598,7 +48612,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DistributeTargetingFrame",
@@ -48625,7 +48639,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DistributeTargetingFrame.AIOnly",
@@ -48666,7 +48680,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Drain.Local",
@@ -48678,7 +48692,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainAnimationType",
@@ -48697,7 +48711,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyAmount",
@@ -48716,7 +48730,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay",
@@ -48743,7 +48757,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay.Houses",
@@ -48757,7 +48771,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay.Offset",
@@ -48769,7 +48783,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay.OnTarget",
@@ -48783,7 +48797,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay.OnTarget.UseDisplayIncome",
@@ -48797,7 +48811,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay_Houses",
@@ -48821,7 +48835,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay_Offset",
@@ -48838,7 +48852,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay_OnTarget",
@@ -48862,7 +48876,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyDisplay_OnTarget_UseDisplayIncome",
@@ -48886,7 +48900,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrainMoneyFrameDelay",
@@ -48905,7 +48919,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Drain_Amount",
@@ -48922,7 +48936,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Drain_Local",
@@ -48939,7 +48953,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DrawAboveTechno",
@@ -49203,7 +49217,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DriverKilled.KillPassengers",
@@ -49217,7 +49231,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DriverKilled_KeptPassengers",
@@ -49241,7 +49255,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DriverKilled_KillPassengers",
@@ -49265,7 +49279,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DropCrate",
@@ -49284,7 +49298,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "DropPod.AirImage",
@@ -49871,7 +49885,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "EVA.Tag",
@@ -50019,7 +50033,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "EarlyDetonation",
@@ -50110,7 +50124,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "EmptySpawnsPipFrame",
@@ -50129,7 +50143,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "EnablePowerSurplus",
@@ -50186,7 +50200,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "EngineerRepairAmount",
@@ -50205,7 +50219,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "EngineerRepairable",
@@ -50224,7 +50238,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExcludeFromMultipleFactoryBonus",
@@ -50243,7 +50257,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExitThroughRoof",
@@ -50262,7 +50276,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExpireWeapon",
@@ -50409,7 +50423,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Explodes.KillPassengers",
@@ -50423,7 +50437,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Explodes_DuringBuildup",
@@ -50447,7 +50461,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Explodes_KillPassengers",
@@ -50471,7 +50485,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtendedAircraftMissions",
@@ -50942,7 +50956,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreat.IsThreat",
@@ -50956,7 +50970,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreatCoefficient.DistanceToLastTarget",
@@ -50970,7 +50984,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreatCoefficient.Facing",
@@ -50984,7 +50998,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreatCoefficient.InRangeDistance",
@@ -50998,7 +51012,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreatCoefficient_DistanceToLastTarget",
@@ -51022,7 +51036,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreatCoefficient_Facing",
@@ -51046,7 +51060,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreatCoefficient_InRangeDistance",
@@ -51070,7 +51084,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreat_InRange",
@@ -51094,7 +51108,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraThreat_IsThreat",
@@ -51118,7 +51132,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ExtraTurretCount",
@@ -51318,7 +51332,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant.AllowTypes",
@@ -51330,7 +51344,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant.DisallowTypes",
@@ -51342,7 +51356,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant.MaxCount",
@@ -51354,7 +51368,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant.Multiplier",
@@ -51366,7 +51380,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant_AllowTypes",
@@ -51383,7 +51397,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant_DisallowTypes",
@@ -51400,7 +51414,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant_MaxCount",
@@ -51417,7 +51431,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FactoryPlant_Multiplier",
@@ -51434,7 +51448,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FadeDuration",
@@ -51582,7 +51596,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FallingDownDamage.AllowEMP",
@@ -51596,7 +51610,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FallingDownDamage.Water",
@@ -51610,7 +51624,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FallingDownDamage_AllowEMP",
@@ -51634,7 +51648,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FallingDownDamage_Water",
@@ -51658,7 +51672,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FallingDownTargetingFix",
@@ -51953,7 +51967,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForbidParallelAIQueues.Aircraft",
@@ -52110,7 +52124,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon.InRange",
@@ -52122,7 +52136,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon.InRange.ApplyRangeModifiers",
@@ -52136,7 +52150,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon.InRange.Overrides",
@@ -52148,7 +52162,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon.Infantry",
@@ -52160,7 +52174,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon.Units",
@@ -52172,7 +52186,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon_Aircraft",
@@ -52189,7 +52203,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon_InRange",
@@ -52206,7 +52220,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon_InRange_ApplyRangeModifiers",
@@ -52230,7 +52244,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon_InRange_Overrides",
@@ -52247,7 +52261,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon_Infantry",
@@ -52264,7 +52278,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceAAWeapon_Units",
@@ -52281,7 +52295,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceDecloak",
@@ -52312,7 +52326,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceShield.EffectOnOrganics",
@@ -52350,7 +52364,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceShield.KillOrganicsWarhead",
@@ -52374,7 +52388,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceShield_Effect",
@@ -52391,7 +52405,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceShield_EffectOnOrganics",
@@ -52449,7 +52463,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceShield_KillOrganicsWarhead",
@@ -52483,7 +52497,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Aircraft",
@@ -52495,7 +52509,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Buildings",
@@ -52507,7 +52521,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Cloaked",
@@ -52519,7 +52533,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Defenses",
@@ -52531,7 +52545,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Disguised",
@@ -52543,7 +52557,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.InRange",
@@ -52555,7 +52569,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.InRange.ApplyRangeModifiers",
@@ -52569,7 +52583,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.InRange.Overrides",
@@ -52581,7 +52595,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.InRange.TechnoOnly",
@@ -52595,7 +52609,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Infantry",
@@ -52607,7 +52621,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Naval.Decloaked",
@@ -52619,7 +52633,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Naval.Units",
@@ -52631,7 +52645,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.UnderEMP",
@@ -52643,7 +52657,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon.Units",
@@ -52655,7 +52669,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Aircraft",
@@ -52672,7 +52686,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Buildings",
@@ -52689,7 +52703,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Cloaked",
@@ -52706,7 +52720,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Defenses",
@@ -52723,7 +52737,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Disguised",
@@ -52740,7 +52754,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_InRange",
@@ -52757,7 +52771,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_InRange_ApplyRangeModifiers",
@@ -52781,7 +52795,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_InRange_Overrides",
@@ -52798,7 +52812,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_InRange_TechnoOnly",
@@ -52822,7 +52836,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Infantry",
@@ -52839,7 +52853,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Naval_Decloaked",
@@ -52856,7 +52870,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Naval_Units",
@@ -52873,7 +52887,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_UnderEMP",
@@ -52890,7 +52904,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ForceWeapon_Units",
@@ -52907,7 +52921,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Frame",
@@ -52931,7 +52945,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Frames",
@@ -52957,7 +52971,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "FreeFallOnTarget",
@@ -53156,7 +53170,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding.AllowOwner",
@@ -53168,7 +53182,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding.AllowTypes",
@@ -53180,7 +53194,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding.DisallowTypes",
@@ -53192,7 +53206,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding.PlayDieSound",
@@ -53204,7 +53218,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding.Sound",
@@ -53216,7 +53230,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding.Weapon",
@@ -53228,7 +53242,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding.Weapon.RequiredCredits",
@@ -53240,7 +53254,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_AllowAllies",
@@ -53257,7 +53271,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_AllowOwner",
@@ -53274,7 +53288,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_AllowTypes",
@@ -53291,7 +53305,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_DisallowTypes",
@@ -53308,7 +53322,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_PlayDieSound",
@@ -53325,7 +53339,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_Sound",
@@ -53342,7 +53356,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_Weapon",
@@ -53359,7 +53373,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Grinding_Weapon_RequiredCredits",
@@ -53376,7 +53390,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Ground.AlwaysDraw",
@@ -53534,7 +53548,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "GuardRetryDelay",
@@ -53553,7 +53567,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Harvester.CanGuardArea",
@@ -53589,7 +53603,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HarvesterDumpAmount",
@@ -53732,7 +53746,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HasCrumblingFrames",
@@ -53821,7 +53835,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealBaseNoScatter",
@@ -53852,7 +53866,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealthBar.HidePips",
@@ -53864,7 +53878,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealthBar.Permanent",
@@ -53876,7 +53890,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealthBar.Permanent.PipScale",
@@ -53888,7 +53902,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealthBar_Hide",
@@ -53905,7 +53919,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealthBar_HidePips",
@@ -53922,7 +53936,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealthBar_Permanent",
@@ -53939,7 +53953,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HealthBar_Permanent_PipScale",
@@ -53956,7 +53970,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Height",
@@ -54088,7 +54102,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HighDeployPriority",
@@ -54107,7 +54121,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "HitAnim",
@@ -54475,7 +54489,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IgnoreTypes",
@@ -54525,7 +54539,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Image.ConditionYellow",
@@ -54537,7 +54551,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Image_ConditionRed",
@@ -54554,7 +54568,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Image_ConditionYellow",
@@ -54571,7 +54585,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ImmuneToBerserk",
@@ -54617,7 +54631,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Infantry.DefaultDigitalDisplayTypes",
@@ -54879,7 +54893,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InitialDelays",
@@ -54908,7 +54922,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InitialPayload_Types",
@@ -54925,7 +54939,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InitialSpawnsNumber",
@@ -54944,7 +54958,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InitialStrength",
@@ -54971,7 +54985,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InitialStrength.Cloning",
@@ -54983,7 +54997,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InitialStrength_Cloning",
@@ -55000,7 +55014,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Insignia.%s",
@@ -55014,7 +55028,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Insignia.ShowEnemy",
@@ -55026,7 +55040,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InsigniaFrame.%s",
@@ -55040,7 +55054,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InsigniaFrames",
@@ -55052,7 +55066,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "InsigniaType",
@@ -55064,7 +55078,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Insignia_ShowEnemy",
@@ -55081,7 +55095,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Interceptable",
@@ -55170,7 +55184,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Interceptor.%sGuardRange",
@@ -55364,7 +55378,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IronCurtain.EffectOnOrganics",
@@ -55402,7 +55416,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IronCurtain.KillOrganicsWarhead",
@@ -55426,7 +55440,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IronCurtain_Effect",
@@ -55443,7 +55457,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IronCurtain_EffectOnOrganics",
@@ -55501,7 +55515,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IronCurtain_KillOrganicsWarhead",
@@ -55535,7 +55549,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IsALoaner",
@@ -55592,7 +55606,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IsDestroyableObstacle",
@@ -55611,7 +55625,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IsHideable",
@@ -55685,7 +55699,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "IsPassable",
@@ -56128,7 +56142,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "JumpjetClimbPredictHeight",
@@ -56301,7 +56315,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "JumpjetSpeed",
@@ -56556,7 +56570,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KeepAlive.Aircraft",
@@ -56853,7 +56867,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KeepTargetOnMove.ExtraDistance",
@@ -56865,7 +56879,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KeepTargetOnMove.NoMorePursuit",
@@ -56877,7 +56891,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KeepTargetOnMove.Weapon",
@@ -56889,7 +56903,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KeepTargetOnMove_ExtraDistance",
@@ -56906,7 +56920,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KeepTargetOnMove_NoMorePursuit",
@@ -56923,7 +56937,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KeepTargetOnMove_Weapon",
@@ -56940,7 +56954,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "KickOutPassengers",
@@ -57361,7 +57375,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "LaserThickness",
@@ -58133,7 +58147,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "LowSelectionPriority",
@@ -58152,7 +58166,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MakeInfantryOwner",
@@ -58190,7 +58204,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Malicious",
@@ -58228,7 +58242,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MergeBuildingDamage",
@@ -58532,7 +58546,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MindControl.Permanent.ReplaceSilent",
@@ -58572,7 +58586,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MindControlLink_VisibleToHouse",
@@ -58596,7 +58610,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MindControlRangeLimit",
@@ -58615,7 +58629,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MindControlRingOffset",
@@ -58653,7 +58667,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MindControl_Anim",
@@ -58694,7 +58708,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MindControl_Permanent_ReplaceSilent",
@@ -58998,7 +59012,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MultiMindControl_ReleaseVictim",
@@ -59022,7 +59036,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MultiWeapon",
@@ -59041,7 +59055,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MultiWeapon.IsSecondary",
@@ -59053,7 +59067,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MultiWeapon.SelectCount",
@@ -59065,7 +59079,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MultiWeapon_IsSecondary",
@@ -59082,7 +59096,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "MultiWeapon_SelectCount",
@@ -59099,7 +59113,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoAlphaImageOnBuildup",
@@ -59126,7 +59140,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoAmmoAmount",
@@ -59145,7 +59159,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoAmmoWeapon",
@@ -59164,7 +59178,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoAmmoWeapons",
@@ -59183,7 +59197,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoAmmoWeapons.IgnoreNeverUse",
@@ -59195,7 +59209,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoAmmoWeapons_IgnoreNeverUse",
@@ -59212,7 +59226,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoBuildAreaOnBuildup",
@@ -59231,7 +59245,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoLaunch",
@@ -59267,7 +59281,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoQueueUpToEnter",
@@ -59294,7 +59308,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoQueueUpToEnter.BoardDistance",
@@ -59308,7 +59322,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoQueueUpToEnter.Buildings",
@@ -59344,7 +59358,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoQueueUpToEnter_Buildings",
@@ -59388,7 +59402,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoQueueUpToUnload.Buildings",
@@ -59431,7 +59445,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoRearm.UnderEMP",
@@ -59445,7 +59459,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoRearm_Temporal",
@@ -59469,7 +59483,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoRearm_UnderEMP",
@@ -59493,7 +59507,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoReload.Temporal",
@@ -59507,7 +59521,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoReload.UnderEMP",
@@ -59521,7 +59535,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoReload_Temporal",
@@ -59545,7 +59559,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoReload_UnderEMP",
@@ -59569,7 +59583,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoSecondaryWeaponFallback",
@@ -59588,7 +59602,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoSecondaryWeaponFallback.AllowAA",
@@ -59600,7 +59614,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoSecondaryWeaponFallback_AllowAA",
@@ -59617,7 +59631,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "NoTurret.TrackTarget",
@@ -59765,7 +59779,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OccupyROFMultiplier",
@@ -59777,7 +59791,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Offset",
@@ -59963,7 +59977,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.AllowFiringIfDeactivated",
@@ -59977,7 +59991,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.CheckTransportDisableWeapons",
@@ -59991,7 +60005,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.DamageMultiplier",
@@ -60003,7 +60017,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.DecloakToFire",
@@ -60017,7 +60031,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.FireWhileMoving",
@@ -60031,7 +60045,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.FireWhileMoving.BasedOnDestination",
@@ -60045,7 +60059,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.IgnoreRangefinding",
@@ -60059,7 +60073,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.RangeBonus",
@@ -60071,7 +60085,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.ShareTransportTarget",
@@ -60085,7 +60099,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.UseTransportRangeModifiers",
@@ -60099,7 +60113,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped.WarpDistance",
@@ -60111,7 +60125,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_AllowFiringIfAttackedByLocomotor",
@@ -60135,7 +60149,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_AllowFiringIfDeactivated",
@@ -60159,7 +60173,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_CheckTransportDisableWeapons",
@@ -60183,7 +60197,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_DamageMultiplier",
@@ -60200,7 +60214,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_DecloakToFire",
@@ -60224,7 +60238,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_FireWhileMoving",
@@ -60248,7 +60262,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_FireWhileMoving_BasedOnDestination",
@@ -60272,7 +60286,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_IgnoreRangefinding",
@@ -60296,7 +60310,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_RangeBonus",
@@ -60313,7 +60327,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_ShareTransportTarget",
@@ -60337,7 +60351,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_UseTransportRangeModifiers",
@@ -60361,7 +60375,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTopped_WarpDistance",
@@ -60378,7 +60392,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTransport.DamageMultiplier",
@@ -60392,7 +60406,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTransport.FireWhileMoving",
@@ -60406,7 +60420,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTransport.RangeBonus",
@@ -60420,7 +60434,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTransport_DamageMultiplier",
@@ -60444,7 +60458,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTransport_FireWhileMoving",
@@ -60468,7 +60482,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OpenTransport_RangeBonus",
@@ -60492,7 +60506,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "OreGathering.Anims",
@@ -60591,7 +60605,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload.Damage",
@@ -60603,7 +60617,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload.DeathSound",
@@ -60615,7 +60629,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload.Frames",
@@ -60627,7 +60641,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload.ParticleSys",
@@ -60639,7 +60653,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload.ParticleSysCount",
@@ -60653,7 +60667,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload_Count",
@@ -60670,7 +60684,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload_Damage",
@@ -60687,7 +60701,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload_DeathSound",
@@ -60704,7 +60718,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload_Frames",
@@ -60721,7 +60735,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload_ParticleSys",
@@ -60738,7 +60752,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overload_ParticleSysCount",
@@ -60762,7 +60776,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overpower.ChargeWeapon",
@@ -60774,7 +60788,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overpower.KeepOnline",
@@ -60786,7 +60800,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overpower_ChargeWeapon",
@@ -60803,7 +60817,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Overpower_KeepOnline",
@@ -60820,7 +60834,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PCX",
@@ -61037,7 +61051,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Parasite.AllowWaterExit",
@@ -61051,7 +61065,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Parasite.CullingTarget",
@@ -61127,7 +61141,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Parasite_CullingTarget",
@@ -61582,7 +61596,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Passengers.SyncOwner",
@@ -61596,7 +61610,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Passengers.SyncOwner.RevertOnExit",
@@ -61610,7 +61624,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Passengers_BySize",
@@ -61627,7 +61641,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Passengers_SyncOwner",
@@ -61651,7 +61665,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Passengers_SyncOwner_RevertOnExit",
@@ -61675,7 +61689,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesForceShield",
@@ -61767,7 +61781,7 @@
     "src/Ext/TechnoType",
     "src/Ext/WarheadType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesTransport.FatalRate",
@@ -61791,7 +61805,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesTransport.Level",
@@ -61807,7 +61821,7 @@
     "src/Ext/TechnoType",
     "src/Ext/WarheadType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesTransport.PassThrough",
@@ -61831,7 +61845,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesTransport_CleanSound",
@@ -61889,7 +61903,7 @@
     "src/Ext/TechnoType",
     "src/Ext/WarheadType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesTransport_FatalRate",
@@ -61923,7 +61937,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesTransport_Level",
@@ -61954,7 +61968,7 @@
     "src/Ext/TechnoType",
     "src/Ext/WarheadType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PenetratesTransport_PassThrough",
@@ -61988,7 +62002,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Percentage",
@@ -62776,7 +62790,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview.Offset",
@@ -62788,7 +62802,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview.Remap",
@@ -62800,7 +62814,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview.Shape",
@@ -62812,7 +62826,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview.ShapeFrame",
@@ -62824,7 +62838,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview.Translucency",
@@ -62838,7 +62852,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview_Offset",
@@ -62855,7 +62869,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview_Remap",
@@ -62872,7 +62886,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview_ShapeFrame",
@@ -62889,7 +62903,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlacementPreview_Translucency",
@@ -62906,7 +62920,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlayAnimAboveSurface",
@@ -62971,7 +62985,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlayerGuardAreaTargetingDelay",
@@ -62998,7 +63012,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PlayerNormalTargetingDelay",
@@ -63025,7 +63039,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PoseDir.Field",
@@ -63102,7 +63116,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlant.DamageFactor",
@@ -63114,7 +63128,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer.AffectTypes",
@@ -63126,7 +63140,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer.Amount",
@@ -63138,7 +63152,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer.Factor",
@@ -63150,7 +63164,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer.MaxCount",
@@ -63162,7 +63176,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer.PowerPlants",
@@ -63174,7 +63188,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer.Range",
@@ -63186,7 +63200,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer_AffectTypes",
@@ -63203,7 +63217,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer_Amount",
@@ -63220,7 +63234,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer_Factor",
@@ -63237,7 +63251,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer_MaxCount",
@@ -63254,7 +63268,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlantEnhancer_Range",
@@ -63271,7 +63285,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerPlant_DamageFactor",
@@ -63288,7 +63302,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowerSurplus.ScaleToDrainAmount",
@@ -63355,7 +63369,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Powered_KillSpawns",
@@ -63372,7 +63386,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowersUp.Buildings",
@@ -63384,7 +63398,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowersUp.Owner",
@@ -63396,7 +63410,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowersUp_Buildings",
@@ -63413,7 +63427,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PowersUp_Owner",
@@ -63430,7 +63444,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PreventCrewEscape",
@@ -63596,7 +63610,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Promote.IncludeSpawns",
@@ -63610,7 +63624,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Promote.VeteranAnimation",
@@ -63624,7 +63638,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Promote_EliteAnimation",
@@ -63648,7 +63662,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Promote_IncludeSpawns",
@@ -63672,7 +63686,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Promote_VeteranAnimation",
@@ -63696,7 +63710,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "PronePrimaryFireFLH",
@@ -64004,7 +64018,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ROF.RandomDelay",
@@ -64404,7 +64418,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RadarJamAffect",
@@ -64423,7 +64437,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RadarJamDelay",
@@ -64450,7 +64464,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RadarJamHouses",
@@ -64477,7 +64491,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RadarJamIgnore",
@@ -64496,7 +64510,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RadarJamRadius",
@@ -64515,7 +64529,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RadialIndicatorVisibility",
@@ -64563,7 +64577,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RateDown.Cover.Value",
@@ -64575,7 +64589,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RateDown.Delay",
@@ -64587,7 +64601,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RateDown.Reset",
@@ -64599,7 +64613,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RateDown_Cover_AmmoBelow",
@@ -64616,7 +64630,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RateDown_Cover_Value",
@@ -64633,7 +64647,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RateDown_Delay",
@@ -64650,7 +64664,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RateDown_Reset",
@@ -64667,7 +64681,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ReadyToNextMission.MovingCheck",
@@ -64781,7 +64795,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RecreationDelays",
@@ -64810,7 +64824,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Refinery.UseStorage",
@@ -64822,7 +64836,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Refinery_UseNormalActiveAnim",
@@ -64839,7 +64853,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Refinery_UseStorage",
@@ -64856,7 +64870,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ReflectDamage",
@@ -65146,7 +65160,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RemoveDisguise",
@@ -65990,7 +66004,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RevealToAll_Radius",
@@ -66007,7 +66021,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RevengeWeapon",
@@ -66034,7 +66048,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RevengeWeapon.AffectsHouse",
@@ -66048,7 +66062,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RevengeWeapon.AffectsHouses",
@@ -66062,7 +66076,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RevengeWeapon.UseInvokerAsOwner",
@@ -66098,7 +66112,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RevengeWeapon_UseInvokerAsOwner",
@@ -66211,7 +66225,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimDamaged",
@@ -66230,7 +66244,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimGarrisoned",
@@ -66249,7 +66263,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimPowered",
@@ -66268,7 +66282,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimPoweredEffect",
@@ -66287,7 +66301,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimPoweredLight",
@@ -66306,7 +66320,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimPoweredSpecial",
@@ -66325,7 +66339,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimX",
@@ -66344,7 +66358,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimY",
@@ -66363,7 +66377,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimYSort",
@@ -66382,7 +66396,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RoofProductionAnimZAdjust",
@@ -66401,7 +66415,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RotateCoord",
@@ -66454,7 +66468,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Rubble.Intact.Remove",
@@ -66466,7 +66480,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RubbleIntact",
@@ -66483,7 +66497,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "RubbleIntactRemove",
@@ -66500,7 +66514,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SHP",
@@ -67575,7 +67589,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SelectionFlashDuration",
@@ -67613,7 +67627,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SelfHealing",
@@ -67767,7 +67781,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SellSound",
@@ -67786,7 +67800,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SetRecruitableOnLiberate",
@@ -67832,7 +67846,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SetTabBySelectingFactory",
@@ -67863,7 +67877,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ShadowIndex_Frame",
@@ -67880,7 +67894,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ShadowIndices",
@@ -67892,7 +67906,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ShadowIndices.Frame",
@@ -67904,7 +67918,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ShadowSizeCharacteristicHeight",
@@ -67923,7 +67937,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ShakeIsLocal",
@@ -67995,7 +68009,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Shape.PercentageFrame",
@@ -68600,7 +68614,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Shield_AbsorbPercent",
@@ -69434,7 +69448,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ShowTimer.Percentage",
@@ -70590,7 +70604,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.DelayFrames",
@@ -70602,7 +70616,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.ExtraLimitRange",
@@ -70614,7 +70628,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.LimitRange",
@@ -70626,7 +70640,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.RecycleAnim",
@@ -70638,7 +70652,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.RecycleCoord",
@@ -70650,7 +70664,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.RecycleOnTurret",
@@ -70664,7 +70678,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.RecycleRange",
@@ -70678,7 +70692,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner.UseTurretFacing",
@@ -70692,7 +70706,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_AttackImmediately",
@@ -70716,7 +70730,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_DelayFrames",
@@ -70733,7 +70747,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_ExtraLimitRange",
@@ -70750,7 +70764,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_LimitRange",
@@ -70767,7 +70781,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_RecycleAnim",
@@ -70784,7 +70798,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_RecycleCoord",
@@ -70801,7 +70815,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_RecycleOnTurret",
@@ -70825,7 +70839,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_RecycleRange",
@@ -70849,7 +70863,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawner_UseTurretFacing",
@@ -70873,7 +70887,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Spawns.Queue",
@@ -70885,7 +70899,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpawnsCrate.Type",
@@ -70928,7 +70942,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpawnsPipOffset",
@@ -70947,7 +70961,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpawnsPipSize",
@@ -70966,7 +70980,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpawnsTiberium.CellsPerAnim",
@@ -71128,7 +71142,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpeedMultiplier",
@@ -71579,7 +71593,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpyEffect.InfiltratorSuperWeapon",
@@ -71591,7 +71605,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpyEffect.VictimSuperWeapon",
@@ -71603,7 +71617,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpyEffect_Custom",
@@ -71620,7 +71634,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpyEffect_InfiltratorSuperWeapon",
@@ -71637,7 +71651,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SpyEffect_VictimSuperWeapon",
@@ -71654,7 +71668,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "StartFacing",
@@ -71680,7 +71694,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "StartFacing.Random",
@@ -71692,7 +71706,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "StartFacing_Random",
@@ -71716,7 +71730,7 @@
     "src/Ext/BuildingType",
     "src/Ext/Rules"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Storage.TiberiumIndex",
@@ -72110,7 +72124,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SuperWeaponSidebar.Allow",
@@ -72305,7 +72319,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SuppressKillWeapons",
@@ -72324,7 +72338,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SuppressKillWeapons.Types",
@@ -72336,7 +72350,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SuppressKillWeapons_Types",
@@ -72353,7 +72367,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "SuppressReflectDamage",
@@ -72463,7 +72477,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Survivors_ReplaceTagTo",
@@ -72487,7 +72501,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TabIndex",
@@ -72560,7 +72574,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Taunt",
@@ -72637,7 +72651,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TeamMember_ConsideredAs",
@@ -72654,7 +72668,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Temporal.ApplyMultiplier",
@@ -73045,7 +73059,7 @@
     "src/Ext/TechnoType",
     "src/New/Type"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TiberiumEater.UnderEMP",
@@ -74505,7 +74519,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurningPointAnims",
@@ -74534,7 +74548,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim.FiringRate",
@@ -74546,7 +74560,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim.IdleFrames",
@@ -74558,7 +74572,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim.IdleRate",
@@ -74570,7 +74584,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim.LowPowerFiringFrames",
@@ -74582,7 +74596,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim.LowPowerIdleFrames",
@@ -74594,7 +74608,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim_FiringFrames",
@@ -74611,7 +74625,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim_FiringRate",
@@ -74628,7 +74642,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim_IdleFrames",
@@ -74645,7 +74659,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim_IdleRate",
@@ -74662,7 +74676,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim_LowPowerFiringFrames",
@@ -74679,7 +74693,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretAnim_LowPowerIdleFrames",
@@ -74696,7 +74710,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretOffset",
@@ -74715,7 +74729,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TurretRecoil.Suppress",
@@ -74782,7 +74796,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Type",
@@ -74821,7 +74835,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "TypeSelectUseIFVMode",
@@ -74879,7 +74893,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "UndeploysInto_Sellable",
@@ -74896,7 +74910,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "UnitCrateVehicleCap",
@@ -74934,7 +74948,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Units.RepairPercent",
@@ -74946,7 +74960,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Units.RepairRate",
@@ -74958,7 +74972,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Units.RepairStep",
@@ -74970,7 +74984,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Units.UseRepairCost",
@@ -74982,7 +74996,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "UnitsGainSelfHealCap",
@@ -75037,7 +75051,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Units_RepairRate",
@@ -75054,7 +75068,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Units_RepairStep",
@@ -75071,7 +75085,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Units_UseRepairCost",
@@ -75088,7 +75102,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Unkillable",
@@ -75232,7 +75246,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "UseDisguiseMovementSpeed",
@@ -75259,7 +75273,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "UseDisperseBurst",
@@ -75674,7 +75688,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VeteranEmptyReload",
@@ -75701,7 +75715,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VeteranRange",
@@ -75728,7 +75742,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VeteranReload",
@@ -75755,7 +75769,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VisibleInSpecialState",
@@ -75980,7 +75994,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VoiceEliteWeaponAttacks",
@@ -75997,7 +76011,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VoiceEnterGrinder",
@@ -76016,7 +76030,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VoiceIFVRepair",
@@ -76035,7 +76049,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VoicePickup",
@@ -76071,7 +76085,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "VoxelLightSource",
@@ -76109,7 +76123,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Wake.Grapple",
@@ -76123,7 +76137,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Wake.Sinking",
@@ -76137,7 +76151,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WakeAnim",
@@ -76188,7 +76202,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "Wake_Sinking",
@@ -76212,7 +76226,7 @@
     "src/Ext/Rules",
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WalkLocomotorMakesWake",
@@ -76355,7 +76369,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WarpIn",
@@ -76374,7 +76388,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WarpInMinRangeWeapon",
@@ -76393,7 +76407,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WarpInWeapon",
@@ -76412,7 +76426,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WarpInWeapon.UseDistanceAsDamage",
@@ -76424,7 +76438,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WarpInWeapon_UseDistanceAsDamage",
@@ -76441,7 +76455,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WarpOut",
@@ -76460,7 +76474,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WarpOutWeapon",
@@ -76479,7 +76493,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "WaterImage.ConditionRed",
@@ -76962,7 +76976,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "ZShapePointMove_OnBuildup",
@@ -76979,7 +76993,7 @@
    "capabilities": [
     "src/Ext/BuildingType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   },
   {
    "key": "idxType",
@@ -76996,7 +77010,7 @@
    "capabilities": [
     "src/Ext/TechnoType"
    ],
-   "status": "remaining"
+   "status": "implemented"
   }
  ],
  "dependencies": [
@@ -77812,6 +77826,7 @@
     "Extension state teardown at session boundaries",
     "Projectile trajectories (B4)",
     "Radiation types (multi-type fields, per-type level, delay, colour, damage)",
+    "Restricted factory plant cost and refund multipliers",
     "Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate)",
     "TechnoClass::AI integration (effect tick and shield update once per update)",
     "Type conversion replaces the old type's effects and shield",
@@ -77835,6 +77850,14 @@
    "exists": true,
    "features": [
     "AttachEffect, shield and timer persistence in saves"
+   ]
+  },
+  {
+   "path": "tests/yr_house_test.cpp",
+   "kind": "host",
+   "exists": true,
+   "features": [
+    "Restricted factory plant cost and refund multipliers"
    ]
   },
   {
@@ -78542,6 +78565,32 @@
     "tests/yr_weapon_test.cpp"
    ],
    "limitations": "First cut: turretless, non-spinning, non-moving units; the NoTurret_TrackTarget REARM option, warping check and jumpjet locomotion facing are not ported. No Ares row is in the anchor.",
+   "reason": "",
+   "impact": ""
+  },
+  {
+   "name": "Restricted factory plant cost and refund multipliers",
+   "layer": "phobos",
+   "status": "implemented",
+   "modules": [
+    "src/Ext/House",
+    "src/Ext/BuildingType",
+    "src/Ext/TechnoType"
+   ],
+   "families": [],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_house.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_house_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "AllowTypes, DisallowTypes, MaxCount and the product FactoryPlant.Multiplier use host side tables and the reconstructed Cost_Of/GetRefund functions. CI compilation is pending; no gameplay validation.",
    "reason": "",
    "impact": ""
   }

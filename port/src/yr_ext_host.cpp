@@ -5,6 +5,7 @@
 // compiled in the host environment because the YR units define _WIN32 for the
 // VC6 headers and libc++ does not compile in that configuration against bionic.
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -1795,6 +1796,48 @@ int yr_ext_factory_plant_max_count(void const *type_key, int fallback)
     if (!ext_enabled()) return fallback;
     std::string text = yr_ext_ini_string(type_key, "FactoryPlant.MaxCount");
     return text.empty() ? fallback : yr_ext::parse_int(text, fallback);
+}
+
+namespace {
+
+bool name_in_type_list(std::string const &list, char const *name)
+{
+    if (!name || !*name) return false;
+    std::string wanted(name);
+    std::transform(wanted.begin(), wanted.end(), wanted.begin(),
+                   [](unsigned char c) { return (char)std::tolower(c); });
+    for (std::string item : yr_ext::split_names(list)) {
+        std::transform(item.begin(), item.end(), item.begin(),
+                       [](unsigned char c) { return (char)std::tolower(c); });
+        if (item == wanted) return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+int yr_ext_factory_plant_is_restricted(void const *type_key)
+{
+    if (!ext_enabled() || !type_key) return 0;
+    char const *allow = yr_ext_ini_string(type_key, "FactoryPlant.AllowTypes");
+    char const *disallow = yr_ext_ini_string(type_key, "FactoryPlant.DisallowTypes");
+    return (allow && *allow) || (disallow && *disallow) ? 1 : 0;
+}
+
+int yr_ext_factory_plant_applies(void const *type_key, char const *product_name)
+{
+    if (!yr_ext_factory_plant_is_restricted(type_key) || !product_name) return 0;
+    std::string allow = yr_ext_ini_string(type_key, "FactoryPlant.AllowTypes");
+    std::string disallow = yr_ext_ini_string(type_key, "FactoryPlant.DisallowTypes");
+    if (!allow.empty() && !name_in_type_list(allow, product_name)) return 0;
+    if (!disallow.empty() && name_in_type_list(disallow, product_name)) return 0;
+    return 1;
+}
+
+double yr_ext_techno_factory_plant_multiplier(void const *type_key)
+{
+    if (!ext_enabled() || !type_key) return 1.0;
+    return yr_ext_ini_double((void *)type_key, "FactoryPlant.Multiplier", 1.0);
 }
 
 double yr_ext_building_units_repair_rate(void const *type_key, double fallback)

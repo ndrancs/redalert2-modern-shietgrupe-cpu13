@@ -10,6 +10,14 @@
    "note": "ROF.RandomDelay uses the weapon value or CombatDamage default through TechnoClass::Rearm_Delay (yr/fixups.json); host test and Ares+Phobos CI passed.",
    "status": "host_tested"
   },
+  "0x00711F39|src/Ext/TechnoType/Hooks.cpp|98|hook|TechnoTypeClass_CostOf_FactoryPlant": {
+   "note": "Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::Cost_Of anchor through the engine and host side tables. CI compile required before this state advances.",
+   "status": "implemented"
+  },
+  "0x00711FDF|src/Ext/TechnoType/Hooks.cpp|112|hook|TechnoTypeClass_RefundAmount_FactoryPlant": {
+   "note": "Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::GetRefund anchor through the engine and host side tables. CI compile required before this state advances.",
+   "status": "implemented"
+  },
   "0x00423365": {
    "note": "natively at the same address: AnimClass::Draw_It's extra shadow draws are gated by the type's ExtraShadow (yr/fixups.json; YR_Ext_Anim_Extra_Shadow)",
    "status": "host_tested"

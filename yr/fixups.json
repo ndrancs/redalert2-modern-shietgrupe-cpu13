@@ -2886,6 +2886,30 @@
    "old": "\t\t\tcoord = Coord_Scatter(newcoord, Random_Pick(CELL_LEPTON, CELL_LEPTON * 2));",
    "new": "\t\t\t{ extern int YR_Ext_Bullet_Cluster_Scatter(BulletTypeClass const *); coord = Coord_Scatter(newcoord, YR_Ext_Bullet_Cluster_Scatter(Class)); }",
    "why": "BulletType ClusterScatter.Min/Max at BulletClass::Bullet_Explodes (Phobos BulletClass_Explode_Cluster): the configured inclusive distance range replaces the fixed 1-2-cell range."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "int TechnoTypeClass::Cost_Of(HouseClass * house) const\n{\n",
+   "new": "int TechnoTypeClass::Cost_Of(HouseClass * house) const\n{\n\textern float YR_Ext_Restricted_Factory_Plant_Multiplier(HouseClass *, TechnoTypeClass const *);\n",
+   "why": "Declare the restricted FactoryPlant multiplier used by Cost_Of. Exact engine parameters are from vendor/ra2-decomp/src/techtype.cpp."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "int TechnoTypeClass::GetRefund(HouseClass * house, bool unknown) const\n{\n",
+   "new": "int TechnoTypeClass::GetRefund(HouseClass * house, bool unknown) const\n{\n\textern float YR_Ext_Restricted_Factory_Plant_Multiplier(HouseClass *, TechnoTypeClass const *);\n",
+   "why": "Declare the restricted FactoryPlant multiplier used by GetRefund. Exact engine parameters are from vendor/ra2-decomp/src/techtype.cpp."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\t\treturn(Raw_Cost() * b * a);",
+   "new": "\t\treturn(Raw_Cost() * b * a * YR_Ext_Restricted_Factory_Plant_Multiplier(house, this));",
+   "why": "FactoryPlant.AllowTypes/DisallowTypes and TechnoType FactoryPlant.Multiplier at TechnoTypeClass::Cost_Of and GetRefund. Restricted plants are product-specific and use HouseExt::GetRestrictedFactoryPlantMult semantics; no pinned Ares fixup owns these lines."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\t\tint c = Raw_Cost() * b * a;",
+   "new": "\t\tint c = (int)(Raw_Cost() * b * a * YR_Ext_Restricted_Factory_Plant_Multiplier(house, this));",
+   "why": "FactoryPlant.AllowTypes/DisallowTypes and TechnoType FactoryPlant.Multiplier at TechnoTypeClass::GetRefund. Restricted plants are product-specific and use HouseExt::GetRestrictedFactoryPlantMult semantics; no pinned Ares fixup owns this line."
   }
  ]
 }

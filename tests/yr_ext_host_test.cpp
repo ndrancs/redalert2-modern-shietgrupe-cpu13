@@ -971,7 +971,21 @@ int main(int argc, char **argv)
         CHECK(yr_ext_factory_plant_counts(8, -1) == 1);   // uncapped
         yr_ext_cost_multipliers_begin();
         CHECK(yr_ext_factory_plant_counts(7, 1) == 1);    // the counts were cleared
+        CHECK(yr_ext_factory_plant_is_restricted(&plant_key) == 0);
+        yr_ext_ini_store(&plant_key, "FactoryPlant.AllowTypes", "MTNK, HTNK");
+        yr_ext_ini_store(&plant_key, "FactoryPlant.DisallowTypes", "HTNK");
+        CHECK(yr_ext_factory_plant_is_restricted(&plant_key) == 1);
+        CHECK(yr_ext_factory_plant_applies(&plant_key, "MTNK") == 1);
+        CHECK(yr_ext_factory_plant_applies(&plant_key, "htnk") == 0);
+        CHECK(yr_ext_factory_plant_applies(&plant_key, "FV") == 0);
+        yr_ext_ini_store(&mtnk_key, "FactoryPlant.Multiplier", "0.5");
+        CHECK(std::abs(yr_ext_techno_factory_plant_multiplier(&mtnk_key) - 0.5) < 1e-9);
+        yr_ext_ini_store(&mtnk_key, "FactoryPlant.Multiplier", "invalid");
+        CHECK(std::abs(yr_ext_techno_factory_plant_multiplier(&mtnk_key) - 1.0) < 1e-9);
+        yr_ext_ini_store(&plant_key, "FactoryPlant.AllowTypes", "");
+        yr_ext_ini_store(&plant_key, "FactoryPlant.DisallowTypes", "");
         yr_ext_ini_store(&plant_key, "FactoryPlant.MaxCount", "");
+        yr_ext_ini_store(&mtnk_key, "FactoryPlant.Multiplier", "");
     }
 
     // BuildingType Units_RepairRate through the generic INI table.
