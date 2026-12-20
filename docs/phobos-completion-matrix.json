@@ -1735,7 +1735,7 @@
    ],
    "reason": "",
    "impact": "",
-   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand and Bolt.ColorN colours it (Ares row 199 is owned by the same seam), and the side table is created/erased with the bolt; the particle system is not wired."
+   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); the particle system is not wired."
   },
   {
    "id": "src/Ext/Event",
@@ -77808,6 +77808,7 @@
     "AttachEffect animations",
     "AttachEffect, shield and timer persistence in saves",
     "Damage interception ordering (shields first, then armor multipliers, after the engine's rejections)",
+    "EBolt arcs, strand colours and per-bolt lifetime",
     "Extension state teardown at session boundaries",
     "Projectile trajectories (B4)",
     "Radiation types (multi-type fields, per-type level, delay, colour, damage)",
@@ -78414,9 +78415,10 @@
     "port/src/yr_ext_host.cpp"
    ],
    "tests": [
-    "tests/yr_ebolt_test.cpp"
+    "tests/yr_ebolt_test.cpp",
+    "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand and Bolt.ColorN colours it (Ares row 199 is owned by the same seam), and the side table is created/erased with the bolt; the particle system is not wired.",
+   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); the particle system is not wired.",
    "reason": "",
    "impact": ""
   },
