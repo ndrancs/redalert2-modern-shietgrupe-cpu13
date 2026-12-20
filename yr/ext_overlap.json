@@ -128,6 +128,15 @@
    "file": "src/ebolt.cpp",
    "owner": "YR_Ext_EBolt_Removed (the EBolt lifetime seam)",
    "why": "Antares calls ares::ebolt_removed in the bolt's destructor. Our side table is erased there too, in the same seam."
+  },
+  {
+   "indices": [
+    1192,
+    1193
+   ],
+   "file": "src/techtype.cpp",
+   "owner": "YR_Ext_Factory_Plant_Cost_Multiplier",
+   "why": "Ares build_cost_mult and Phobos restricted FactoryPlant bonuses share the TechnoTypeClass::Cost_Of/GetRefund multiplier. The seam calls Ares's exact pinned helper first, then applies the Phobos side-table factor."
   }
  ]
 }
