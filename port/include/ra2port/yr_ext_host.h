@@ -76,6 +76,8 @@ int yr_ext_weapon_single_color(void const *type_key);
 int yr_ext_weapon_burst_delay(void const *type_key, int burst_index);
 /* ROF.RandomDelay, falling back to the CombatDamage rules range. */
 void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *maximum);
+/* DiskLaser.Radius; the caller supplies the engine's 240-pixel default. */
+double yr_ext_weapon_disk_laser_radius(void const *type_key, double fallback);
 /* OmniFire.TurnToTarget for a weapon that already has OmniFire=yes. */
 int yr_ext_weapon_omni_turn(void const *type_key);
 /* ChargeTurret.Delays for one burst shot (the last repeats): the engine's
@@ -95,6 +97,8 @@ char const *yr_ext_weapon_extra_warhead_name(void const *type_key, int index);
 /* The bolt was created for this weapon: takes its strand colours, the disabled
  * strands and the arc count. */
 void yr_ext_ebolt_create(void *bolt, void const *weapon_key);
+/* Bolt.Duration translated to the engine's lifetime exponent for one bolt. */
+int yr_ext_ebolt_lifetime(void *bolt, int fallback);
 /* The bolt is gone: a reused address inherits nothing. */
 void yr_ext_ebolt_destroy(void *bolt);
 /* Whether the bolt has Bolt.* settings at all: 0 means the engine's own three

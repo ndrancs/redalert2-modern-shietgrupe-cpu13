@@ -532,6 +532,8 @@ int main(int argc, char **argv)
     put("RADW", "ChargeTurret.Delays", "10,20");
     put("CombatDamage", "ROF.RandomDelay", "4,6");
     put("RADW", "ROF.RandomDelay", "8,10");
+    put("RADW", "DiskLaser.Radius", "144");
+    put("RADW", "Bolt.Duration", "5");
     put("RADW2", "RadType", "Radiation");
 
     // ROFMultiplier, DisableWeapons, advanced Shield, and Warhead combat extensions.
@@ -625,6 +627,12 @@ int main(int argc, char **argv)
         yr_ext_weapon_rof_random_delay(nullptr, &minimum, &maximum);
         CHECK(minimum == 4 && maximum == 6);
     }
+    CHECK(yr_ext_weapon_disk_laser_radius(&rad_weapon_key, 240.0) == 144.0);
+    CHECK(yr_ext_weapon_disk_laser_radius(&rad_weapon2_key, 240.0) == 240.0);
+    yr_ext_ebolt_create((void *)0x1234, &rad_weapon_key);
+    CHECK(yr_ext_ebolt_lifetime((void *)0x1234, 99) == 16);
+    yr_ext_ebolt_destroy((void *)0x1234);
+    CHECK(yr_ext_ebolt_lifetime((void *)0x1234, 99) == 99);
     yr_ext_cache_warhead(&rad_warhead_key, "RadWH");
     yr_ext_cache_type(&rof_type_key, "ROFU");
     yr_ext_cache_type(&disarm_type_key, "DISU");
