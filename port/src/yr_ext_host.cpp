@@ -1091,6 +1091,13 @@ void yr_ext_ebolt_create(void *bolt, void const *weapon_key)
     else ebolt_ext()[bolt] = found->second;
 }
 
+int yr_ext_ebolt_lifetime(void *bolt, int fallback)
+{
+    if (!ext_enabled()) return fallback;
+    auto found = ebolt_ext().find(bolt);
+    return found == ebolt_ext().end() ? fallback : yr_ext::ebolt_lifetime(found->second.duration);
+}
+
 void yr_ext_ebolt_destroy(void *bolt)
 {
     if (bolt) ebolt_ext().erase(bolt);

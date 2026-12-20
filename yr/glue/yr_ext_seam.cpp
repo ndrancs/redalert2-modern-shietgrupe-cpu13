@@ -213,6 +213,7 @@ int YR_Ext_EBolt_Draw(EBolt *bolt, Coord const *starts, Coord const *ends, int c
 void YR_Ext_EBolt_Created(EBolt *bolt, WeaponTypeClass const *weapon)
 {
 	yr_ext_ebolt_create(bolt, weapon);
+	if (bolt) bolt->Lifetime = yr_ext_ebolt_lifetime(bolt, bolt->Lifetime);
 #ifdef RA2_HAVE_ARES
 	ares::ebolt_created(bolt, weapon);
 #endif

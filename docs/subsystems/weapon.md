@@ -73,7 +73,7 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | Keys | Status | Where / why |
 |---|---|---|
 | `Bolt.Color1-3`, `Bolt.Disable1-3`, `Bolt.Arcs` | **integrated** | `yr_ebolt.hpp`; `YR_Ext_EBolt_Draw` owns Ares row 199, `YR_Ext_EBolt_Created` rows 195/200 |
-| `Bolt.Duration` | **host_tested** | `ebolt_lifetime()` implements `2^(clamp(n,1,31)-1)`; no seam writes `EBolt::Lifetime` yet |
+| `Bolt.Duration` | **integrated** | the existing shared EBolt create seam applies `ebolt_lifetime()` to `EBolt::Lifetime`; host CI verification pending |
 | `Bolt.FollowFLH` | **host_tested** | parsed; needs the `EBolt::SetOwner`/FLH seam (`src/ebolt.cpp:269`) |
 | `Bolt.ParticleSystem` | **host_tested** | name parsed; needs the `EBolt::Fire` particle seam (`src/ebolt.cpp:249`) |
 

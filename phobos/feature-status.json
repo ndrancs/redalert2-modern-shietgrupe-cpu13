@@ -456,9 +456,10 @@
     "port/src/yr_ext_host.cpp"
    ],
    "tests": [
-    "tests/yr_ebolt_test.cpp"
+    "tests/yr_ebolt_test.cpp",
+    "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand and Bolt.ColorN colours it (Ares row 199 is owned by the same seam), and the side table is created/erased with the bolt; the particle system is not wired."
+   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); the particle system is not wired."
   },
   {
    "layer": "phobos",
