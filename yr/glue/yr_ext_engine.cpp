@@ -349,6 +349,12 @@ double YR_Ext_Bullet_Gravity(BulletTypeClass const *type, double fallback, int f
 	return type ? yr_ext_bullet_gravity(type, fallback, floater) : fallback;
 }
 
+// ClusterScatter.Min/Max for BulletClass::Bullet_Explodes.
+int YR_Ext_Bullet_Cluster_Scatter(BulletTypeClass const *type)
+{
+	return yr_ext_bullet_cluster_scatter(type, Random_Double(0.0, 1.0));
+}
+
 // BulletType AAOnly: the weapon can only engage air targets.
 int YR_Ext_Bullet_AA_Only(BulletTypeClass const *type)
 {

@@ -398,6 +398,10 @@
    "status": "host_tested",
    "note": "Straight, Parabola (with real gravity) and Bombard launch wired via YR_Ext_Bullet_Unlimbo (yr/glue/yr_trajectory_engine.hpp, tests/yr_ext_host_test.cpp)"
   },
+  "0x0046902C|src/Ext/Bullet/Hooks.cpp|401|hook|BulletClass_Explode_Cluster": {
+   "status": "integrated",
+   "note": "BulletClass::Bullet_Explodes uses the cached BulletType ClusterScatter.Min/Max range via YR_Ext_Bullet_Cluster_Scatter (yr/fixups.json)."
+  },
   "0x006FC0C5|src/Ext/Techno/Hooks.Firing.cpp|445|hook|TechnoClass_CanFire_DisableWeapons": {
    "status": "host_tested",
    "note": "AttachEffect DisableWeapons wired via YR_Ext_Techno_Weapons_Disabled in TechnoClass::Can_Fire (yr/fixups.json, tests/yr_ext_host_test.cpp)"

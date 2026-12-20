@@ -2862,6 +2862,12 @@
    "old": "\t\t\tgravity = Get_Floater_Gravity();",
    "new": "\t\t\tgravity = YR_Ext_Bullet_Gravity(Class, Get_Floater_Gravity(), 1);",
    "why": "Bullet Gravity= for a floater (Phobos BulletClass_AI_ApplyGravity): the type gravity halves the floater gravity in the model. No Ares row is on this line."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\t\tcoord = Coord_Scatter(newcoord, Random_Pick(CELL_LEPTON, CELL_LEPTON * 2));",
+   "new": "\t\t\t{ extern int YR_Ext_Bullet_Cluster_Scatter(BulletTypeClass const *); coord = Coord_Scatter(newcoord, YR_Ext_Bullet_Cluster_Scatter(Class)); }",
+   "why": "BulletType ClusterScatter.Min/Max at BulletClass::Bullet_Explodes (Phobos BulletClass_Explode_Cluster): the configured inclusive distance range replaces the fixed 1-2-cell range."
   }
  ]
 }
