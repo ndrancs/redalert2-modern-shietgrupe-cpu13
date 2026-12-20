@@ -14,6 +14,7 @@
 namespace engine_teardown {
 
 struct Handler { void (*call)(void *); void *arg; int engine; int generation; };
+using Observer = void (*)(Handler const &, int index, int count);
 
 struct State {
     std::vector<Handler> handlers;
@@ -64,7 +65,7 @@ inline int register_handler(void (*call)(void *), void *arg, void *dso)
 
 // Runs one engine generation's handlers, newest first, exactly once; how many ran.
 // generation -1: every handler the engine still has (a process end).
-inline int finalize(int engine, int generation = -1)
+inline int finalize(int engine, int generation = -1, Observer observer = nullptr)
 {
     State &s = state();
     std::vector<Handler> mine;
@@ -79,7 +80,10 @@ inline int finalize(int engine, int generation = -1)
             }
         }
     }
-    for (size_t i = mine.size(); i-- > 0;) mine[i].call(mine[i].arg);
+    for (size_t i = mine.size(); i-- > 0;) {
+        if (observer) observer(mine[i], (int)i, (int)mine.size());
+        mine[i].call(mine[i].arg);
+    }
     return (int)mine.size();
 }
 
