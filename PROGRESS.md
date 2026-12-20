@@ -978,6 +978,11 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- Units_RepairRate at BuildingClass::Do_MISSION_REPAIR (class D): c19138a.
+  The building type overrides the rules URepairRate the repair stage counts
+  against; the two identical IRepairRate lines stay untouched (ambiguous
+  mapping). Hook 0x0044BD38 host_tested. Host test (both modes), preflight
+  with the Ares fixups and the building NDK object green. CI run in flight.
 - FactoryPlant.MaxCount at HouseClass::CalculateCostMultipliers (class D,
   function-head hook): 3a71e87. The engine's product of the plants' cost
   bonuses, but a building type counts at most its MaxCount (-1 uncapped);
