@@ -1192,3 +1192,9 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 
 - Merged `wave/class-f-mod-dir-reset` (`7762983`) after green GitHub run `50658444106` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos). Normal and debug launch paths now clear the previous mod directory together with the other per-mod resource state; added regression coverage for clearing it.
 - Hook delta: 0 emitted, 0 masked; no new fixup rows or Ares collisions. Overlap remains 22 rows across 16 shared seams. Regenerated hook map, completion matrix, and census: 2,099 sites, 7 integrated, 40 host-tested, 24 unsupported, 2,024 remaining, 0 gameplay-validated.
+
+## Sonic-wave polygon raster safety
+
+- Merged `wave/class-d-sonic-clip` (`95cf450`) after green code run `50661439736` and tracker run `50663024229` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos).
+- `Rasterize_Polygon` now exits before span allocation/writes for fewer than three vertices or a Y-non-monotone polygon, matching the verified Phobos crash guard at `0x63F080`. Hook delta: 1 emitted, 0 masked; no new Ares collisions.
+- Regenerated map, completion matrix, and census: 2,099 sites, 7 integrated, 41 host-tested, 24 unsupported, 2,023 remaining, 0 gameplay-validated. Ares overlap remains 22 rows across 16 seams. The 21 Class E STOP entries remain open.
