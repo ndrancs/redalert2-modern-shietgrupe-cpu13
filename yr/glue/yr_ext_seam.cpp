@@ -78,6 +78,20 @@ float YR_Ext_Factory_Plant_Cost_Multiplier(HouseClass *house, TechnoTypeClass co
 	return multiplier * YR_Ext_Restricted_Factory_Plant_Multiplier(house, type);
 }
 
+// WaveClass::Set_Sonic_Pixel clamps its color index before entering this seam.
+// Keep Ares's verified Wave.Color override at the same source location.
+bool YR_Ext_Wave_Sonic_Tint(unsigned short color, int intensity, unsigned short *dest)
+{
+#ifdef RA2_HAVE_ARES
+	if (ares_on()) return ares::wave_tint(color, intensity, dest);
+#else
+	(void)color;
+	(void)intensity;
+	(void)dest;
+#endif
+	return false;
+}
+
 // The one warhead-versus value for this run. With Ares enabled its registry is
 // the authority (a custom armor may be past the engine's eleven); otherwise the
 // engine's Modifier[] holds its own eleven and the Phobos host table the custom

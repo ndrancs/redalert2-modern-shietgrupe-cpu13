@@ -2922,6 +2922,12 @@
    "old": "\t\tif (min_y != max_y) {\n\t\t\tint cur_vertex = min_vertex;",
    "new": "\t\tlong long total_down = 0;\n\t\tfor (int polygon_index = 0; polygon_index < vertex_count; ++polygon_index) {\n\t\t\tconst long long y = vertices[polygon_index].Y;\n\t\t\tconst long long next_y = vertices[(polygon_index + 1) % vertex_count].Y;\n\t\t\tif (next_y > y) total_down += next_y - y;\n\t\t}\n\t\tif (total_down != static_cast<long long>(max_y) - min_y) return;\n\n\t\tif (min_y != max_y) {\n\t\t\tint cur_vertex = min_vertex;",
    "why": "Phobos WaveClass_RasterizePolygon_NonMonotoneFix (0x63F080) skips Y-non-monotone polygons because the rasterizer allocates maxY-minY spans and walks each side once; a folded polygon can write beyond that span buffer. This checks the exact Rasterize_Polygon implementation (0x63F080) after its existing min/max scan and returns before allocating or writing spans when the total downward Y travel differs from the Y range."
+  },
+  {
+   "file": "src/wave.cpp",
+   "old": "\tint radius = RadiusTable[y][abs(x - WaveStartMiddle.X - xoff)];\n\tint amplitude = abs(SineTable[WaveEC + radius]);\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];\n\tint mult = IntensityTable[amplitude];\n",
+   "new": "\tint radius_index = y * _RADIUS_TABLE_SIZE + abs(x - WaveStartMiddle.X - xoff);\n\tconst int radius_count = sizeof(RadiusTable) / sizeof(RadiusTable[0][0]);\n\tif (radius_index >= radius_count) radius_index = radius_count - 1;\n\tint radius = (&RadiusTable[0][0])[radius_index];\n\tint amplitude = MIN(12, abs(SineTable[WaveEC + radius]));\n\tunsigned short color = buffer[WaveIntensityTable[amplitude]];\n\tint mult = IntensityTable[amplitude];\n\textern bool YR_Ext_Wave_Sonic_Tint(unsigned short, int, unsigned short *);\n\tif (YR_Ext_Wave_Sonic_Tint(color, mult, buffer)) return;\n",
+   "why": "Phobos WaveClass_DrawSonic_CrashFix (0x75EE49) clamps the sonic wave color index to 12 because index 13 is uninitialized, while the pinned decomp declares RadiusTable as a 300 by 300 array read by WaveClass::Set_Sonic_Pixel (0x75EDF0). The source-local radius bound uses that verified array extent, then clamps amplitude before the 14-entry color lookup. Ares rows 328 and 1010 touching this block are routed through the documented shared seam; its Wave.Color helper runs after safe lookups. No saved layout changes."
   }
  ]
 }

@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2023 |
+| remaining | 2022 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2023 |
+| mapped | 2022 |
 | implemented | 4 |
 | integrated | 7 |
-| host_tested | 41 |
+| host_tested | 42 |
 | gameplay_validated | 0 |
 | unsupported | 24 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2075 |
-| implemented or better | 52 |
-| integrated or better | 48 |
-| host_tested or better | 41 |
+| implemented or better | 53 |
+| integrated or better | 49 |
+| host_tested or better | 42 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -310,7 +310,7 @@ site at that address and a site entry overrides it field by field.
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 8 | 0 | 0 | 457 | 1 remaining, 9 host_tested |
-| src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 2 | 0 | 0 | 294 | 1 remaining |
+| src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 3 | 0 | 0 | 293 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
 | src/Ext/Aircraft | 85 | 80 | 5 | 0 | 0 | 0 | 0 | 0 | 85 | - |
@@ -636,8 +636,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 |---|---:|
 | source-level fixup rows | 1368 |
 | source files | 105 |
-| rows owned by our shared seams | 22 |
-| remaining (not ported) | 1346 |
+| rows owned by our shared seams | 24 |
+| remaining (not ported) | 1344 |
 | rows classified as inherited (Ares implements the behaviour) | 1356 |
 | rows classified as seam-owned | 12 |
 | rows classified as missing integration | 0 |
@@ -664,7 +664,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | src/objtype.cpp | 15 | 0 |
 | src/rules.cpp | 15 | 0 |
 | src/cell.cpp | 14 | 0 |
-| src/wave.cpp | 14 | 0 |
+| src/wave.cpp | 14 | 2 |
 | src/weapon.cpp | 14 | 0 |
 | src/gdlgsupp.cpp | 13 | 0 |
 | src/object.cpp | 13 | 0 |
@@ -767,6 +767,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295` (fixups.json SHA-256 `
 | YR_Ext_EBolt_Draw (the EBolt draw seam) | 1 | src/ebolt.cpp (1) |
 | YR_Ext_EBolt_Removed (the EBolt lifetime seam) | 1 | src/ebolt.cpp (1) |
 | YR_Ext_Factory_Plant_Cost_Multiplier | 2 | src/techtype.cpp (2) |
+| YR_Ext_Wave_Sonic_Tint | 2 | src/wave.cpp (2) |
 
 Ownership is `yr/ext_overlap.json`: one seam owns each shared row, so the Ares tree's
 row is dropped and ours applies instead. Owning a row is integration, not test:
@@ -2792,7 +2793,7 @@ None: every sidecar entry matches a site.
 | 0x0075D1A9 | hook | WarheadTypeClass_CTOR | src/Ext/WarheadType/Body.cpp:904 | src/warhead.cpp | 745 | agree | mapped | - | - | - | - |
 | 0x0075DEA0 | hook | WarheadTypeClass_LoadFromINI | src/Ext/WarheadType/Body.cpp:923 | src/warhead.cpp | 2816 | agree | mapped | - | - | - | - |
 | 0x0075E5C8 | hook | WarheadTypeClass_SDDTOR | src/Ext/WarheadType/Body.cpp:913 | src/warhead.cpp | 184 | agree | mapped | - | - | - | - |
-| 0x0075EE49 | hook | WaveClass_DrawSonic_CrashFix | src/Misc/Hooks.BugFixes.cpp:1878 | src/wave.cpp | 89 | agree | mapped | - | - | - | - |
+| 0x0075EE49 | hook | WaveClass_DrawSonic_CrashFix | src/Misc/Hooks.BugFixes.cpp:1878 | WaveClass::Set_Sonic_Pixel bounds its RadiusTable index by the pinned array extent and clamps the color index to 12; the shared Ares seam then applies Wave.Color. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661552970. | 89 | agree | host_tested | - | - | - | - |
 | 0x0075F39D | hook | WaveClass_DamageAI_AmbientDamageWarhead | src/Ext/Techno/Hooks.WeaponEffects.cpp:150 | src/wave.cpp | 109 | agree | mapped | - | - | - | - |
 | 0x0075F415 | hook | WaveClass_DamageAI_AmbientDamageIgnoreTarget | src/Ext/Techno/Hooks.WeaponEffects.cpp:163 | src/wave.cpp | 229 | agree | mapped | - | - | - | - |
 | 0x0075F635 | hook | WaveClass_PointerExpired_TargetFix | src/Misc/Hooks.BugFixes.cpp:1796 | src/wave.cpp | 37 | agree | mapped | - | - | - | - |

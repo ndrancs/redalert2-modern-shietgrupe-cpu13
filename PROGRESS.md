@@ -1198,3 +1198,9 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Merged `wave/class-d-sonic-clip` (`95cf450`) after green code run `50661439736` and tracker run `50663024229` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos).
 - `Rasterize_Polygon` now exits before span allocation/writes for fewer than three vertices or a Y-non-monotone polygon, matching the verified Phobos crash guard at `0x63F080`. Hook delta: 1 emitted, 0 masked; no new Ares collisions.
 - Regenerated map, completion matrix, and census: 2,099 sites, 7 integrated, 41 host-tested, 24 unsupported, 2,023 remaining, 0 gameplay-validated. Ares overlap remains 22 rows across 16 seams. The 21 Class E STOP entries remain open.
+
+## Sonic-wave table safety and Ares tint seam
+
+- Merged `wave/class-d-sonic-clamp` (`1edc75f`) after green code run `50661552970` and tracker run `50662894336` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos).
+- `WaveClass::Set_Sonic_Pixel` now bounds its radius-table index using the pinned 300x300 array extent and clamps amplitude to 12 before its color-table lookup. Ares `Wave.Color` remains active through `YR_Ext_Wave_Sonic_Tint`; pinned rows 328 and 1010 are owned by that shared seam.
+- Hook delta: 1 emitted, 0 masked; two Ares rows handled in one documented seam, with no unresolved collision. Regenerated trackers: 2,099 sites, 7 integrated, 42 host-tested, 24 unsupported, 2,022 remaining, 0 gameplay-validated; Ares overlap 24 rows across 17 seams. The 21 Class E STOP entries remain open.

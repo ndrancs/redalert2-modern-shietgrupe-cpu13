@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 16,
   "hook_states": {
-   "mapped": 2023,
+   "mapped": 2022,
    "implemented": 4,
    "integrated": 7,
-   "host_tested": 41,
+   "host_tested": 42,
    "gameplay_validated": 0,
    "unsupported": 24
   },
@@ -33449,12 +33449,12 @@
    "file": "src/Misc/Hooks.BugFixes.cpp",
    "line": 1878,
    "capability": "src/Misc/Hooks.BugFixes.cpp",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "WaveClass::Set_Sonic_Pixel bounds its RadiusTable index by the pinned array extent and clamps the color index to 12; the shared Ares seam then applies Wave.Color. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661552970."
   },
   {
    "site": "0x0075F39D|src/Ext/Techno/Hooks.WeaponEffects.cpp|150|hook|WaveClass_DamageAI_AmbientDamageWarhead",
