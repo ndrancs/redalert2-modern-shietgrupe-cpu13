@@ -1156,4 +1156,10 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 
 - `wave/class-d-rof-random-delay` (`46669a0`) passed CI run `50627697145`: arm64, host regression, ASan/UBSan, combined, and Ares+Phobos. Its Ares APK job was skipped as required for wave branches.
 - Integrated `WeaponType.ROF.RandomDelay` and the `CombatDamage` fallback at `TechnoClass::Rearm_Delay`, preserving the engine's ROF/house bias and inclusive RNG. Host tests cover weapon override, rules fallback, null weapon, and extension-disabled behavior.
-- Hook delta: 1 emitted, 0 masked, 0 collisions. Ares overlap remains 20 rows across 15 shared seams. Census: 2,099 sites; 7 integrated, 39 host-tested, 15 unsupported, 2,036 remaining, 0 gameplay-validated. No red wave branches or open STOPs.
+- Hook delta: 1 emitted, 0 masked, 0 collisions. Ares overlap remains 20 rows across 15 shared seams. Census: 2,099 sites; 7 integrated, 39 host-tested, 15 unsupported, 2,036 remaining, 0 gameplay-validated. No red wave branch or new collision; 21 Class E STOP entries remain open.
+
+## DiskLaser and EBolt support wave
+
+- `wave/class-f-disklaser-radius` (`b2c5037`) passed current-head GitHub Actions run `50629818678`: arm64, host regression, ASan/UBSan, combined, and Ares+Phobos. An earlier run on intermediate commit `dd51e62` stopped at preflight because the generated `PHOBOS-HOOK-STATUS.md` was stale; the generated tracker commit fixed it, and the full current-head rerun passed.
+- Integrated per-weapon `DiskLaser.Radius` by updating the existing `DrawCoords` table at `DiskLaserClass::AI`, preserving the 240 default. The existing shared EBolt creation seam now applies `Bolt.Duration` to `EBolt::Lifetime`; no saved-class fields or additional engine fixup were added.
+- Hook delta: 1 emitted, 0 masked, 0 new Ares collisions. Ares overlap remains 20 rows across 15 shared seams. Census: 2,099 sites; 7 integrated, 40 host-tested, 15 unsupported, 2,035 remaining, 0 gameplay-validated. The 21 Class E STOP entries remain open; no unresolved fixup collision.

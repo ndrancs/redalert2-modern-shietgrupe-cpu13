@@ -29,8 +29,8 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 |---|---:|
 | mapped | 2035 |
 | implemented | 2 |
-| integrated | 8 |
-| host_tested | 39 |
+| integrated | 7 |
+| host_tested | 40 |
 | gameplay_validated | 0 |
 | unsupported | 15 |
 | **total** | **2099** |
@@ -42,7 +42,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | mapped or better | 2084 |
 | implemented or better | 49 |
 | integrated or better | 47 |
-| host_tested or better | 39 |
+| host_tested or better | 40 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -328,7 +328,7 @@ site at that address and a site entry overrides it field by field.
 | src/Ext/TerrainType | 28 | 28 | 0 | 0 | 0 | 2 | 0 | 0 | 26 | - |
 | src/Ext/Foot | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 26 | - |
 | src/Ext/Tiberium | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 24 | - |
-| src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 1 integrated |
+| src/Ext/EBolt | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 1 host_tested |
 | src/Ext/Rules | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 1 host_tested |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | - |
 | src/Ext/RadSite | 19 | 19 | 0 | 0 | 6 | 0 | 0 | 0 | 13 | 1 integrated |
@@ -338,7 +338,7 @@ site at that address and a site entry overrides it field by field.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 1 remaining |
 | src/Ext/Side | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | - |
 | src/Ext/Script | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 1 integrated |
-| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 1 | 3 | 0 | 0 | 7 | 1 remaining, 4 integrated, 1 host_tested |
+| src/Ext/WeaponType | 11 | 11 | 0 | 0 | 0 | 4 | 0 | 0 | 7 | 1 remaining, 3 integrated, 2 host_tested |
 | src/Ext/Cell | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
 | src/Misc/PhobosToolTip.cpp | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | - |
@@ -394,8 +394,8 @@ site at that address and a site entry overrides it field by field.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 14 |
-| host_tested | 11 |
+| integrated | 12 |
+| host_tested | 13 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 
@@ -412,7 +412,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | AttachEffect, shield and timer persistence in saves | integrated | - | - | `src/Phobos.Save.cpp` `src/New/Entity` | `yr/glue/yr_ext_save.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_save_test.cpp` `tests/yr_ext_host_test.cpp` | The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation. |
 | phobos | Custom armor types (ArmorTypes) and warhead Versus | host_tested | - | YR_Ext_Warhead_Multiplier | `src/Utilities` `src/New/Type` `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_warhead.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_warhead_test.cpp` `tests/yr_ext_registry_test.cpp` | Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported. |
 | phobos | Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) | host_tested | - | - | `src/Ext/Techno` `src/Ext/WarheadType` | `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested. |
-| phobos | EBolt arcs, strand colours and per-bolt lifetime | integrated | - | - | `src/Ext/EBolt` | `yr/glue/yr_ebolt.hpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ebolt_test.cpp` `tests/yr_ext_host_test.cpp` | Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); the particle system is not wired. |
+| phobos | EBolt arcs, strand colours and per-bolt lifetime | host_tested | - | - | `src/Ext/EBolt` | `yr/glue/yr_ebolt.hpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_ebolt_test.cpp` `tests/yr_ext_host_test.cpp` | Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); host regression, arm64, combined and Ares+Phobos CI passed. The particle system is not wired; gameplay validation remains. |
 | phobos | Extension state teardown at session boundaries | host_tested | - | - | `src/New/Entity` `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain). |
 | phobos | INI vocabulary and type registries | host_tested | - | - | `src/Utilities` `src/New/Type` | `yr/glue/yr_ext.hpp` `yr/glue/yr_ext_ini_file.hpp` `yr/glue/yr_ini_inherit.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_ini_inherit_test.cpp` `tests/yr_ext_registry_test.cpp` | The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced. |
 | phobos | LaserTrail | integrated | - | - | `src/New/Entity/LaserTrailClass` `src/New/Type/LaserTrailTypeClass` | `yr/glue/yr_lasertrail.hpp` `yr/glue/yr_ext_registry.hpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` `port/src/yr_ext_host.cpp` | `tests/yr_lasertrail_test.cpp` | First cut: the recorded positions are drawn as one-pixel depth-shaded lines in the type colour or the house colour. Thickness, SegmentLength, Beam/Bolt shapes, FLH offsets and turret placement, CloakVisible/DropPodOnly and save persistence are not ported. No gameplay validation. |
@@ -424,7 +424,7 @@ site at that address and a site entry overrides it field by field.
 | phobos | TechnoClass::AI integration (effect tick and shield update once per update) | host_tested | - | YR_Ext_Techno_AI_Tick | `src/Ext/Techno` | `yr/glue/yr_ext_engine.cpp` `yr/glue/yr_ext_seam.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated. |
 | phobos | Type conversion replaces the old type's effects and shield | host_tested | - | - | `src/Ext/Techno` | `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Tested at the host table level; a real Convert.Water/Land scenario is not validated. |
 | phobos | Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) | host_tested | - | - | `src/Ext/WarheadType` `src/Ext/Techno` | `yr/glue/yr_warhead.hpp` `port/src/yr_ext_host.cpp` `yr/glue/yr_ext_engine.cpp` `yr/fixups.json` | `tests/yr_ext_host_test.cpp` | Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported. |
-| phobos | Weapon DiskLaser.Radius | integrated | - | - | `src/Ext/WeaponType` | `yr/fixups.json` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Uses the active weapon's configured radius to update the engine's shared 16-point table at DiskLaserClass::AI. CI verification is pending. |
+| phobos | Weapon DiskLaser.Radius | host_tested | - | - | `src/Ext/WeaponType` | `yr/fixups.json` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Host regression, arm64, combined and Ares+Phobos CI passed. The active weapon's radius updates the engine's shared 16-point table at DiskLaserClass::AI; gameplay validation remains. |
 | phobos | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) | host_tested | - | - | `src/Ext/WeaponType` `src/Ext/Rules` `src/Ext/Techno` | `yr/fixups.json` `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_engine.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_ext_host_test.cpp` | Host-tested with weapon and CombatDamage ranges, including disabled mode. Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias; gameplay validation remains. |
 | phobos | Weapon burst delays | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | Only Burst.Delays is read; Burst.FireWithinSequence is not. |
 | phobos | Weapon laser thickness and single colour | integrated | - | - | `src/Ext/WeaponType` | `yr/glue/yr_weapon.hpp` `yr/glue/yr_ext_seam.cpp` `port/src/yr_ext_host.cpp` | `tests/yr_weapon_test.cpp` | The beam colour falloff rewrite is not ported; the value applies to every laser CreateLaser builds (Phobos only to simulated bullet lasers). One shared seam owns Ares row 280. |
@@ -466,7 +466,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Ext/TerrainType | 28 | remaining | - | - |
 | src/Ext/Foot | 26 | remaining | - | - |
 | src/Ext/Tiberium | 24 | remaining | - | - |
-| src/Ext/EBolt | 21 | integrated | - | EBolt arcs, strand colours and per-bolt lifetime (integrated) |
+| src/Ext/EBolt | 21 | host_tested | - | EBolt arcs, strand colours and per-bolt lifetime (host_tested) |
 | src/Ext/Rules | 20 | host_tested | - | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested) |
 | src/Misc/Hooks.VeinholeMonster.cpp | 20 | remaining | - | - |
 | src/Ext/RadSite | 19 | integrated | - | Radiation types (multi-type fields, per-type level, delay, colour, damage) (integrated) |
@@ -476,7 +476,7 @@ feature row; it is never a claim that the whole family is implemented.
 | src/Misc/Hooks.LaserDraw.cpp | 15 | remaining | - | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Side | 12 | remaining | - | - |
 | src/Ext/Script | 11 | integrated | - | AI/scripting extensions (script ranges, waypoint names, variables, team type) (integrated) |
-| src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon DiskLaser.Radius (integrated); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
+| src/Ext/WeaponType | 11 | remaining | - | OmniFire.TurnToTarget (integrated); Weapon DiskLaser.Radius (host_tested); Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested); Weapon burst delays (integrated); Weapon laser thickness and single colour (integrated); laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) |
 | src/Ext/Cell | 10 | remaining | - | - |
 | src/Misc/Hooks.INIInheritance.cpp | 10 | remaining | - | - |
 | src/Misc/PhobosToolTip.cpp | 10 | remaining | - | - |
@@ -1349,7 +1349,7 @@ None: every sidecar entry matches a site.
 | 0x004A3E8A | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1760 | src/ddraw.cpp | 74 | - | mapped | - | - | - | - |
 | 0x004A3EB7 | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1761 | src/ddraw.cpp | 119 | - | mapped | - | - | - | - |
 | 0x004A3F7C | function_jump |  | src/Misc/Hooks.BugFixes.cpp:1762 | src/ddraw.cpp | 316 | - | mapped | - | - | - | - |
-| 0x004A757B | hook | DiskLaser_Circle | src/Ext/WeaponType/Hooks.DiskLaserRadius.cpp:23 | DiskLaser.Radius updates DiskLaserClass::DrawCoords from the active weapon type at the start of DiskLaserClass::AI (yr/fixups.json); CI verification pending. | 571 | agree | integrated | - | - | - | - |
+| 0x004A757B | hook | DiskLaser_Circle | src/Ext/WeaponType/Hooks.DiskLaserRadius.cpp:23 | DiskLaser.Radius updates DiskLaserClass::DrawCoords from the active weapon type at the start of DiskLaserClass::AI (yr/fixups.json); host and Ares+Phobos CI passed. | 571 | agree | host_tested | - | - | - | - |
 | 0x004A7696 | hook | DiskLaser_Update_ActivateMainBeam_Tracking | src/Misc/Hooks.LaserDraw.cpp:336 | src/disklaser.cpp | 854 | agree | mapped | - | - | - | - |
 | 0x004A8F3E | hook | DisplayClass_BuildingProximityCheck_BeforeChecks | src/Ext/BuildingType/Hooks.cpp:203 | src/display.cpp | 142 | agree | mapped | - | - | - | - |
 | 0x004A8FD7 | hook | DisplayClass_BuildingProximityCheck_BuildArea | src/Ext/BuildingType/Hooks.cpp:236 | src/display.cpp | 295 | agree | mapped | - | - | - | - |

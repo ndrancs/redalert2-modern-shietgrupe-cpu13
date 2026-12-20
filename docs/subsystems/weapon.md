@@ -65,7 +65,7 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | `Beam.Color`, `Beam.Duration`, `Beam.Amplitude`, `Beam.IsHouseColor` | **host_tested** | parsed into `BeamData`; the beam colour-falloff rewrite (`Hooks.LaserDraw.cpp` `LaserDrawClass_DrawInHouseColor_BetterDrawing`) is not ported |
 | `LaserZAdjust`, `LaserPositionUpdate`, `LaserPositionUpdate.StopOnFirerConvert` | **host_tested** | parsed; needs a `TechnoClass::LaserZap` seam (`0x6FD210/0x6FD3FD/0x6FD446`) |
 | `EBoltZAdjust`, `EBoltZAdjust.ClampInitialDepthForBuilding` | **host_tested** | parsed; needs the `TechnoClass::FireEBolt` z-adjust seam (`0x6FD4E4/0x6FD4ED`) |
-| `DiskLaser.Radius` | **integrated** | updates the engine's 16-point `DrawCoords` table from the active weapon at the start of `DiskLaserClass::AI`; default remains 240 |
+| `DiskLaser.Radius` | **host_tested** | updates the engine's 16-point `DrawCoords` table from the active weapon at the start of `DiskLaserClass::AI`; default remains 240 |
 | `VisualScatter` | **host_tested** | parsed flag; needs the bullet draw seam |
 
 ### 2.2 Bolt (EBolt) keys - see also section 5
@@ -73,7 +73,7 @@ Upstream fields are in `src/Ext/WeaponType/Body.h`; keys are read in
 | Keys | Status | Where / why |
 |---|---|---|
 | `Bolt.Color1-3`, `Bolt.Disable1-3`, `Bolt.Arcs` | **integrated** | `yr_ebolt.hpp`; `YR_Ext_EBolt_Draw` owns Ares row 199, `YR_Ext_EBolt_Created` rows 195/200 |
-| `Bolt.Duration` | **integrated** | the existing shared EBolt create seam applies `ebolt_lifetime()` to `EBolt::Lifetime`; host CI verification pending |
+| `Bolt.Duration` | **host_tested** | the existing shared EBolt create seam applies `ebolt_lifetime()` to `EBolt::Lifetime` |
 | `Bolt.FollowFLH` | **host_tested** | parsed; needs the `EBolt::SetOwner`/FLH seam (`src/ebolt.cpp:269`) |
 | `Bolt.ParticleSystem` | **host_tested** | name parsed; needs the `EBolt::Fire` particle seam (`src/ebolt.cpp:249`) |
 

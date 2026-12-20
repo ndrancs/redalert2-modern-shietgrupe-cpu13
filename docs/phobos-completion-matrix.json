@@ -25,8 +25,8 @@
   "hook_states": {
    "mapped": 2035,
    "implemented": 2,
-   "integrated": 8,
-   "host_tested": 39,
+   "integrated": 7,
+   "host_tested": 40,
    "gameplay_validated": 0,
    "unsupported": 15
   },
@@ -34,8 +34,8 @@
    "remaining": 3,
    "mapped": 0,
    "implemented": 0,
-   "integrated": 14,
-   "host_tested": 11,
+   "integrated": 12,
+   "host_tested": 13,
    "gameplay_validated": 0,
    "unsupported": 0
   }
@@ -1724,18 +1724,18 @@
     "src/Ext/WeaponType",
     "src/Utilities"
    ],
-   "status": "integrated",
+   "status": "host_tested",
    "inherited": "",
    "seam_owner": "",
    "features": [
     {
      "name": "EBolt arcs, strand colours and per-bolt lifetime",
-     "status": "integrated"
+     "status": "host_tested"
     }
    ],
    "reason": "",
    "impact": "",
-   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); the particle system is not wired."
+   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); host regression, arm64, combined and Ares+Phobos CI passed. The particle system is not wired; gameplay validation remains."
   },
   {
    "id": "src/Ext/Event",
@@ -2521,15 +2521,15 @@
    "seam_owner": "",
    "features": [
     {
+     "name": "Weapon DiskLaser.Radius",
+     "status": "host_tested"
+    },
+    {
      "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
      "status": "host_tested"
     },
     {
      "name": "OmniFire.TurnToTarget",
-     "status": "integrated"
-    },
-    {
-     "name": "Weapon DiskLaser.Radius",
      "status": "integrated"
     },
     {
@@ -11820,12 +11820,12 @@
    "file": "src/Ext/WeaponType/Hooks.DiskLaserRadius.cpp",
    "line": 23,
    "capability": "src/Ext/WeaponType",
-   "status": "integrated",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": "DiskLaser.Radius updates DiskLaserClass::DrawCoords from the active weapon type at the start of DiskLaserClass::AI (yr/fixups.json); CI verification pending."
+   "note": "DiskLaser.Radius updates DiskLaserClass::DrawCoords from the active weapon type at the start of DiskLaserClass::AI (yr/fixups.json); host and Ares+Phobos CI passed."
   },
   {
    "site": "0x004A7696|src/Misc/Hooks.LaserDraw.cpp|336|hook|DiskLaser_Update_ActivateMainBeam_Tracking",
@@ -78311,7 +78311,7 @@
   {
    "name": "Weapon DiskLaser.Radius",
    "layer": "phobos",
-   "status": "integrated",
+   "status": "host_tested",
    "modules": [
     "src/Ext/WeaponType"
    ],
@@ -78326,7 +78326,7 @@
    "tests": [
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Uses the active weapon's configured radius to update the engine's shared 16-point table at DiskLaserClass::AI. CI verification is pending.",
+   "limitations": "Host regression, arm64, combined and Ares+Phobos CI passed. The active weapon's radius updates the engine's shared 16-point table at DiskLaserClass::AI; gameplay validation remains.",
    "reason": "",
    "impact": ""
   },
@@ -78401,7 +78401,7 @@
   {
    "name": "EBolt arcs, strand colours and per-bolt lifetime",
    "layer": "phobos",
-   "status": "integrated",
+   "status": "host_tested",
    "modules": [
     "src/Ext/EBolt"
    ],
@@ -78418,7 +78418,7 @@
     "tests/yr_ebolt_test.cpp",
     "tests/yr_ext_host_test.cpp"
    ],
-   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); the particle system is not wired.",
+   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); host regression, arm64, combined and Ares+Phobos CI passed. The particle system is not wired; gameplay validation remains.",
    "reason": "",
    "impact": ""
   },

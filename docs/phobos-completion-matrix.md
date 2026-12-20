@@ -25,8 +25,8 @@ The upstream tree is `present`.
 |---|---:|
 | mapped | 2035 |
 | implemented | 2 |
-| integrated | 8 |
-| host_tested | 39 |
+| integrated | 7 |
+| host_tested | 40 |
 | gameplay_validated | 0 |
 | unsupported | 15 |
 
@@ -35,8 +35,8 @@ The upstream tree is `present`.
 | remaining | 3 |
 | mapped | 0 |
 | implemented | 0 |
-| integrated | 14 |
-| host_tested | 11 |
+| integrated | 12 |
+| host_tested | 13 |
 | gameplay_validated | 0 |
 | unsupported | 0 |
 
@@ -151,7 +151,7 @@ claim that the whole family is implemented.
 | src/Ext/BulletType | phobos | 3 | 92 | `src/Ext/Bullet` `src/Ext/ObjectType` `src/New/Type` `src/Utilities` | remaining | - | - |
 | src/Ext/CaptureManager | phobos | 9 | 0 | `src/Ext/Techno` `src/Utilities` | remaining | - | - |
 | src/Ext/Cell | phobos | 10 | 0 | `src/Ext/Rules` `src/Utilities` | remaining | - | - |
-| src/Ext/EBolt | phobos | 21 | 0 | `src/Ext/Techno` `src/Ext/WeaponType` `src/Utilities` | integrated | EBolt arcs, strand colours and per-bolt lifetime (integrated) | - |
+| src/Ext/EBolt | phobos | 21 | 0 | `src/Ext/Techno` `src/Ext/WeaponType` `src/Utilities` | host_tested | EBolt arcs, strand colours and per-bolt lifetime (host_tested) | - |
 | src/Ext/Event | phobos | 48 | 0 | `src/Ext/House` `src/Ext/Rules` `src/Utilities` | remaining | - | - |
 | src/Ext/Foot | phobos | 26 | 0 | `src/Ext/Aircraft` `src/Ext/Anim` `src/Ext/BulletType` `src/Ext/House` `src/Ext/Scenario` `src/Ext/Techno` `src/Ext/Unit` `src/Ext/UnitType` `src/Ext/WeaponType` `src/Misc` `src/Utilities` | remaining | - | - |
 | src/Ext/House | phobos | 68 | 1 | `src/Ext/Aircraft` `src/Ext/Building` `src/Ext/BuildingType` `src/Ext/Event` `src/Ext/HouseType` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Techno` `src/Utilities` | remaining | laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
@@ -182,7 +182,7 @@ claim that the whole family is implemented.
 | src/Ext/VoxelAnim | phobos | 5 | 0 | `src/Ext/Anim` `src/Ext/Object` `src/Ext/VoxelAnimType` `src/New/Entity` | remaining | - | - |
 | src/Ext/VoxelAnimType | phobos | 7 | 11 | `src/Ext/ObjectType` `src/New/Type` `src/Utilities` | remaining | - | - |
 | src/Ext/WarheadType | phobos | 41 | 371 | `src/Ext/Anim` `src/Ext/Bullet` `src/Ext/CaptureManager` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Techno` `src/Misc` `src/New/Type` `src/Utilities` | host_tested | Custom armor types (ArmorTypes) and warhead Versus (host_tested), Damage interception ordering (shields first, then armor multipliers, after the engine's rejections) (host_tested), Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove) (host_tested) | - |
-| src/Ext/WeaponType | phobos | 11 | 170 | `src/Ext/AbstractType` `src/Ext/Bullet` `src/Ext/BulletType` `src/Ext/Techno` `src/New/Type` `src/Utilities` | remaining | Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested), OmniFire.TurnToTarget (integrated), Weapon DiskLaser.Radius (integrated), Weapon burst delays (integrated), Weapon laser thickness and single colour (integrated), laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
+| src/Ext/WeaponType | phobos | 11 | 170 | `src/Ext/AbstractType` `src/Ext/Bullet` `src/Ext/BulletType` `src/Ext/Techno` `src/New/Type` `src/Utilities` | remaining | Weapon DiskLaser.Radius (host_tested), Weapon ROF.RandomDelay (weapon override and CombatDamage fallback) (host_tested), OmniFire.TurnToTarget (integrated), Weapon burst delays (integrated), Weapon laser thickness and single colour (integrated), laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes (remaining) | - |
 | src/Misc/ExceptionHandler.cpp | phobos | 2 | 0 | `src/Utilities` | remaining | - | - |
 | src/Misc/Hooks.AlphaImage.cpp | phobos | 3 | 0 | `src/Ext/Building` `src/Utilities` | remaining | - | - |
 | src/Misc/Hooks.Ares.cpp | phobos | 4 | 0 | `src/Ext/Aircraft` `src/Ext/Building` `src/Ext/CaptureManager` `src/Ext/EBolt` `src/Ext/HouseType` `src/Ext/Rules` `src/Ext/SWType` `src/Ext/Scenario` `src/Ext/Sidebar` `src/Ext/WarheadType` `src/Ext/WeaponType` `src/New/Entity` `src/Utilities` | remaining | - | - |
