@@ -350,8 +350,10 @@ void set_mod_sources(const std::string &ini_text)
     mod_sources() = modres::SourceTable{};
     if (ini_text.empty()) return;
     std::string why;
-    if (!modres::add_sources_ini(ini_text, mod_sources(), &why))
-        fprintf(stderr, "mod: [Sources] not used: %s\n", why.c_str());
+    bool complete = modres::add_sources_ini(ini_text, mod_sources(), &why);
+    if (!complete || !why.empty())
+        fprintf(stderr, "mod: [Sources] %s: %s\n", complete ? "skipped invalid entries" : "not fully loaded",
+                why.empty() ? "table limit reached" : why.c_str());
 }
 
 // The YR MIX lookup asks for the preferred archive names in mod.ini order.
