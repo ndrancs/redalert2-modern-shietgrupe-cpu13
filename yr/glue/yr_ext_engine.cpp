@@ -46,6 +46,13 @@
 #include "terrtype.h"
 #include "ra2port/yr_ext_host.h"
 
+extern "C" char const *ra2port_mod_rename(char const *filename);
+
+char const *YR_Ext_Mod_Rename(char const *filename)
+{
+	return ra2port_mod_rename(filename);
+}
+
 // The engine's weapon type list (src/_weapon.cpp): the RadType= cache walks it.
 extern DynamicVectorClass<WeaponTypeClass *> Weapons;
 

@@ -2948,6 +2948,12 @@
    "old": "BuildingClass::~BuildingClass(void)\n{\n\tAudio8.EndLooping();",
    "new": "BuildingClass::~BuildingClass(void)\n{\n\t{ extern void YR_Ext_House_Factory_Destroyed(BuildingClass *); YR_Ext_House_Factory_Destroyed(this); }\n\tAudio8.EndLooping();",
    "why": "Release this destroyed building from every host-side parallel AI factory slot before its memory can be reused. The slots are keyed by house and category outside saved class layouts; without cleanup, destruction can leave a stale factory pointer. The pinned destructor entry is GAMEMD 0x0043BCF0; this does not change engine object layout."
+  },
+  {
+   "file": "src/ccfile.cpp",
+   "old": "char const * CCFileClass::Set_Name(char const * filename)\n{\n\tAvailability = 0;",
+   "new": "char const * CCFileClass::Set_Name(char const * filename)\n{\n\t{ extern char const * YR_Ext_Mod_Rename(char const *); char const * yr_filename = YR_Ext_Mod_Rename(filename); if (yr_filename != NULL) filename = yr_filename; }\n\tAvailability = 0;",
+   "why": "Apply the active mod's exact filename rename before CCFileClass searches loose files or entries in registered MIX archives. host_path already renames external archive and loose-file names; this adds the same verified RenameTable mapping to internal archive entry lookup. The exact reconstructed function signature is char const * CCFileClass::Set_Name(char const *), GAMEMD 0x00473FC0; unchanged or unsupported names pass through. No saved-class layout changes."
   }
  ]
 }
