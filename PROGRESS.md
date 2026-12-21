@@ -1241,3 +1241,10 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Hook delta: 0 emitted, 0 masked. Regenerated map/matrix/census: 2,099 sites, 7 integrated, 50 host-tested, 24 unsupported, 2,014 remaining, 0 gameplay-validated. The 21 DamageArea behavior sites remain unresolved Class D work.
 - Advanced the next Android candidate to `0.1.4-android B10` / versionCode 10. B9 remains the installed test build; B10 is built and ready from the private release page.
 - B10 integration CI passed as run `50721785163`. The Ares+Phobos APK passed verification/private upload as run `50723430529`; created private release page [RA2 Native B10 — Ares + Phobos](https://github.com/shietgrupe-cpu13/RA2ModernFiles/releases/tag/B10) with APK and receipt. APK SHA-256: `ca21a90194a55c880d56f4cb4023b6d3fa0128071bddf1b854a61c2450c9a6a5`.
+
+## Mod `[Strings]` engine override and B11 candidate
+
+- Merged `wave/class-f-mod-csf` (`4ac05e0`) after green CI run `50723308977` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos). `mod.ini [Strings]` now overrides labels at the verified `StringTable::LoadString` entry `0x00734E60`. Text is validated as UTF-8 and converted to stable 16-bit storage in a host side table keyed by mod-table generation; unknown labels continue through native CSF lookup.
+- Host tests cover UTF-8 conversion including surrogate pairs, invalid-sequence rejection, case-insensitive lookup, bounded output, and cache generation changes. No saved-class layout changes. One native fixup row added; Ares overlap remains 24 rows across 17 shared seams, with no new collision.
+- Hook delta: 0 emitted, 0 masked. Regenerated reports: 2,099 sites, 7 integrated, 50 host-tested, 24 unsupported, 2,014 remaining, 0 gameplay-validated. Loading additional CSF files from MIX archives, including MO's `EXPANDMO97.MIX` tables, remains unresolved and runtime-unverified.
+- Advanced the next Android candidate to `0.1.4-android B11` / versionCode 11. B10 was installed over B9 on the connected device at the user's request; the install reports versionCode 10.

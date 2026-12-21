@@ -109,6 +109,9 @@ Corrections and completed items:
 - `mod.ini [Renames]` now reaches `CCFileClass::Set_Name`, with host regressions
   for renamed names. This establishes adapter behavior only; it does not prove
   a real mod's bootstrap archive registration, CSF access or menu startup.
+- `mod.ini [Strings]` now overrides native `StringTable::LoadString` at its
+  verified entry. UTF-8 is validated and converted into stable host-side
+  UTF-16 storage. This does not load additional CSF tables from MIX archives.
 - Production lifecycle evidence now includes clearing parallel-factory claims
   when a building is destroyed. This closes stale pointer ownership, not the
   complete prerequisite/sidebar/AI/queue/save-load technology-tree chain.
@@ -117,9 +120,10 @@ Corrections and completed items:
   restored cache size.
 
 Revised work order: the bounded legacy MIX parser and malformed-input host
-tests are now implemented. Next add multi-archive precedence and loose-vs-MIX
-collision fixtures, then connect the proven lookup results to engine archive
-resolution. Extend the harness with deterministic engine scenario assertions once
+tests are implemented, and mod.ini strings now reach native label lookup. Next
+add multi-archive precedence and loose-vs-MIX collision fixtures, then support
+extra CSF tables from verified MIX entries and connect lookup results to engine
+archive resolution. Extend the harness with deterministic engine scenario assertions once
 a licensed runtime fixture is available; then integrate complete prerequisite
 and production chains at verified shared seams. A local `gamemd.exe` without
 MIX resources is not a runtime fixture. Keep desktop/headless and Android
