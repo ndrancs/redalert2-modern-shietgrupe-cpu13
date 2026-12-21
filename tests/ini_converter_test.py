@@ -70,14 +70,17 @@ def test_function_head():
         root = Path(tmp)
         (root / 'src').mkdir()
         (root / 'src' / 'x.cpp').write_text(
-            '// FUNCTION: GAMEMD 0x1000\nint XClass::Do_It(int a)\n{\n\treturn a;\n}\n')
+            '// FUNCTION: GAMEMD 0x1000\nint XClass::Do_It(int a)\n{\n\treturn a;\n}\n'
+            '// FUNCTION: GAMEMD 0x1010\nXClass::~XClass(void)\n{\n}\n')
         original = conv.ROOT
         conv.ROOT = root
         try:
             head = conv.function_head('src/x.cpp', 'Do_It')
+            destructor = conv.function_head('src/x.cpp', '~XClass')
         finally:
             conv.ROOT = original
     assert head == 'int XClass::Do_It(int a)\n{\n'
+    assert destructor == 'XClass::~XClass(void)\n{\n'
 
 
 def test_source_text_is_cached_for_converter_passes():

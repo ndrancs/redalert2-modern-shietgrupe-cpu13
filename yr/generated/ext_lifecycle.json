@@ -30,7 +30,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -47,7 +49,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -64,7 +66,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -97,7 +99,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -114,7 +118,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -132,7 +136,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -149,7 +154,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -227,7 +232,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -259,7 +266,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -277,7 +284,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -295,7 +304,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -312,7 +323,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -555,7 +566,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -572,7 +585,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -590,7 +603,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -607,7 +622,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -670,7 +685,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -702,7 +719,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -720,7 +737,9 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -768,7 +787,8 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -784,12 +804,10 @@
     "function": "~EBolt"
    },
    "ares_collisions": [],
-   "masked": [],
-   "proposal": {
-    "file": "vendor/ra2-decomp/src/ebolt.cpp",
-    "old": "EBolt::EBolt(void)\n{\n",
-    "new": "EBolt::EBolt(void)\n{\n\t{ extern void YR_Ext_Lifecycle(void *, int, char const *); YR_Ext_Lifecycle(this, 1, \"EBoltExt\"); }\n"
-   }
+   "masked": [
+    "the host side-table lifecycle bridge is not implemented"
+   ],
+   "proposal": null
   },
   {
    "hook": "FootClass_Unlimbo_LaserTrails",
@@ -865,7 +883,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -882,7 +902,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -929,7 +949,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -947,7 +967,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -964,7 +986,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -997,7 +1019,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1014,7 +1038,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1032,7 +1056,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1049,7 +1074,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1202,7 +1227,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1220,7 +1247,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1283,7 +1312,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1301,7 +1332,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1318,7 +1351,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1336,7 +1369,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1354,7 +1389,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1372,7 +1408,9 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1390,7 +1428,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1438,7 +1477,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1486,7 +1526,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1504,7 +1546,9 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1582,7 +1626,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1600,7 +1646,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1617,7 +1665,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1635,7 +1683,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1652,7 +1702,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1670,7 +1720,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1688,7 +1739,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1781,7 +1833,9 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1814,7 +1868,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1832,7 +1888,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1849,7 +1907,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1897,7 +1955,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -1929,7 +1989,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1946,7 +2006,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -1994,7 +2054,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.Allocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -2011,7 +2073,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -2029,7 +2091,8 @@
    "ares_collisions": [],
    "masked": [
     "no ExtMap operation in the hook or the functions it calls",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -2046,7 +2109,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -2064,7 +2127,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -2081,7 +2146,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -2099,7 +2164,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -2116,7 +2183,7 @@
    },
    "ares_collisions": [],
    "masked": [
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented"
    ],
    "proposal": null
   },
@@ -2134,7 +2201,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   },
@@ -2152,7 +2221,9 @@
    "ares_collisions": [],
    "masked": [
     "unrecognised ExtMap.TryAllocate",
-    "no plain function head or no action for a proposed row"
+    "the host side-table lifecycle bridge is not implemented",
+    "the exact engine function head could not be resolved",
+    "the ExtMap action or class is not recognized"
    ],
    "proposal": null
   }

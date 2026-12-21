@@ -244,7 +244,7 @@
    "target": "0x437FC0",
    "anchor": {
     "file": "vendor/ra2-decomp/src/blowfish.cpp",
-    "function": "BlowfishEngine"
+    "function": "~BlowfishEngine"
    },
    "ares_collisions": [],
    "masked": [],

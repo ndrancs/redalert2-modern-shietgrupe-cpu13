@@ -143,15 +143,21 @@ engine archive precedence or mod menu compatibility.
 ## Converter throughput and LastOwl inventory (2026-12-21)
 
 Classes A-C were rechecked at B11. Their existing generated inventories contain
-47 Class-A sites (15 proposals, 135 masked inputs), 132 Class-B sites (1
-proposal, 238 masked inputs), and 223 Class-C sites (0 proposals, 296 masked
+47 Class-A sites (15 proposals, 135 masked inputs), 132 Class-B sites (0
+proposals, 312 masked reasons), and 223 Class-C sites (0 proposals, 296 masked
 inputs). Treat the proposal count as a converter result, not implemented
-behavior. A repeated I/O bottleneck was found: anchor resolution reread the
+behavior. Class-B destructor anchors had been stripped of `~`, causing the
+generator to select a constructor header; the converter now retains and matches
+the exact destructor signature. It also masks all 25 exact destructor candidates
+because the proposed `YR_Ext_Lifecycle` host side-table bridge does not exist.
+No destructor fixups are emitted until the actual per-type side-table cleanup
+adapter is implemented and tested. A repeated I/O bottleneck was found: anchor resolution reread the
 same pinned decompilation source files per candidate hook. A bounded process
 cache now shares source paths and Latin-1 source text across the three
 converters and function-region analysis. Converter reports remain byte-current;
-the three `--check` commands and Python preflight pass. This removes repeated
-disk reads but retains the existing exact token matching semantics.
+all three converter `--check` commands and Python preflight pass after
+regeneration. This removes repeated disk reads but retains exact token
+matching semantics.
 
 The checked `.reference/lastowl-mod-support` checkout is GPL-3.0-or-later at
 `4629c9b` (`mod-support`). Its YR/RA2 alias tables and fixups are tied to that
@@ -169,7 +175,7 @@ matching `// FUNCTION: GAMEMD` start marker in that manifest's exact source
 path. If either piece is absent, the site remains masked/unmapped instead of
 falling back to a nearest unrelated function or a hook-name guess. Generated
 Class-C evidence is now 79/223 anchored, 241 masked inputs and zero Ares
-collisions; the Class-D ranking is 519 functions with 130 unmapped sites.
+collisions; the Class-D ranking is 520 functions with 130 unmapped sites.
 These are mapping counts only, not implemented behavior. The regenerated top
 impact ranking now places Aircraft `Do_MISSION_ATTACK` (35), `Fire_At` (28),
 `Exit_Object` (18), Bullet `AI` (18), and `Detonate` (17) at the front, which

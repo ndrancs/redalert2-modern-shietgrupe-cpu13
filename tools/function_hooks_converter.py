@@ -76,7 +76,7 @@ def enclosing_function(source, function_start, starts_cache):
     declaration = next((decl for start, decl in starts_cache[path] if start == function_start), None)
     if not declaration or '::' not in declaration:
         return None
-    function = declaration.split('(')[0].split('::')[-1].strip().lstrip('~')
+    function = declaration.split('(')[0].split('::')[-1].strip()
     if not function:
         return None
     try:

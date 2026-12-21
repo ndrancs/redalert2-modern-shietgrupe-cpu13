@@ -55,6 +55,7 @@ ACTIONS = {
 }
 
 ACTION_CODES = {'create': 0, 'destroy': 1, 'load': 2, 'save': 3, 'read': 4}
+LIFECYCLE_DEFINITION = re.compile(r'\bvoid\s+YR_Ext_Lifecycle\s*\([^;{}]*\)\s*\{')
 
 # The engine function a hook suffix names.
 SYNONYMS = {
@@ -90,15 +91,22 @@ def engine_anchor(hook):
 def ares_collisions(anchor, ares_rows):
     if not anchor:
         return []
-    span = ini_converter.function_span(anchor[0], anchor[1].lstrip('~'))
+    span = ini_converter.function_span(anchor[0], anchor[1])
     if not span:
         return []
     return [index for index, row in enumerate(ares_rows)
             if row.get('file', '').replace('\\', '/') == anchor[0] and row.get('old') and row['old'] in span]
 
 
+def host_lifecycle_bridge_present(text):
+    """Whether the generated engine call has a real host-side implementation."""
+    return bool(LIFECYCLE_DEFINITION.search(text))
+
+
 def convert(ares_rows):
     results = []
+    engine_text = (ROOT / 'yr/glue/yr_ext_engine.cpp').read_text(encoding='utf-8')
+    host_bridge = host_lifecycle_bridge_present(engine_text)
     for site in phobos_census.load_sites():
         if phobos_census.classify(site) != 'B':
             continue
@@ -137,11 +145,15 @@ def convert(ares_rows):
         if anchor:
             entry['anchor'] = {'file': anchor[0], 'function': anchor[1]}
             entry['ares_collisions'] = ares_collisions(anchor, ares_rows)
-            head = ini_converter.function_head(anchor[0], anchor[1].lstrip('~'))
+            head = ini_converter.function_head(anchor[0], anchor[1])
             code = ACTION_CODES.get(entry['action'])
-            if not head or code is None or not entry['ext_class']:
-                entry['masked'].append('no plain function head or no action for a proposed row')
-            else:
+            if not host_bridge:
+                entry['masked'].append('the host side-table lifecycle bridge is not implemented')
+            if not head:
+                entry['masked'].append('the exact engine function head could not be resolved')
+            if code is None or not entry['ext_class']:
+                entry['masked'].append('the ExtMap action or class is not recognized')
+            if head and code is not None and entry['ext_class'] and host_bridge:
                 entry['proposal'] = {
                     'file': anchor[0],
                     'old': head,

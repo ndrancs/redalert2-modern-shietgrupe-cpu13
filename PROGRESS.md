@@ -1251,13 +1251,14 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 
 ## Converter throughput audit (B11 head)
 
-- Cached pinned YR decompilation source paths and source text across Class A/B/C anchor resolution and function-region analysis. This removes repeated file reads while preserving the converter's exact existing token matching behavior; no Phobos hooks or native fixup rows were emitted or masked by this tooling-only change.
-- `tools/ini_converter.py --check`, `tools/ext_lifecycle_converter.py --check` and `tools/function_hooks_converter.py --check` all report current generated output. `python3 -B tools/preflight.py --python --ares-fixups .reference/ra2yr-ares/fixups.json` passes; overlap remains 24 external rows across 17 shared seams with no new collision.
+- Cached pinned YR decompilation source paths and text across Class A/B/C anchor resolution and function-region analysis, avoiding repeated file reads while preserving matching behavior. The cache change itself emitted/masked no Phobos hooks and added no native fixups.
+- Fixed Class-B destructor handling to retain `~` through signature resolution. The generator now recognizes 25 exact destructor candidates but masks them because the proposed `YR_Ext_Lifecycle` host side-table bridge does not exist; no destructor fixups are emitted.
+- After regeneration, all three converter `--check` commands and the required Python preflight pass. Ares overlap remains 24 rows across 17 shared seams.
 - Inventory remains 2,099 sites: 7 integrated, 50 host-tested, 24 unsupported, 2,014 remaining, 0 gameplay-validated. B11 Ares+Phobos APK is installed on the connected device (versionCode 11). The 50-item gameplay batches still need to be selected by coherent subsystem and exact APIs; runtime fixture availability remains the gating evidence for gameplay qualification.
 - Checked `.reference/lastowl-mod-support` at `4629c9b`: it is GPL-3.0-or-later and offers useful YR/RA2 alias/fixup data and native tooling, but no verified bulk Ares/Phobos converter; its engine-specific rows are not portable as YR fixes. No LastOwl source or data was copied.
 
 ## Correct YR hook address mapping
 
 - Replaced Class-C and Class-D source selection through the RA2 `symbols.tsv` with `vendor/ra2-decomp/data/manifest.csv` containment, then required the exact GAMEMD marker at that function start in the manifest's exact source file. Removed the basename-only source search and name/nearest-marker fallback for these address-backed sites.
-- Regenerated `yr/generated/function_hooks.json`, `yr/generated/function_hooks.md`, `docs/class-d-ranking.md`, `docs/census.md`, and the completion matrix after the YR-manifest correction. Class C now has 79 exact anchors, 241 masked inputs and 0 Ares-colliding sites (previous report: 78 anchors / 242 masked); Class D maps sites into 519 engine functions and leaves 130 sites unmapped. Mapping evidence does not claim implementation.
-- No fixups or hook behaviors were added, so hook emission/masking delta is 0/0 and Ares overlap remains 24 rows / 17 seams. Fast Python preflight must pass before this batch is pushed.
+- Regenerated `yr/generated/function_hooks.json`, `yr/generated/function_hooks.md`, `docs/class-d-ranking.md`, `docs/census.md`, and the completion matrix after the YR-manifest correction. Class C now has 79 exact anchors, 241 masked inputs and 0 Ares-colliding sites (previous report: 78 anchors / 242 masked); Class D maps sites into 520 engine functions and leaves 130 sites unmapped. Mapping evidence does not claim implementation.
+- No fixups or hook behaviors were added, so hook emission/masking delta is 0/0 and Ares overlap remains 24 rows / 17 seams. Fast Python preflight passed before this batch was pushed.

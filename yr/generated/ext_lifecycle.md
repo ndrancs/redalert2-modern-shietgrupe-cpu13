@@ -5,7 +5,7 @@ source and `phobos/hooks.json`.
 
 | sites | anchored | proposed rows | colliding with Ares | masked inputs | create | destroy | load | save | read | unknown |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 132 | 66 | 1 | 0 | 238 | 0 | 25 | 0 | 0 | 0 | 107 |
+| 132 | 66 | 0 | 0 | 312 | 0 | 25 | 0 | 0 | 0 | 107 |
 
 A masked input is never guessed: the feature waits for the missing input.
 
@@ -20,19 +20,21 @@ Phobos `src/Phobos.Ext.cpp:388` - `?` `unknown`
 Phobos `src/Ext/Aircraft/Body.cpp:254` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/aircraft.cpp` `AircraftClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## AircraftClass_DTOR
 
 Phobos `src/Ext/Aircraft/Body.cpp:266` - `AircraftExt` `destroy`
 Anchor `vendor/ra2-decomp/src/aircraft.cpp` `~AircraftClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## AircraftClass_DTOR
 
 Phobos `src/Ext/Aircraft/Body.cpp:265` - `AircraftExt` `destroy`
 Anchor `vendor/ra2-decomp/src/aircraft.cpp` `~AircraftClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## AircraftClass_UnLimbo_CargoPlane
 
@@ -45,26 +47,29 @@ Phobos `src/Ext/Aircraft/Hooks.cpp:1309` - `?` `unknown`
 Phobos `src/Ext/AircraftType/Body.cpp:97` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/airctype.cpp` `AircraftTypeClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## AircraftTypeClass_DTOR
 
 Phobos `src/Ext/AircraftType/Body.cpp:122` - `AircraftTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/airctype.cpp` `~AircraftTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## AircraftTypeClass_Load
 
 Phobos `src/Ext/Rules/Hooks.Image.cpp:111` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/airctype.cpp` `Load`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## AircraftTypeClass_DTOR
 
 Phobos `src/Ext/AircraftType/Body.cpp:123` - `AircraftTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/airctype.cpp` `~AircraftTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## AnimClass_CTOR_SetContext
 
@@ -95,7 +100,9 @@ Phobos `src/Ext/Anim/Hooks.AnimCreateUnit.cpp:36` - `?` `unknown`
 Phobos `src/Ext/Anim/Body.cpp:556` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/anim.cpp` `AnimClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## AnimClass_CTOR_ClearD0
 
@@ -107,27 +114,31 @@ Phobos `src/Ext/Anim/Body.cpp:595` - `?` `unknown`
 
 Phobos `src/Ext/Anim/Body.cpp:570` - `AnimExt` `destroy`
 Anchor `vendor/ra2-decomp/src/anim.cpp` `~AnimClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## AnimTypeClass_CTOR
 
 Phobos `src/Ext/AnimType/Body.cpp:259` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/animtype.cpp` `AnimTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## BuildingClass_CTOR
 
 Phobos `src/Ext/Building/Body.cpp:644` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/building.cpp` `BuildingClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## BuildingClass_DTOR
 
 Phobos `src/Ext/Building/Body.cpp:675` - `BuildingExt` `destroy`
 Anchor `vendor/ra2-decomp/src/building.cpp` `~BuildingClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## BuildingClass_Unlimbo_UnitDeliveryFix
 
@@ -224,26 +235,30 @@ Phobos `src/Ext/Building/Body.cpp:653` - `?` `unknown`
 Phobos `src/Ext/BuildingType/Body.cpp:1058` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/builtype.cpp` `BuildingTypeClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## BuildingTypeClass_DTOR
 
 Phobos `src/Ext/BuildingType/Body.cpp:1083` - `BuildingTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/builtype.cpp` `~BuildingTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## BulletClass_CTOR
 
 Phobos `src/Ext/Bullet/Body.cpp:547` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/bullet.cpp` `BulletClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## BulletClass_DTOR
 
 Phobos `src/Ext/Bullet/Body.cpp:556` - `BulletExt` `destroy`
 Anchor `vendor/ra2-decomp/src/bullet.cpp` `~BulletClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## BulletClass_Unlimbo_FlakScatter
 
@@ -268,7 +283,9 @@ Phobos `src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp:592` - `?` `unknown`
 Phobos `src/Ext/BulletType/Body.cpp:226` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/bullettype.cpp` `BulletTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## CCINIClass_Load_Inheritance
 
@@ -280,14 +297,16 @@ Phobos `src/Misc/Hooks.INIInheritance.cpp:214` - `?` `unknown`
 
 Phobos `src/Ext/Cell/Body.cpp:155` - `CellExt` `destroy`
 Anchor `vendor/ra2-decomp/src/cell.cpp` `~CellClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## CellClass_CTOR
 
 Phobos `src/Ext/Cell/Body.cpp:135` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/cell.cpp` `CellClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## CellClass_Load_Suffix
 
@@ -306,7 +325,14 @@ Phobos `src/Ext/Cell/Body.cpp:192` - `?` `unknown`
 Phobos `src/Ext/EBolt/Body.cpp:79` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/ebolt.cpp` `EBolt`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
+
+## EBolt_DTOR
+
+Phobos `src/Ext/EBolt/Body.cpp:88` - `EBoltExt` `destroy`
+Anchor `vendor/ra2-decomp/src/ebolt.cpp` `~EBolt`
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## FootClass_Unlimbo_LaserTrails
 
@@ -337,13 +363,15 @@ Phobos `src/Ext/Sidebar/Hooks.cpp:127` - `?` `unknown`
 Phobos `src/Ext/House/Body.cpp:1258` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/house.cpp` `HouseClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## HouseClass_DTOR
 
 Phobos `src/Ext/House/Body.cpp:1268` - `HouseExt` `destroy`
 Anchor `vendor/ra2-decomp/src/house.cpp` `~HouseClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## HouseTypeClass_CTOR_1
 
@@ -361,20 +389,22 @@ Phobos `src/Ext/HouseType/Body.cpp:88` - `?` `unknown`
 
 Phobos `src/Ext/HouseType/Body.cpp:96` - `HouseTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/houstype.cpp` `~HouseTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## InfantryClass_CTOR
 
 Phobos `src/Ext/Infantry/Body.cpp:76` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/infantry.cpp` `InfantryClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## InfantryClass_DTOR
 
 Phobos `src/Ext/Infantry/Body.cpp:87` - `InfantryExt` `destroy`
 Anchor `vendor/ra2-decomp/src/infantry.cpp` `~InfantryClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## InfantryClass_Unlimbo_DynamicSight
 
@@ -387,26 +417,29 @@ Phobos `src/Ext/Techno/Hooks.cpp:2120` - `?` `unknown`
 Phobos `src/Ext/InfantryType/Body.cpp:106` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/infatype.cpp` `InfantryTypeClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## InfantryTypeClass_DTOR
 
 Phobos `src/Ext/InfantryType/Body.cpp:131` - `InfantryTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/infatype.cpp` `~InfantryTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## InfantryTypeClass_Load
 
 Phobos `src/Ext/Rules/Hooks.Image.cpp:66` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/infatype.cpp` `Load`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## InfantryTypeClass_DTOR
 
 Phobos `src/Ext/InfantryType/Body.cpp:130` - `InfantryTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/infatype.cpp` `~InfantryTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## LaserDrawClass_CTOR_Update
 
@@ -467,14 +500,18 @@ Phobos `src/Ext/BuildingType/Hooks.Placing.cpp:491` - `?` `unknown`
 Phobos `src/Ext/OverlayType/Body.cpp:74` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/overtype.cpp` `OverlayTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## OverlayTypeClass_CTOR
 
 Phobos `src/Ext/OverlayType/Body.cpp:73` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/overtype.cpp` `OverlayTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## ParticleClass_CTOR_CoordAdjust
 
@@ -499,48 +536,58 @@ Phobos `src/Misc/Hooks.BugFixes.cpp:2963` - `?` `unknown`
 Phobos `src/Ext/ParticleSystemType/Body.cpp:58` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/psystype.cpp` `ParticleSystemTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## ParticleTypeClass_CTOR
 
 Phobos `src/Ext/ParticleType/Body.cpp:67` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/ptype.cpp` `ParticleTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## ParticleTypeClass_DTOR
 
 Phobos `src/Ext/ParticleType/Body.cpp:79` - `ParticleTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/ptype.cpp` `~ParticleTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## RadSiteClass_CTOR
 
 Phobos `src/Ext/RadSite/Body.cpp:198` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/ramfile.cpp` `RadSiteClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## RadSiteClass_DTOR
 
 Phobos `src/Ext/RadSite/Body.cpp:208` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/ramfile.cpp` `~RadSiteClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## RulesClass_CTOR
 
 Phobos `src/Ext/Rules/Body.cpp:1249` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/rules.cpp` `RulesClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## RulesClass_DTOR
 
 Phobos `src/Ext/Rules/Body.cpp:1258` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/rules.cpp` `~RulesClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## RulesClass_Save_Suffix
 
@@ -559,7 +606,8 @@ Phobos `src/Ext/Rules/Body.cpp:1280` - `?` `unknown`
 Phobos `src/Ext/Scenario/Body.cpp:221` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/scenario.cpp` `ScenarioClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## ScenarioClass_Save_Suffix
 
@@ -578,14 +626,18 @@ Phobos `src/Ext/Scenario/Body.cpp:255` - `?` `unknown`
 Phobos `src/Ext/Side/Body.cpp:132` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/side.cpp` `SideClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## SidebarClass_CTOR
 
 Phobos `src/Ext/Sidebar/Body.cpp:140` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/sidebar.cpp` `SidebarClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## SidebarClass_Load_Suffix
 
@@ -616,47 +668,55 @@ Phobos `src/Ext/Scenario/Body.cpp:235` - `?` `unknown`
 Phobos `src/Ext/SWType/Body.cpp:359` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/suprtype.cpp` `SuperWeaponTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## TeamClass_CTOR
 
 Phobos `src/Ext/Team/Body.cpp:56` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/team.cpp` `TeamClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## TeamClass_DTOR
 
 Phobos `src/Ext/Team/Body.cpp:66` - `TeamExt` `destroy`
 Anchor `vendor/ra2-decomp/src/team.cpp` `~TeamClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## TeamTypeClass_CTOR
 
 Phobos `src/Ext/TeamType/Body.cpp:49` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/teamtype.cpp` `TeamTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## TeamTypeClass_DTOR
 
 Phobos `src/Ext/TeamType/Body.cpp:58` - `TeamTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/teamtype.cpp` `~TeamTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## TechnoClass_DTOR
 
 Phobos `src/Ext/Techno/Body.cpp:1486` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/techno.cpp` `~TechnoClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## TechnoClass_Limbo
 
 Phobos `src/Ext/Techno/Hooks.cpp:384` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/techno.cpp` `Limbo`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## TechnoClass_Limbo_AddTracking
 
@@ -693,7 +753,9 @@ Phobos `src/Ext/Rules/Body.cpp:1357` - `?` `unknown`
 Phobos `src/Ext/TechnoType/Body.cpp:1945` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/techtype.cpp` `TechnoTypeClass`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## TerrainClass_Unlimbo_CustomFoundation
 
@@ -706,20 +768,24 @@ Phobos `src/Ext/TerrainType/Hooks.cpp:401` - `?` `unknown`
 Phobos `src/Ext/TerrainType/Body.cpp:228` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/terrtype.cpp` `TerrainTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## TiberiumClass_CTOR
 
 Phobos `src/Ext/Tiberium/Body.cpp:63` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/tiberium.cpp` `TiberiumClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## TiberiumClass_DTOR
 
 Phobos `src/Ext/Tiberium/Body.cpp:72` - `TiberiumExt` `destroy`
 Anchor `vendor/ra2-decomp/src/tiberium.cpp` `~TiberiumClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## TriggerClass_CTOR_PlayerAtX
 
@@ -738,7 +804,9 @@ Phobos `src/Ext/Trigger/Hooks.cpp:101` - `?` `unknown`
 Phobos `src/Ext/Unit/Body.cpp:497` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/unit.cpp` `UnitClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## UnitClass_DTOR_ReleaseGunnerTemporalAlias
 
@@ -750,13 +818,13 @@ Phobos `src/Misc/Hooks.Ares.cpp:391` - `?` `unknown`
 
 Phobos `src/Ext/Unit/Body.cpp:509` - `UnitExt` `destroy`
 Anchor `vendor/ra2-decomp/src/unit.cpp` `~UnitClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## UnitClass_DTOR
 
 Phobos `src/Ext/Unit/Body.cpp:508` - `UnitExt` `destroy`
 Anchor `vendor/ra2-decomp/src/unit.cpp` `~UnitClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## UnitClass_TakeDamage_Destroy
 
@@ -775,63 +843,74 @@ Phobos `src/Ext/Anim/Hooks.AnimCreateUnit.cpp:22` - `?` `unknown`
 Phobos `src/Ext/UnitType/Body.cpp:222` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/unittype.cpp` `UnitTypeClass`
 - masked: unrecognised ExtMap.Allocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## UnitTypeClass_DTOR
 
 Phobos `src/Ext/UnitType/Body.cpp:247` - `UnitTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/unittype.cpp` `~UnitTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## UnitTypeClass_Load
 
 Phobos `src/Ext/Rules/Hooks.Image.cpp:89` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/unittype.cpp` `Load`
 - masked: no ExtMap operation in the hook or the functions it calls
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the ExtMap action or class is not recognized
 
 ## UnitTypeClass_DTOR
 
 Phobos `src/Ext/UnitType/Body.cpp:248` - `UnitTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/unittype.cpp` `~UnitTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## VoxelAnimClass_CTOR
 
 Phobos `src/Ext/VoxelAnim/Body.cpp:67` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/vanim.cpp` `VoxelAnimClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## VoxelAnimClass_DTOR
 
 Phobos `src/Ext/VoxelAnim/Body.cpp:77` - `VoxelAnimExt` `destroy`
 Anchor `vendor/ra2-decomp/src/vanim.cpp` `~VoxelAnimClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## VoxelAnimTypeClass_CTOR
 
 Phobos `src/Ext/VoxelAnimType/Body.cpp:70` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/vanimtype.cpp` `VoxelAnimTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## VoxelAnimTypeClass_DTOR
 
 Phobos `src/Ext/VoxelAnimType/Body.cpp:79` - `VoxelAnimTypeExt` `destroy`
 Anchor `vendor/ra2-decomp/src/vanimtype.cpp` `~VoxelAnimTypeClass`
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
 
 ## WarheadTypeClass_CTOR
 
 Phobos `src/Ext/WarheadType/Body.cpp:904` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/warhead.cpp` `WarheadTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized
 
 ## WeaponTypeClass_CTOR
 
 Phobos `src/Ext/WeaponType/Body.cpp:544` - `?` `unknown`
 Anchor `vendor/ra2-decomp/src/weapon.cpp` `WeaponTypeClass`
 - masked: unrecognised ExtMap.TryAllocate
-- masked: no plain function head or no action for a proposed row
+- masked: the host side-table lifecycle bridge is not implemented
+- masked: the exact engine function head could not be resolved
+- masked: the ExtMap action or class is not recognized

@@ -41,6 +41,12 @@ def test_engine_anchor_uses_constructor_synonyms():
     assert anchor is not None and anchor[1] == '~TechnoClass'
 
 
+def test_lifecycle_bridge_must_exist_before_emitting_rows():
+    assert not conv.host_lifecycle_bridge_present('')
+    assert conv.host_lifecycle_bridge_present(
+        'void YR_Ext_Lifecycle(void * object, int action, char const * name) { }')
+
+
 def test_render_is_deterministic():
     results = [{'hook': 'H', 'phobos_file': 'src/X.cpp', 'line': 1, 'ext_class': 'XExt',
                 'action': 'create', 'engine_class': 'XClass',
@@ -54,5 +60,6 @@ def test_render_is_deterministic():
 if __name__ == '__main__':
     test_extmap_operations()
     test_engine_anchor_uses_constructor_synonyms()
+    test_lifecycle_bridge_must_exist_before_emitting_rows()
     test_render_is_deterministic()
     print('ext lifecycle converter: all checks passed')
