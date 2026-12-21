@@ -25,8 +25,8 @@
   "hook_states": {
    "mapped": 2009,
    "implemented": 4,
-   "integrated": 9,
-   "host_tested": 53,
+   "integrated": 7,
+   "host_tested": 55,
    "gameplay_validated": 0,
    "unsupported": 24
   },
@@ -16034,12 +16034,12 @@
    "file": "src/Ext/Techno/Hooks.Misc.cpp",
    "line": 884,
    "capability": "src/Ext/Techno",
-   "status": "integrated",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": "FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
+   "note": "FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp, CI run 50752808086)."
   },
   {
    "site": "0x0051B2BD|src/Ext/Infantry/Hooks.cpp|53|hook|InfantryClass_UpdateTarget_IsControlledByHuman",
@@ -27089,12 +27089,12 @@
    "file": "src/Ext/Techno/Hooks.Firing.cpp",
    "line": 899,
    "capability": "src/Ext/Techno",
-   "status": "integrated",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": "FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
+   "note": "FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp, CI run 50752808086)."
   },
   {
    "site": "0x006FFD4C|src/Ext/Techno/Hooks.cpp|2480|hook|TechnoClass_ClickedMission_VoiceSpecialAttack",

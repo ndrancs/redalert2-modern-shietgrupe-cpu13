@@ -25,8 +25,8 @@ The upstream tree is `present`.
 |---|---:|
 | mapped | 2009 |
 | implemented | 4 |
-| integrated | 9 |
-| host_tested | 53 |
+| integrated | 7 |
+| host_tested | 55 |
 | gameplay_validated | 0 |
 | unsupported | 24 |
 

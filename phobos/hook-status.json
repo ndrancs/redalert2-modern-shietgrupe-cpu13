@@ -475,8 +475,8 @@
    "note": "ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp)."
   },
   "0x006FF905|src/Ext/Techno/Hooks.Firing.cpp|899|hook|TechnoClass_FireAt_FireOnce": {
-   "status": "integrated",
-   "note": "FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
+   "status": "host_tested",
+   "note": "FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp, CI run 50752808086)."
   },
   "0x00701900|src/Ext/Techno/Hooks.ReceiveDamage.cpp|15|hook|TechnoClass_ReceiveDamage_Shield": {
    "status": "host_tested",
@@ -531,8 +531,8 @@
    "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
   },
   "0x0051B20E|src/Ext/Techno/Hooks.Misc.cpp|884|hook|InfantryClass_AssignTarget_FireOnce": {
-   "status": "integrated",
-   "note": "FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
+   "status": "host_tested",
+   "note": "FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp, CI run 50752808086)."
   },
   "0x0065C7D0|src/Misc/SyncLogging.cpp|392|hook|Random2Class_Random_SyncLog": {
    "status": "unsupported",
