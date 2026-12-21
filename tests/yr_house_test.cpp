@@ -243,9 +243,10 @@ void test_build_limit()
     auto two_owned = [](std::string const &type) { return type == "MTNK" ? 2 : 0; };
     CHECK(build_limit_result(rule, "MTNK", two_owned, {}, false, false, false) ==
           CanBuild::TemporarilyUnbuildable);
-    // A queued group type allows it again.
+    // Phobos checks and removes over-limit production before its
+    // includeQueued fallback, so a queued type cannot bypass this hard limit.
     CHECK(build_limit_result(rule, "MTNK", two_owned, {"MTNK"}, true, false, false) ==
-          CanBuild::Buildable);
+          CanBuild::TemporarilyUnbuildable);
 
     // ExtraLimit: one owned "FACT" adds 2 to the limit.
     rule.extra_limit_types = {"FACT"};
@@ -290,6 +291,41 @@ void test_build_limit()
     auto both_owned = [](std::string const &type) { return type.empty() ? 0 : 1; };
     CHECK(build_limit_result(multi, "MTNK", both_owned, {}, false, false, false) ==
           CanBuild::TemporarilyUnbuildable);
+
+    // The full decision preserves Phobos's queue cleanup side effect. At a
+    // single shared limit, an item in the group trims only its own queue by
+    // the excess divided by the item's factor.
+    rule.types = {"MTNK"};
+    rule.nums = {2};
+    rule.factor = 1;
+    auto three_owned = [](std::string const &type) { return type == "MTNK" ? 3 : 0; };
+    BuildLimitDecision trim = build_limit_decision(rule, "MTNK", three_owned, {}, false, false, false);
+    CHECK(trim.result == CanBuild::TemporarilyUnbuildable);
+    CHECK(trim.queue_removal == BuildLimitQueueRemoval::MatchingItem);
+    CHECK(trim.queue_removal_count == 1);
+
+    // Multi-limit groups remove all matching production when the current item
+    // is outside a fully reached group. Preserve the exact source behavior for
+    // both values of NotBuildableIfQueueMatch.
+    rule.types = {"MTNK", "FV"};
+    rule.nums = {1, 1};
+    rule.factor = 1;
+    auto all_owned = [](std::string const &) { return 1; };
+    BuildLimitDecision keep_queue = build_limit_decision(rule, "TRUCK", all_owned, {}, false, false, false);
+    BuildLimitDecision clear_queue = build_limit_decision(rule, "TRUCK", all_owned, {}, false, false, true);
+    CHECK(keep_queue.result == CanBuild::TemporarilyUnbuildable);
+    CHECK(keep_queue.queue_removal == BuildLimitQueueRemoval::AllMatchingItem);
+    CHECK(clear_queue.result == CanBuild::TemporarilyUnbuildable);
+    CHECK(clear_queue.queue_removal == BuildLimitQueueRemoval::AllMatchingItem);
+
+    // ContentIfAny removes only enough matching production to make the
+    // candidate fit, even when NotBuildableIfQueueMatch is false.
+    auto two_group_owned = [](std::string const &type) { return type == "MTNK" ? 2 : 0; };
+    BuildLimitDecision content_trim = build_limit_decision(
+        rule, "MTNK", two_group_owned, {}, false, true, false);
+    CHECK(content_trim.result == CanBuild::TemporarilyUnbuildable);
+    CHECK(content_trim.queue_removal == BuildLimitQueueRemoval::MatchingItem);
+    CHECK(content_trim.queue_removal_count == 1);
 }
 
 }  // namespace
