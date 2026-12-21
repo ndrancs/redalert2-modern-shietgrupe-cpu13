@@ -23,6 +23,7 @@
 #include "aircraft.h"
 #include "foot.h"
 #include "house.h"
+#include "houstype.h"
 #include "factory.h"
 #include "bullet.h"
 #include "bullettype.h"
@@ -772,7 +773,7 @@ int YR_Ext_House_Factory_Owners(HouseClass const *house, TechnoTypeClass const *
 			plans |= (1u << origin);
 		for (int level = 0; level < BUILDING_UPGRADE_MAX; ++level)
 			if (building->Upgrades[level] &&
-				yr_ext_ini_bool(building->Upgrades[level], "FactoryOwners.HasAllPlans", 0))
+				yr_ext_ini_bool((void *)building->Upgrades[level], "FactoryOwners.HasAllPlans", 0))
 				plans |= (1u << origin);
 	}
 	return yr_ext_factory_owners_allowed(type, origins, count, plans,
