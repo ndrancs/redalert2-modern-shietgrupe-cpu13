@@ -60,7 +60,8 @@ namespace yr_ext {
 // ---- the stream's identity ---------------------------------------------------------
 
 inline constexpr std::uint32_t kSaveMagic = 0x31584559;   // "YEX1" little-endian
-inline constexpr std::uint16_t kSaveContainerVersion = 1;
+inline constexpr std::uint16_t kSaveContainerVersion = 2;
+inline constexpr std::uint16_t kSaveContainerLegacyVersion = 1;
 inline constexpr std::size_t kSaveHeaderSize = 20;
 
 // A save profile is one set of persisted state with its own revision. The
@@ -117,6 +118,11 @@ struct SavedObject {
 
 struct SavedState {
     std::vector<SavedObject> objects;   // in id order when made by snapshot()
+    struct HouseStolenTech {
+        std::uint64_t id = 0;
+        std::uint32_t mask = 0;
+    };
+    std::vector<HouseStolenTech> houses;
 };
 
 // ---- errors -----------------------------------------------------------------------
@@ -334,6 +340,14 @@ inline SaveError encode(SavedState const &state, std::vector<std::uint8_t> &out,
             payload.i32(object.shield.cooldown);
         }
     }
+    if (state.houses.size() > 64) return SaveError::object_limit;
+    payload.u32((std::uint32_t)state.houses.size());
+    std::set<std::uint64_t> house_ids;
+    for (SavedState::HouseStolenTech const &house : state.houses) {
+        if (!house.id || !house.mask || !house_ids.insert(house.id).second) return SaveError::bad_value;
+        payload.u64(house.id);
+        payload.u32(house.mask);
+    }
 
     detail::SaveWriter header;
     header.u32(kSaveMagic);
@@ -372,7 +386,7 @@ inline SaveError decode(std::uint8_t const *data, std::size_t size, SavedState &
     header.u32(payload_size);
     header.u32(checksum);
     if (magic != kSaveMagic) return SaveError::bad_magic;
-    if (container != kSaveContainerVersion) return SaveError::container_version;
+    if (container != kSaveContainerVersion && container != kSaveContainerLegacyVersion) return SaveError::container_version;
     if (profile_id != profile.id) return SaveError::profile;
     if (revision != profile.revision) return SaveError::profile_revision;
     if (flags != 0) return SaveError::bad_flags;
@@ -420,6 +434,19 @@ inline SaveError decode(std::uint8_t const *data, std::size_t size, SavedState &
             if (object.shield.current < 0 || object.shield.cooldown < 0) return SaveError::bad_value;
         }
         result.objects.push_back(std::move(object));
+    }
+    if (container == kSaveContainerVersion) {
+        std::uint32_t house_count = 0;
+        if (!payload.u32(house_count)) return SaveError::truncated;
+        if (house_count > 64) return SaveError::object_limit;
+        std::set<std::uint64_t> house_ids;
+        result.houses.reserve(house_count);
+        for (std::uint32_t i = 0; i < house_count; ++i) {
+            SavedState::HouseStolenTech house;
+            if (!payload.u64(house.id) || !payload.u32(house.mask)) return SaveError::truncated;
+            if (!house.id || !house.mask || !house_ids.insert(house.id).second) return SaveError::bad_value;
+            result.houses.push_back(house);
+        }
     }
     if (!payload.at_end()) return SaveError::trailing_data;
     out = std::move(result);

@@ -742,6 +742,17 @@ int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *house, TechnoTypeCl
 	return YR_Ext_House_Default_Prerequisites((HouseClass *)house, (TechnoTypeClass *)type) ? 1 : -1;
 }
 
+int YR_Ext_House_Prerequisite_Stolen_Techs(HouseClass const *house, TechnoTypeClass const *type)
+{
+	return yr_ext_prerequisite_stolen_techs(type, house);
+}
+
+void YR_Ext_Building_Steal_Tech(BuildingClass *building, HouseClass *house)
+{
+	if (building && house && yr_ext_building_steal_tech(building->Class, house) > 0)
+		house->IsRecalcNeeded = true;
+}
+
 int YR_Ext_House_Negative_Prerequisites(HouseClass const *house, TechnoTypeClass const *type)
 {
 	return yr_ext_negative_prerequisites(type, (void *)house, YR_Ext_Prerequisite_Building_Owned);
@@ -1197,6 +1208,19 @@ void *save_cell_at(int x, int y, void *)
 	return &Map[Cell(x, y)];
 }
 
+unsigned long long save_house_id(void *house, void *)
+{
+	return house ? (unsigned long long)((HouseClass *)house)->HeapID + 1ull : 0ull;
+}
+
+void *save_find_house(unsigned long long id, void *)
+{
+	if (id == 0 || id > 0x10000ull) return NULL;
+	for (int i = 0; i < Houses.Count(); ++i)
+		if (Houses[i] && (unsigned long long)Houses[i]->HeapID + 1ull == id) return Houses[i];
+	return NULL;
+}
+
 }  // namespace
 
 // Writes the length-prefixed block after the engine's own data (0 bytes when the
@@ -1204,14 +1228,14 @@ void *save_cell_at(int x, int y, void *)
 int YR_Ext_Save_Write(void *stream)
 {
 	return yr_ext_save_write(save_object_id, save_object_type, save_site_id, save_cell_xy,
-	                         save_write_stream, stream);
+	                         save_house_id, save_write_stream, stream);
 }
 
 // Loads it if it is there, after every object exists; a vanilla save has none.
 int YR_Ext_Save_Read(void *stream)
 {
 	return yr_ext_save_read(save_find_object, save_object_type, save_find_site, save_cell_at,
-	                        save_read_stream, stream);
+	                        save_find_house, save_read_stream, stream);
 }
 
 // Load begin: the previous scenario's object tables go before reused addresses.

@@ -219,6 +219,8 @@ typedef unsigned long long (*yr_ext_site_id_fn)(void *site, void *context);
 typedef void *(*yr_ext_site_find_fn)(unsigned long long id, void *context);
 typedef int (*yr_ext_cell_xy_fn)(void *cell, int *x, int *y, void *context);
 typedef void *(*yr_ext_cell_at_fn)(int x, int y, void *context);
+typedef unsigned long long (*yr_ext_house_id_fn)(void *house, void *context);
+typedef void *(*yr_ext_house_find_fn)(unsigned long long id, void *context);
 
 /* Writes the u32 length and the encoded state of the live technos, then the RadSite
  * section (per-site type and per-cell levels, keyed by stable ids). Returns the bytes
@@ -226,6 +228,7 @@ typedef void *(*yr_ext_cell_at_fn)(int x, int y, void *context);
  * logged - after writing a 0 length in the error case, so the save stays valid). */
 int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
                       yr_ext_site_id_fn site_id_of, yr_ext_cell_xy_fn cell_xy_of,
+                      yr_ext_house_id_fn house_id_of,
                       yr_ext_write_fn write, void *context);
 /* Reads the u32 length and that many bytes, and applies them if they validate. find(id)
  * names the live object (null when it no longer exists), site_of(id) the live site and
@@ -234,6 +237,7 @@ int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
  * it does not apply - the reason is logged). */
 int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
                      yr_ext_site_find_fn site_of, yr_ext_cell_at_fn cell_at,
+                     yr_ext_house_find_fn house_of,
                      yr_ext_save_read_fn read, void *context);
 /* Clears the per-object tables at the start of a load (never the type registries: the
  * rules are reloaded during the same load). */
@@ -447,6 +451,11 @@ int yr_ext_negative_prerequisites(void const *type_key, void *context,
 /* Ares-documented Prerequisite.RequiredTheaters adapter: 1 allows the current
  * theater, 0 blocks it, -1 means unsupported input (masked by the engine). */
 int yr_ext_required_theater(void const *type_key, char const *current_theater);
+/* Ares-documented StolenTechIndex / Prerequisite.StolenTechs side state. */
+int yr_ext_house_mark_stolen_tech(void *house_key, int index);
+int yr_ext_house_has_stolen_tech(void const *house_key, int index);
+int yr_ext_prerequisite_stolen_techs(void const *type_key, void const *house_key);
+int yr_ext_building_steal_tech(void const *building_type_key, void *house_key);
 
 /* The site the weapon created (or added to) takes the weapon's RadType; the
  * first type a site has stays. The firing house and invoker techno are kept

@@ -324,6 +324,12 @@ std::map<void *, yr_ext::ParallelSlots> &house_parallel()
     return all;
 }
 
+std::map<void *, std::uint32_t> &house_stolen_techs()
+{
+    static std::map<void *, std::uint32_t> all;
+    return all;
+}
+
 // Every INI value of each loaded type, keyed by the type pointer and the key
 // name: the generic half of the class-A conversion (the seam dumps a section,
 // the consumers parse what they need).
@@ -1494,6 +1500,7 @@ void report_save_error(char const *what, yr_ext::SaveError error)
 
 int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
                       yr_ext_site_id_fn site_id_of, yr_ext_cell_xy_fn cell_xy_of,
+                      yr_ext_house_id_fn house_id_of,
                       yr_ext_write_fn write, void *context)
 {
     if (!ext_enabled() || !id_of || !write) return 0;
@@ -1506,6 +1513,18 @@ int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
     yr_ext::SavedState state;
     std::vector<std::uint8_t> bytes;
     yr_ext::SaveError error = yr_ext::snapshot(live_tables(), save, state);
+    if (error == yr_ext::SaveError::none && house_id_of) {
+        for (auto const &entry : house_stolen_techs()) {
+            if (!entry.second) continue;
+            unsigned long long id = house_id_of(entry.first, context);
+            if (!id) continue;
+            state.houses.push_back(yr_ext::SavedState::HouseStolenTech{(std::uint64_t)id, entry.second});
+        }
+        std::sort(state.houses.begin(), state.houses.end(),
+                  [](yr_ext::SavedState::HouseStolenTech const &a, yr_ext::SavedState::HouseStolenTech const &b) {
+                      return a.id < b.id;
+                  });
+    }
     if (error == yr_ext::SaveError::none) error = yr_ext::encode(state, bytes);
     if (error != yr_ext::SaveError::none) {
         // The save itself must not fail: a zero length is "no extension block".
@@ -1603,6 +1622,7 @@ void apply_radsites(yr_ext::SavedRadSites const &state, yr_ext_site_find_fn site
 
 int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
                      yr_ext_site_find_fn site_of, yr_ext_cell_at_fn cell_at,
+                     yr_ext_house_find_fn house_of,
                      yr_ext_save_read_fn read, void *context)
 {
     if (!ext_enabled() || !read) return 0;
@@ -1664,6 +1684,15 @@ int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
     }
     std::fprintf(stderr, "ext: saved state applied: %u object(s), %u effect(s)\n",
                  result.objects, result.effects);
+    if (house_of) {
+        yr_ext::SavedState state;
+        yr_ext::SaveError error = yr_ext::decode(techno_bytes, state, limits);
+        if (error != yr_ext::SaveError::none) report_save_error("stolen-tech state not applied", error);
+        else for (yr_ext::SavedState::HouseStolenTech const &saved : state.houses) {
+            void *house = house_of((unsigned long long)saved.id, context);
+            if (house) house_stolen_techs()[house] = saved.mask;
+        }
+    }
     if (!rad_bytes.empty()) {
         yr_ext::SavedRadSites state;
         yr_ext::SaveError error = yr_ext::decode_radsites(rad_bytes, state);
@@ -1678,6 +1707,7 @@ void yr_ext_save_begin(void)
     techno_effects().clear();
     techno_shields().clear();
     techno_types().clear();
+    house_stolen_techs().clear();
     bullet_trajectories().clear();
     // Radiation state is not in the save stream: the loaded sites start
     // untyped, so stale entries keyed by reused addresses must go.
@@ -2294,6 +2324,60 @@ int yr_ext_required_theater(void const *type_key, char const *current_theater)
         return -1;
     }
     return decision.allowed ? 1 : 0;
+}
+
+int yr_ext_house_mark_stolen_tech(void *house_key, int index)
+{
+    if (!ext_enabled() || !house_key || index < 0 || index > 31) return 0;
+    house_stolen_techs()[house_key] |= (std::uint32_t(1) << index);
+    return 1;
+}
+
+int yr_ext_house_has_stolen_tech(void const *house_key, int index)
+{
+    if (!house_key || index < 0 || index > 31) return -1;
+    auto found = house_stolen_techs().find((void *)house_key);
+    return found != house_stolen_techs().end() && (found->second & (std::uint32_t(1) << index)) ? 1 : 0;
+}
+
+int yr_ext_prerequisite_stolen_techs(void const *type_key, void const *house_key)
+{
+    if (!ext_enabled() || !type_key || !house_key ||
+        !yr_ext_ini_has(type_key, "Prerequisite.StolenTechs")) return 0;
+    yr_ext::StolenTechPrerequisiteDecision decision = yr_ext::stolen_tech_prerequisites(
+        yr_ext_ini_string(type_key, "Prerequisite.StolenTechs"), [house_key](int index) {
+            return yr_ext_house_has_stolen_tech(house_key, index) == 1;
+        });
+    if (decision.malformed) {
+        static std::set<void const *> warned;
+        if (warned.insert(type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported Prerequisite.StolenTechs input; unknown or malformed entries are masked\n",
+                    type_key);
+        return -2;
+    }
+    if (!decision.configured) return 0;
+    return decision.satisfied ? 1 : -1;
+}
+
+int yr_ext_building_steal_tech(void const *building_type_key, void *house_key)
+{
+    if (!ext_enabled() || !building_type_key || !house_key ||
+        !yr_ext_ini_bool((void *)building_type_key, "SpyEffect.Custom", 0) ||
+        !yr_ext_ini_has(building_type_key, "SpyEffect.StolenTechIndex")) return 0;
+    std::vector<int> indices;
+    bool disabled = false;
+    if (!yr_ext::parse_stolen_tech_indices(
+            yr_ext_ini_string(building_type_key, "SpyEffect.StolenTechIndex"), indices, disabled)) {
+        static std::set<void const *> warned;
+        if (warned.insert(building_type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported SpyEffect.StolenTechIndex input; unknown or malformed entries are masked\n",
+                    building_type_key);
+        return -1;
+    }
+    if (disabled) return 0;
+    int marked = 0;
+    for (int index : indices) marked += yr_ext_house_mark_stolen_tech(house_key, index);
+    return marked;
 }
 
 int yr_ext_ini_int(void *type_key, char const *key, int fallback)

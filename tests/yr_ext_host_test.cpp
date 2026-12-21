@@ -195,6 +195,37 @@ void test_required_theater_bridge()
     yr_ext_ini_store(&key, "Prerequisite.RequiredTheaters", nullptr);
 }
 
+void test_stolen_tech_prerequisite_bridge()
+{
+    int type_key = 82, house_key = 83;
+    yr_ext_ini_store(&type_key, "Prerequisite.StolenTechs", "1, 11");
+    CHECK(yr_ext_prerequisite_stolen_techs(&type_key, &house_key) == -1);
+    CHECK(yr_ext_house_mark_stolen_tech(&house_key, 1) == 1);
+    CHECK(yr_ext_house_has_stolen_tech(&house_key, 1) == 1);
+    CHECK(yr_ext_prerequisite_stolen_techs(&type_key, &house_key) == -1);
+    CHECK(yr_ext_house_mark_stolen_tech(&house_key, 11) == 1);
+    CHECK(yr_ext_prerequisite_stolen_techs(&type_key, &house_key) == 1);
+    CHECK(yr_ext_house_mark_stolen_tech(&house_key, 32) == 0);
+    CHECK(yr_ext_house_has_stolen_tech(&house_key, -1) == -1);
+    yr_ext_ini_store(&type_key, "Prerequisite.StolenTechs", "-1");
+    CHECK(yr_ext_prerequisite_stolen_techs(&type_key, &house_key) == 0);
+    yr_ext_ini_store(&type_key, "Prerequisite.StolenTechs", "invalid");
+    CHECK(yr_ext_prerequisite_stolen_techs(&type_key, &house_key) == -2);
+    yr_ext_ini_store(&type_key, "Prerequisite.StolenTechs", nullptr);
+
+    int building_type = 84, thief_house = 85;
+    yr_ext_ini_store(&building_type, "SpyEffect.StolenTechIndex", "2, 31");
+    CHECK(yr_ext_building_steal_tech(&building_type, &thief_house) == 0);
+    yr_ext_ini_store(&building_type, "SpyEffect.Custom", "yes");
+    CHECK(yr_ext_building_steal_tech(&building_type, &thief_house) == 2);
+    CHECK(yr_ext_house_has_stolen_tech(&thief_house, 2) == 1);
+    CHECK(yr_ext_house_has_stolen_tech(&thief_house, 31) == 1);
+    yr_ext_ini_store(&building_type, "SpyEffect.StolenTechIndex", "32");
+    CHECK(yr_ext_building_steal_tech(&building_type, &thief_house) == -1);
+    yr_ext_ini_store(&building_type, "SpyEffect.StolenTechIndex", nullptr);
+    yr_ext_ini_store(&building_type, "SpyEffect.Custom", nullptr);
+}
+
 // The engine's INI in a test: sections of ordered key/value pairs.
 std::map<std::string, std::map<std::string, std::string>> sections;
 std::map<std::string, std::vector<std::string>> order;
@@ -317,26 +348,32 @@ void save_and_load()
     auto cell_xy = [](void *, int *, int *, void *) -> int { return 0; };
     auto site_of = [](unsigned long long, void *) -> void * { return nullptr; };
     auto cell_at = [](int, int, void *) -> void * { return nullptr; };
+    auto house_id = [](void *house, void *) -> unsigned long long { return (unsigned long long)(uintptr_t)house; };
+    auto house_of = [](unsigned long long id, void *) -> void * { return (void *)(uintptr_t)id; };
+    int house = 22;
+    CHECK(yr_ext_house_mark_stolen_tech(&house, 11) == 1);
 
     std::string block;
-    CHECK(yr_ext_save_write(id_of, type_of, site_id, cell_xy, write, &block) > 4);
+    CHECK(yr_ext_save_write(id_of, type_of, site_id, cell_xy, house_id, write, &block) > 4);
     // A load begins: the per-object tables are empty, as after Clear_Scenario.
     yr_ext_save_begin();
+    CHECK(yr_ext_house_has_stolen_tech(&house, 11) == 0);
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
     std::string remaining = block;
-    CHECK(yr_ext_save_read(find, type_of, site_of, cell_at, read, &remaining) > 0);
+    CHECK(yr_ext_save_read(find, type_of, site_of, cell_at, house_of, read, &remaining) > 0);
+    CHECK(yr_ext_house_has_stolen_tech(&house, 11) == 1);
     // The saved shield (70 hp left) is back and absorbs again.
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);
     // A saved block whose owner type no longer matches is refused as a whole.
     yr_ext_save_begin();
     std::string again = block;
     auto other_type = [](void *, void *) -> char const * { return "MTNK"; };
-    CHECK(yr_ext_save_read(find, other_type, site_of, cell_at, read, &again) == 0);
+    CHECK(yr_ext_save_read(find, other_type, site_of, cell_at, house_of, read, &again) == 0);
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
     // An object the save names but that no longer exists: refused, nothing changed.
     auto no_object = [](unsigned long long, void *) -> void * { return nullptr; };
     std::string third = block;
-    CHECK(yr_ext_save_read(no_object, type_of, site_of, cell_at, read, &third) == 0);
+    CHECK(yr_ext_save_read(no_object, type_of, site_of, cell_at, house_of, read, &third) == 0);
     yr_ext_techno_destroy(techno);
 }
 
@@ -1295,6 +1332,7 @@ int main(int argc, char **argv)
     test_prerequisite_alternatives_bridge();
     test_negative_prerequisite_bridge();
     test_required_theater_bridge();
+    test_stolen_tech_prerequisite_bridge();
 
     // Last: a reset tears the shared state down, so nothing after it may
     // depend on the registries loaded above.

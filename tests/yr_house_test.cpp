@@ -383,6 +383,14 @@ void test_prerequisite_alternatives()
     CHECK(theaters.malformed && theaters.allowed);
     theaters = required_theaters("", "SNOW");
     CHECK(!theaters.configured && theaters.allowed);
+    auto stolen = stolen_tech_prerequisites("1, 11", [](int index) { return index == 1; });
+    CHECK(stolen.configured && !stolen.satisfied && !stolen.malformed);
+    stolen = stolen_tech_prerequisites("1, 11", [](int) { return true; });
+    CHECK(stolen.configured && stolen.satisfied && !stolen.malformed);
+    stolen = stolen_tech_prerequisites("-1", [](int) { return false; });
+    CHECK(!stolen.configured && stolen.satisfied && !stolen.malformed);
+    stolen = stolen_tech_prerequisites("32", [](int) { return true; });
+    CHECK(stolen.malformed);
     bool malformed = false;
     CHECK(parse_prerequisite_buildings(" GAPILE, GATECH ", &malformed).size() == 2 && !malformed);
 }

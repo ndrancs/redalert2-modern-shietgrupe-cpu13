@@ -2988,8 +2988,14 @@
   {
    "file": "src/house.cpp",
    "old": "\t\tif (!Is_Human_Player()) return(1);",
-   "new": "\t\t{ extern int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *, TechnoTypeClass const *); int yr_prerequisite = YR_Ext_House_Prerequisite_Alternatives(this, ttype); if (yr_prerequisite < 0) return(0); if (yr_prerequisite > 0) goto classify; }\n\n\t\tif (!Is_Human_Player()) return(1);",
-   "why": "Implement Ares-documented Prerequisite.Lists/List0/List# behavior from the official Prerequisites specification (https://ares-developers.github.io/Ares-docs/new/prerequisites.html) before the vanilla AI early return. Human players fall back to the engine's exact original list when no alternate list passes; AI evaluation checks that original list through verified building and upgrade ownership APIs. List0 replaces the original. No Ares code or headers are used and no saved class layout changes."
+   "new": "\t\t{ extern int YR_Ext_House_Prerequisite_Stolen_Techs(HouseClass const *, TechnoTypeClass const *); if (YR_Ext_House_Prerequisite_Stolen_Techs(this, ttype) == -1) return(0); }\n\t\t{ extern int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *, TechnoTypeClass const *); int yr_prerequisite = YR_Ext_House_Prerequisite_Alternatives(this, ttype); if (yr_prerequisite < 0) return(0); if (yr_prerequisite > 0) goto classify; }\n\n\t\tif (!Is_Human_Player()) return(1);",
+   "why": "Implement Ares-documented Prerequisite.StolenTechs= and Prerequisite.Lists/List0/List# behavior from official Ares documentation. Check stolen technology before the vanilla AI early return; the host side table holds technology bits by house and checks all required indices. Human players fall back to the exact original prerequisite list when no alternate list passes; AI checks that original list through verified building and upgrade ownership APIs. List0 replaces the original. No Ares source or headers are used and no saved class layout changes."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tif (House != house) {",
+   "new": "\tif (House != house) {\n\t\t{ extern void YR_Ext_Building_Steal_Tech(BuildingClass *, HouseClass *); YR_Ext_Building_Steal_Tech(this, house); }",
+   "why": "Implement Ares-documented SpyEffect.StolenTechIndex= from the official Spy Effects documentation (https://ares-developers.github.io/Ares-docs/new/buildings/spyeffects.html) as a clean-room host side-table update. The verified Infiltrate seam marks bounded indices only when SpyEffect.Custom=yes; HouseClass state is stored outside the saved class layout and persisted by the extension save block."
   },
   {
    "file": "src/house.cpp",

@@ -660,4 +660,60 @@ inline RequiredTheaterDecision required_theaters(
     return out;
 }
 
+struct StolenTechPrerequisiteDecision {
+    bool configured = false;
+    bool satisfied = true;
+    bool malformed = false;
+};
+
+inline bool parse_stolen_tech_indices(std::string const &list,
+                                      std::vector<int> &indices,
+                                      bool &disabled)
+{
+    indices.clear();
+    disabled = false;
+    if (list.size() > 1024) return false;
+    size_t at = 0;
+    while (at <= list.size()) {
+        size_t end = list.find(',', at);
+        if (end == std::string::npos) end = list.size();
+        size_t first = at, last = end;
+        while (first < last && (list[first] == ' ' || list[first] == '\t' || list[first] == '\r' || list[first] == '\n')) ++first;
+        while (last > first && (list[last - 1] == ' ' || list[last - 1] == '\t' || list[last - 1] == '\r' || list[last - 1] == '\n')) --last;
+        if (last > first) {
+            std::string token = list.substr(first, last - first);
+            if (token == "-1") {
+                if (!indices.empty() || end != list.size()) return false;
+                disabled = true;
+                return true;
+            }
+            int index = -1;
+            if (token.size() > 2) return false;
+            for (char c : token) {
+                if (c < '0' || c > '9') return false;
+                index = (index < 0 ? 0 : index * 10) + (c - '0');
+            }
+            if (index < 0 || index > 31 || indices.size() >= 32) return false;
+            indices.push_back(index);
+        }
+        if (end == list.size()) break;
+        at = end + 1;
+    }
+    return true;
+}
+
+inline StolenTechPrerequisiteDecision stolen_tech_prerequisites(
+    std::string const &list,
+    std::function<bool(int)> const &has_tech)
+{
+    StolenTechPrerequisiteDecision out;
+    std::vector<int> indices;
+    bool disabled = false;
+    if (!parse_stolen_tech_indices(list, indices, disabled)) { out.malformed = true; return out; }
+    out.configured = !indices.empty();
+    if (disabled) return out; // documented -1 sentinel disables the requirement
+    for (int index : indices) if (!has_tech || !has_tech(index)) out.satisfied = false;
+    return out;
+}
+
 }  // namespace yr_ext

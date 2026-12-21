@@ -1,9 +1,11 @@
 # Extension state persistence: AttachEffect and shields
 
-Status: design and pure implementation, **host-tested only** (2026-12-16). The
-engine integration is requested in section 9 and has not been made: nothing in
-this document is gameplay-validated. The implementation is
-`yr/glue/yr_ext_save.hpp`, its test `tests/yr_ext_save_test.cpp`.
+Status: implemented through the host save bridge and covered by host tests,
+including the Ares-compatible stolen-technology side table. The ARM64 and
+combined-engine builds are the integration checks; no save/load gameplay run
+has validated these extension records yet. The implementation is
+`yr/glue/yr_ext_save.hpp`, with tests in `tests/yr_ext_save_test.cpp` and
+`tests/yr_ext_host_test.cpp`.
 
 Phobos is studied read-only at pin `6878a4949cc54e19cf998b7b7656091779485d0f`
 (GPL-3.0, as this port): what follows is a description of its design, no code is
@@ -105,7 +107,7 @@ images, no padding), so it is identical on every host.
 ```
 header (20 bytes)
   0  u32  magic             0x31584559 ("YEX1")
-  4  u16  container version kSaveContainerVersion = 1
+  4  u16  container version kSaveContainerVersion = 2 (version 1 remains readable)
   6  u16  profile id        SaveProfile::id
   8  u16  profile revision  SaveProfile::revision
   10 u16  flags             reserved, must be 0
@@ -125,7 +127,16 @@ payload
         u16 type name length + bytes
         i32 current hit points
         i32 cooldown frames
+  u32 house stolen-tech count (version 2 only; at most 64)
+  per house (in id order):
+    u64 stable house id (HeapID + 1; zero is reserved)
+    u32 stolen technology bit mask (indices 0..31)
 ```
+
+Version 1 ends after the object records and loads with no stolen-technology
+state. Version 2 validates house ids and masks before applying them. House
+technology bits remain in a host side table; no saved engine class layout is
+changed.
 
 The `SaveProfile` is the "per-profile revision": one profile is one set of
 persisted state, and its revision is bumped whenever a field is added, removed
@@ -158,7 +169,7 @@ No pointer is ever written to the stream.
 ## 5. Bounds, validation and the transactional load
 
 `SaveLimits` (defaults): at most 65536 objects, 256 effects per object, 96
-bytes of a type name, 64 MiB of stream. Every count and length is checked
+bytes of a type name, 64 MiB of stream, and 64 house records. Every count and length is checked
 *before* it is used to reserve or loop; every read is bounds-checked against
 the buffer.
 
@@ -192,6 +203,12 @@ Persisted, per techno with state:
 - optionally the techno's own type name, when the caller supplies
   `TypeNameOf` (a load with `LiveTypeNameOf` then refuses a record whose live
   object has a different type - a guard against an id collision).
+
+Also persisted outside the engine class layouts:
+
+- each house's Ares-documented stolen-technology bit mask, keyed by the
+  engine's stable `HeapID + 1` house id. Container version 2 adds this section;
+  version 1 saves remain readable with an empty stolen-technology table.
 
 Not persisted, on purpose:
 
@@ -326,8 +343,8 @@ default stays whole-scenario.)
 
 ### 9.3 The adapter
 
-The tables are private to `port/src/yr_ext_host.cpp`. The proposed C bridge
-(additions to `ra2port/yr_ext_host.h`, implemented in `yr_ext_host.cpp`):
+The tables are private to `port/src/yr_ext_host.cpp`. The C bridge in
+`ra2port/yr_ext_host.h` is implemented in `yr_ext_host.cpp`:
 
 ```c
 typedef unsigned long long (*yr_ext_object_id_fn)(void *object, void *context);
@@ -335,15 +352,24 @@ typedef char const *(*yr_ext_object_type_fn)(void *object, void *context);
 typedef int (*yr_ext_write_fn)(void *context, void const *data, int size);
 typedef int (*yr_ext_read_fn)(void *context, void *data, int size);
 typedef void *(*yr_ext_find_fn)(unsigned long long id, void *context);
+typedef unsigned long long (*yr_ext_site_id_fn)(void *site, void *context);
+typedef void *(*yr_ext_site_find_fn)(unsigned long long id, void *context);
+typedef int (*yr_ext_cell_xy_fn)(void *cell, int *x, int *y, void *context);
+typedef void *(*yr_ext_cell_at_fn)(int x, int y, void *context);
+typedef unsigned long long (*yr_ext_house_id_fn)(void *house, void *context);
+typedef void *(*yr_ext_house_find_fn)(unsigned long long id, void *context);
 
 /* Writes the extension state block for the live technos (0 when the layer is
  * off or the state cannot be represented; the reason is logged). */
 int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
-                      yr_ext_write_fn write, void *context);
+                      yr_ext_site_id_fn site_id_of, yr_ext_cell_xy_fn cell_xy_of,
+                      yr_ext_house_id_fn house_id_of, yr_ext_write_fn write, void *context);
 /* Reads and applies a block from yr_ext_save_write. find(id) names the live
- * object (null when it does not exist). 0 when nothing was applied (logged). */
+ * object and house_of(id) the live house (null when it does not exist).
+ * 0 when nothing was applied (logged). */
 int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
-                     yr_ext_read_fn read, void *context);
+                     yr_ext_site_find_fn site_of, yr_ext_cell_at_fn cell_at,
+                     yr_ext_house_find_fn house_of, yr_ext_read_fn read, void *context);
 ```
 
 The host side is then only glue:

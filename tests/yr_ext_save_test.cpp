@@ -127,7 +127,7 @@ struct Payload {
 // each test can corrupt exactly one thing.
 std::vector<std::uint8_t> make_stream(std::vector<std::uint8_t> const &payload,
                                      SaveProfile profile = kAttachEffectShieldProfile,
-                                     std::uint16_t container = kSaveContainerVersion,
+                                     std::uint16_t container = kSaveContainerLegacyVersion,
                                      std::uint16_t flags = 0)
 {
     std::vector<std::uint8_t> bytes;
@@ -196,6 +196,7 @@ void test_round_trip()
     CHECK(state.objects[0].shield.present == false);
     CHECK(state.objects[1].effects.empty());
     CHECK(state.objects[1].shield.present && state.objects[1].shield.current == 40);
+    state.houses.push_back(SavedState::HouseStolenTech{7, 0x80000001u});
 
     // One object holding both an AttachEffect and a shield is one record, not a
     // duplicate id (the two tables are merged by object).
@@ -215,6 +216,8 @@ void test_round_trip()
     CHECK(decoded.objects.size() == 2);
     CHECK(decoded.objects[0].effects.size() == 3);
     CHECK(decoded.objects[0].effects[1].remaining == 3);
+    CHECK(decoded.houses.size() == 1);
+    CHECK(decoded.houses[0].id == 7 && decoded.houses[0].mask == 0x80000001u);
 
     Tables target;
     Objects loaded;
@@ -276,7 +279,7 @@ void test_empty()
     CHECK(state.objects.empty());
     std::vector<std::uint8_t> bytes;
     CHECK(encode(state, bytes) == SaveError::none);
-    CHECK(bytes.size() == kSaveHeaderSize + 4);   // header + the object count
+    CHECK(bytes.size() == kSaveHeaderSize + 8);   // object count + house-state count
 
     LoadResult result = load(bytes, tables.view(), objects.load_context());
     CHECK(result.error == SaveError::none);
@@ -346,7 +349,7 @@ void test_bad_streams()
     damaged[0] ^= 0xFF;
     CHECK(decode(damaged, decoded) == SaveError::bad_magic);
     damaged = bytes;
-    damaged[4] = 2;
+    damaged[4] = 3;
     CHECK(decode(damaged, decoded) == SaveError::container_version);
     damaged = bytes;
     damaged[6] = 9;
