@@ -150,7 +150,9 @@ tasks.register('stageReleaseNotices', Copy) {
     from(rootProject.file('../THIRD_PARTY.md'))
     from(rootProject.file('../vendor/ra2-rebuild/LICENSE.md'))
     from(rootProject.file('../vendor/ra2-decomp/COPYING.md'))
-    from(rootProject.file('../vendor/ra2-decomp/LICENSE'))
+    from(rootProject.file('../vendor/ra2-decomp/LICENSE')) {
+        rename { 'ra2-decomp-LICENSE' }
+    }
     from(rootProject.file('../vendor/tibsun/LICENSE.md'))
     from({ file("${sdlSource}/LICENSE.txt") })
     doFirst {
