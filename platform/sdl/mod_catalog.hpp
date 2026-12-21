@@ -213,10 +213,8 @@ inline Resolution resolve_selection(bool has_mod, Info const &info,
 }
 
 // Why a chosen mod cannot start in this run (empty when it can): an unknown or
-// other-game Game=, or a requirement the effective layers do not provide.
-// `resolution` is the effective state for the mod (filled even when refused).
-// The launcher's list is not the authority: the app's start and the
-// --mod/debug path both ask this right before launching (PLANTOMODS M2).
+// other-game Game=. Missing extension behavior is reported through resolution
+// but allowed for explicit compatibility testing; callers must retain the warning.
 inline std::string mod_refusal(std::string const &name, Info const &info, bool yuri,
                                Extensions const &available, Preferences const &prefs,
                                Resolution &resolution)
@@ -226,11 +224,7 @@ inline std::string mod_refusal(std::string const &name, Info const &info, bool y
     if (!runs_in_game(info.game, yuri))
         return "The mod '" + name + "' is for another game (Game=" + info.game + ").";
     resolution = resolve_selection(true, info, available, prefs);
-    if (!resolution.refused()) return std::string();
-    std::string names;
-    for (std::string const &missing : resolution.missing)
-        names += (names.empty() ? "" : ", ") + missing;
-    return "The mod '" + name + "' needs " + names + ", which this build does not provide with the current switches.";
+    return std::string();
 }
 
 // The folder's single child folder (its entry ending with '/'), else empty.

@@ -200,11 +200,12 @@ command_rail::Config rail;
 bool rail_loaded = false;
 int rail_scroll = 0;
 float rail_scroll_rest = 0;
-enum class RailGrab { none, grip, body };
+enum class RailGrab { none, grip, body, resize };
 RailGrab rail_grab = RailGrab::none;
 uint64_t rail_finger = 0;
 int rail_tile = -1;
 float rail_down_x = 0, rail_down_y = 0, rail_last_y = 0, rail_origin_x = 0, rail_origin_y = 0;
+int rail_origin_scale = 100;
 bool rail_moved = false;
 Uint64 rail_down_ms = 0;          // a tile's press: a hold (500 ms) assigns its group
 constexpr Uint64 kRailAssignMs = 500;
@@ -217,7 +218,7 @@ void rail_tapped(int index);
 int rail_at(float wx, float wy);
 void rail_save();
 void draw_rail(float density);
-constexpr int kRailGripHit = -2, kRailBodyHit = -3;
+constexpr int kRailGripHit = -2, kRailBodyHit = -3, kRailResizeHit = -4;
 // The floating buttons, as the input script's "toolbar ITEM" and RA2_NATIVE_TOOLBAR_TAPS name
 // them: -2 Skip (lane I), -3 Keys (lane C10).
 constexpr int kSkipButton = -2, kKeysButton = -3;
@@ -859,10 +860,14 @@ void rail_load()
 {
     if (rail_loaded) return;
     rail_loaded = true;
-    rail = command_rail::parse(settings_get("enh_rail"));
-    // The launcher's "Command rail size" row (the 70-100% the rail serializes).
-    int scale = atoi(settings_get("railscale").c_str());
-    if (scale >= 70 && scale <= 100) rail.scale = scale;
+    std::string saved = settings_get("enh_rail");
+    rail = command_rail::parse(saved);
+    // One-time migration from the old launcher size row. Once the rail has its
+    // own saved config, its in-game resize value is authoritative.
+    if (saved.empty()) {
+        int scale = atoi(settings_get("railscale").c_str());
+        if (scale == 70 || scale == 85 || scale == 100) rail.scale = scale;
+    }
     fprintf(stderr, "host: command rail %d shortcuts (zoom %d, scale %d, at %d,%d%s)\n", (int)rail.items.size(), rail.zoom,
             rail.scale, rail.x, rail.y, rail.collapsed ? ", collapsed" : "");
 }
@@ -871,7 +876,7 @@ void rail_save() { settings_put("enh_rail", command_rail::serialize(rail)); }
 constexpr double kRailWidth = 78;   // window points at a 100% rail scale (the reference's)
 constexpr double kRailGrip = 20;
 constexpr int kRailRowsMax = 10;    // about ten shortcuts at normal zoom
-// The rail's own footprint scale (70-100%, command_rail::Config::scale) multiplies the
+// The rail's own footprint scale (60-150%, command_rail::Config::scale) multiplies the
 // width, the grip and the tiles; the tile zoom multiplies only the tiles.
 double rail_scale() { return rail.scale / 100.0; }
 double rail_width() { return kRailWidth * rail_scale(); }
@@ -916,6 +921,7 @@ int rail_at(float wx, float wy)
 {
     hostos::Rect r = rail_rect();
     if (wx < r.x || wx >= r.x + r.w || wy < r.y || wy >= r.y + r.h) return -1;
+    if (wx >= r.x + r.w - 18 && wy >= r.y + r.h - 18) return kRailResizeHit;
     if (wy < r.y + rail_grip()) return kRailGripHit;
     double tile = rail_tile_height(), gap = 4;
     int row = (int)((wy - (r.y + rail_grip() + 4)) / (tile + gap));
@@ -985,7 +991,7 @@ void draw_rail(float density)
     SDL_RenderFillRect(renderer, &box);
     SDL_SetRenderDrawColor(renderer, 0x38, 0x48, 0x3F, (Uint8)rail.opacity);
     SDL_RenderRect(renderer, &box);
-    // The grip: the drag surface, and a tap collapses or opens the rail.
+// The top grip moves the rail and toggles collapse on tap.
     {
         float scale = density;
         SDL_SetRenderScale(renderer, scale, scale);
@@ -993,10 +999,18 @@ void draw_rail(float density)
                             rail.collapsed ? "RAIL +" : "RAIL -");
         SDL_SetRenderScale(renderer, 1, 1);
     }
+    unsigned char cr = (rail.color >> 16) & 0xFF, cg = (rail.color >> 8) & 0xFF, cb = rail.color & 0xFF;
+    // Bottom-right resize handle, including while collapsed. The 18-point touch target
+    // stays large enough at the minimum rail scale.
+    SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
+    for (int line = 0; line < 3; ++line) {
+        float inset = (float)(5 + line * 4);
+        SDL_RenderLine(renderer, (float)((r.x + r.w - inset) * density), (float)((r.y + r.h - 2) * density),
+                       (float)((r.x + r.w - 2) * density), (float)((r.y + r.h - inset) * density));
+    }
     if (rail.collapsed) { SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE); return; }
     std::vector<int> shown = rail_visible();
     double tile = rail_tile_height(), gap = 4;
-    unsigned char cr = (rail.color >> 16) & 0xFF, cg = (rail.color >> 8) & 0xFF, cb = rail.color & 0xFF;
     for (int row = 0; row < rail_rows(); ++row) {
         int index = rail_scroll + row;
         if (index >= (int)shown.size()) break;
@@ -1906,13 +1920,14 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
             if (type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED) toggle_finger = 0;
             return;
         }
-        // The command rail (in play): its grip drags the whole rail, its body scrolls it,
-        // a tile tap dispatches a command. Hit before the battlefield sees anything.
+        // The command rail: top grip moves/collapses, bottom-right grip resizes,
+        // body scrolls, and tile taps dispatch commands.
         if (controls == Controls::play) {
             if (type == SDL_EVENT_FINGER_DOWN && rail_grab == RailGrab::none) {
                 int hit = rail_at(wx, wy);
                 if (hit != -1) {
-                    rail_grab = hit == kRailGripHit ? RailGrab::grip : RailGrab::body;
+                    rail_grab = hit == kRailGripHit ? RailGrab::grip
+                               : hit == kRailResizeHit ? RailGrab::resize : RailGrab::body;
                     rail_finger = f.fingerID;
                     rail_tile = hit >= 0 ? hit : -1;
                     rail_down_x = wx;
@@ -1921,6 +1936,7 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                     hostos::Rect r = rail_rect();
                     rail_origin_x = r.x;
                     rail_origin_y = r.y;
+                    rail_origin_scale = rail.scale;
                     rail_moved = false;
                     return;
                 }
@@ -1933,6 +1949,9 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                     if (rail_grab == RailGrab::grip) {
                         rail.x = (int)(rail_origin_x + (wx - rail_down_x));
                         rail.y = (int)(rail_origin_y + (wy - rail_down_y));
+                    } else if (rail_grab == RailGrab::resize) {
+                        rail.scale = command_rail::resized_scale(rail_origin_scale,
+                                (int)(wx - rail_down_x), (int)(wy - rail_down_y));
                     } else {
                         rail_scroll_rest += dy;
                         double step = rail_tile_height() + 4;
@@ -1954,6 +1973,11 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                             }
                         }
                         // Store the place the rail is really shown at (the drawn rect clamps it).
+                        hostos::Rect placed = rail_rect();
+                        rail.x = (int)placed.x;
+                        rail.y = (int)placed.y;
+                        rail_save();
+                    } else if (rail_grab == RailGrab::resize) {
                         hostos::Rect placed = rail_rect();
                         rail.x = (int)placed.x;
                         rail.y = (int)placed.y;

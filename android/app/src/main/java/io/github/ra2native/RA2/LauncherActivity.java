@@ -447,13 +447,15 @@ public class LauncherActivity extends Activity {
                 state = entry.gameKnown ? "FOR " + upper(gameName(entry.game)) : "UNKNOWN GAME";
                 color = YR_ACCENT;
             } else if (!entry.missing.isEmpty()) {
-                state = "NEEDS " + upper(join(entry.missing, ", "));
+                state = "TEST: MISSING " + upper(join(entry.missing, ", "));
                 color = WARN;
             } else if (selected) {
                 state = "IN USE";
                 color = ACCENT;
             }
-            boolean usable = entry.runsHere && entry.missing.isEmpty();
+            // Missing extension behavior is advisory: users can launch a mod to
+            // test its supported subset while the warning stays visible.
+            boolean usable = ModsCatalog.selectable(entry);
             modsList.addView(modCard(entry.title(), join(sub, " \u00B7 "), state, color, selected,
                     !usable, () -> chooseMod(entry), () -> confirmRemove(entry)), cardParams());
         }
@@ -809,7 +811,8 @@ public class LauncherActivity extends Activity {
         }
     }
 
-    // A tap on a mod row: the vanilla row, a mod, or the reason the mod cannot be chosen.
+    // A tap on a mod row: game-family errors block selection; missing extension
+    // features remain a visible warning but do not block compatibility testing.
     private void chooseMod(ModsCatalog.Entry entry) {
         if (!entry.runsHere) {
             modStatus.setTextColor(MUTED);
@@ -819,10 +822,11 @@ public class LauncherActivity extends Activity {
             return;
         }
         if (!entry.missing.isEmpty()) {
+            selectMod(entry.folder);
             modStatus.setTextColor(WARN);
             modStatus.setText(entry.title() + " needs " + join(entry.missing, ", ")
-                    + ", which this build does not provide: it is not started.");
-            SessionLog.i(this, "mods: " + entry.folder + " needs " + join(entry.missing, ", ") + " (not offered)");
+                    + ", not provided by this build. Starting for compatibility testing; unsupported behavior may fail.");
+            SessionLog.i(this, "mods: " + entry.folder + " started for testing with missing layers " + join(entry.missing, ", "));
             return;
         }
         selectMod(entry.folder);
@@ -841,18 +845,14 @@ public class LauncherActivity extends Activity {
                 : "Selected " + folder + ": used at the next Play.");
     }
 
-    // A layer switch changed (or the app started) and the selected mod now needs a layer
-    // that is off: the selection is cleared and said, so Play never runs something the
-    // list marks unavailable.
+    // A layer switch changed (or the app started): retain the user's selection and
+    // refresh the visible missing-layer warning rather than silently falling back.
     private void reconcileSelection() {
         ModsCatalog.Entry mod = selectedMod();
         if (mod == null || mod.missing.isEmpty()) return;
-        values.put(modKey(), "");
-        save();
-        SessionLog.i(this, "mods: " + mod.folder + " needs " + join(mod.missing, ", ") + ": cleared");
         modStatus.setTextColor(WARN);
         modStatus.setText(mod.title() + " needs " + join(mod.missing, ", ")
-                + ": the selection is cleared. Turn the layer back on to use it.");
+                + ", not provided by this build. It will still start for compatibility testing.");
         refreshRunSummary();
     }
 
@@ -864,6 +864,7 @@ public class LauncherActivity extends Activity {
         String text;
         if (mod != null) {
             text = game + " \u00B7 " + mod.title();
+            if (!mod.missing.isEmpty()) text += " \u00B7 testing without: " + join(mod.missing, ", ");
             if (layersForSelection()) {
                 List<String> on = new ArrayList<>();
                 if (phobosOn()) on.add("Phobos");
@@ -1040,8 +1041,8 @@ public class LauncherActivity extends Activity {
         LinearLayout userRow = row(dataPanel, false);
         textBlock(userRow, "User data", "Documents/Ra2Native (saves, settings, mods)");
 
-        // ---- 04 mods: the selector the game's own page only reaches mid-start, one choice
-        // per game, with the requirement check visible before Play (PLAN2.md section 6).
+        // ---- 04 mods: one choice per game. Missing extension features are shown
+        // before Play but remain launchable for compatibility testing.
         LinearLayout modsPanel = panel();
         head(modsPanel, "04 / Mods (Experimental)", "Chosen per game");
         modsNote = label("", 11, MUTED, false);
@@ -1073,7 +1074,7 @@ public class LauncherActivity extends Activity {
         textBlock(aresRow, "Ares layer",
                 NativeCapabilities.ARES
                         ? "The Ares extension. On by default; used when a YR mod is selected."
-                        : "Not in this build yet: mods that need Ares stay marked NEEDS ARES.");
+                        : "Not included in this build. Ares-marked mods can still launch for testing; unsupported behavior may fail.");
         aresLayer = new Switch(this);
         aresLayer.setChecked(layerOn("ext_ares"));
         aresLayer.setEnabled(NativeCapabilities.ARES && yrGame());

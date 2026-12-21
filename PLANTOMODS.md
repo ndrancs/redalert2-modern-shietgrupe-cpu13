@@ -2,6 +2,17 @@
 
 Revision 1 | 2026-12-16 | android-port
 
+## Current compatibility-testing behavior (2026-12-22)
+
+The initial hard `Requires=` gate described below is superseded: same-game mods
+remain launchable when an extension is absent or switched off. The launcher
+labels missing Ares/Phobos requirements as **TEST: MISSING ...**, keeps the
+warning visible beside Play, and native startup logs the unavailable layers.
+This permits partial-compatibility testing; it does not claim the missing
+extension behavior works. Unknown or wrong `Game=` values still block
+selection/start. The remainder below records the original plan and its earlier
+gate assumptions.
+
 ## 0. Scope and execution contract
 
 This is the focused implementation companion to PLAN2.md, sections P1–P5. PLAN2 remains the master plan for regression safety, device qualification, security, licensing and release policy. This document supersedes only conflicting mod-infrastructure and extension scheduling details. Both native Ares and native Phobos are primary development objectives; neither is to be abandoned after successful compilation. Preserve independent Phobos support and vanilla RA2/YR behavior. Work on shared seams together and independent subsystems in parallel where safe. The combined Ares+Phobos personal-use configuration is the target for the broadest mod compatibility, not proof of support for every mod.

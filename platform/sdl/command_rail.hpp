@@ -34,7 +34,7 @@ struct Item {
 struct Config {
     std::vector<Item> items;    // in the player's order
     int zoom = 100;            // percent: the tile height and text, never the width
-    int scale = 100;           // percent: the whole rail's footprint (width, grip, tiles), 70-100
+    int scale = 100;           // percent: the whole rail's footprint (width, grip, tiles), 60-150
     unsigned color = 0xFFA8DF79; // the tiles' colour (ARGB)
     unsigned opacity = 200;    // 0-255, the tiles' fill
     int x = -1, y = -1;         // the rail's top-left in window points; -1: the default place
@@ -51,8 +51,11 @@ Config defaults();
 // dropped, an id missing from an older saved value is appended visible).
 Config parse(std::string const &value);
 std::string serialize(Config const &config);
-// Clamp zoom (50-200) and opacity (0-255).
+// Clamp tile zoom (50-200), rail footprint (60-150), and opacity (0-255).
 void clamp(Config &config);
+// Dragging the bottom-right grip resizes along its diagonal. Each point of
+// average horizontal/vertical motion changes the footprint by one percent.
+int resized_scale(int origin, int dx, int dy);
 bool same(Config const &a, Config const &b);
 
 }  // namespace command_rail

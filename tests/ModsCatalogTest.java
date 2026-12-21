@@ -148,12 +148,12 @@ public final class ModsCatalogTest {
         check(ModsCatalog.withShippedLayers("aresx", true, false).equals("aresx, ares"), "a substring is not a token");
         check(ModsCatalog.withShippedLayers("base", true, true).equals("base, ares, phobos"), "both DLLs are named");
 
-        // A layer switched off turns a mod that needs it into an unavailable one; with
-        // Ares on, the mods that need Ares (including those shipping ares.dll) can run.
+        // Missing extension layers stay visible as warnings but do not disable a mod row.
         List<ModsCatalog.Entry> noPhobos = ModsCatalog.scan(root, null, true, false, false);
         ModsCatalog.Entry alphaOff = find(noPhobos, "Alpha");
         check(alphaOff != null && alphaOff.missing.size() == 1 && alphaOff.missing.get(0).equals("phobos"),
-                "a Phobos mod is unavailable while the layer is off");
+                "the missing Phobos layer is recorded for the warning");
+        check(ModsCatalog.selectable(alphaOff), "a same-game mod remains selectable for compatibility testing");
         List<ModsCatalog.Entry> allLayers = ModsCatalog.scan(root, null, true, true, true);
         check(find(allLayers, "Delta").missing.isEmpty(), "an Ares mod runs with the Ares layer on");
         check(find(allLayers, "Golf").missing.isEmpty(), "an ares.dll mod runs with the Ares layer on");

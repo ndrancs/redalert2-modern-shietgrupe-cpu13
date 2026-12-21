@@ -72,9 +72,16 @@ Config defaults()
 void clamp(Config &config)
 {
     config.zoom = clamp_int(config.zoom, 50, 200);
-    // The reference's compact rail size: smaller than the 78-point footprint, never larger.
-    config.scale = clamp_int(config.scale, 70, 100);
+    config.scale = clamp_int(config.scale, 60, 150);
     if (config.opacity > 255) config.opacity = 255;
+}
+
+int resized_scale(int origin, int dx, int dy)
+{
+    Config config;
+    config.scale = origin + (dx + dy) / 2;
+    clamp(config);
+    return config.scale;
 }
 
 Config parse(std::string const &value)

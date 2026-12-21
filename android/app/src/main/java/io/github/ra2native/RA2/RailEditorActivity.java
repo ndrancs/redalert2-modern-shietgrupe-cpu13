@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The command rail editor (PLAN1 U4): a portrait page with a live preview of the fixed-width
+ * The command rail editor (PLAN1 U4): a portrait page with a live preview of the resizable
  * rail and the controls for its order, visibility, tile zoom, colour, opacity and reset.
  * The result is the same "enh_rail" line of the one settings file the native host reads
  * (platform/sdl/command_rail.cpp is the format's authority; this mirrors its v1 fields).
@@ -153,8 +153,8 @@ public class RailEditorActivity extends Activity {
         }
         if (zoom < 50) zoom = 50;
         if (zoom > 200) zoom = 200;
-        if (scale < 70) scale = 70;
-        if (scale > 100) scale = 100;
+        if (scale < 60) scale = 60;
+        if (scale > 150) scale = 150;
         if (opacity < 0) opacity = 0;
         if (opacity > 255) opacity = 255;
     }
@@ -216,10 +216,11 @@ public class RailEditorActivity extends Activity {
         done.setOnClickListener(v -> finish());
         header.addView(done, new LinearLayout.LayoutParams(dp(88), dp(42)));
         content.addView(header);
-        content.addView(label("The mobile rail over the battlefield: its fixed width never changes, the tile zoom changes only the tiles. "
+        content.addView(label("Move the rail in-game by dragging its top grip. Drag the bottom-right corner to resize the whole rail; tap the top grip to collapse it. "
+                + "Tile zoom changes only the tiles. "
                 + "A control group is recalled by a tap, assigned by holding it, centred by a quick double tap.", 11, MUTED, false));
 
-        // The live preview: the rail's column at its fixed width.
+        // The live preview: the rail at its chosen scale.
         LinearLayout previewBox = panel();
         preview = new LinearLayout(this);
         preview.setOrientation(LinearLayout.VERTICAL);
@@ -267,11 +268,11 @@ public class RailEditorActivity extends Activity {
         scaleHead.addView(scaleValue);
         zoomBox.addView(scaleHead);
         SeekBar scaleBar = new SeekBar(this);
-        scaleBar.setMax(30);
-        scaleBar.setProgress(scale - 70);
+        scaleBar.setMax(90);
+        scaleBar.setProgress(scale - 60);
         scaleBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                scale = 70 + progress;
+                scale = 60 + progress;
                 refresh();
             }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -337,7 +338,7 @@ public class RailEditorActivity extends Activity {
             y = -1;
             collapsed = false;
             zoomBar.setProgress(zoom - 50);
-            scaleBar.setProgress(scale - 70);
+            scaleBar.setProgress(scale - 60);
             opacityBar.setProgress(opacity);
             refresh();
         });

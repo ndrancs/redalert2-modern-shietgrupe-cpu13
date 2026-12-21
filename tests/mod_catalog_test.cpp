@@ -76,7 +76,8 @@ void test_root()
     CHECK(mod_identity("/") == "");
 }
 
-// One refusal rule for the app's start and the debug path.
+// Only malformed or wrong-game manifests block launch. Missing extension
+// layers remain in the resolution as a visible testing warning.
 void test_refusal()
 {
     Extensions all;
@@ -97,8 +98,8 @@ void test_refusal()
     Extensions noAres;
     noAres.phobos = true;
     std::string refusal = mod_refusal("M", info, true, noAres, prefs, state);
-    CHECK(refusal.find("ares") != std::string::npos);
-    CHECK(state.refused());
+    CHECK(refusal.empty());
+    CHECK(state.refused() && state.missing == std::vector<std::string>{"ares"});
 }
 
 // Each game keeps its own selection.

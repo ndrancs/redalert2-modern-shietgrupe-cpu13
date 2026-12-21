@@ -613,17 +613,21 @@ int main(int argc, char **argv)
                     size_t slash = mod_found.find_last_of('/');
                     mod_name = slash == std::string::npos ? mod_found : mod_found.substr(slash + 1);
                 }
-                // A mod that needs an extension layer this build does not have, or the
-                // switch turned off, never silently runs broken: it is refused
-                // (PLAN2.md section 6, PLANTOMODS M0.2). Game= must allow the game
-                // that is about to run: the launcher's list filter is not the
-                // authority (--mod and a stale key reach here too). The same check
-                // serves the debug path below.
+                // Missing extension behavior is an explicit test condition, not a
+                // launch blocker. Game= must still allow this game; the launcher
+                // filter is not the authority (--mod and stale keys reach here too).
                 mods::Info mod_info;
                 mods::mod_info(mod_found, mod_info);
                 mod_error = mods::mod_refusal(mod_name, mod_info, app::kHostGame == ra2build::Game::yr,
                                               available, prefs, state);
                 if (mod_error.empty()) {
+                    if (!state.missing.empty()) {
+                        std::string missing;
+                        for (const std::string &name : state.missing)
+                            missing += (missing.empty() ? "" : ", ") + name;
+                        fprintf(stderr, "mod: compatibility test: unsupported extension behavior may fail (missing: %s)\n",
+                                missing.c_str());
+                    }
                     ra2port::set_mod_dir(mod_found.c_str());
                     // The mod's [Strings]: Ares merges them into the CSF table.
                     std::string mod_ini;
@@ -805,8 +809,7 @@ int main(int argc, char **argv)
             available.ares = caps.ares;
             mods::Preferences prefs;
 #ifdef RA2_APP_MODE
-            // The same switches as the app's start, from the same settings file:
-            // a debug launch does not run what the normal start would refuse.
+            // The same switches as the app's start, from the same settings file.
             app::Settings settings;
             settings.load();
             prefs.phobos = layer_preference("ext_phobos", settings.get("ext_phobos"));
@@ -825,6 +828,13 @@ int main(int argc, char **argv)
             if (!refusal.empty()) {
                 fprintf(stderr, "mod: %s\n", refusal.c_str());
                 return 1;
+            }
+            if (!state.missing.empty()) {
+                std::string missing;
+                for (const std::string &extension : state.missing)
+                    missing += (missing.empty() ? "" : ", ") + extension;
+                fprintf(stderr, "mod: compatibility test: unsupported extension behavior may fail (missing: %s)\n",
+                        missing.c_str());
             }
             ra2port::set_mod_dir(found.c_str());
             std::string mod_ini;

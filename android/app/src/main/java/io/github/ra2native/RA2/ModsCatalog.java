@@ -352,10 +352,14 @@ final class ModsCatalog {
         boolean refused() { return !missing.isEmpty(); }
     }
 
+    /** Only a mismatched or invalid Game= blocks launching a discovered mod.
+     * Missing extension behavior is kept as a warning so users can test partial support. */
+    static boolean selectable(Entry entry) { return entry != null && entry.runsHere; }
+
     /**
      * The effective layer state for one start: no mod means both layers off; a
      * mod turns on each layer the build has and whose switch is on; a requirement
-     * the effective layers do not cover refuses it.
+     * the effective layers do not cover are recorded for the launch warning.
      */
     static Resolution resolve(boolean hasMod, String requires, boolean availablePhobos,
                               boolean availableAres, boolean preferPhobos, boolean preferAres) {

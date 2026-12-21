@@ -154,7 +154,7 @@ Use two separate timing thresholds:
 ### In-game rail
 
 - Replace the fixed eight-button column with a narrow vertical, scrollable SKEYS/Command Rail for Mobile mode.
-- Target approximately 78 dp fixed width and approximately ten visible shortcuts at normal tile zoom. Maximize usable vertical space; avoid a large title/footer or group headings.
+- Target a 78 dp reference width at 100% and approximately ten visible shortcuts at normal tile zoom. The player can resize the full rail from 60% to 150% in-game, move it by dragging the top grip, and adjust it later in the launcher editor.
 - The rail is draggable as one unit, collapsible, vertically scrollable, and safely clamped inside the usable display area. A small grip/header is the only drag surface; normal tile taps must dispatch commands.
 - Do not add a physical panel-resize handle or pinch-resize interaction. Rail width and viewport footprint stay fixed. Zoom changes only tile height and text size, so larger shortcuts naturally mean fewer visible entries while the rest remain scrollable.
 - Keep the rail in screen coordinates. Battlefield pinch/pan must not scale, translate, or change the rail's dimensions.
@@ -281,7 +281,7 @@ Do not combine U1–U5 into one commit. Keep each gate's source changes, host te
 - Pinch math: sequential-vs-coalesced transform equivalence with different anchors; stationary/moving midpoint; pinch threshold crossing; stable-span centroid movement; finger add/remove/cancel; min/max bounds.
 - RA2 and YR integration: same pinch scripts, mapcheck, tactical viewport, sidebar/command bar fixed placement, unit hit tests and build placement at every zoom.
 - Android device tests: launcher portrait, mode persistence, cursor visibility, external mouse/keyboard, mobile touch, rail scroll/drag/collapse/tap, three-finger stats toggle.
-- Rail tests: hit-testing and scroll isolation, fixed width, tile-only zoom, order/visibility migration, colors/opacity, saved position, collapse and settings persistence.
+- Rail tests: hit-testing and scroll isolation, whole-rail resize and tile-only zoom, order/visibility migration, colors/opacity, saved position, collapse and settings persistence.
 - Performance tests: known synthetic frame workloads for phase timing, logic tick counter, percentile math, page-size-aware RSS, redraw exclusion and overlay-on/off overhead.
 - CI must run host tests and build RA2/YR Android artifacts. Add YR pinch and relevant zoom tests to an appropriate supported harness; do not mark Android device behavior as covered by host-only tests.
 

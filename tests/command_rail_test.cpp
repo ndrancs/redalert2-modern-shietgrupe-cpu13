@@ -99,11 +99,15 @@ void test_clamped()
     CHECK(parse("zoom=10").zoom == 50);
     CHECK(parse("opacity=999").opacity == 255);
     CHECK(parse("zoom=137").zoom == 137);
-    // The rail's footprint scale: 70-100% (never larger than the reference size).
-    CHECK(parse("scale=10").scale == 70);
-    CHECK(parse("scale=200").scale == 100);
+    // The whole rail can be resized from compact to comfortably large.
+    CHECK(parse("scale=10").scale == 60);
+    CHECK(parse("scale=200").scale == 150);
     CHECK(parse("scale=85").scale == 85);
     CHECK(defaults().scale == 100);
+    CHECK(resized_scale(100, 20, 20) == 120);
+    CHECK(resized_scale(100, -20, -20) == 80);
+    CHECK(resized_scale(145, 20, 20) == 150);
+    CHECK(resized_scale(65, -20, -20) == 60);
 }
 
 // The place, the collapsed state and the colour are read back.
