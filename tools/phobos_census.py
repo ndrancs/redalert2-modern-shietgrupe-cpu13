@@ -108,7 +108,7 @@ def classify(site, functions=None, starts=None):
 NEEDS = {
     'A': 'the Phobos type/entity source and the section name; emits the MODEL field, the HOST cache call and one Read_INI fixup row',
     'B': 'the Ext class source and its engine base; emits the MODEL state, the HOST side table and a ctor/dtor/load/save seam',
-    'C': 'the function symbol and line from symbols.tsv plus its decomp source; emits a head/tail call with a typed bridge',
+    'C': 'the exact YR function address from the YR manifest and decomp source; emits a head/tail call with a typed bridge',
     'D': 'an agent: the decomp body, the registers read and the return address must be understood by hand',
     'E': 'an engine function the pinned subset lacks - STOP until it is reconstructed',
     'F': 'a UI/render lane: the draw surface, shapes and layout, not the simulation',

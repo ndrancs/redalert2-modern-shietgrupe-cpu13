@@ -49,11 +49,19 @@ def test_enclosing_function_from_markers():
         original = conv.ini_converter.DECOMP
         conv.ini_converter.DECOMP = decomp
         try:
-            anchor = conv.enclosing_function('src/aircraft.cpp', 0x41AB09, {})
+            anchor = conv.enclosing_function('src/aircraft.cpp', 0x41AB00, {})
         finally:
             conv.ini_converter.DECOMP = original
     assert anchor is not None
     assert anchor[0].endswith('aircraft.cpp') and anchor[1] == 'SetArchiveTarget'
+
+
+def test_engine_function_regions_come_from_yr_manifest():
+    functions, starts = conv.load_engine_functions()
+    import phobos_map
+    region = phobos_map.containing(functions, starts, 0x0041AB09)
+    assert region is not None
+    assert region[3] == 'src/aircraft.cpp'
 
 
 def test_render_is_deterministic():
@@ -69,5 +77,6 @@ if __name__ == '__main__':
     test_macro_near_selects_by_address()
     test_classify_macro()
     test_enclosing_function_from_markers()
+    test_engine_function_regions_come_from_yr_manifest()
     test_render_is_deterministic()
     print('function hooks converter: all checks passed')

@@ -102,7 +102,7 @@
    "target": "0x41AB09",
    "anchor": {
     "file": "vendor/ra2-decomp/src/aircraft.cpp",
-    "function": "Do_MISSION_ENTER"
+    "function": "Assign_Destination"
    },
    "ares_collisions": [],
    "masked": [],
@@ -118,7 +118,7 @@
    "target": "0x41AC0A",
    "anchor": {
     "file": "vendor/ra2-decomp/src/aircraft.cpp",
-    "function": "Do_MISSION_ENTER"
+    "function": "Assign_Destination"
    },
    "ares_collisions": [],
    "masked": [],
@@ -134,7 +134,7 @@
    "target": "0x41AC2E",
    "anchor": {
     "file": "vendor/ra2-decomp/src/aircraft.cpp",
-    "function": "Do_MISSION_ENTER"
+    "function": "Assign_Destination"
    },
    "ares_collisions": [],
    "masked": [],
@@ -150,7 +150,7 @@
    "target": "0x41AC45",
    "anchor": {
     "file": "vendor/ra2-decomp/src/aircraft.cpp",
-    "function": "Do_MISSION_ENTER"
+    "function": "Assign_Destination"
    },
    "ares_collisions": [],
    "masked": [],
@@ -166,7 +166,7 @@
    "target": "0x41AC68",
    "anchor": {
     "file": "vendor/ra2-decomp/src/aircraft.cpp",
-    "function": "Do_MISSION_ENTER"
+    "function": "Assign_Destination"
    },
    "ares_collisions": [],
    "masked": [],
@@ -182,7 +182,7 @@
    "target": "0x41ACB9",
    "anchor": {
     "file": "vendor/ra2-decomp/src/aircraft.cpp",
-    "function": "Do_MISSION_ENTER"
+    "function": "Assign_Destination"
    },
    "ares_collisions": [],
    "masked": [],
@@ -226,11 +226,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x430CEA",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/beacon.cpp",
+    "function": "PlaceBeacon"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x430CD4"
   },
   {
@@ -305,11 +306,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x4387A3",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/bomb.cpp",
+    "function": "Detonate"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4387A3"
   },
   {
@@ -571,11 +573,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x7E2548",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Is_Ready_To_Cloak"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x457779"
   },
   {
@@ -586,11 +589,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x4578C9",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/building.cpp",
+    "function": "Should_Uncloak"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4578C9"
   },
   {
@@ -601,11 +605,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x468684",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/bullet.cpp",
+    "function": "Unlimbo"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x468684"
   },
   {
@@ -616,11 +621,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x468D2F",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/bullet.cpp",
+    "function": "Is_Forced_To_Explode"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x468D08"
   },
   {
@@ -827,11 +833,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x4A9371",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/display.cpp",
+    "function": "Set_Cursor_Pos"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4A9361"
   },
   {
@@ -842,11 +849,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x4AACF5",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/display.cpp",
+    "function": "Action"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4AACD9"
   },
   {
@@ -857,11 +865,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x4ABBD5 + 7",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/display.cpp",
+    "function": "Mouse_Left_Release"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4ABBD5"
   },
   {
@@ -978,11 +987,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x4C757D",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/event.cpp",
+    "function": "Execute"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4C752A"
   },
   {
@@ -1008,11 +1018,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x4CA19F",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/factory.cpp",
+    "function": "Abandon"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4CA016"
   },
   {
@@ -1023,11 +1034,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x4CD4E7",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/fly.cpp",
+    "function": "Landing_Takeoff_AI"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4CD4E7"
   },
   {
@@ -1068,11 +1080,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x4DA56E",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/foot.cpp",
+    "function": "AI"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4DA554"
   },
   {
@@ -1083,11 +1096,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x4DB3B1",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/foot.cpp",
+    "function": "Limbo"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4DB3B1"
   },
   {
@@ -1098,11 +1112,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x4DE60B",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/foot.cpp",
+    "function": "Delete_Me"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4DE60B"
   },
   {
@@ -1113,11 +1128,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x4DEDD2",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/foot.cpp",
+    "function": "Get_Image_Data"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x4DEDD2"
   },
   {
@@ -1158,11 +1174,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x50263B",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/house.cpp",
+    "function": "Tracking_Active_Remove"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x502630"
   },
   {
@@ -1173,11 +1190,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x5069DB",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/house.cpp",
+    "function": "Where_To_Place_Building"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x5069DB"
   },
   {
@@ -1188,11 +1206,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x5170E0",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/hover.cpp",
+    "function": "Load"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x5170CE"
   },
   {
@@ -1203,11 +1222,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x51A00B",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infantry.cpp",
+    "function": "Per_Cell_Process"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x51A00B"
   },
   {
@@ -1263,11 +1283,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x51CC1F",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infantry.cpp",
+    "function": "Enter_Idle_Mode"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x51CBE5"
   },
   {
@@ -1353,11 +1374,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x545FD4",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/isotype.cpp",
+    "function": "Read_Control_File"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x545FD4"
   },
   {
@@ -1383,11 +1405,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x54B18E",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/jumpjet.cpp",
+    "function": "Process"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x54B18E"
   },
   {
@@ -1398,11 +1421,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x54BDF2",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/jumpjet.cpp",
+    "function": "Process_Hover"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x54BDDE"
   },
   {
@@ -1413,11 +1437,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x54C22A",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/jumpjet.cpp",
+    "function": "Process_Cruise"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x54C212"
   },
   {
@@ -1428,11 +1453,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x55A814",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/loco.cpp",
+    "function": "Shadow_Matrix"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x55A814"
   },
   {
@@ -1548,11 +1574,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x62BB0E",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/particle.cpp",
+    "function": "ParticleClass"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x62BB0E"
   },
   {
@@ -1563,11 +1590,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x62D6B7",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/particle.cpp",
+    "function": "Motion_AI"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x62D672"
   },
   {
@@ -1578,11 +1606,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x642213",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/preview.cpp",
+    "function": "Create_Paletted_Preview"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x642213"
   },
   {
@@ -1593,11 +1622,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x6423D6",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/preview.cpp",
+    "function": "Create_Paletted_Preview"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6423D6"
   },
   {
@@ -1683,11 +1713,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x65B416",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ramfile.cpp",
+    "function": "Load"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x65B3F7"
   },
   {
@@ -1728,11 +1759,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x663445",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/rocket.cpp",
+    "function": "Load"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x663428"
   },
   {
@@ -1923,11 +1955,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x6D95A1",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/tactical.cpp",
+    "function": "Draw_Objects"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6D9430"
   },
   {
@@ -1968,11 +2001,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x6E0BFE",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/taction.cpp",
+    "function": "TAction_ALL_CHANGE_HOUSE"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6E0BD4"
   },
   {
@@ -1983,11 +2017,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x6E0C8B",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/taction.cpp",
+    "function": "TAction_ALL_CHANGE_HOUSE"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6E0C1D"
   },
   {
@@ -1998,11 +2033,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x6E5FA6",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/tagtype.cpp",
+    "function": "Read_All"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6E5FA6"
   },
   {
@@ -2013,11 +2049,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x6E8305",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/taskforc.cpp",
+    "function": "Read_All"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6E8305"
   },
   {
@@ -2028,11 +2065,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x6EBCC9",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/team.cpp",
+    "function": "Coordinate_Move"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6EBCC9"
   },
   {
@@ -2043,11 +2081,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x6F43AB",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "TechnoClass"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6F4317"
   },
   {
@@ -2058,11 +2097,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x6F43C7",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "TechnoClass"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6F43B5"
   },
   {
@@ -2088,11 +2128,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x6FA4FB",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "AI"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6FA4D1"
   },
   {
@@ -2103,11 +2144,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x6FA730",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "AI"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6FA730"
   },
   {
@@ -2178,11 +2220,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x6FC289",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "Can_Fire"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x6FC278"
   },
   {
@@ -2238,11 +2281,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x701D0B",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "Take_Damage"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x701CE5"
   },
   {
@@ -2253,11 +2297,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x7032C6",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "Record_The_Kill"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x7032BA"
   },
   {
@@ -2268,11 +2313,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x7062FB",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "Techno_Draw_Object"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x7062FB"
   },
   {
@@ -2283,11 +2329,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x706C01",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "Techno_Draw_Voxel_Shadow"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x706BDD"
   },
   {
@@ -2298,11 +2345,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x70EE5D",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "IsClearlyVisibleTo"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x70EE5D"
   },
   {
@@ -2313,11 +2361,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x70EE70",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techno.cpp",
+    "function": "IsClearlyVisibleTo"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x70EE70"
   },
   {
@@ -2343,11 +2392,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x715333",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/techtype.cpp",
+    "function": "Read_INI"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x715326"
   },
   {
@@ -2358,11 +2408,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x719CD8",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/teleport.cpp",
+    "function": "Load"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x719CBC"
   },
   {
@@ -2388,11 +2439,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x72A186",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/tunnel.cpp",
+    "function": "Load"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x72A16A"
   },
   {
@@ -2418,11 +2470,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x7363DE",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unit.cpp",
+    "function": "AI"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x7363C9"
   },
   {
@@ -2478,11 +2531,12 @@
    "macro": "JUMP",
    "macro_kind": "entry",
    "target": "0x740957",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unit.cpp",
+    "function": "Do_MISSION_GUARD"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x740943"
   },
   {
@@ -2523,11 +2577,12 @@
    "macro": "FUNCTION_JUMP",
    "macro_kind": "entry",
    "target": "0x749CAC",
-   "anchor": null,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanim.cpp",
+    "function": "Draw_It"
+   },
    "ares_collisions": [],
-   "masked": [
-    "no unique anchor in vendor/ra2-decomp"
-   ],
+   "masked": [],
    "engine_location": "0x749CAC"
   },
   {

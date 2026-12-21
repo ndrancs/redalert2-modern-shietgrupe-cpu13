@@ -160,3 +160,17 @@ unit, link, data and alias tooling, not a verified bulk Ares/Phobos converter.
 It is useful for methodology and cross-checks, not a direct implementation
 source for this YR port. No source or data was copied. The BSD-4-Clause Ares
 boundary remains unchanged.
+
+The same pass found that Class-C conversion and Class-D ranking selected a
+source file from `vendor/ra2-rebuild/symbols.tsv`, which describes the separate
+RA2 executable, then used only a basename to search the YR tree. Replaced that
+route with exact containing-function lookup in the pinned YR manifest and the
+matching `// FUNCTION: GAMEMD` start marker in that manifest's exact source
+path. If either piece is absent, the site remains masked/unmapped instead of
+falling back to a nearest unrelated function or a hook-name guess. Generated
+Class-C evidence is now 79/223 anchored, 241 masked inputs and zero Ares
+collisions; the Class-D ranking is 519 functions with 130 unmapped sites.
+These are mapping counts only, not implemented behavior. The regenerated top
+impact ranking now places Aircraft `Do_MISSION_ATTACK` (35), `Fire_At` (28),
+`Exit_Object` (18), Bullet `AI` (18), and `Detonate` (17) at the front, which
+matches the YR source and the earlier audit's expected function groups.

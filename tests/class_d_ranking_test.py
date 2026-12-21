@@ -8,22 +8,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
 import class_d_ranking as rank  # noqa: E402
 
 
-def test_region_of():
-    addresses = [0x1000, 0x2000, 0x3000]
-    sources = ['src/a.cpp', 'src/b.cpp', 'src/c.cpp']
-    assert rank.region_of(addresses, sources, 0x1500) == 'src/a.cpp'
-    assert rank.region_of(addresses, sources, 0x2000) == 'src/b.cpp'
-    assert rank.region_of(addresses, sources, 0x500) is None
-    assert rank.region_of([], [], 0x1500) is None
-
-
-def test_global_anchor():
-    entries = [(0x1000, 'src/a.cpp', 'void AClass::First(int x)'),
-               (0x2000, 'src/b.cpp', 'int BClass::Second(void)')]
-    addresses = [entry[0] for entry in entries]
-    assert rank.global_anchor(addresses, entries, 0x1500) == ('src/a.cpp', 'First')
-    assert rank.global_anchor(addresses, entries, 0x2001) == ('src/b.cpp', 'Second')
-    assert rank.global_anchor(addresses, entries, 0x500) is None
+def test_hook_addresses_use_the_pinned_yr_manifest():
+    functions, starts = rank.function_hooks_converter.load_engine_functions()
+    anchor = rank.function_hooks_converter.engine_function_at(0x0041AB09, functions, starts)
+    assert anchor == ('vendor/ra2-decomp/src/aircraft.cpp', 'Assign_Destination')
+    assert rank.function_hooks_converter.engine_function_at(0xFFFFFFFF, functions, starts) is None
 
 
 def test_rank_sites_uses_the_resolver():
@@ -44,8 +33,7 @@ def test_render_is_deterministic():
 
 
 if __name__ == '__main__':
-    test_region_of()
-    test_global_anchor()
+    test_hook_addresses_use_the_pinned_yr_manifest()
     test_rank_sites_uses_the_resolver()
     test_render_is_deterministic()
     print('class D ranking: all checks passed')

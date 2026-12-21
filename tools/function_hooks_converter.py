@@ -5,8 +5,8 @@
 For every class-C site (phobos/hooks.json, classified by
 tools/phobos_census.py: kind jump, function_jump or apply) this reads the
 Phobos source around the site, extracts the jump/patch macro and its arguments,
-resolves the target function in the reconstructed engine (vendor/ra2-decomp)
-from the hook name, and checks the anchor against the pinned Ares rows.
+resolves the hook's GAMEMD address through the pinned YR manifest and exact
+decompilation marker, and checks the anchor against the pinned Ares rows.
 
 It never guesses: a site whose macro or anchor cannot be read is masked and
 listed. It never edits yr/fixups.json - the proposed rows are in the JSON.
@@ -20,7 +20,6 @@ Local/agent tool: needs the pinned Phobos checkout (.reference/Phobos).
     python3 tools/function_hooks_converter.py [--check]
 """
 import argparse
-import bisect
 import json
 import re
 import sys
@@ -30,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ext_lifecycle_converter  # noqa: E402
 import ini_converter  # noqa: E402
 import phobos_census  # noqa: E402
+import phobos_map  # noqa: E402
 
 ROOT = ini_converter.ROOT
 PHOBOS = ini_converter.PHOBOS
@@ -40,31 +40,30 @@ OUT_MD = ROOT / 'yr/generated/function_hooks.md'
 MACRO = re.compile(r'DEFINE_(JUMP|FUNCTION_JUMP|HOOK\w*|NAKED_HOOK|PATCH\w*)\s*\(([^;]*)\)\s*;', re.S)
 
 
-def load_symbol_regions():
-    """([addresses], [source files]) from vendor/ra2-rebuild/symbols.tsv."""
-    addresses, sources = [], []
-    path = ROOT / 'vendor/ra2-rebuild/symbols.tsv'
+def load_engine_functions():
+    """(YR manifest functions, starts) for GAMEMD hook addresses."""
+    functions = phobos_map.load_manifest(str(phobos_census.MANIFEST))
+    return functions, [row[0] for row in functions]
+
+
+def engine_function_at(address, engine_functions=None, starts=None, starts_cache=None):
+    """Return the exact containing YR function, or None without manifest proof."""
+    if engine_functions is None or starts is None:
+        engine_functions, starts = load_engine_functions()
+    region = phobos_map.containing(engine_functions, starts, address)
+    if region is None:
+        return None
+    cache = {} if starts_cache is None else starts_cache
+    return enclosing_function(region[3], region[0], cache)
+
+
+def enclosing_function(source, function_start, starts_cache):
+    """(decomp file, function) at this exact YR manifest start marker."""
+    relative = Path(source)
+    path = relative if relative.is_absolute() else ini_converter.DECOMP.parent / relative
     if not path.exists():
-        return addresses, sources
-    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
-        if not line or line.startswith('#'):
-            continue
-        parts = line.split('\t')
-        if parts[0] != 'region' or len(parts) < 5:
-            continue
-        try:
-            addresses.append(int(parts[1], 16))
-        except ValueError:
-            continue
-        sources.append(parts[4])
-    order = sorted(range(len(addresses)), key=lambda i: addresses[i])
-    return [addresses[i] for i in order], [sources[i] for i in order]
-
-
-def enclosing_function(source, address, starts_cache):
-    """(decomp file, function) holding `address`, from its FUNCTION markers."""
-    name = Path(source).name
-    path = ini_converter.DECOMP / name
+        name = relative.name
+        path = ini_converter.DECOMP / name
     if not path.exists():
         matches = sorted(ini_converter.DECOMP.glob('**/' + name))
         if not matches:
@@ -74,15 +73,10 @@ def enclosing_function(source, address, starts_cache):
         text = ini_converter.source_text(str(path))
         starts_cache[path] = [(int(m.group(1), 16), m.group(2).strip())
                               for m in re.finditer(r'// FUNCTION: GAMEMD 0x([0-9A-Fa-f]+)(?: SYMBOL)?\n([^\n]*)', text)]
-    best = None
-    for start, declaration in starts_cache[path]:
-        if start <= address:
-            best = (start, declaration)
-        else:
-            break
-    if not best or '::' not in best[1]:
+    declaration = next((decl for start, decl in starts_cache[path] if start == function_start), None)
+    if not declaration or '::' not in declaration:
         return None
-    function = best[1].split('(')[0].split('::')[-1].strip().lstrip('~')
+    function = declaration.split('(')[0].split('::')[-1].strip().lstrip('~')
     if not function:
         return None
     try:
@@ -92,21 +86,6 @@ def enclosing_function(source, address, starts_cache):
     return (name, function)
     """{address: (decomp file, function name)} from the `// FUNCTION: GAMEMD`
     comments, so a jump's engine location resolves to the real function."""
-def load_decomp_functions():
-    mapping = {}
-    for source in ini_converter.decomp_source_paths(str(ini_converter.DECOMP)):
-        text = ini_converter.source_text(str(source))
-        for match in re.finditer(r'// FUNCTION: GAMEMD 0x([0-9A-Fa-f]+)(?: SYMBOL)?\n([^\n]*)', text):
-            address = int(match.group(1), 16)
-            declaration = match.group(2).strip()
-            function = ''
-            if '::' in declaration:
-                head = declaration.split('(')[0]
-                function = head.split('::')[-1].strip().lstrip('~')
-            mapping[address] = (str(source.relative_to(ROOT)).replace('\\', '/'), function)
-    return mapping
-
-
 def macro_near(text, line, address):
     """The macro whose arguments name the site's address, near the line."""
     lines = text.split('\n')
@@ -136,8 +115,7 @@ def classify_macro(macro, args):
 
 def convert(ares_rows):
     results = []
-    decomp_functions = load_decomp_functions()
-    region_addresses, region_sources = load_symbol_regions()
+    engine_functions, engine_starts = load_engine_functions()
     starts_cache = {}
     for site in phobos_census.load_sites():
         if phobos_census.classify(site) != 'C':
@@ -172,20 +150,10 @@ def convert(ares_rows):
             except ValueError:
                 address = None
             if address is not None:
-                source = None
-                if region_addresses:
-                    index = bisect.bisect_right(region_addresses, address) - 1
-                    if index >= 0:
-                        source = region_sources[index]
-                if source:
-                    anchor = enclosing_function(source, address, starts_cache)
-                if not anchor:
-                    anchor = decomp_functions.get(address)
+                anchor = engine_function_at(address, engine_functions, engine_starts, starts_cache)
             if anchor and not anchor[1]:
                 entry['masked'].append('the decomp function at %s has no parsed name' % location)
                 anchor = None
-        if not anchor and name:
-            anchor = ext_lifecycle_converter.engine_anchor(name)
         if anchor:
             entry['anchor'] = {'file': anchor[0], 'function': anchor[1]}
             entry['ares_collisions'] = ext_lifecycle_converter.ares_collisions(anchor, ares_rows)

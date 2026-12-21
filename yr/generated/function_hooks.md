@@ -5,7 +5,7 @@ source and `phobos/hooks.json`.
 
 | sites | anchored | colliding with Ares | masked inputs | entry | return | apply | unknown |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 223 | 24 | 0 | 296 | 126 | 0 | 0 | 97 |
+| 223 | 79 | 0 | 241 | 126 | 0 | 0 | 97 |
 
 A masked input is never guessed: the feature waits for the missing input.
 
@@ -51,16 +51,6 @@ Phobos `src/Ext/Anim/Body.cpp:592` - kind `jump`, macro `?`
 
 ## 
 
-Phobos `src/Ext/Beacon/Hooks.cpp:11` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:607` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Phobos.cpp:425` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
 - masked: no unique anchor in vendor/ra2-decomp
@@ -87,26 +77,6 @@ Phobos `src/Ext/Techno/Hooks.cpp:477` - kind `function_jump`, macro `?`
 
 Phobos `src/Phobos.cpp:463` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.Cloak.cpp:59` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.Cloak.cpp:66` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Bullet/Hooks.cpp:630` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Bullet/Hooks.cpp:561` - kind `jump`, macro `JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -179,21 +149,6 @@ Phobos `src/Misc/Hooks.BugFixes.cpp:1762` - kind `function_jump`, macro `FUNCTIO
 
 ## 
 
-Phobos `src/Ext/BuildingType/Hooks.Placing.cpp:206` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/BuildingType/Hooks.Placing.cpp:205` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:247` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Misc/Selection.cpp:181` - kind `function_jump`, macro `?`
 - masked: no jump/patch macro around the site
 - masked: no unique anchor in vendor/ra2-decomp
@@ -230,23 +185,8 @@ Phobos `src/Ext/EBolt/Hooks.cpp:15` - kind `jump`, macro `?`
 
 ## 
 
-Phobos `src/Misc/Hooks.BugFixes.cpp:1248` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Phobos.cpp:448` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Building/Hooks.Production.cpp:123` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.Misc.cpp:916` - kind `function_jump`, macro `FUNCTION_JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -263,26 +203,6 @@ Phobos `src/Phobos.cpp:475` - kind `apply`, macro `?`
 
 ## 
 
-Phobos `src/Ext/RadSite/Hooks.cpp:250` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.cpp:476` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/House/Hooks.cpp:157` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.cpp:649` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Ext/BuildingType/Hooks.Upgrade.cpp:121` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
 - masked: no unique anchor in vendor/ra2-decomp
@@ -291,26 +211,6 @@ Phobos `src/Ext/BuildingType/Hooks.Upgrade.cpp:121` - kind `apply`, macro `?`
 
 Phobos `src/Ext/BuildingType/Hooks.Upgrade.cpp:117` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:3707` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/TerrainType/Hooks.Passable.cpp:115` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:894` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Building/Body.cpp:671` - kind `function_jump`, macro `FUNCTION_JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -329,11 +229,6 @@ Phobos `src/Phobos.cpp:451` - kind `apply`, macro `?`
 
 Phobos `src/Phobos.cpp:418` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:3432` - kind `jump`, macro `JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -367,33 +262,8 @@ Phobos `src/Misc/Hooks.BugFixes.cpp:32` - kind `jump`, macro `?`
 
 ## 
 
-Phobos `src/Misc/Hooks.INIInheritance.cpp:303` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Misc/Hooks.BugFixes.cpp:33` - kind `jump`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.Misc.cpp:915` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Unit/Hooks.SimpleDeployer.cpp:266` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Unit/Hooks.SimpleDeployer.cpp:269` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/TechnoType/Hooks.MatrixOp.cpp:604` - kind `function_jump`, macro `FUNCTION_JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -438,26 +308,6 @@ Phobos `src/Ext/TAction/Hooks.cpp:124` - kind `jump`, macro `JUMP`
 
 ## 
 
-Phobos `src/Misc/Hooks.LightEffects.cpp:40` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.WeaponEffects.cpp:78` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:1763` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:1764` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Misc/SyncLogging.cpp:679` - kind `function_jump`, macro `FUNCTION_JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
@@ -486,11 +336,6 @@ Phobos `src/Phobos.cpp:417` - kind `apply`, macro `?`
 
 ## 
 
-Phobos `src/Misc/Hooks.BugFixes.cpp:895` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Phobos.cpp:442` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
 - masked: no unique anchor in vendor/ra2-decomp
@@ -499,11 +344,6 @@ Phobos `src/Phobos.cpp:442` - kind `apply`, macro `?`
 
 Phobos `src/Phobos.cpp:445` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:893` - kind `jump`, macro `JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -574,11 +414,6 @@ Phobos `src/Ext/Techno/Hooks.Airstrike.cpp:6` - kind `jump`, macro `?`
 
 ## 
 
-Phobos `src/Misc/Hooks.BugFixes.cpp:812` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Misc/Selection.cpp:184` - kind `function_jump`, macro `?`
 - masked: no jump/patch macro around the site
 - masked: no unique anchor in vendor/ra2-decomp
@@ -591,53 +426,8 @@ Phobos `src/Misc/MessageColumn.cpp:1094` - kind `function_jump`, macro `?`
 
 ## 
 
-Phobos `src/Misc/Hooks.BugFixes.cpp:855` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:856` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:1526` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:1525` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:1497` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:896` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:897` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Ext/Techno/Hooks.TargetEvaluation.cpp:259` - kind `function_jump`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Unit/Body.cpp:457` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/CaptureManager/Hooks.cpp:199` - kind `function_jump`, macro `FUNCTION_JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -666,11 +456,6 @@ Phobos `src/Ext/Techno/Hooks.Firing.cpp:472` - kind `jump`, macro `?`
 
 ## 
 
-Phobos `src/Misc/Hooks.BugFixes.cpp:3337` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Phobos.cpp:457` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
 - masked: no unique anchor in vendor/ra2-decomp
@@ -689,48 +474,8 @@ Phobos `src/Phobos.cpp:478` - kind `apply`, macro `?`
 
 ## 
 
-Phobos `src/Ext/Techno/Hooks.ReceiveDamage.cpp:544` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:546` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.cpp:652` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/TechnoType/Hooks.MatrixOp.cpp:1034` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.cpp:650` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.cpp:651` - kind `function_jump`, macro `FUNCTION_JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Ext/Techno/Hooks.cpp:2442` - kind `function_jump`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:1481` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Misc/Hooks.BugFixes.cpp:891` - kind `jump`, macro `JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -741,18 +486,8 @@ Phobos `src/Ext/Techno/Hooks.cpp:2379` - kind `function_jump`, macro `?`
 
 ## 
 
-Phobos `src/Misc/Hooks.BugFixes.cpp:892` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Misc/Selection.cpp:178` - kind `function_jump`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/Techno/Hooks.cpp:57` - kind `jump`, macro `JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
@@ -775,11 +510,6 @@ Phobos `src/Phobos.cpp:419` - kind `apply`, macro `?`
 
 ## 
 
-Phobos `src/Ext/Unit/Hooks.Harvester.cpp:279` - kind `jump`, macro `JUMP`
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
 Phobos `src/Ext/Unit/Hooks.Firing.cpp:5` - kind `jump`, macro `?`
 - masked: no jump/patch macro around the site
 - masked: no unique anchor in vendor/ra2-decomp
@@ -788,11 +518,6 @@ Phobos `src/Ext/Unit/Hooks.Firing.cpp:5` - kind `jump`, macro `?`
 
 Phobos `src/Phobos.cpp:469` - kind `apply`, macro `?`
 - masked: no jump/patch macro around the site
-- masked: no unique anchor in vendor/ra2-decomp
-
-## 
-
-Phobos `src/Ext/TechnoType/Hooks.MatrixOp.cpp:1125` - kind `function_jump`, macro `FUNCTION_JUMP`
 - masked: no unique anchor in vendor/ra2-decomp
 
 ## 
