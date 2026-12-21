@@ -50,8 +50,8 @@ android {
         applicationId 'io.github.ra2native.RA2'
         minSdk 24
         targetSdk 35
-        versionCode 11
-        versionName '0.1.4-android B11'
+        versionCode 12
+        versionName '0.1.4-android B12'
         // The native capability descriptor's Java face (NativeCapabilities.java):
         // the same `withAres` input that passes RA2_YR_EXTENSION to CMake.
         buildConfigField 'boolean', 'RA2_PHOBOS', 'true'
@@ -133,12 +133,50 @@ android {
     // SDL's Java activity is read from the SDL source tree, never copied into this repository.
     sourceSets.main {
         java.srcDirs += ["${sdlSource}/android-project/app/src/main/java"]
+        // Keep the Android APK's corresponding-source and third-party notices
+        // beside the binary. These are generated from the exact source tree
+        // and SDL checkout used by this build.
+        assets.srcDir("$buildDir/generated/ra2-licenses")
     }
 
     lint {
         abortOnError false
     }
 }
+
+tasks.register('stageReleaseNotices', Copy) {
+    into "$buildDir/generated/ra2-licenses/licenses"
+    from(rootProject.file('../LICENSE'))
+    from(rootProject.file('../THIRD_PARTY.md'))
+    from(rootProject.file('../vendor/ra2-rebuild/LICENSE.md'))
+    from(rootProject.file('../vendor/ra2-decomp/COPYING.md'))
+    from(rootProject.file('../vendor/ra2-decomp/LICENSE'))
+    from(rootProject.file('../vendor/tibsun/LICENSE.md'))
+    from({ file("${sdlSource}/LICENSE.txt") })
+    doFirst {
+        if (!sdlSource || !file("${sdlSource}/LICENSE.txt").isFile()) {
+            throw new GradleException('SDL3 LICENSE.txt is required for the APK notice payload')
+        }
+    }
+    doLast {
+        def sha = (project.findProperty('buildSha') ?: System.getenv('GITHUB_SHA') ?: 'local').toString()
+        def source = new File(destinationDir, 'SOURCE.txt')
+        source.text = """RA2Modern Android corresponding source
+
+License: GNU GPL version 3 or later. See LICENSE in this folder.
+Engine source commit: ${sha}
+Source: https://github.com/shietgrupe-cpu13/redalert2-modern/tree/${sha}
+Build profile: Phobos-only (RA2_PHOBOS=true, RA2_ARES=false).
+Phobos provenance pin: 6878a4949cc54e19cf998b7b7656091779485d0f.
+SDL3: 3.4.2 (its license is in SDL3-LICENSE.txt).
+
+The linked engine, Android source and build scripts are in the source commit above.
+The source repository includes the vendored engine license texts and provenance records.
+"""
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn 'stageReleaseNotices' }
 
 // The Ares+Phobos lane exists only when there is an extension tree: a plain
 // `./gradlew assemble` must not package a Phobos-only library under an Ares
