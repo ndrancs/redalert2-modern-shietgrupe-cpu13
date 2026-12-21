@@ -36,6 +36,8 @@ int failures = 0;
     } while (0)
 
 extern "C" bool ra2port_mod_string(int index, char const **label, char const **text);
+extern "C" int ra2port_mod_active();
+extern "C" int ra2port_add_mod_csf(void const *data, unsigned int size, char const *source);
 
 void put32(std::string &out, uint32_t value)
 {
@@ -63,8 +65,10 @@ int main()
 {
     ra2port::set_mod_dir("/tmp/previous-mod");
     CHECK(ra2port::mod_dir() && std::string(ra2port::mod_dir()) == "/tmp/previous-mod");
+    CHECK(ra2port_mod_active());
     ra2port::set_mod_dir(nullptr); // a vanilla/game swap drops the previous mod root
     CHECK(ra2port::mod_dir() == nullptr);
+    CHECK(!ra2port_mod_active());
 
     char const *label = nullptr;
     char const *text = nullptr;
@@ -78,7 +82,7 @@ int main()
     CHECK(!ra2port_mod_string(-1, &label, &text));          // a negative index
     unsigned int generation = ra2port_mod_string_generation();
     std::string csf = make_csf("TXT_A", u"CSF text");
-    CHECK(ra2port::add_mod_csf(csf.data(), csf.size(), "fixture"));
+    CHECK(ra2port_add_mod_csf(csf.data(), static_cast<unsigned int>(csf.size()), "fixture"));
     CHECK(ra2port_mod_string_generation() != generation);
     std::string csf_add = make_csf("TXT_C", u"archive text");
     CHECK(ra2port::add_mod_csf(csf_add.data(), csf_add.size(), "fixture"));

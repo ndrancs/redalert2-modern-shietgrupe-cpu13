@@ -389,6 +389,16 @@ bool add_mod_csf(const void *data, size_t size, const char *source)
     return true;
 }
 
+extern "C" int ra2port_mod_active()
+{
+    return mod_dir() ? 1 : 0;
+}
+
+extern "C" int ra2port_add_mod_csf(const void *data, unsigned int size, const char *source)
+{
+    return add_mod_csf(data, static_cast<size_t>(size), source) ? 1 : 0;
+}
+
 void set_mod_sources(const std::string &ini_text)
 {
     mod_sources() = modres::SourceTable{};
