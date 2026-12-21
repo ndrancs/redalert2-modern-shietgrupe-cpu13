@@ -1,14 +1,28 @@
 # Android public release readiness
 
-Audit date: 2026-12-21
-Branch: `android-port`, based on `514c322` plus the local changes listed by `git status`
+Audit date: 2026-12-22
+Branch: `android-port`
 Purpose: record what can be shipped publicly, the evidence for compatibility claims, and what is still required.
 
 ## Decision
 
-The standard Android build is a **Phobos-capable test build**, not yet a release-ready claim of broad Phobos mod compatibility. The separately configured Ares+Phobos build must remain private. Do not publish an APK containing the pinned `lastowl/ra2yr-ares` implementation unless the licensing conflict is resolved in writing and the combined distribution is reviewed.
+The standard Android build can be published as an explicitly labelled **Phobos-only community test prerelease**. It is not a release-ready claim of broad Phobos mod compatibility. The separately configured Ares+Phobos build must remain private. Do not publish an APK containing the pinned `lastowl/ra2yr-ares` implementation unless the licensing conflict is resolved in writing and the combined distribution is reviewed.
 
 No retail game files or mod assets belong in the repository or APK. Players provide their own Yuri's Revenge installation and mod files.
+
+## B13 community test scope
+
+The intended B13 artifact is built from the public `android-port` branch with
+`RA2_PHOBOS=true` and `RA2_ARES=false`. It includes the launcher path that lets
+same-game Ares-marked mods start as explicit compatibility experiments, plus
+recent prerequisite, mod resource and command-rail changes. A warning or a
+successful launch is not support for the missing Ares behaviors.
+
+The default menu and sound paths are part of the reconstructed game engine;
+custom mod menu themes, colors, settings and sounds have not been validated as
+a complete subsystem. Ares-specific menu behavior is not implemented by the
+Phobos-only APK. Mental Omega has not been shown to start a skirmish or reach
+gameplay in this build.
 
 ## Compatibility supported by current evidence
 
@@ -26,7 +40,7 @@ These are bounded capabilities, not a claim that a named large mod works end to 
 - The existing `mission_soak.py` can run deterministic bounded campaign missions when supplied with the user's game files. New declarative assertions can reject missing outcomes, but a no-data run is a skip, not a pass.
 - `mission_soak.py --assertions` now supports allowlisted fields and typed operators; its offline contract tests are part of Python preflight. It still needs user-supplied fixtures and actual scenario manifests before any gameplay claim.
 - Main-menu behavior for arbitrary mods, complete prerequisites/build eligibility, custom assets and broad Phobos key coverage remain unverified. Track them by subsystem and scenario, not by hook count.
-- The regular Android APK is currently described by `android/app/build.gradle` as a test build and is not published by that project. A public release needs a reproducible APK receipt, source revision, device install test, notices, and a public corresponding-source link.
+- A public test prerelease still needs a reproducible APK receipt, source revision, applicable notices, and a public corresponding-source link. Device and real-mod tests are required before upgrading compatibility claims or calling it a stable release.
 
 ## Licensing and provenance
 

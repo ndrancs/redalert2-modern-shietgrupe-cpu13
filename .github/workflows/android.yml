@@ -363,14 +363,11 @@ jobs:
             android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/*.so
           if-no-files-found: warn
 
-  # The Ares+Phobos configuration (PLAN2.md): the same combined engine built with the
-  # pinned ra2yr-ares tree as an engine extension (RA2_YR_EXTENSION). The Ares tree is a
-  # separate source tree with its own licence (BSD-4-Clause), fetched at an exact
-  # revision, never merged into this repository. No APK is produced here yet: this lane
-  # proves that the extension configures, compiles and links; the private APK delivery
-  # comes once it does.
+  # Ares-derived build outputs are restricted to the separate private workflow.
+  # Keep this legacy compile lane disabled: its public Actions artifacts would expose
+  # an Ares-linked library even though it does not package an APK.
   ares-phobos:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.build_ares_apk }}
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
