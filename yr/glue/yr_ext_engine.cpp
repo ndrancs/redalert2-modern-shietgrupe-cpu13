@@ -448,6 +448,12 @@ void YR_Ext_House_Factory_Clear(HouseClass *house, BuildingClass *factory, Techn
 	yr_ext_house_factory_clear(house, category, factory);
 }
 
+void YR_Ext_House_Factory_Destroyed(BuildingClass *factory)
+{
+	if (!factory) return;
+	yr_ext_house_factory_destroyed(factory);
+}
+
 // Dumps one type's INI section into the host table: the generic half of the
 // class-A conversion (tools/ini_converter.py proposes the rows). The host owns
 // the typed parsing; this only reads every entry of the section.

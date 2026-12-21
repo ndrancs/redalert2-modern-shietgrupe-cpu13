@@ -392,6 +392,7 @@ int yr_ext_bullet_safety_altitude(void const *type_key, int fallback);
  * this factory), 0 when another factory holds it; clear removes only a match. */
 int yr_ext_house_factory_claim(void *house, int category, void *factory);
 void yr_ext_house_factory_clear(void *house, int category, void *factory);
+void yr_ext_house_factory_destroyed(void *factory);
 
 /* The generic INI value table (class-A conversion): the seam dumps a type's
  * whole INI section, the consumers parse typed values. Storing an empty value

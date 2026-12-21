@@ -46,6 +46,22 @@ inline bool clear(ParallelSlots &slots, int category, void *factory)
     return true;
 }
 
+// A factory can be destroyed before the product-exit hook clears its slot.
+// Remove its pointer from every category so allocator reuse cannot make a
+// later building appear to own the old factory's queue.
+inline bool clear_factory(ParallelSlots &slots, void *factory)
+{
+    if (!factory) return false;
+    bool removed = false;
+    for (int i = 0; i < FactoryCategory_Count; ++i) {
+        if (slots.factory[i] == factory) {
+            slots.factory[i] = nullptr;
+            removed = true;
+        }
+    }
+    return removed;
+}
+
 inline bool empty(ParallelSlots const &slots)
 {
     for (int i = 0; i < FactoryCategory_Count; ++i)
