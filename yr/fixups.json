@@ -78,12 +78,6 @@
    "why": "A cast of the converted cell to a const reference, which the RA2 tree's port rewrites turn into an lvalue helper that cannot take this spelling; Move_To takes the CoordStruct by value, so a value cast passes the same coordinate."
   },
   {
-   "file": "src/map.cpp",
-   "old": "bool HashTableClass<unsigned int, SubzoneConnectionStruct>::Add_Object(int bucket_index, ObjectType const & object)",
-   "new": "template<> bool HashTableClass<unsigned int, SubzoneConnectionStruct>::Add_Object(int bucket_index, ObjectType const & object)",
-   "why": "An explicit specialisation of a class template's member needs template<> in ISO C++; VC6 took it without."
-  },
-  {
    "file": "src/version.cpp",
    "regex": true,
    "old": "extern \"C\" \\{\\nDWORD __stdcall GetFileVersionInfoSizeA\\(LPSTR filename, LPDWORD handle\\);\\nBOOL __stdcall GetFileVersionInfoA\\(LPSTR filename, DWORD handle, DWORD size, LPVOID block\\);\\nBOOL __stdcall VerQueryValueA\\(LPVOID block, LPSTR sub, LPVOID \\* buffer, UINT \\* len\\);\\n\\}",
@@ -160,12 +154,6 @@
    "old": "for the building %s\\n\", obj->Class->IniName);",
    "new": "for the building %s\\n\", (const char *)obj->Class->IniName);",
    "why": "A TStringID object passed through a debug print's varargs: VC6 copied its bytes onto the stack, so %s read its first four bytes as a pointer; clang refuses a class through varargs (and would trap). The name's text is what the message wants; the print is the debug output (FUN_004068E0)."
-  },
-  {
-   "file": "src/worlddom.cpp",
-   "old": "sprintf(buffer, \"TheaterChoice%sMenu\", *WorldDominationTour::FUN_007AF2A0(side));",
-   "new": "sprintf(buffer, \"TheaterChoice%sMenu\", (*WorldDominationTour::FUN_007AF2A0(side)).get());",
-   "why": "A Wstring object passed to %s: VC6 pushed the object's bytes and the format read the first four as its value, which is the Wstring's text pointer (its first member). clang refuses a class through varargs; get() passes that pointer."
   },
   {
    "file": "src/mainloop.cpp",
@@ -323,7 +311,7 @@
   },
   {
    "file": "src/startup.cpp",
-   "old": "\t\t\t__try {\n\t\t\t\tFUN_004068E0(\"Main_Game\\n\");\n\t\t\t\tMain_Game(argc, argv);\n\t\t\t} __except(Exception_Handler(GetExceptionCode(), GetExceptionInformation())) {}\n",
+   "old": "\t\t\t__try {\n\t\t\t\tDebugString(\"Main_Game\\n\");\n\t\t\t\tMain_Game(argc, argv);\n\t\t\t} __except(Exception_Handler(GetExceptionCode(), GetExceptionInformation())) {}\n",
    "new": "\t\t\t{   /* NATIVE: no SEH frame on this target; the port's fault handler reports a crash */\n\t\t\t\tFUN_004068E0(\"Main_Game\\n\");\n\t\t\t\tMain_Game(argc, argv);\n\t\t\t}\n",
    "why": "P64: clang has no __try/__except for arm64 Mach-O; as the port's WinMain draft did, Main_Game runs without the x86 exception frame (the port's own fault handler reports and ends)."
   },
@@ -672,12 +660,6 @@
   },
   {
    "file": "src/ownrdraw.cpp",
-   "old": "type = *(int *)((char *)data + 0x6c);",
-   "new": "type = data->DialogID;",
-   "why": "FUN_00602490 reads the dialog id at its 32-bit offset 0x6C; natively the record's leading pointers are 8 bytes, so it is read by name (lane Y3; since P64 upstream names WinData's fields and this is the one raw read left)."
-  },
-  {
-   "file": "src/ownrdraw.cpp",
    "old": "\t\t\tint item = CallWindowProc(item_proc, owner, 0x199, sel, 0);",
    "new": "\t\t\tLRESULT item = CallWindowProc(item_proc, owner, 0x199, sel, 0);",
    "why": "Lane P66: OwnerDraw::ComboDropWindowHandler (FUN_0060D540, matched upstream since ac45ee9e) keeps the item's CB_GETITEMDATA (a WinNode pointer) in a 32-bit int; natively that cut the pointer and the drop list's paint faulted (yr-native-interface-size). Kept at pointer width (LRESULT); CB_ERR and 0 compare the same. Lane P91 (pin e6d7bf2b): upstream rewrote the paint (item_proc, sel); re-anchored, same native form."
@@ -988,12 +970,6 @@
    "old": "\t\t\t\tMap.Mouse_Left_Release(coord, cell, object, What_Action(cell, object, false));\n",
    "new": "\t\t\t\tActionType Yr_Modern_Left_Up(ObjectClass *&object, ActionType action, bool band);\n\t\t\t\tvoid Yr_Modern_Left_Done();\n\t\t\t\tMap.Mouse_Left_Release(coord, cell, object, Yr_Modern_Left_Up(object, What_Action(cell, object, false), IsRubberBand));\n\t\t\t\tYr_Modern_Left_Done();\n",
    "why": "lane Y8, Controls: Modern (native addition, not original behaviour; RA2's link/native_modern_controls.cpp rules on the YR tree's classes, glue/yr_enhancements.cpp). With Classic (the default and the Original preset) every Yr_Modern_* answer is the original's own value. This row: ScrollClass::Message_Handler 0x006930A0, WM_LBUTTONUP: the action Mouse_Left_Release performs (Modern: select, deselect on open ground, Shift toggles, a double click selects the type)."
-  },
-  {
-   "file": "src/house.cpp",
-   "old": "\tif (this == PlayerPtr && !DAT_00880990 && builder && object) {",
-   "new": "\tif (this == PlayerPtr && !Map.PendingObject && builder && object) {",
-   "why": "lane Y7: the pending placement and the interface modes are Map's own members at these addresses (0x0088098C..0x008809A0 = Map 0x0087F7E8 + 0x11A4 PendingObjectPtr, +0x11A8 PendingObject, +0x11AC PendingHouse, +0x11B2 IsPowerMode, +0x11B3 IsWaypointMode, +0x11B4 PlaceBeaconMode, +0x11B8 IsTargettingMode; display.h). The tree names them as separate globals (int-typed, pointers stored as int), which natively are other storage than Map's members, so a building picked up for placement (Manual_Place) never reached the placement code that reads Map.PendingObject, and its pointers were truncated to 32 bits. The same stores, to the members. (Lane Y15: kept: the tree declares these names int where the members are pointers, which yr_member_aliases.py does not merge.)"
   },
   {
    "file": "src/house.cpp",
@@ -1347,12 +1323,6 @@
    "why": "gamemd.exe's RocketLocomotionClass vtables (ILocomotion 0x007F0A90.., IPersistStream 0x007F0BE8) hold LocomotionClass's own Save (0x0055AA60), Do_Turn (0x0055AC30) and Mark_All_Occupation_Bits (0x004B6620): the rocket does not override them. The tree declared overrides it never defines (link-closure traps; a Soviet mission's save reached Save, lane Y12); the declarations go, so the class inherits them as the original does."
   },
   {
-   "file": "src/map.cpp",
-   "old": "extern int DAT_00ABDE88;\n",
-   "new": "#define DAT_00ABDE88 LEVEL_LEPTON_H   // the map unit's own copy of geometry.h's LEVEL_LEPTON_H (gamemd.exe 0x00ABDE88, set by its initialiser 0x005617E0)\n",
-   "why": "DAT_00ABDE88 is the map unit's copy of geometry.h's LEVEL_LEPTON_H (gamemd.exe's initialiser 0x005617E0 stores (int)(tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG * 0.5) there). Natively nothing set it: Is_Shrouded and the cell-height reads divided by zero (0 on arm64, a fault on x86-64; lane Y13)."
-  },
-  {
    "file": "src/team.cpp",
    "old": "void __fastcall LightningStorm_Start(int duration, int deferment, int center, bool flag);",
    "new": "void __fastcall FUN_00539EB0(int duration, int deferment, Cell cell, HouseClass * owner);",
@@ -1407,18 +1377,6 @@
    "why": "gamemd.exe's table at 0x00823FD4 holds 4 pointers followed by the strings they point to (TXT_WORST_CONNECTION .. TXT_BEST_CONNECTION). Declared without a bound, yr_data.py gave it the extent to the next known global and loaded those strings as pointer slots too, so the elements pointing at the strings reached the converted (doubled) pointer storage instead of the text: the network options' connection label. The bound is the table's own (lane Y15)."
   },
   {
-   "file": "src/init.cpp",
-   "old": "qsort(DAT_00B0E840, DAT_00B0E844, 8, FUN_0041C610);",
-   "new": "qsort(DAT_00B0E840, DAT_00B0E844, sizeof(TargetEntryStruct), FUN_0041C610);\t// NATIVE (lane Y15): the entry's native size",
-   "why": "Delete_All_Objects sorts TargetTracker's index table through raw names (DAT_00B0E840 the table, DAT_00B0E844 its count); gamemd.exe's 8-byte entry is 16 bytes natively (an int and a pointer). With the count now TargetTracker's own (yr_member_aliases.py) the sort ran with the 32-bit size and scrambled the table: the next scenario's Clear_Scenario faulted deleting a garbage pointer (lane Y15, the campaign chain)."
-  },
-  {
-   "file": "src/init.cpp",
-   "old": "extern int DAT_00B0E850;",
-   "new": "extern void * DAT_00B0E850;\t// NATIVE (lane Y15): TargetTracker's Archive, a pointer",
-   "why": "DAT_00B0E850 is TargetTracker's Archive (the last search's entry, a pointer); declared int it could not be bound to the member (yr_member_aliases.py), so Delete_All_Objects' reset after its sort missed the real Archive (lane Y15)."
-  },
-  {
    "file": "src/uicmnds.cpp",
    "append": "uicmnds_native.inc",
    "why": "lane N3: FUN_00732950 (gamemd.exe 0x00732950, select all units of the selected types) is unmatched in the YR tree and was a link-closure trap: the command bar's TypeSelect button and the TypeSelect key crashed the game (the user's Duo report, 2026-11-19). A NON-EXACT stand-in from gamemd.exe's instructions in its sibling FUN_00732280's shape, appended to the unit."
@@ -1432,12 +1390,6 @@
    "file": "src/planmgr.cpp",
    "append": "planmgr_planning_native.inc",
    "why": "lane N3: planning mode's functions unmatched in the YR tree (gamemd.exe 0x00637E00, 0x00638120, 0x00634E10, 0x00639CB0, 0x0063B550, 0x0063C690, 0x0063CAE0) were link-closure traps: the command bar's PlanningMode button with units selected stopped the game. NON-EXACT stand-ins from gamemd.exe's instructions on Red Alert 2's drafts' and the tree's filled twin's shapes."
-  },
-  {
-   "file": "src/planmgr.cpp",
-   "old": "\tDAT_00AC4C28 = 0;\n\tif (DAT_00AC4C1C && DAT_00AC4C25) {\n\t\tdelete DAT_00AC4C1C;\n\t\tDAT_00AC4C1C = 0;\n\t}\n\tDAT_00AC4C25 = false;\n\tDAT_00AC4C20 = 0;\n",
-   "new": "\tPlanningNodeClass::Unknown2.Clear();\n",
-   "why": "lane N3: FUN_0063B0A0 (planning mode's draw) empties the list of nodes drawn last frame through gamemd.exe's names for PlanningNodeClass::Unknown2's fields (DAT_00AC4C1C Vector, DAT_00AC4C20 VectorMax, DAT_00AC4C25 IsAllocated, DAT_00AC4C28 ActiveCount: 0x00AC4C18 + 4, 8, 0xD, 0x10), which natively are separate storage: the list was never emptied, each frame's Draw_Lead_Box added every node again, a node's destructor took out one copy only, and the next frame's hover test (FUN_00638E60) read a deleted node after a plan was committed. The same clear, on the list itself (what FUN_00638E20 does)."
   },
   {
    "file": "src/loaddlg.cpp",
@@ -1855,12 +1807,6 @@
    "why": "Lane P54 (the float-cast-overflow build's link): geometry.h defines CELL_NONE (a Cell, two shorts, 2-byte aligned) in every unit that includes it, and tools/weaken_duplicates.py keeps one definition (astar.cpp's). clang may raise the alignment of a unit's own copy to 4 and load the Cell with one 32-bit LDR (logic.cpp's LogicClass::AI under -fsanitize=float-cast-overflow), which ld64 refuses when the kept copy lands on a 2-byte boundary (arm64_lo12 fixup error); the release build linked by where the kept copy happened to fall. With every copy declared 4-byte aligned the kept one is too. The value and the layout of Cell are unchanged."
   },
   {
-   "file": "src/map.cpp",
-   "old": "#include \"cast.h\"\n",
-   "new": "#include \"cast.h\"\ntemplate<> bool HashTableClass<unsigned int, SubzoneConnectionStruct>::Add_Object(int bucket_index, ObjectType const & object);   // NATIVE: declared before its first use\n",
-   "why": "P64: VC6 accepts an explicit specialization defined after the member was used (map.cpp defines HashTableClass<unsigned, SubzoneConnectionStruct>::Add_Object at 0x00589E20 after the zone code calls it); clang requires it declared first. The declaration changes nothing else."
-  },
-  {
    "file": "src/srfcache.cpp",
    "old": "#include <new>\n",
    "new": "#include <new>\ntemplate<> char Dictionary<Wstring, SurfaceCacheEntry>::remove(Wstring &key);   // NATIVE: declared before its first use\n",
@@ -1886,7 +1832,7 @@
   },
   {
    "file": "src/init.cpp",
-   "old": "\tif (!CCFileClass::Is_There_Search_Drives()) {\n\t\tFUN_004068E0(\"Calling Force_CD_Available\\n\");",
+   "old": "if (!CCFileClass::Is_There_Search_Drives()) {",
    "new": "\tif (!CCFileClass::Is_There_Search_Drives() && !CD::Is_Override_Swap()) {   /* NATIVE: -CD. (lane P64) */\n\t\tFUN_004068E0(\"Calling Force_CD_Available\\n\");",
    "why": "P64: upstream matches Init_Game (0x0052BA60) with Init_CDROM_Access inline, which retired the port's draft. The native host passes -CD. (user decision 2026-11-08: no CD check); natively \".\" adds no search drive, so the original would ask for the disk. With -CD given (CD::Override_Swap), the -CD branch runs, as the retired draft did; --cd-check (no -CD) keeps the original check."
   },
@@ -2071,46 +2017,10 @@
    "why": "clang: the ObjectClass default IronCurtain is int with an empty body (the 4716 pragma at object.h:50 covers exactly this), so clang emits no ret and execution falls into the next inline function with the wrong stack cleanup. taction.cpp:1997 and super.cpp:758 call object->IronCurtain through an ObjectClass * (Cell_Occupier), so any non-Techno occupier (terrain, smudge) reaches this default. MSVC's empty body was a bare ret; return(0) makes it a defined no-op."
   },
   {
-   "file": "src/map.cpp",
-   "old": "Map.sub_657CE0();",
-   "new": "Map.Complete_Radar_Refresh();",
-   "why": "0x00657CE0 is RadarClass::Complete_Radar_Refresh (manifest.csv) and Map is a MouseClass, which derives from RadarClass through ScrollClass/TabClass/SidebarClass/PowerClass; the RA2 tree spells Map.Complete_Radar_Refresh() at the same sites. The real body never calls sub_657CE0, so this cannot recurse."
-  },
-  {
-   "file": "src/saveload.cpp",
-   "old": "Map.sub_657CE0();",
-   "new": "Map.Complete_Radar_Refresh();",
-   "why": "Same function (0x00657CE0, radar.cpp); the RA2 tree's Load_Game calls Map.Complete_Radar_Refresh."
-  },
-  {
-   "file": "src/techno.cpp",
-   "old": "Map.sub_657CE0();",
-   "new": "Map.Complete_Radar_Refresh();",
-   "why": "Same function (0x00657CE0, radar.cpp); the RA2 tree's TechnoClass calls Map.Complete_Radar_Refresh."
-  },
-  {
-   "file": "src/planmgr.cpp",
-   "old": "Line_In_Bounds",
-   "new": "Clip_Line_To_Rect",
-   "why": "0x007BC2B0 is Clip_Line_To_Rect (manifest.csv, declared xsurface.h:74 with the same prototype); the RA2 tree calls it by this name in Planning_Draw_Line. The real body never calls Line_In_Bounds."
-  },
-  {
-   "file": "src/radbeam.cpp",
-   "old": "Line_In_Bounds",
-   "new": "Clip_Line_To_Rect",
-   "why": "Same function (0x007BC2B0); the RA2 tree's RadBeam::Draw_Line calls Clip_Line_To_Rect."
-  },
-  {
    "file": "src/mpscore.cpp",
    "old": "struct OwnerDraw {\n\tstatic void __fastcall GetRectangle(HWND window, RECT * rect);\n};",
    "new": "extern BOOL Get_Display_Rect(HWND window, LPRECT rect);",
    "why": "0x00775690 is Get_Display_Rect (manifest.csv, windlg.cpp); the local OwnerDraw struct only gives it another name. The RA2 tree calls Get_Display_Rect directly."
-  },
-  {
-   "file": "src/mpscore.cpp",
-   "old": "OwnerDraw::GetRectangle(",
-   "new": "Get_Display_Rect(",
-   "why": "The struct has no definition; the real function is Get_Display_Rect."
   },
   {
    "file": "src/ownrdraw.cpp",
@@ -2165,18 +2075,6 @@
    "old": "Text = new MSTextLayout(text.text(), width);",
    "new": "Text = new MSTextLayout(text.text(), surface);",
    "why": "The surface goes to BinkHandle whole."
-  },
-  {
-   "file": "src/grphmenu.cpp",
-   "old": "new MSBinkAnim(bik, (int)AlternateSurface,",
-   "new": "new MSBinkAnim(bik, AlternateSurface,",
-   "why": "No truncation natively."
-  },
-  {
-   "file": "src/wdtmap.cpp",
-   "old": "new MSBinkAnim(buffer, (int)AlternateSurface,",
-   "new": "new MSBinkAnim(buffer, AlternateSurface,",
-   "why": "No truncation natively."
   },
   {
    "file": "src/sidebar.cpp",
