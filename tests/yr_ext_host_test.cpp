@@ -166,6 +166,35 @@ void test_prerequisite_alternatives_bridge()
     yr_ext_ini_store(&key, "Prerequisite.List1", nullptr);
 }
 
+void test_negative_prerequisite_bridge()
+{
+    int key = 80;
+    PrerequisiteFixture fixture;
+    yr_ext_ini_store(&key, "Prerequisite.Negative", "NATECH, NAWEAP");
+    fixture.owned = {"GAPILE"};
+    CHECK(yr_ext_negative_prerequisites(&key, &fixture, prerequisite_owned) == 0);
+    fixture.owned.insert("NAWEAP");
+    CHECK(yr_ext_negative_prerequisites(&key, &fixture, prerequisite_owned) == 1);
+    yr_ext_ini_store(&key, "Prerequisite.Negative", "UNKNOWN");
+    CHECK(yr_ext_negative_prerequisites(&key, &fixture, prerequisite_owned) == -1);
+    yr_ext_ini_store(&key, "Prerequisite.Negative", "");
+    CHECK(yr_ext_negative_prerequisites(&key, &fixture, prerequisite_owned) == 0);
+    yr_ext_ini_store(&key, "Prerequisite.Negative", nullptr);
+}
+
+void test_required_theater_bridge()
+{
+    int key = 81;
+    yr_ext_ini_store(&key, "Prerequisite.RequiredTheaters", "SNOW, NEWURBAN");
+    CHECK(yr_ext_required_theater(&key, "SNOW") == 1);
+    CHECK(yr_ext_required_theater(&key, "DESERT") == 0);
+    yr_ext_ini_store(&key, "Prerequisite.RequiredTheaters", "UNKNOWN");
+    CHECK(yr_ext_required_theater(&key, "SNOW") == -1);
+    yr_ext_ini_store(&key, "Prerequisite.RequiredTheaters", "");
+    CHECK(yr_ext_required_theater(&key, "SNOW") == 1);
+    yr_ext_ini_store(&key, "Prerequisite.RequiredTheaters", nullptr);
+}
+
 // The engine's INI in a test: sections of ordered key/value pairs.
 std::map<std::string, std::map<std::string, std::string>> sections;
 std::map<std::string, std::vector<std::string>> order;
@@ -1264,6 +1293,8 @@ int main(int argc, char **argv)
     type_immune_to_crit();
     test_build_limit_group_bridge();
     test_prerequisite_alternatives_bridge();
+    test_negative_prerequisite_bridge();
+    test_required_theater_bridge();
 
     // Last: a reset tears the shared state down, so nothing after it may
     // depend on the registries loaded above.

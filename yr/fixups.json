@@ -2981,9 +2981,15 @@
   },
   {
    "file": "src/house.cpp",
-   "old": "\t\tint i = 0; for(; i < pre.Count(); i++) {",
-   "new": "\t\t{ extern int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *, TechnoTypeClass const *); int yr_prerequisite = YR_Ext_House_Prerequisite_Alternatives(this, ttype); if (yr_prerequisite < 0) return(0); if (yr_prerequisite > 0) goto classify; }\n\t\tint i = 0; for(; i < pre.Count(); i++) {",
-   "why": "Implement Ares-documented Prerequisite.Lists/List0/List# behavior from the official Prerequisites specification (https://ares-developers.github.io/Ares-docs/new/prerequisites.html) at the verified HouseClass::Can_Build seam. The host side table evaluates OR-of-AND lists; List0 replaces the stock list, otherwise an unsatisfied extension list leaves the engine's vanilla check in control. Building and installed-upgrade ownership are resolved by verified reconstructed engine APIs. No Ares source or headers are used and no saved class layout changes."
+   "old": "\t\tif (ttype->IsUnbuildable) return(0);",
+   "new": "\t\tif (ttype->IsUnbuildable) return(0);\n\t\t{ extern int YR_Ext_House_Negative_Prerequisites(HouseClass const *, TechnoTypeClass const *); if (YR_Ext_House_Negative_Prerequisites(this, ttype) > 0) return(0); }\n\t\t{ extern int YR_Ext_House_Required_Theater(TechnoTypeClass const *); if (YR_Ext_House_Required_Theater(ttype) == 0) return(0); }",
+   "why": "Implement Ares-documented Prerequisite.Negative= and Prerequisite.RequiredTheaters= from the official prerequisite specification (https://ares-developers.github.io/Ares-docs/new/prerequisites.html). Evaluate both before the engine's PrerequisiteOverride path so an override cannot bypass either restriction. Resolve ownership and the active scenario theater through verified engine APIs and host side tables; unsupported values are logged and masked. No Ares code or headers are used and no saved class layout changes."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (!Is_Human_Player()) return(1);",
+   "new": "\t\t{ extern int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *, TechnoTypeClass const *); int yr_prerequisite = YR_Ext_House_Prerequisite_Alternatives(this, ttype); if (yr_prerequisite < 0) return(0); if (yr_prerequisite > 0) goto classify; }\n\n\t\tif (!Is_Human_Player()) return(1);",
+   "why": "Implement Ares-documented Prerequisite.Lists/List0/List# behavior from the official Prerequisites specification (https://ares-developers.github.io/Ares-docs/new/prerequisites.html) before the vanilla AI early return. Human players fall back to the engine's exact original list when no alternate list passes; AI evaluation checks that original list through verified building and upgrade ownership APIs. List0 replaces the original. No Ares code or headers are used and no saved class layout changes."
   },
   {
    "file": "src/house.cpp",

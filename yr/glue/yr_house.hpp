@@ -602,4 +602,62 @@ inline PrerequisiteAlternativeDecision prerequisite_alternatives(
     return out;
 }
 
+struct NegativePrerequisiteDecision {
+    bool blocks = false;
+    bool malformed = false;
+};
+
+inline NegativePrerequisiteDecision negative_prerequisites(
+    std::string const &list,
+    std::function<int(std::string const &)> const &owned)
+{
+    NegativePrerequisiteDecision out;
+    bool malformed = false;
+    std::vector<std::string> names = parse_prerequisite_buildings(list, &malformed);
+    out.malformed = malformed;
+    if (malformed) return out;
+    for (std::string const &name : names) {
+        int result = owned ? owned(name) : -1;
+        if (result < 0) {
+            out.malformed = true;
+            return out;
+        }
+        if (result > 0) {
+            out.blocks = true;
+            return out;
+        }
+    }
+    return out;
+}
+
+struct RequiredTheaterDecision {
+    bool configured = false;
+    bool allowed = true;
+    bool malformed = false;
+};
+
+inline RequiredTheaterDecision required_theaters(
+    std::string const &list,
+    std::string const &current_theater)
+{
+    RequiredTheaterDecision out;
+    bool malformed = false;
+    std::vector<std::string> names = parse_prerequisite_buildings(list, &malformed);
+    out.malformed = malformed;
+    if (malformed) return out;
+    out.configured = !names.empty();
+    if (!out.configured) return out;
+    out.allowed = false;
+    for (std::string const &name : names) {
+        if (name != "TEMPERATE" && name != "SNOW" && name != "URBAN" &&
+            name != "DESERT" && name != "LUNAR" && name != "NEWURBAN") {
+            out.malformed = true;
+            out.allowed = true;
+            return out;
+        }
+        if (name == current_theater) out.allowed = true;
+    }
+    return out;
+}
+
 }  // namespace yr_ext

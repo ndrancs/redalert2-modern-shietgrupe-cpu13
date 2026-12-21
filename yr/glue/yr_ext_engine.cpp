@@ -30,6 +30,7 @@
 #include "combat.h"
 #include "cell.h"
 #include "conquer.h"
+#include "scenario.h"
 #include "mission.h"
 #include "map.h"
 #include "radsite.h"
@@ -703,9 +704,54 @@ static int YR_Ext_Prerequisite_Building_Owned(void *context, char const *name)
 	return 0;
 }
 
+static bool YR_Ext_House_Default_Prerequisites(HouseClass *house, TechnoTypeClass *type)
+{
+	TypeList<int> const &pre = type->Prerequisite;
+	for (int i = 0; i < pre.Count(); ++i) {
+		TypeList<int> const *group = 0;
+		switch (pre[i]) {
+		case -1: group = &Rule->PrerequisitePower; break;
+		case -2: group = &Rule->PrerequisiteFactory; break;
+		case -3: group = &Rule->PrerequisiteBarracks; break;
+		case -4: group = &Rule->PrerequisiteRadar; break;
+		case -5: group = &Rule->PrerequisiteTech; break;
+		case -6: group = &Rule->PrerequisiteProc; break;
+		default: {
+			int owned = pre[i] >= 0 && pre[i] < BuildingTypes.Count()
+				? YR_Ext_Prerequisite_Building_Owned(house, BuildingTypes[pre[i]]->Name()) : -1;
+			if (owned <= 0) return false;
+			continue;
+		}
+		}
+		bool found = false;
+		for (int j = 0; j < group->Count(); ++j)
+			if (house->ABQuantity.Value((*group)[j]) > 0) { found = true; break; }
+		if (pre[i] == -6 && Rule->PrerequisiteProcAlternate &&
+			house->AUQuantity.Value(Rule->PrerequisiteProcAlternate->HeapID) > 0) found = true;
+		if (!found) return false;
+	}
+	return true;
+}
+
 int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *house, TechnoTypeClass const *type)
 {
-	return yr_ext_prerequisite_alternatives(type, (void *)house, YR_Ext_Prerequisite_Building_Owned);
+	int result = yr_ext_prerequisite_alternatives(type, (void *)house, YR_Ext_Prerequisite_Building_Owned);
+	if (result || !house || house->Is_Human_Player() ||
+		!yr_ext_ini_has(type, "Prerequisite.Lists") || yr_ext_ini_int((void *)type, "Prerequisite.Lists", 0) <= 0)
+		return result;
+	return YR_Ext_House_Default_Prerequisites((HouseClass *)house, (TechnoTypeClass *)type) ? 1 : -1;
+}
+
+int YR_Ext_House_Negative_Prerequisites(HouseClass const *house, TechnoTypeClass const *type)
+{
+	return yr_ext_negative_prerequisites(type, (void *)house, YR_Ext_Prerequisite_Building_Owned);
+}
+
+int YR_Ext_House_Required_Theater(TechnoTypeClass const *type)
+{
+	static char const *names[] = { "TEMPERATE", "SNOW", "URBAN", "DESERT", "NEWURBAN", "LUNAR" };
+	if (!Scen || Scen->Theater < THEATER_FIRST || Scen->Theater >= THEATER_COUNT) return -1;
+	return yr_ext_required_theater(type, names[Scen->Theater]);
 }
 
 // Dumps one type's INI section into the host table: the generic half of the

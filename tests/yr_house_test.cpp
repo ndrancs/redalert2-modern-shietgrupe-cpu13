@@ -365,6 +365,24 @@ void test_prerequisite_alternatives()
             return name == "NO_SUCH_BUILDING" ? -1 : 0;
         });
     CHECK(unknown.malformed && unknown.replace_default && !unknown.satisfied);
+    auto negative = negative_prerequisites("NATECH, NAWEAP", [](std::string const &name) {
+        return name == "NAWEAP" ? 1 : 0;
+    });
+    CHECK(negative.blocks && !negative.malformed);
+    negative = negative_prerequisites("NATECH, NAWEAP", [](std::string const &) { return 0; });
+    CHECK(!negative.blocks && !negative.malformed);
+    negative = negative_prerequisites("UNKNOWN", [](std::string const &) { return -1; });
+    CHECK(!negative.blocks && negative.malformed);
+    negative = negative_prerequisites("", [](std::string const &) { return 0; });
+    CHECK(!negative.blocks && !negative.malformed);
+    auto theaters = required_theaters("SNOW, NEWURBAN", "SNOW");
+    CHECK(theaters.configured && theaters.allowed && !theaters.malformed);
+    theaters = required_theaters("SNOW, NEWURBAN", "DESERT");
+    CHECK(theaters.configured && !theaters.allowed && !theaters.malformed);
+    theaters = required_theaters("NOT_A_THEATER", "SNOW");
+    CHECK(theaters.malformed && theaters.allowed);
+    theaters = required_theaters("", "SNOW");
+    CHECK(!theaters.configured && theaters.allowed);
     bool malformed = false;
     CHECK(parse_prerequisite_buildings(" GAPILE, GATECH ", &malformed).size() == 2 && !malformed);
 }

@@ -440,6 +440,13 @@ int yr_ext_ini_bool(void *type_key, char const *key, int fallback);
 typedef int (*yr_ext_prerequisite_owned_fn)(void *context, char const *building);
 int yr_ext_prerequisite_alternatives(void const *type_key, void *context,
                                      yr_ext_prerequisite_owned_fn owned);
+/* Ares-documented Prerequisite.Negative adapter: 1 blocks construction,
+ * 0 allows the engine's normal prerequisite path, -1 means unsupported input. */
+int yr_ext_negative_prerequisites(void const *type_key, void *context,
+                                  yr_ext_prerequisite_owned_fn owned);
+/* Ares-documented Prerequisite.RequiredTheaters adapter: 1 allows the current
+ * theater, 0 blocks it, -1 means unsupported input (masked by the engine). */
+int yr_ext_required_theater(void const *type_key, char const *current_theater);
 
 /* The site the weapon created (or added to) takes the weapon's RadType; the
  * first type a site has stays. The firing house and invoker techno are kept

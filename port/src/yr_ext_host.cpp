@@ -2260,6 +2260,42 @@ int yr_ext_prerequisite_alternatives(void const *type_key, void *context,
     return decision.satisfied ? 1 : 0;
 }
 
+int yr_ext_negative_prerequisites(void const *type_key, void *context,
+                                  yr_ext_prerequisite_owned_fn owned)
+{
+    if (!ext_enabled() || !type_key || !owned ||
+        !yr_ext_ini_has(type_key, "Prerequisite.Negative")) return 0;
+    auto is_owned = [context, owned](std::string const &name) {
+        return owned(context, name.c_str());
+    };
+    yr_ext::NegativePrerequisiteDecision decision = yr_ext::negative_prerequisites(
+        yr_ext_ini_string(type_key, "Prerequisite.Negative"), is_owned);
+    if (decision.malformed) {
+        static std::set<void const *> warned;
+        if (warned.insert(type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported Prerequisite.Negative input; unknown or malformed entries are masked\n",
+                    type_key);
+        return -1;
+    }
+    return decision.blocks ? 1 : 0;
+}
+
+int yr_ext_required_theater(void const *type_key, char const *current_theater)
+{
+    if (!ext_enabled() || !type_key || !current_theater || !*current_theater ||
+        !yr_ext_ini_has(type_key, "Prerequisite.RequiredTheaters")) return 1;
+    yr_ext::RequiredTheaterDecision decision = yr_ext::required_theaters(
+        yr_ext_ini_string(type_key, "Prerequisite.RequiredTheaters"), current_theater);
+    if (decision.malformed) {
+        static std::set<void const *> warned;
+        if (warned.insert(type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported Prerequisite.RequiredTheaters input; unknown or malformed entries are masked\n",
+                    type_key);
+        return -1;
+    }
+    return decision.allowed ? 1 : 0;
+}
+
 int yr_ext_ini_int(void *type_key, char const *key, int fallback)
 {
     char const *text = yr_ext_ini_string(type_key, key);
