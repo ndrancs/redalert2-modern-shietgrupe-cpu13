@@ -207,12 +207,16 @@ void one_shield()
 // (AddressSanitizer reports it in CI's sanitizer run).
 void reset_releases_state()
 {
+    // The BuildLimit fixture performs a fresh rules load near the end of the
+    // suite. Recreate the engine's per-type cache before using HTNK here.
+    yr_ext_cache_type(&htnk_key, "HTNK");
     void *techno = (void *)77;
     yr_ext_techno_init(techno, &htnk_key, "HTNK");
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);   // the shield is live
     ra2port::ext_reset();
     ra2port::ext_configure(true, false);
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+    yr_ext_cache_type(&htnk_key, "HTNK");
     // The old pointer has no shield any more: the damage passes untouched.
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
 }
