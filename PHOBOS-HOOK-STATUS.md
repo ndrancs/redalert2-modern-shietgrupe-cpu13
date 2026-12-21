@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2014 |
+| remaining | 2013 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2014 |
+| mapped | 2013 |
 | implemented | 4 |
 | integrated | 7 |
-| host_tested | 50 |
+| host_tested | 51 |
 | gameplay_validated | 0 |
 | unsupported | 24 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2075 |
-| implemented or better | 61 |
-| integrated or better | 57 |
-| host_tested or better | 50 |
+| implemented or better | 62 |
+| integrated or better | 58 |
+| host_tested or better | 51 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -309,7 +309,7 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 8 | 0 | 0 | 457 | 1 remaining, 9 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 9 | 0 | 0 | 456 | 1 remaining, 9 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 11 | 0 | 0 | 285 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
@@ -2313,7 +2313,7 @@ None: every sidecar entry matches a site.
 | 0x006FC8F5 | hook | TechnoClass_CanFire_SkipROF | src/Misc/Hooks.BugFixes.cpp:2717 | src/techno.cpp | 2117 | agree | mapped | - | - | - | - |
 | 0x006FCA26 | hook | TechnoClass_CanFire_RevertAresOpenTopCloakFix | src/Ext/Techno/Hooks.Cloak.cpp:179 | src/techno.cpp | 2422 | agree | mapped | - | - | - | - |
 | 0x006FCB64 | hook | TechnoClass_ReplaceArmorWithShields | src/Ext/Techno/Hooks.cpp:483 | src/techno.cpp | 2740 | agree | mapped | - | - | - | - |
-| 0x006FCBE6 | hook | TechnoClass_CanFire_BridgeAAFix | src/Ext/Techno/Hooks.Firing.cpp:573 | src/techno.cpp | 2870 | agree | mapped | - | - | - | - |
+| 0x006FCBE6 | hook | TechnoClass_CanFire_BridgeAAFix | src/Ext/Techno/Hooks.Firing.cpp:573 | Bridge-coordinate checks are skipped for airborne targets through yr_ext::can_fire_check_bridge_coordinates; ground targets retain native checks (yr/fixups.json, tests/yr_weapon_test.cpp). | 2870 | agree | host_tested | - | - | - | - |
 | 0x006FCD1D | hook | TechnoClass_CanFire_OpenTopCloakFix | src/Ext/Techno/Hooks.Cloak.cpp:201 | src/techno.cpp | 3181 | agree | mapped | - | - | - | - |
 | 0x006FCD95 | hook | SetDisappearContext | src/Misc/Hooks.BugFixes.cpp:1817 | src/techno.cpp | 85 | differ | mapped | - | - | - | - |
 | 0x006FCDB0 | hook | TechnoClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:450 | src/techno.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |

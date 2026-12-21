@@ -190,6 +190,8 @@ int yr_ext_techno_speed(void *techno, int speed);
 int yr_ext_techno_rof(void *techno, int rof);
 /* Returns 1 when an active AttachEffect has DisableWeapons=yes (TechnoClass::Can_Fire). */
 int yr_ext_techno_weapons_disabled(void *techno);
+/* True when TechnoClass::Can_Fire must retain its bridge-coordinate checks. */
+int yr_ext_techno_canfire_bridge_checks(int bridge_mismatch, int target_in_air);
 /* The shield bar (Phobos DrawShieldBar): 0 when the techno has no shield type (or
  * Pips.HideIfNoStrength hides an empty one). Writes the number of filled pips for
  * `length`, the PIPS.SHP frame for the current condition (the engine's thresholds

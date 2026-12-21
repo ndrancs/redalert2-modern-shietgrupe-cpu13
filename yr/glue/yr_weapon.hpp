@@ -16,6 +16,13 @@
 
 namespace yr_ext {
 
+// Phobos CanFire_BridgeAAFix bypasses the bridge coordinate guards for an
+// airborne target. Ground targets keep the engine's original bridge checks.
+inline bool can_fire_check_bridge_coordinates(bool bridge_mismatch, bool target_in_air)
+{
+    return bridge_mismatch && !target_in_air;
+}
+
 // ---- AffectedTarget / AffectedHouse / AffectedVeterancy ----------------------------
 // The bit values of Phobos's own enums (src/Utilities/Enum.h), so a mask parsed
 // here means exactly the same as one parsed by the upstream code.

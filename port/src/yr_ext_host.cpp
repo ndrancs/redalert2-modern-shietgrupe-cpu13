@@ -1160,6 +1160,11 @@ int yr_ext_techno_weapons_disabled(void *techno)
     return (list && list->weapons_disabled()) ? 1 : 0;
 }
 
+int yr_ext_techno_canfire_bridge_checks(int bridge_mismatch, int target_in_air)
+{
+    return yr_ext::can_fire_check_bridge_coordinates(bridge_mismatch != 0, target_in_air != 0) ? 1 : 0;
+}
+
 int yr_ext_shield_pips(void *techno, int is_building, int length, double rule_yellow, double rule_red,
                        int *filled, int *frame, int *empty_frame, int *delta)
 {

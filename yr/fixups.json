@@ -193,6 +193,12 @@
   },
   {
    "file": "src/techno.cpp",
+   "old": "\t\tif (IsOnBridge != techno->IsOnBridge) {",
+   "new": "\t\textern int YR_Ext_Techno_CanFire_BridgeChecks(int, int);\n\t\tif (YR_Ext_Techno_CanFire_BridgeChecks(IsOnBridge != techno->IsOnBridge, techno->In_Air())) {",
+   "why": "Phobos CanFire_BridgeAAFix at 0x006FCBE6 skips bridge-coordinate guards for an airborne target, allowing AA fire at aircraft while bridge coordinates differ. Ground targets retain the engine checks. The decision helper is host-tested and keeps all state outside engine classes."
+  },
+  {
+   "file": "src/techno.cpp",
    "old": "void TechnoClass::Init(void)\n{\n",
    "new": "void TechnoClass::Init(void)\n{\n\t{ extern void YR_Ext_Techno_Init(TechnoClass *); YR_Ext_Techno_Init(this); }\n",
    "why": "The extension layer's techno creation hook (batch B2, PHOBOS-PORT-PLAN.md): the AttachEffect types the techno type lists are attached to the new techno (yr/glue/yr_ext_engine.cpp)."

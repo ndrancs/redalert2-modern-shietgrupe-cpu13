@@ -485,6 +485,10 @@ void test_flag_parsing()
 
 int main()
 {
+    CHECK(!can_fire_check_bridge_coordinates(false, false));
+    CHECK(can_fire_check_bridge_coordinates(true, false));
+    CHECK(!can_fire_check_bridge_coordinates(false, true));
+    CHECK(!can_fire_check_bridge_coordinates(true, true));
     test_burst_delays();
     test_at_or_last();
     test_extra_warheads();

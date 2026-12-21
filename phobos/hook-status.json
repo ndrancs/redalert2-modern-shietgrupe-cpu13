@@ -462,6 +462,10 @@
    "status": "host_tested",
    "note": "AttachEffect DisableWeapons wired via YR_Ext_Techno_Weapons_Disabled in TechnoClass::Can_Fire (yr/fixups.json, tests/yr_ext_host_test.cpp)"
   },
+  "0x006FCBE6|src/Ext/Techno/Hooks.Firing.cpp|573|hook|TechnoClass_CanFire_BridgeAAFix": {
+   "status": "host_tested",
+   "note": "Bridge-coordinate checks are skipped for airborne targets through yr_ext::can_fire_check_bridge_coordinates; ground targets retain native checks (yr/fixups.json, tests/yr_weapon_test.cpp)."
+  },
   "0x00701900|src/Ext/Techno/Hooks.ReceiveDamage.cpp|15|hook|TechnoClass_ReceiveDamage_Shield": {
    "status": "host_tested",
    "note": "Shield absorb/pass/overdamage/break/penetrate wired via YR_Ext_Techno_Damage_Warhead in TechnoClass::Take_Damage (yr/fixups.json, tests/yr_ext_host_test.cpp)"

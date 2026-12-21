@@ -956,6 +956,11 @@ int YR_Ext_Techno_Weapons_Disabled(TechnoClass const *techno)
 	return techno ? yr_ext_techno_weapons_disabled(const_cast<TechnoClass *>(techno)) : 0;
 }
 
+int YR_Ext_Techno_CanFire_BridgeChecks(int bridge_mismatch, int target_in_air)
+{
+    return yr_ext_techno_canfire_bridge_checks(bridge_mismatch, target_in_air);
+}
+
 void YR_Ext_Techno_Destroy(TechnoClass *techno)
 {
 	if (techno) yr_ext_techno_destroy(techno);

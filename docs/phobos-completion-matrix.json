@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 16,
   "hook_states": {
-   "mapped": 2014,
+   "mapped": 2013,
    "implemented": 4,
    "integrated": 7,
-   "host_tested": 50,
+   "host_tested": 51,
    "gameplay_validated": 0,
    "unsupported": 24
   },
@@ -26249,12 +26249,12 @@
    "file": "src/Ext/Techno/Hooks.Firing.cpp",
    "line": 573,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "Bridge-coordinate checks are skipped for airborne targets through yr_ext::can_fire_check_bridge_coordinates; ground targets retain native checks (yr/fixups.json, tests/yr_weapon_test.cpp)."
   },
   {
    "site": "0x006FCD1D|src/Ext/Techno/Hooks.Cloak.cpp|201|hook|TechnoClass_CanFire_OpenTopCloakFix",
