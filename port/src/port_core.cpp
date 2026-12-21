@@ -629,6 +629,14 @@ void hold_if_paused()
 
 }  // namespace ra2port
 
+extern "C" char const *ra2port_mod_rename(char const *filename)
+{
+    if (!filename || ra2port::mod_renames().empty()) return nullptr;
+    static thread_local std::string mapped;
+    mapped = ra2port::mod_renames().apply(filename);
+    return mapped == filename ? nullptr : mapped.c_str();
+}
+
 // The game side's end of a Main_Loop pass takes a checkpoint request (Scout1248).
 // The frame clock (game_clock_ns): 1 starts it, 2 counts a loop frame, 3 marks a step-server wait's end, 0 stops it (glue/stepserver_native.inc).
 extern "C" void ra2port_frame_clock(int what) { ra2port::frame_clock(what); }

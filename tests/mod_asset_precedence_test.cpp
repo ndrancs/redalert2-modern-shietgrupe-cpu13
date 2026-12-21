@@ -10,15 +10,11 @@
 //       -o /tmp/mod_asset_precedence_test
 //   /tmp/mod_asset_precedence_test
 //
-// What this does NOT cover: the engine's MIX reader (MixFileClass in
-// vendor/ra2-decomp) and the entry lookup order *inside* an archive are game
-// code built in the VC6 dialect, not host-usable here. The synthetic MIX files
-// below are structurally valid unencrypted archives, but the test proves only
-// which archive file the resolver hands the engine (Init_Bootstrap_Mixfiles
-// reaches the files through host_path / FindFirstFileA), not which entry wins
-// inside an archive. MIX entry precedence is MixFileClass::List order, which is
-// construction order in Init_Bootstrap_Mixfiles; docs/MOD-RESOURCE-AUDIT.md
-// records that as unproven by this test.
+// The host test validates the rename adapter that CCFileClass calls before
+// searching entry names inside a MIX, but it does not link the game's MIX
+// reader or prove end-to-end archive entry precedence. The synthetic MIX files
+// below prove which archive file the resolver hands the engine; MixFileClass's
+// internal ordering remains an engine-runtime check.
 #include "os.hpp"
 #include "ra2port/win32_port.hpp"
 
@@ -438,7 +434,12 @@ void test_renames(const Tree &t)
     ra2port::set_mod_dir(mod.c_str());
     ra2port::set_mod_renames({});
     CHECK_PATH(host("EXPANDMD00.MIX"), t.install + "/EXPANDMD00.MIX");
-    ra2port::set_mod_renames({{"EXPANDMD##.MIX", "EXPANDMO##.MIX"}});
+    ra2port::set_mod_renames({{"EXPANDMD##.MIX", "EXPANDMO##.MIX"},
+                              {"RULESMD.INI", "RULESMO.INI"}});
+    char const *renamed_rules = ra2port_mod_rename("RULESMD.INI");
+    CHECK(renamed_rules && std::string(renamed_rules) == "RULESMO.INI");
+    CHECK(ra2port_mod_rename("DATA/RULESMD.INI") == nullptr);
+    CHECK(ra2port_mod_rename("RULESMO.INI") == nullptr);
     CHECK_PATH(host("EXPANDMD00.MIX"), mod + "/EXPANDMO00.MIX");
     CHECK(read_file(host("EXPANDMD00.MIX")) == "mo archive");
     CHECK_PATH(host_write("EXPANDMD00.MIX"), t.write + "/EXPANDMO00.MIX");
