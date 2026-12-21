@@ -3,6 +3,7 @@
 # Unit test for tools/ini_converter.py (the class-A INI converter).
 import sys
 import tempfile
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
@@ -79,6 +80,27 @@ def test_function_head():
     assert head == 'int XClass::Do_It(int a)\n{\n'
 
 
+def test_source_text_is_cached_for_converter_passes():
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'source.cpp'
+        path.write_text('pinned source')
+        conv.source_text.cache_clear()
+        original = Path.read_text
+        calls = []
+
+        def counted_read(target, *args, **kwargs):
+            calls.append(target)
+            return original(target, *args, **kwargs)
+
+        try:
+            with patch.object(Path, 'read_text', counted_read):
+                assert conv.source_text(str(path)) == 'pinned source'
+                assert conv.source_text(str(path)) == 'pinned source'
+        finally:
+            conv.source_text.cache_clear()
+    assert calls == [path]
+
+
 def test_render_is_deterministic():
     results = [{'hook': 'H', 'phobos_file': 'src/X.cpp', 'line': 1,
                 'anchor': {'file': 'vendor/ra2-decomp/src/x.cpp', 'function': 'Read_INI'},
@@ -94,5 +116,6 @@ if __name__ == '__main__':
     test_followed_bodies_reads_forwarded_function()
     test_field_types_from_header()
     test_function_head()
+    test_source_text_is_cached_for_converter_passes()
     test_render_is_deterministic()
     print('ini converter: all checks passed')

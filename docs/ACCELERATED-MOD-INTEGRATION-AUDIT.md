@@ -139,3 +139,24 @@ The bounded MIX reader passed host and sanitizer regression tests plus arm64,
 combined and Ares+Phobos CI in run `50720687546`. It covers legacy unencrypted
 archive structure, CRC name lookup, and malformed bounds. It does not yet prove
 engine archive precedence or mod menu compatibility.
+
+## Converter throughput and LastOwl inventory (2026-12-21)
+
+Classes A-C were rechecked at B11. Their existing generated inventories contain
+47 Class-A sites (15 proposals, 135 masked inputs), 132 Class-B sites (1
+proposal, 238 masked inputs), and 223 Class-C sites (0 proposals, 296 masked
+inputs). Treat the proposal count as a converter result, not implemented
+behavior. A repeated I/O bottleneck was found: anchor resolution reread the
+same pinned decompilation source files per candidate hook. A bounded process
+cache now shares source paths and Latin-1 source text across the three
+converters and function-region analysis. Converter reports remain byte-current;
+the three `--check` commands and Python preflight pass. This removes repeated
+disk reads but retains the existing exact token matching semantics.
+
+The checked `.reference/lastowl-mod-support` checkout is GPL-3.0-or-later at
+`4629c9b` (`mod-support`). Its YR/RA2 alias tables and fixups are tied to that
+checkout's engine sources; the similarly named tool inventory contains native
+unit, link, data and alias tooling, not a verified bulk Ares/Phobos converter.
+It is useful for methodology and cross-checks, not a direct implementation
+source for this YR port. No source or data was copied. The BSD-4-Clause Ares
+boundary remains unchanged.

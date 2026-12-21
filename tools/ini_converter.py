@@ -21,6 +21,7 @@ proposed rows are in the JSON for the lead to apply.
     python3 tools/ini_converter.py [--check]
 """
 import argparse
+from functools import lru_cache
 import json
 import re
 import sys
@@ -36,6 +37,18 @@ DECOMP_INCLUDE = ROOT / 'vendor/ra2-decomp/include'
 ARES_FIXUPS = Path(r'E:\Temp\ra2yr-ares-2bbe99d\fixups.json')
 OUT_JSON = ROOT / 'yr/generated/ini_fields.json'
 OUT_MD = ROOT / 'yr/generated/ini_fields.md'
+
+
+@lru_cache(maxsize=8)
+def decomp_source_paths(root):
+    """Sorted native source paths, cached per checkout for one converter run."""
+    return tuple(sorted(Path(root).glob('**/*.cpp')))
+
+
+@lru_cache(maxsize=512)
+def source_text(path):
+    """Read an immutable pinned source snapshot once across converter passes."""
+    return Path(path).read_text(encoding='latin-1')
 
 # this->Field.Read(exINI, pSection, "Key");  (also Read<true>(...))
 READ = re.compile(r'this->(\w+)\.Read(?:<([^>]*)>)?\(\s*exINI\s*,\s*pSection\s*,\s*"([^"]+)"\s*\)')
@@ -99,8 +112,8 @@ def decomp_anchor(hook):
         for candidate in (func, func.replace('LoadFromINI', 'Read_INI').replace('ReadINI', 'Read_INI')):
             token = '%s::%s' % (klass, candidate)
             hits = []
-            for source in sorted(DECOMP.glob('**/*.cpp')):
-                text = source.read_text(encoding='latin-1')
+            for source in decomp_source_paths(str(DECOMP)):
+                text = source_text(str(source))
                 if token in text:
                     hits.append((str(source.relative_to(ROOT)).replace('\\', '/'), candidate))
             if len(hits) == 1:
@@ -109,7 +122,7 @@ def decomp_anchor(hook):
 
 
 def function_span(source, function):
-    text = (ROOT / source).read_text(encoding='latin-1')
+    text = source_text(str(ROOT / source))
     at = text.find('::' + function)
     if at < 0:
         return ''
@@ -120,7 +133,7 @@ def function_span(source, function):
 
 def function_head(source, function):
     """The declaration line and opening brace of a decomp function, or None."""
-    text = (ROOT / source).read_text(encoding='latin-1').replace('\r\n', '\n')
+    text = source_text(str(ROOT / source)).replace('\r\n', '\n')
     match = re.search(r'\n([^\n]*::' + re.escape(function) + r'\s*\([^\n]*\))\s*\n\{\n', text)
     return match.group(0)[1:] if match else None
 

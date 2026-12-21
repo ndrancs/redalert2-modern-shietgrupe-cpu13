@@ -71,7 +71,7 @@ def enclosing_function(source, address, starts_cache):
             return None
         path = matches[0]
     if path not in starts_cache:
-        text = path.read_text(encoding='latin-1')
+        text = ini_converter.source_text(str(path))
         starts_cache[path] = [(int(m.group(1), 16), m.group(2).strip())
                               for m in re.finditer(r'// FUNCTION: GAMEMD 0x([0-9A-Fa-f]+)(?: SYMBOL)?\n([^\n]*)', text)]
     best = None
@@ -94,8 +94,8 @@ def enclosing_function(source, address, starts_cache):
     comments, so a jump's engine location resolves to the real function."""
 def load_decomp_functions():
     mapping = {}
-    for source in sorted(ini_converter.DECOMP.glob('**/*.cpp')):
-        text = source.read_text(encoding='latin-1')
+    for source in ini_converter.decomp_source_paths(str(ini_converter.DECOMP)):
+        text = ini_converter.source_text(str(source))
         for match in re.finditer(r'// FUNCTION: GAMEMD 0x([0-9A-Fa-f]+)(?: SYMBOL)?\n([^\n]*)', text):
             address = int(match.group(1), 16)
             declaration = match.group(2).strip()

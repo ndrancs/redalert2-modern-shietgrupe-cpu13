@@ -79,8 +79,8 @@ def engine_anchor(hook):
                           '%s::%s' % (klass, suffix.replace('LoadFromINI', 'Load').replace('SaveToINI', 'Save'))]
         for token in candidates:
             hits = []
-            for source in sorted(DECOMP.glob('**/*.cpp')):
-                if token in source.read_text(encoding='latin-1'):
+            for source in ini_converter.decomp_source_paths(str(DECOMP)):
+                if token in ini_converter.source_text(str(source)):
                     hits.append((str(source.relative_to(ROOT)).replace('\\', '/'), token.split('::')[-1]))
             if len(hits) == 1:
                 return hits[0]
