@@ -1224,3 +1224,11 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Added a host regression covering one factory held by multiple categories and houses, then verifying a replacement can claim every released slot. No saved-class layout changes.
 - Hook delta: 0 emitted, 0 masked; one fixup row added, with no Ares collision. Regenerated map/matrix/census: 2,099 sites, 7 integrated, 50 host-tested, 24 unsupported, 2,014 remaining, 0 gameplay-validated. Ares overlap remains 24 rows across 17 seams; no STOPs/collisions were closed by this lifecycle fix.
 - Advanced the candidate to `0.1.4-android B8` / versionCode 8 for the next APK. Gameplay remains unvalidated pending runtime/device scenarios.
+
+## Custom mod filename remaps and B9 candidate
+
+- Merged `wave/class-f-mod-renames` (`6646223`) into `android-port` as `fb6cb51` after green run `50716474684` (arm64, host regression, ASan/UBSan, combined, Ares+Phobos). The active mod's `[Renames]` table now applies to the exact `CCFileClass::Set_Name` boundary, covering engine-requested names as well as host-resolved archive paths. This supports the path for MO-style `EXPANDMD##` remaps; the real mod bootstrap and archive-entry lookup remain runtime-unverified.
+- Added host regression coverage for renamed archive names, `RULESMD.INI` to `RULESMO.INI`, unchanged names, and path fallback. The adapter string lifetime is bounded to the verified synchronous `Set_Name` call. No saved-class layout changes.
+- Hook delta: 0 Phobos sites emitted or masked; one exact fixup row added, no new Ares collisions. Ares overlap remains 24 rows across 17 shared seams. Census remains 2,099 sites: 7 integrated, 50 host-tested, 24 unsupported, 2,014 remaining, 0 gameplay-validated. The 21 DamageArea behaviors remain unresolved Class D work.
+- Updated the historical mod-resource audit to distinguish implemented rename adapter behavior from the missing in-game fixture. Centralized DamageArea containment in the existing `phobos_map.py` manifest mapper so census classification and hook mapping share one address-resolution implementation.
+- Advanced the candidate to `0.1.4-android B9` / versionCode 9. Runtime menu, skirmish, tech-tree, and Android gameplay validation remain outstanding.

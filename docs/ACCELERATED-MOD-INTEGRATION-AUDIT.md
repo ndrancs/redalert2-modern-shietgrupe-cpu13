@@ -90,3 +90,41 @@ Preserve native engine fidelity, deterministic behavior, save compatibility, exi
 ## Audit limitations
 
 Remote source, pinned manifests, selected implementation patches, upstream test code and CI logs were inspected. No engine was executed during this audit, no local unpushed work was inspected, and no speedup or device compatibility was demonstrated. Revalidate findings against the current head before implementation.
+
+## Current-head validation and execution update (2026-12-21)
+
+Revalidated against `android-port` after the B8 factory lifecycle merge and the
+custom rename merge (`fb6cb51`), plus the green rename wave CI run `50716474684`.
+The audit's central direction holds: native source availability is not behavior
+compatibility; work is grouped by shared semantics; and automated assertions
+must precede any gameplay claim.
+
+Corrections and completed items:
+
+- DamageArea is no longer a missing-engine-function STOP. The census requires
+  exact address containment, mangled symbol and source evidence. The 21 sites
+  remain unimplemented Class D behavior work. To prevent divergence, the census
+  now calls the canonical manifest parser and address-containment mapper in
+  `tools/phobos_map.py` instead of maintaining another implementation.
+- `mod.ini [Renames]` now reaches `CCFileClass::Set_Name`, with host regressions
+  for renamed names. This establishes adapter behavior only; it does not prove
+  a real mod's bootstrap archive registration, CSF access or menu startup.
+- Production lifecycle evidence now includes clearing parallel-factory claims
+  when a building is destroyed. This closes stale pointer ownership, not the
+  complete prerequisite/sidebar/AI/queue/save-load technology-tree chain.
+- The ARM64 ccache restore counters and post-build save ordering are corrected.
+  Continue measuring actual per-run hit rates; do not infer acceleration from
+  restored cache size.
+
+Revised work order: build a bounded host-usable MIX reader and precedence
+fixture; extend the harness with deterministic engine scenario assertions once
+a licensed runtime fixture is available; then integrate complete prerequisite
+and production chains at verified shared seams. A local `gamemd.exe` without
+MIX resources is not a runtime fixture. Keep desktop/headless and Android
+results separate. Avoid adding speculative Can_Build fixups while the behavior
+contract and actual scenario are unavailable.
+
+Current state is 2,099 sites: 7 integrated, 50 host-tested, 24 unsupported,
+2,014 remaining, 0 gameplay-validated. These tracker states do not estimate
+playable capability. Private device/runtime validation remains required before
+any state reaches gameplay-validated.

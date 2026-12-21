@@ -4,9 +4,10 @@ Scope: PLANTOMODS.md M3 "Asset inheritance / archive precedence" (and the mod
 resource parts of "Import"). Base commit `48acdc1`, branch `agent/mod-resources`,
 worktree `mod-resources`, 2026-12-16.
 
-This is an audit plus one host test. No shared code was changed. No authorized
-Mental Omega or D-Day fixture was run; nothing here is a compatibility claim
-for either mod.
+The initial document described an audit plus one host test. Follow-up work has
+since integrated `[Renames]` into host path resolution and the engine's
+`CCFileClass::Set_Name` boundary. No authorized Mental Omega or D-Day fixture
+was run; this remains no compatibility claim for either mod.
 
 ## 1. What was read
 
@@ -64,15 +65,16 @@ Consequently:
 - `MAPSMD*.MIX`/`MAPS*.MIX` map archives are opened by wildcard from the same
   merged listing (`init.cpp` 2205-2246), so a mod's map MIX is listed too.
 
-**Important observation:** only `EXPANDMD##.MIX` is opened by the base engine.
+**Initial finding:** only `EXPANDMD##.MIX` is opened by the base engine.
 A mod whose assets live in `EXPANDMO##.MIX` (Mental Omega's layout) gets those
 archives loaded only if something renames or registers them. The Ares reference
 notes (`E:\RA2DEC\.reference\ra2yr-ares\docs\porting-notes.md` 83-97) record
 exactly this: MO's `cncnet5mo.dll` renames `RULESMD.INI` to `RULESMO.INI`,
 `EXPANDMD##.MIX` to `EXPANDMO##.MIX` and others, and Ares loads extra CSF
-string tables from `EXPANDMO97.MIX`. Our tree has no rename mechanism
-(`grep -ri expandmo` finds only the test added here), so this is a real gap,
-not a theoretical one.
+string tables from `EXPANDMO97.MIX`. The initial tree had no rename mechanism,
+so this was a real gap. Follow-up work now applies the active mod's rename
+table to host paths and filenames passed to `CCFileClass::Set_Name`; actual
+game loading still needs a fixture.
 
 ## 4. The new host test
 
@@ -120,8 +122,8 @@ mod asset precedence: all checks passed
 ### What this test does not cover
 
 - The MIX reader (`MixFileClass`) and entry lookup inside an archive: game code
-  in the VC6 dialect, not host-usable. The synthetic MIX header is valid, but
-  only the archive *file* selection is exercised.
+  in the VC6 dialect, not host-usable. The host test covers rename decisions
+  and the adapter boundary, but does not exercise actual archive entry search.
 - `FindFirstFileA`/`find_next` themselves: `kernel32.cpp` is not linked by the
   test; the merge rule is read from it and emulated over `layer_dirs`.
 - CSF string tables, map discovery/listing, SHP/VXL/HVA/audio/theater loading,
@@ -135,7 +137,7 @@ Requirement (PLANTOMODS M3, asset inheritance) | Current evidence | Gap
 Mods are overlays; original assets are not duplicated | `set_mod_dir` is a read layer; installation stays read-only; writes go to the write folder (`main.cpp` 622/678, `port_core.cpp`) | none for the resolver; engine-level MIX lookup untested
 Mod loose files | proved by `tests/mod_asset_precedence_test.cpp` | none
 Mod MIX entries | the mod's MIX *file* is the one opened (proved); entries are found because `Offset` searches the archive list | entry precedence inside archives not proved; no test
-Mod MIX remaps | none implemented | missing (MO's `EXPANDMD##`→`EXPANDMO##`, `RULESMD`→`RULESMO`; Lastowl `[Renames]`)
+Mod MIX remaps | `[Renames]` maps host paths and filenames passed to `CCFileClass::Set_Name` | adapter implemented; bootstrap and entry search remain runtime-unverified
 Base loose files / MIX | proved for loose and for the archive file | entry lookup untested
 User writes ahead of base, behind mod | proved (`rules.ini`, `art.ini`, writes read back) | per-game/per-mod write isolation only exercised through `main.cpp` paths, not a test
 Deterministic ordering | mod > write > installation proved at resolver level; archive order documented from `init.cpp`/`mixfile.cpp` | no engine-level test of `MixFileClass::List` order
@@ -189,15 +191,18 @@ Worth adopting, in order of value for MO/D-Day:
 7. **libarchive-based streaming import** (M3 Import): replaces the zlib-only
    reader and adds RAR; requires its own license/pin review.
 
-Not adopted here: no shared file was changed, and the reference's code is not
-copied into this branch.
+The follow-up rename adapter is independently authored against verified local
+signatures. No Ares source or YRpp header was copied. Other mechanisms in this
+historical study remain proposals until implemented and tested.
 
 ## 7. Integration requirements (for the owners of shared code)
 
-IR-1. Add a mod filename-rename hook applied at the `CCFileClass`/`Set_Name`
-level (so both loose files and MIX entries see it), fed from mod.ini
-`[Renames]`, exact-token and case-insensitive, rejecting traversal. Without it
-Mental Omega's archives are never opened.
+IR-1. Implemented at the adapter level. `mod.ini [Renames]` feeds exact-token,
+case-insensitive mappings; the host resolver maps external names and the
+verified `CCFileClass::Set_Name` adapter maps engine filenames, including MIX
+entry names. Host tests cover the mapping and adapter boundary. Runtime
+validation must still show bootstrap opening the intended archive and finding
+an internal entry; this is not yet a Mental Omega compatibility claim.
 
 IR-2. Make bootstrap MIX registration follow IR-1 (or explicitly open
 `EXPANDMO##.MIX`): `Init_Bootstrap_Mixfiles` must register exactly one archive

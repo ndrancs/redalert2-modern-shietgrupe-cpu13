@@ -19,12 +19,14 @@ address, then "remaining"). Deterministic: the same inputs give the same file.
 """
 import argparse
 import collections
-import bisect
-import csv
 import json
+import os
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import phobos_map  # noqa: E402 - share the canonical manifest/address mapper
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / 'phobos/hooks.json'
@@ -73,16 +75,8 @@ def state_of(site, status):
 
 
 def load_manifest(path=MANIFEST):
-    functions = []
-    with path.open(newline='', encoding='utf-8', errors='replace') as stream:
-        for row in csv.reader(stream):
-            if len(row) < 4 or not row[0].startswith('0x'):
-                continue
-            start = int(row[0], 16)
-            functions.append((start, start + int(row[1]), row[2], row[3]))
-    functions.sort()
-    starts = [row[0] for row in functions]
-    return functions, starts
+    functions = phobos_map.load_manifest(str(path))
+    return functions, [row[0] for row in functions]
 
 
 def mapped_engine_api(site, functions, starts):
@@ -91,11 +85,8 @@ def mapped_engine_api(site, functions, starts):
     if family is None:
         return False
     evidence = ENGINE_API_EVIDENCE[family]
-    index = bisect.bisect_right(starts, address) - 1
-    if index < 0:
-        return False
-    start, end, symbol, source = functions[index]
-    return start <= address < end and symbol == evidence['symbol'] and source == evidence['source']
+    function = phobos_map.containing(functions, starts, address)
+    return function is not None and function[2] == evidence['symbol'] and function[3] == evidence['source']
 
 
 def classify(site, functions=None, starts=None):
