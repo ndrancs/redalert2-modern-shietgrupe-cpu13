@@ -331,20 +331,62 @@ void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &ren
 }
 const char *mod_dir() { return mod_root().empty() ? nullptr : mod_root().c_str(); }
 
-// The mod's [Strings] (mod.ini): the Ares CSF merge enumerates them through
-// ra2port_mod_string (Ares's glue, csf_ares.inc). A malformed section is
-// refused with a reason and leaves an empty table.
+// Effective mod strings are held outside engine classes. CSF tables are
+// layered first, mod.ini [Strings] last; YR and the optional Ares bridge read
+// this registry through the existing string adapters.
 modres::StringTable &mod_strings() { static modres::StringTable t; return t; }
+static modres::StringTable &mod_csf_strings() { static modres::StringTable t; return t; }
+static modres::StringTable &mod_ini_strings() { static modres::StringTable t; return t; }
 unsigned int &mod_strings_generation() { static unsigned int generation = 1; return generation; }
+
+static void rebuild_mod_strings()
+{
+    modres::StringTable merged = mod_csf_strings();
+    std::string why;
+    if (!merged.apply(mod_ini_strings(), &why))
+        fprintf(stderr, "mod: final [Strings] precedence could not be applied: %s\n", why.c_str());
+    mod_strings() = std::move(merged);
+}
 
 void set_mod_strings(const std::string &ini_text)
 {
     ++mod_strings_generation();
     mod_strings() = modres::StringTable{};
+    mod_csf_strings() = modres::StringTable{};
+    mod_ini_strings() = modres::StringTable{};
     if (ini_text.empty()) return;
     std::string why;
-    if (!modres::add_strings_ini(ini_text, mod_strings(), &why))
+    if (!modres::add_strings_ini(ini_text, mod_ini_strings(), &why))
         fprintf(stderr, "mod: [Strings] not used: %s\n", why.c_str());
+    rebuild_mod_strings();
+}
+
+void add_mod_string_overrides(const std::string &ini_text)
+{
+    if (ini_text.empty()) return;
+    std::string why;
+    if (!modres::add_strings_ini(ini_text, mod_ini_strings(), &why))
+        fprintf(stderr, "mod: [Strings] overrides not used: %s\n", why.c_str());
+    rebuild_mod_strings();
+    ++mod_strings_generation();
+}
+
+bool add_mod_csf(const void *data, size_t size, const char *source)
+{
+    modres::StringTable incoming;
+    std::string why;
+    if (!modres::parse_csf(data, size, incoming, &why)) {
+        fprintf(stderr, "mod: CSF %s not loaded: %s\n", source ? source : "(unnamed)", why.c_str());
+        return false;
+    }
+    if (!mod_csf_strings().apply(incoming, &why)) {
+        fprintf(stderr, "mod: CSF %s not merged: %s\n", source ? source : "(unnamed)", why.c_str());
+        return false;
+    }
+    rebuild_mod_strings();
+    ++mod_strings_generation();
+    fprintf(stderr, "mod: CSF %s merged (%zu labels)\n", source ? source : "(unnamed)", incoming.size());
+    return true;
 }
 
 void set_mod_sources(const std::string &ini_text)

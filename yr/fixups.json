@@ -3002,6 +3002,12 @@
    "old": "case RTTI_AIRCRAFTTYPE: {\n\t\t\tint limit = ttype->BuildLimit;",
    "new": "case RTTI_AIRCRAFTTYPE: {\n\t\t\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\t\t\tint limit = ttype->BuildLimit;",
    "why": "Same verified BuildLimitGroup adapter at the unique aircraft type branch of HouseClass::Can_Build. Keep this after prerequisites and any Ares factory check, and before vanilla per-type eligibility."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tInit_Expansion_Files();\n\treturn true;",
+   "new": "\tInit_Expansion_Files();\n\textern void Yr_Load_Mod_CSF_Layers();\n\tYr_Load_Mod_CSF_Layers();\n\treturn true;",
+   "why": "Load numbered mod CSF layers after Init_Expansion_Files registers expansion archives, so CCFileClass can resolve archive-resident tables. The exact lifecycle call is from the pinned reconstructed YR source."
   }
  ]
 }

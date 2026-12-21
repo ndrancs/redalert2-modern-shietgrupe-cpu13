@@ -101,9 +101,14 @@ void set_mod_dir(const char *dir);
 // resolves to the mapped name (the mod's own archive names); writes keep their
 // own name. Cleared by an empty list.
 void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &renames);
-// The mod's [Strings] (mod.ini), merged into the CSF table by Ares through
-// ra2port_mod_string. Cleared by an empty text.
+// The mod's effective string table: numbered CSF layers, followed by mod.ini
+// [Strings]. Cleared by an empty text.
 void set_mod_strings(const std::string &ini_text);
+// Apply mod.ini [Strings] with final priority over loaded CSF layers.
+void add_mod_string_overrides(const std::string &ini_text);
+// Merge one validated CSF layer. Later layers replace earlier ones; mod.ini
+// [Strings] remains final and missing mod labels use the game's CSF table.
+bool add_mod_csf(const void *data, size_t size, const char *source = nullptr);
 // The mod's [Sources] archive preferences. Cleared by an empty mod.ini.
 void set_mod_sources(const std::string &ini_text);
 const char *mod_dir();

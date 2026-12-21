@@ -37,6 +37,9 @@ bool mod_ini_text(const std::string &mod_dir, std::string &text);
 // The mod's [Renames] as from/to pairs (patterns kept: '#' is a digit), for the
 // file resolver (ra2port::set_mod_renames). False when the mod renames nothing.
 bool mod_renames(const std::string &mod_dir, std::vector<std::pair<std::string, std::string>> &out);
+// Loose stringtable00.csf ... stringtable99.csf files, sorted by index.
+// Ambiguous names, links, oversized or unreadable files are skipped and logged.
+bool mod_csf_tables(const std::string &mod_dir, std::vector<std::pair<std::string, std::string>> &out);
 
 // The real root of an unpacked mod folder (mod_catalog.hpp's mod_root, repeated
 // up to three levels: an archive may hold a folder inside a folder).

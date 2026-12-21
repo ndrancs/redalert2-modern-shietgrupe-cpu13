@@ -130,6 +130,8 @@ def python_stage(args):
             print('preflight: YRpp shim survey --check skipped (no .reference/Phobos)')
     if (ROOT / 'tests/class_d_ranking_test.py').exists():
         run([sys.executable, '-B', 'tests/class_d_ranking_test.py'])
+    if (ROOT / 'tests/mission_assertions_test.py').exists():
+        run([sys.executable, '-B', 'tests/mission_assertions_test.py'])
 
 
 def check_manifest():

@@ -629,6 +629,10 @@ int main(int argc, char **argv)
                     std::string mod_ini;
                     mods::mod_ini_text(mod_found, mod_ini);
                     ra2port::set_mod_strings(mod_ini);
+                    std::vector<std::pair<std::string, std::string>> csf_tables;
+                    if (mods::mod_csf_tables(mod_found, csf_tables))
+                        for (const auto &table : csf_tables)
+                            ra2port::add_mod_csf(table.second.data(), table.second.size(), table.first.c_str());
                     ra2port::set_mod_sources(mod_ini);
                     // The mod's own file names ([Renames]): the resolver reads
                     // EXPANDMO##.MIX when the engine asks for EXPANDMD##.MIX.
@@ -826,6 +830,10 @@ int main(int argc, char **argv)
             std::string mod_ini;
             mods::mod_ini_text(found, mod_ini);
             ra2port::set_mod_strings(mod_ini);
+            std::vector<std::pair<std::string, std::string>> csf_tables;
+            if (mods::mod_csf_tables(found, csf_tables))
+                for (const auto &table : csf_tables)
+                    ra2port::add_mod_csf(table.second.data(), table.second.size(), table.first.c_str());
             ra2port::set_mod_sources(mod_ini);
             std::vector<std::pair<std::string, std::string>> renames;
             if (mods::mod_renames(found, renames)) {

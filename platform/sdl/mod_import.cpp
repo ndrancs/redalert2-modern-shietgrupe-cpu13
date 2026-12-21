@@ -406,6 +406,52 @@ bool mod_renames(const std::string &mod_dir, std::vector<std::pair<std::string, 
     return !out.empty();
 }
 
+bool mod_csf_tables(const std::string &mod_dir, std::vector<std::pair<std::string, std::string>> &out)
+{
+    out.clear();
+    std::string paths[100];
+    bool ambiguous[100] = {};
+    DIR *d = opendir(mod_dir.c_str());
+    if (!d) return false;
+    while (struct dirent *e = readdir(d)) {
+        std::string name = e->d_name;
+        if (name.size() != 17 || strncasecmp(name.c_str(), "stringtable", 11) ||
+            name[11] < '0' || name[11] > '9' || name[12] < '0' || name[12] > '9' ||
+            strcasecmp(name.c_str() + 13, ".csf")) continue;
+        unsigned index = (unsigned)(name[11] - '0') * 10 + (unsigned)(name[12] - '0');
+        if (!paths[index].empty() && paths[index] != mod_dir + "/" + name)
+            ambiguous[index] = true;
+        else
+            paths[index] = mod_dir + "/" + name;
+    }
+    closedir(d);
+    for (unsigned i = 0; i < 100; ++i) {
+        if (ambiguous[i]) {
+            fprintf(stderr, "mod: ambiguous stringtable%02u.csf files; skipping layer\n", i);
+            continue;
+        }
+        if (paths[i].empty()) continue;
+        struct stat st;
+        if (lstat(paths[i].c_str(), &st) != 0 || !S_ISREG(st.st_mode)) {
+            fprintf(stderr, "mod: CSF table is not a regular file: %s\n", paths[i].c_str());
+            continue;
+        }
+        FILE *f = fopen(paths[i].c_str(), "rb");
+        if (!f) { fprintf(stderr, "mod: cannot read %s\n", paths[i].c_str()); continue; }
+        if (fseek(f, 0, SEEK_END) != 0) { fclose(f); continue; }
+        long length = ftell(f);
+        if (length < 0 || (unsigned long)length > ra2port::modres::kMaxCsfBytes || fseek(f, 0, SEEK_SET) != 0) {
+            fprintf(stderr, "mod: refusing oversized CSF %s\n", paths[i].c_str()); fclose(f); continue;
+        }
+        std::string bytes((size_t)length, '\0');
+        bool read_ok = bytes.empty() || fread(&bytes[0], 1, bytes.size(), f) == bytes.size();
+        fclose(f);
+        if (!read_ok) { fprintf(stderr, "mod: short read from %s\n", paths[i].c_str()); continue; }
+        out.push_back({paths[i], std::move(bytes)});
+    }
+    return !out.empty();
+}
+
 std::string mod_root_of(const std::string &folder)
 {    std::string root = folder;
     for (int level = 0; level < 3; ++level) {

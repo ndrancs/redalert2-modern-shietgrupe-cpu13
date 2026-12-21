@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 
 // The bridge is compiled from port_core.cpp; on a plain Linux host the port
@@ -36,6 +37,26 @@ int failures = 0;
 
 extern "C" bool ra2port_mod_string(int index, char const **label, char const **text);
 
+void put32(std::string &out, uint32_t value)
+{
+    for (unsigned shift = 0; shift < 32; shift += 8) out.push_back(static_cast<char>(value >> shift));
+}
+
+std::string make_csf(char const *label, std::u16string const &text)
+{
+    std::string out;
+    put32(out, 0x43534620u); put32(out, 3); put32(out, 1); put32(out, 1); put32(out, 0); put32(out, 0);
+    put32(out, 0x4C424C20u); put32(out, 1); put32(out, static_cast<uint32_t>(std::strlen(label)));
+    out += label;
+    put32(out, 0x53545220u); put32(out, static_cast<uint32_t>(text.size()));
+    for (char16_t c : text) {
+        uint16_t value = static_cast<uint16_t>(c ^ 0xFFFFu);
+        out.push_back(static_cast<char>(value));
+        out.push_back(static_cast<char>(value >> 8));
+    }
+    return out;
+}
+
 }  // namespace
 
 int main()
@@ -56,6 +77,23 @@ int main()
     CHECK(!ra2port_mod_string(2, &label, &text));           // past the end
     CHECK(!ra2port_mod_string(-1, &label, &text));          // a negative index
     unsigned int generation = ra2port_mod_string_generation();
+    std::string csf = make_csf("TXT_A", u"CSF text");
+    CHECK(ra2port::add_mod_csf(csf.data(), csf.size(), "fixture"));
+    CHECK(ra2port_mod_string_generation() != generation);
+    std::string csf_add = make_csf("TXT_C", u"archive text");
+    CHECK(ra2port::add_mod_csf(csf_add.data(), csf_add.size(), "fixture"));
+    unsigned short csf_wide[32] = {};
+    CHECK(ra2port_mod_string_utf16("txt_a", csf_wide, 32) == 10);
+    CHECK(csf_wide[0] == 'o' && csf_wide[9] == 'A');  // mod.ini [Strings] still wins
+    CHECK(ra2port_mod_string_utf16("TXT_C", csf_wide, 32) == 12);
+    CHECK(csf_wide[0] == 'a' && csf_wide[11] == 't');
+    generation = ra2port_mod_string_generation();
+    ra2port::add_mod_string_overrides("[Strings]\nTXT_A=ini wins\nTXT_B=ini only\n");
+    CHECK(ra2port_mod_string_generation() != generation);
+    CHECK(ra2port_mod_string_utf16("TXT_A", csf_wide, 32) == 8);
+    CHECK(csf_wide[0] == 'i' && csf_wide[7] == 's');
+    CHECK(ra2port_mod_string_utf16("TXT_B", csf_wide, 32) == 8);
+    generation = ra2port_mod_string_generation();
     std::string utf8_ini = "[Strings]\nTXT_UTF8=A";
     utf8_ini += "\xC3\xA9\xF0\x9F\x98\x80\n";
     ra2port::set_mod_strings(utf8_ini);
