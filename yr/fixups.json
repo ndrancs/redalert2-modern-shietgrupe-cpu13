@@ -2960,6 +2960,30 @@
    "old": "wchar_t const * StringTable::LoadString(char const * label, char ** extra, char const * file, int line)\n{\n\tif (extra) {",
    "new": "wchar_t const * StringTable::LoadString(char const * label, char ** extra, char const * file, int line)\n{\n\t{ extern wchar_t const * YR_Ext_Mod_String_LoadString(char const *, char **, char const *, int); wchar_t const * yr_mod_text = YR_Ext_Mod_String_LoadString(label, extra, file, line); if (yr_mod_text) return yr_mod_text; }\n\tif (extra) {",
    "why": "Use the active mod's bounded [Strings] table before the exact native CSF lookup. StringTable::LoadString(char const *, char **, char const *, int) is verified at GAMEMD 0x00734E60 in src/uicmnds2.cpp; missing labels continue through the original CSF table. The adapter stores 16-bit wide text in a host side cache keyed by mod-table generation, keeps returned pointers stable, and sets extra to null for plain-text overrides. Invalid UTF-8 entries are rejected and logged during mod.ini parsing. No saved-class layout changes."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "case RTTI_UNITTYPE: {\n\t\t\tint limit = ttype->BuildLimit;",
+   "new": "case RTTI_UNITTYPE: {\n\t\t\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\t\t\tint limit = ttype->BuildLimit;",
+   "why": "Apply the cached BuildLimitGroup decision only within the exact HouseClass::Can_Build techno-type classification branches, after vanilla prerequisites and any Ares factory check. The helper uses verified vendor quantity counters, deploy fields, installed upgrade slots and production queue APIs. Unsupported rules are masked; a group-blocked item returns the verified temporary status (-1). No saved-class fields are added."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "case RTTI_INFANTRYTYPE: {\n\t\t\tif (ttype->BuildLimit <= 0 && PIQuantity.Value(type->Fetch_Heap_ID()) >= abs(ttype->BuildLimit)) {",
+   "new": "case RTTI_INFANTRYTYPE: {\n\t\t\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\t\t\tif (ttype->BuildLimit <= 0 && PIQuantity.Value(type->Fetch_Heap_ID()) >= abs(ttype->BuildLimit)) {",
+   "why": "Same verified BuildLimitGroup adapter at the unique infantry type branch of HouseClass::Can_Build. Keep this after prerequisites and any Ares factory check, and before vanilla per-type eligibility."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "case RTTI_BUILDINGTYPE: {\n\t\t\tint limit = ttype->BuildLimit;",
+   "new": "case RTTI_BUILDINGTYPE: {\n\t\t\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\t\t\tint limit = ttype->BuildLimit;",
+   "why": "Same verified BuildLimitGroup adapter at the unique building type branch of HouseClass::Can_Build. Keep this after prerequisites and any Ares factory check, and before vanilla per-type eligibility."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "case RTTI_AIRCRAFTTYPE: {\n\t\t\tint limit = ttype->BuildLimit;",
+   "new": "case RTTI_AIRCRAFTTYPE: {\n\t\t\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\t\t\tint limit = ttype->BuildLimit;",
+   "why": "Same verified BuildLimitGroup adapter at the unique aircraft type branch of HouseClass::Can_Build. Keep this after prerequisites and any Ares factory check, and before vanilla per-type eligibility."
   }
  ]
 }

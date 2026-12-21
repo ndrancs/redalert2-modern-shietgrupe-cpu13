@@ -9,7 +9,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <map>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -22,6 +24,109 @@ int failures = 0;
             ++failures;                                                                  \
         }                                                                                \
     } while (0)
+
+void put(std::string const &section, std::string const &key, std::string const &value);
+char const *test_read(void *, char const *section, char const *key);
+int test_entries(void *, char const *section, char const *(*emit)(void *, char const *), void *context);
+char const *test_armor_name(int index);
+
+struct BuildLimitFixture {
+    std::map<std::string, int> owned;
+    std::map<std::string, int> deployed;
+    std::map<std::string, int> upgrade_count;
+    std::set<std::string> queued;
+    std::vector<std::pair<std::string, int>> removals;
+    std::string unsupported_name;
+};
+
+int build_limit_owned(void *opaque, char const *name, int include_deploy,
+                      char const *const *targets, int target_count, int *supported)
+{
+    BuildLimitFixture *fixture = (BuildLimitFixture *)opaque;
+    std::string key = name ? name : "";
+    if (key == fixture->unsupported_name) {
+        if (supported) *supported = 0;
+        return 0;
+    }
+    if (supported) *supported = 1;
+    if (target_count > 0) {
+        if (!targets || !targets[0] || std::string(targets[0]) != "GAPOWR") {
+            if (supported) *supported = 0;
+            return 0;
+        }
+        return fixture->upgrade_count[key];
+    }
+    int count = fixture->owned[key];
+    if (include_deploy) count += fixture->deployed[key];
+    return count;
+}
+
+int build_limit_queued(void *opaque, char const *name, int *supported)
+{
+    BuildLimitFixture *fixture = (BuildLimitFixture *)opaque;
+    if (supported) *supported = 1;
+    return fixture->queued.count(name ? name : "") ? 1 : 0;
+}
+
+int build_limit_remove(void *opaque, char const *name, int count)
+{
+    BuildLimitFixture *fixture = (BuildLimitFixture *)opaque;
+    fixture->removals.push_back(std::make_pair(name ? name : "", count));
+    return 1;
+}
+
+void test_build_limit_group_bridge()
+{
+    put("General", "BuildLimitGroup.ContentIfAnyMatch", "no");
+    put("General", "BuildLimitGroup.NotBuildableIfQueueMatch", "no");
+    put("ITEM", "BuildLimitGroup.Types", "MTNK,FV");
+    put("ITEM", "BuildLimitGroup.Nums", "3");
+    put("MTNK", "BuildLimitGroup.Factor", "2");
+    put("FV", "BuildLimitGroup.Factor", "1");
+    put("UPG", "PowersUp.Buildings", "GAPOWR");
+    put("ITEM2", "BuildLimitGroup.Types", "UPG");
+    put("ITEM2", "BuildLimitGroup.Nums", "1");
+    put("UPG2", "PowersUpBuilding", "GAPOWR");
+    put("ITEM3", "BuildLimitGroup.Types", "UPG2");
+    put("ITEM3", "BuildLimitGroup.Nums", "1");
+
+    yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+    int item_key = 70, item2_key = 71, item3_key = 74, fv_key = 72, upg_key = 73, upg2_key = 75;
+    yr_ext_cache_type(&item_key, "ITEM");
+    yr_ext_cache_type(&item2_key, "ITEM2");
+    yr_ext_cache_type(&item3_key, "ITEM3");
+    yr_ext_cache_type(&fv_key, "FV");
+    yr_ext_cache_type(&upg_key, "UPG");
+    yr_ext_cache_type(&upg2_key, "UPG2");
+    yr_ext_build_limit_add_powerup_target(&upg2_key, "GAPOWR");
+
+    BuildLimitFixture fixture;
+    fixture.deployed["MTNK"] = 1;
+    int handled = 0;
+    CHECK(yr_ext_build_limit_group(&item_key, &fixture, build_limit_owned,
+                                   build_limit_queued, build_limit_remove, 0, &handled) == 1);
+    CHECK(handled == 1); // deployed group type contributes two (Factor=2), below 3
+    fixture.deployed["MTNK"] = 2;
+    CHECK(yr_ext_build_limit_group(&item_key, &fixture, build_limit_owned,
+                                   build_limit_queued, build_limit_remove, 0, &handled) == -1);
+    CHECK(handled == 1);
+    CHECK(fixture.removals.size() == 1 && fixture.removals[0].first == "ITEM" &&
+          fixture.removals[0].second == -1);
+
+    fixture.upgrade_count["UPG"] = 1;
+    CHECK(yr_ext_build_limit_group(&item2_key, &fixture, build_limit_owned,
+                                   build_limit_queued, build_limit_remove, 0, &handled) == -1);
+    CHECK(handled == 1); // PowersUp.Buildings uses installed-upgrade count
+    fixture.upgrade_count["UPG2"] = 1;
+    CHECK(yr_ext_build_limit_group(&item3_key, &fixture, build_limit_owned,
+                                   build_limit_queued, build_limit_remove, 0, &handled) == -1);
+    CHECK(handled == 1); // validated legacy PowersUpBuilding also uses installed upgrades
+
+    fixture.unsupported_name = "MTNK";
+    CHECK(yr_ext_build_limit_group(&item_key, &fixture, build_limit_owned,
+                                   build_limit_queued, build_limit_remove, 0, &handled) == 0);
+    CHECK(handled == 0); // unknown engine input is masked, not guessed
+}
 
 // The engine's INI in a test: sections of ordered key/value pairs.
 std::map<std::string, std::map<std::string, std::string>> sections;
@@ -102,12 +207,16 @@ void one_shield()
 // (AddressSanitizer reports it in CI's sanitizer run).
 void reset_releases_state()
 {
+    // The BuildLimit fixture performs a fresh rules load near the end of the
+    // suite. Recreate the engine's per-type cache before using HTNK here.
+    yr_ext_cache_type(&htnk_key, "HTNK");
     void *techno = (void *)77;
     yr_ext_techno_init(techno, &htnk_key, "HTNK");
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);   // the shield is live
     ra2port::ext_reset();
     ra2port::ext_configure(true, false);
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+    yr_ext_cache_type(&htnk_key, "HTNK");
     // The old pointer has no shield any more: the damage passes untouched.
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
 }
@@ -1098,6 +1207,7 @@ int main(int argc, char **argv)
     CHECK(yr_ext_techno_damage(plain, nullptr, 100) == 100);
 
     type_immune_to_crit();
+    test_build_limit_group_bridge();
 
     // Last: a reset tears the shared state down, so nothing after it may
     // depend on the registries loaded above.

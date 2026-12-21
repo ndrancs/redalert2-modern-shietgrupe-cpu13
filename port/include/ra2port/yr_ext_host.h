@@ -390,6 +390,26 @@ int yr_ext_bullet_safety_altitude(void const *type_key, int fallback);
  * house is producing from per category (0 building, 1 vehicle, 2 navy,
  * 3 infantry, 4 aircraft). claim returns 1 when the slot was free (or already
  * this factory), 0 when another factory holds it; clear removes only a match. */
+typedef int (*yr_ext_build_limit_owned_fn)(void *context, char const *type_name,
+                                           int include_deploy,
+                                           char const *const *upgrade_targets,
+                                           int upgrade_target_count,
+                                           int *supported);
+typedef int (*yr_ext_build_limit_queued_fn)(void *context, char const *type_name,
+                                            int *supported);
+/* count is -1 for all queued copies, otherwise the exact requested count;
+ * return nonzero when the type was resolved and the operation was applied. */
+typedef int (*yr_ext_build_limit_remove_fn)(void *context, char const *type_name,
+                                            int count);
+/* Returns 1 when buildable, -1 when temporarily blocked. `handled` is 1 only
+ * when a configured rule was fully evaluated; unsupported inputs are logged
+ * and leave vanilla buildability in control. */
+int yr_ext_build_limit_group(void const *type_key, void *context,
+                             yr_ext_build_limit_owned_fn owned,
+                             yr_ext_build_limit_queued_fn queued,
+                             yr_ext_build_limit_remove_fn remove_queue,
+                             int include_queued, int *handled);
+void yr_ext_build_limit_add_powerup_target(void const *type_key, char const *target_name);
 int yr_ext_house_factory_claim(void *house, int category, void *factory);
 void yr_ext_house_factory_clear(void *house, int category, void *factory);
 void yr_ext_house_factory_destroyed(void *factory);

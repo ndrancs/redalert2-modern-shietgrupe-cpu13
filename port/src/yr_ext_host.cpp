@@ -37,6 +37,7 @@
 #include "yr_weapon.hpp"
 #include "yr_ebolt.hpp"
 #include "yr_bullet.hpp"
+#include "yr_house.hpp"
 
 namespace {
 
@@ -326,6 +327,58 @@ std::map<void *, std::map<std::string, std::string>> &ini_values()
     return all;
 }
 
+struct CachedBuildLimitGroup {
+    yr_ext::BuildLimitGroupRule rule;
+    bool content_if_any = false;
+    bool not_buildable = false;
+};
+
+std::map<void const *, CachedBuildLimitGroup> &build_limit_groups()
+{
+    static std::map<void const *, CachedBuildLimitGroup> all;
+    return all;
+}
+
+std::map<void const *, std::string> &cached_type_names()
+{
+    static std::map<void const *, std::string> all;
+    return all;
+}
+
+std::map<std::string, std::vector<std::string>> &build_limit_upgrade_targets()
+{
+    static std::map<std::string, std::vector<std::string>> all;
+    return all;
+}
+
+bool &build_limit_group_content_default_ref()
+{
+    static bool value = false;
+    return value;
+}
+
+bool &build_limit_group_queue_default()
+{
+    static bool value = false;
+    return value;
+}
+
+std::vector<int> build_limit_ints(std::string const &text)
+{
+    std::vector<std::string> const words = yr_ext::split_names(text);
+    std::vector<int> values;
+    values.reserve(words.size());
+    for (std::string const &word : words) values.push_back(yr_ext::parse_int(word, 0));
+    return values;
+}
+
+std::vector<std::string> const *build_limit_upgrade_targets_for(std::string const &name)
+{
+    for (auto const &entry : build_limit_upgrade_targets())
+        if (yr_ext::same_name(entry.first, name)) return &entry.second;
+    return nullptr;
+}
+
 // Each weapon type's EBolt data, and the live bolts' (keyed by the EBolt pointer).
 std::map<void const *, yr_ext::EBoltExtData> &weapon_ebolt_ext()
 {
@@ -476,6 +529,11 @@ void ext_reset()
     unit_load_rate().clear();
     house_parallel().clear();
     ini_values().clear();
+    build_limit_groups().clear();
+    cached_type_names().clear();
+    build_limit_upgrade_targets().clear();
+    build_limit_group_content_default_ref() = false;
+    build_limit_group_queue_default() = false;
     warhead_pointers().clear();
     engine_armor_count() = 0;
     overlay().clear();
@@ -498,6 +556,11 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
                        yr_ext_armor_name_fn armor_name, int armor_count, void *context)
 {
     if (!ext_enabled()) {
+        build_limit_groups().clear();
+        cached_type_names().clear();
+        build_limit_upgrade_targets().clear();
+        build_limit_group_content_default_ref() = false;
+        build_limit_group_queue_default() = false;
         yr_ext_source_release();
         return;
     }
@@ -522,6 +585,11 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     unit_load_rate().clear();
     house_parallel().clear();
     ini_values().clear();
+    build_limit_groups().clear();
+    cached_type_names().clear();
+    build_limit_upgrade_targets().clear();
+    build_limit_group_content_default_ref() = false;
+    build_limit_group_queue_default() = false;
     weapon_ebolt_ext().clear();
     ebolt_ext().clear();
     // The engine re-creates its warheads for every load: the old pointers go.
@@ -534,6 +602,10 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     rules_source() = std::make_unique<EngineIniSource>(read, entries, context,
                                                       overlay().empty() ? nullptr : &overlay());
     yr_ext::IniSource const &ini = *rules_source();
+    build_limit_group_content_default_ref() = yr_ext::parse_bool(
+        ini.read("General", "BuildLimitGroup.ContentIfAnyMatch"), false);
+    build_limit_group_queue_default() = yr_ext::parse_bool(
+        ini.read("General", "BuildLimitGroup.NotBuildableIfQueueMatch"), false);
     rules_rof_random_delay() = yr_ext::read_rof_random_delay(ini, "CombatDamage");
     if (!rules_rof_random_delay().present)
         rules_rof_random_delay() = yr_ext::RofRandomDelay{true, 0, 2};
@@ -577,6 +649,55 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
 void yr_ext_cache_type(void const *type_key, char const *type_name)
 {
     if (!type_key || !type_name || !rules_source()) return;
+    cached_type_names()[type_key] = type_name;
+    std::vector<std::string> power_up_targets = yr_ext::split_names(
+        rules_source()->read(type_name, "PowersUp.Buildings"));
+    if (power_up_targets.empty()) {
+        for (auto it = build_limit_upgrade_targets().begin(); it != build_limit_upgrade_targets().end();) {
+            if (yr_ext::same_name(it->first, type_name)) it = build_limit_upgrade_targets().erase(it);
+            else ++it;
+        }
+    } else {
+        build_limit_upgrade_targets()[type_name] = std::move(power_up_targets);
+    }
+
+    yr_ext::BuildLimitGroupRule group_rule;
+    group_rule.types = yr_ext::split_names(
+        rules_source()->read(type_name, "BuildLimitGroup.Types"));
+    if (group_rule.types.empty()) {
+        build_limit_groups().erase(type_key);
+    } else {
+        group_rule.nums = build_limit_ints(
+            rules_source()->read(type_name, "BuildLimitGroup.Nums"));
+        group_rule.factor = yr_ext::parse_int(
+            rules_source()->read(type_name, "BuildLimitGroup.Factor"), 1);
+        group_rule.extra_limit_types = yr_ext::split_names(
+            rules_source()->read(type_name, "BuildLimitGroup.ExtraLimit.Types"));
+        group_rule.extra_limit_nums = build_limit_ints(
+            rules_source()->read(type_name, "BuildLimitGroup.ExtraLimit.Nums"));
+        group_rule.extra_limit_max_count = build_limit_ints(
+            rules_source()->read(type_name, "BuildLimitGroup.ExtraLimit.MaxCount"));
+        int const extra_max = yr_ext::parse_int(
+            rules_source()->read(type_name, "BuildLimitGroup.ExtraLimit.MaxNum"), 0);
+        group_rule.extra_limit_max_num = extra_max > 0 ? extra_max : -1;
+        group_rule.type_factors.reserve(group_rule.types.size());
+        for (std::string const &name : group_rule.types)
+            group_rule.type_factors.push_back(yr_ext::parse_int(
+                rules_source()->read(name, "BuildLimitGroup.Factor"), 1));
+
+        CachedBuildLimitGroup cached;
+        cached.rule = std::move(group_rule);
+        std::string content = rules_source()->read(type_name, "BuildLimitGroup.ContentIfAnyMatch");
+        std::string not_buildable = rules_source()->read(type_name, "BuildLimitGroup.NotBuildableIfQueueMatch");
+        cached.content_if_any = content.empty()
+            ? build_limit_group_content_default_ref()
+            : yr_ext::parse_bool(content, build_limit_group_content_default_ref());
+        cached.not_buildable = not_buildable.empty()
+            ? build_limit_group_queue_default()
+            : yr_ext::parse_bool(not_buildable, build_limit_group_queue_default());
+        build_limit_groups()[type_key] = std::move(cached);
+    }
+
     std::vector<yr_ext::AttachEffectType *> list;
     for (std::string const &name : yr_ext::split_names(rules_source()->read(type_name, "AttachEffect.AttachTypes"))) {
         if (yr_ext::AttachEffectType *at = yr_ext::registries().attach_effects.find(name)) {
@@ -611,6 +732,92 @@ void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
     if (ext.has_any()) warhead_ext()[warhead_key] = std::move(ext);
     // A RadType names its site warhead by name; the engine may re-create it.
     warhead_pointers()[warhead_name] = const_cast<void *>(warhead_key);
+}
+
+int yr_ext_build_limit_group(void const *type_key, void *context,
+                             yr_ext_build_limit_owned_fn owned,
+                             yr_ext_build_limit_queued_fn queued,
+                             yr_ext_build_limit_remove_fn remove_queue,
+                             int include_queued, int *handled)
+{
+    if (handled) *handled = 0;
+    if (!ext_enabled() || !type_key) return 0;
+    auto cached = build_limit_groups().find(type_key);
+    if (cached == build_limit_groups().end()) return 0;
+    if (!owned || !queued) {
+        std::fprintf(stderr, "ext: build limit masked for configured type: missing count adapter\n");
+        return 0;
+    }
+
+    bool unsupported = false;
+    auto owned_count = [&](std::string const &name, bool include_deploy) {
+        std::vector<std::string> const *targets = build_limit_upgrade_targets_for(name);
+        std::vector<char const *> target_names;
+        if (targets) {
+            target_names.reserve(targets->size());
+            for (std::string const &target : *targets) target_names.push_back(target.c_str());
+        }
+        int supported = 1;
+        int const result = owned(context, name.c_str(), include_deploy ? 1 : 0,
+                                 target_names.empty() ? nullptr : target_names.data(),
+                                 (int)target_names.size(), &supported);
+        if (!supported) {
+            unsupported = true;
+            std::fprintf(stderr, "ext: build limit masked for %s: owned count unavailable for %s\n",
+                         cached_type_names()[type_key].c_str(), name.c_str());
+            return 0;
+        }
+        return result;
+    };
+
+    std::vector<std::string> queued_types;
+    if (include_queued) {
+        for (std::string const &name : cached->second.rule.types) {
+            int supported = 1;
+            int const count = queued(context, name.c_str(), &supported);
+            if (!supported) {
+                unsupported = true;
+                std::fprintf(stderr, "ext: build limit masked: queue state unavailable for %s\n", name.c_str());
+            } else if (count > 0) {
+                queued_types.push_back(name);
+            }
+        }
+    }
+    if (unsupported) return 0;
+
+    auto type_name = cached_type_names().find(type_key);
+    if (type_name == cached_type_names().end() || type_name->second.empty()) {
+        std::fprintf(stderr, "ext: build limit masked: candidate type name was not cached\n");
+        return 0;
+    }
+    std::string const &item_name = type_name->second;
+
+    yr_ext::BuildLimitDecision const decision = yr_ext::build_limit_decision_ex(
+        cached->second.rule, item_name, owned_count, queued_types, include_queued != 0,
+        cached->second.content_if_any, cached->second.not_buildable);
+    if (unsupported) return 0;
+    if (decision.queue_removal != yr_ext::BuildLimitQueueRemoval::None) {
+        int const count = decision.queue_removal == yr_ext::BuildLimitQueueRemoval::AllMatchingItem
+            ? -1 : decision.queue_removal_count;
+        if (count != 0 && (!remove_queue || !remove_queue(context, item_name.c_str(), count))) {
+            std::fprintf(stderr, "ext: build limit masked for %s: production queue removal failed\n",
+                         item_name.c_str());
+            return 0;
+        }
+    }
+    if (handled) *handled = 1;
+    return decision.result == yr_ext::CanBuild::Buildable ? 1 : -1;
+}
+
+void yr_ext_build_limit_add_powerup_target(void const *type_key, char const *target_name)
+{
+    if (!ext_enabled() || !type_key || !target_name || !*target_name) return;
+    auto type = cached_type_names().find(type_key);
+    if (type == cached_type_names().end()) return;
+    std::vector<std::string> &targets = build_limit_upgrade_targets()[type->second];
+    for (std::string const &target : targets)
+        if (yr_ext::same_name(target, target_name)) return;
+    targets.push_back(target_name);
 }
 
 int yr_ext_armor_index(char const *name)
