@@ -2299,68 +2299,68 @@
    "why": "Several RadSites on one base cell (Phobos keeps a list per cell; the engine reuses its one site and adds the level to it, so the first type would win): a typed detonation on a cell that already has a site makes another one and skips the engine's Add. The extra site's destructor clears the cell pointer first, so our destroy seam gives it back to a live site. No Ares row is on this line."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\tRadSites.Delete(this);",
    "new": "\t{ extern void YR_Ext_RadSite_Destroy(RadSiteClass *); YR_Ext_RadSite_Destroy(this); }\n\tRadSites.Delete(this);",
    "why": "The RadSite side table is keyed by the site's pointer: on destruction its entry and every per-cell entry it made are erased, so a reused address inherits nothing (the same reason as the techno and bullet side tables)."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\tint leveldelay = Rule->RadLevelDelay;\n\tint lightdelay = Rule->RadLightDelay;",
    "new": "\tint leveldelay = Rule->RadLevelDelay;\n\tint lightdelay = Rule->RadLightDelay;\n\t{ extern void YR_Ext_RadSite_Delays(RadSiteClass *, int *, int *); YR_Ext_RadSite_Delays(this, &leveldelay, &lightdelay); }",
    "why": "Activate's timers and LevelSteps take the site's RadType RadLevelDelay/RadLightDelay; the engine's values remain when the site has no type (Phobos's commented-out Activate hooks do the same)."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\tint green = Rule->RadColor.Get_Green();\n\tint blue = Rule->RadColor.Get_Blue();\n\tint red = Rule->RadColor.Get_Red();\n\tif (Scen->Theater == THEATER_SNOW) {\n\t\tred = blue = -128;\n\t}",
    "new": "\tint green = Rule->RadColor.Get_Green();\n\tint blue = Rule->RadColor.Get_Blue();\n\tint red = Rule->RadColor.Get_Red();\n\tif (Scen->Theater == THEATER_SNOW) {\n\t\tred = blue = -128;\n\t}\n\tdouble lightfactor = Rule->RadLightFactor;\n\tdouble tintfactor = Rule->RadTintFactor;\n\t{ extern void YR_Ext_RadSite_Activate_Color(RadSiteClass *, int *, int *, int *, double *, double *); YR_Ext_RadSite_Activate_Color(this, &red, &green, &blue, &lightfactor, &tintfactor); }",
    "why": "The site's light colour and its light/tint factors come from its RadType ([RadiationTypes] RadColor/RadLightFactor/RadTintFactor), after the snow override; with no type they stay the engine's (Phobos's RadSiteExt::CreateLight)."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\tlight *= Rule->RadLightFactor;",
    "new": "\tlight *= lightfactor;",
    "why": "The RadType's light factor, or the engine's when no type applies (the row above)."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "regex": true,
    "old": "([a-z]) \\* Rule->RadTintFactor",
    "new": "\\1 * tintfactor",
    "why": "The RadType's tint factor for the three tint components, or the engine's when no type applies."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\t\tDecreaseRadiation();\n\t\tRadLevelTimer = Rule->RadLevelDelay;",
    "new": "\t\tDecreaseRadiation();\n\t\t{ extern int YR_Ext_RadSite_LevelDelay(RadSiteClass *, int); RadLevelTimer = YR_Ext_RadSite_LevelDelay(this, Rule->RadLevelDelay); }",
    "why": "The site's RadType RadLevelDelay replaces the rules value for its next decay step (Phobos RadSiteClass_AI_LevelDelay)."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\t\tDecreaseLight();\n\t\tRadLightTimer = Rule->RadLightDelay;",
    "new": "\t\tDecreaseLight();\n\t\t{ extern int YR_Ext_RadSite_LightDelay(RadSiteClass *, int); RadLightTimer = YR_Ext_RadSite_LightDelay(this, Rule->RadLightDelay); }",
    "why": "The same for the light decay step (Phobos RadSiteClass_AI_LightDelay)."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "void RadSiteClass::Deactivate(void)\n{\n\tint steps = RadTimeLeft / Rule->RadLevelDelay + 1;",
    "new": "void RadSiteClass::Deactivate(void)\n{\n\textern int YR_Ext_RadSite_LevelDelay(RadSiteClass *, int);\n\tint steps = RadTimeLeft / YR_Ext_RadSite_LevelDelay(this, Rule->RadLevelDelay) + 1;",
    "why": "Deactivate's step count divides by the site's RadType LevelDelay (Phobos RadSite_Deactivate); a zero or missing delay keeps the engine's value."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\t\t\tdouble level = amount;\n\t\t\ttarget.RadLevel_Increase(level);",
    "new": "\t\t\tdouble level = amount;\n\t\t\t{ extern void YR_Ext_RadSite_Update(RadSiteClass *, CellClass *, int, int); YR_Ext_RadSite_Update(this, &target, 0, (int)level); }\n\t\t\ttarget.RadLevel_Increase(level);",
    "why": "Radiate records this site's contribution to the cell in the host side table, capped at its RadType LevelMax (Phobos RadSiteClass_UpdateLevel); the engine's own RadLevel update stays."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\t\t\tlevel = level / LevelSteps * steps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\ttarget.RadLevel_Decrease(level);",
    "new": "\t\t\tlevel = level / LevelSteps * steps;\n\t\t\tCellClass & target = Map[cell];\n\t\t\t{ extern void YR_Ext_RadSite_Update(RadSiteClass *, CellClass *, int, int); YR_Ext_RadSite_Update(this, &target, 1, (int)level); }\n\t\t\ttarget.RadLevel_Decrease(level);",
    "why": "Deactivate subtracts the site's contribution from the cell's table (Phobos RadSiteClass_UpdateLevel)."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\t\t\tdouble level = amount;\n\t\t\tlevel /= LevelSteps;",
    "new": "\t\t\tdouble level = amount;\n\t\t\t{ extern void YR_Ext_RadSite_Decrease(RadSiteClass *, CellClass *, double, int, int, int); YR_Ext_RadSite_Decrease(this, &Map[cell], amount, LevelSteps, RadTimeLeft, Rule->RadLevelDelay); }\n\t\t\tlevel /= LevelSteps;",
    "why": "DecreaseRadiation assigns the site's remaining level at the cell to its table entry: the engine's falloff amount before its division, divided by LevelSteps and multiplied by the elapsed step count (RadTimeLeft / the type's LevelDelay), exactly Phobos's UpdateLevel formula (Phobos assigns, it does not subtract). The engine's own RadLevel_Decrease below is unchanged."
@@ -2408,13 +2408,13 @@
    "why": "Burst.Delays: the weapon's own delay list for this shot index (the last value repeats, -1 keeps the engine's logic) before the VehicleType BurstDelayX and the 3-5 random fallback (Phobos TechnoClass_RearmDelay_BurstDelays). No Ares row is in this function."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\tRadDuration = Rule->RadDurationMultiple * level;",
    "new": "\t{ extern int YR_Ext_RadSite_DurationMultiple(RadSiteClass *, int); RadDuration = YR_Ext_RadSite_DurationMultiple(this, Rule->RadDurationMultiple) * level; }",
    "why": "A RadType's RadDurationMultiple replaces the rules value for the site's duration (Phobos RadSiteExt::SetRadLevel): the site already has its type when ApplyRadiationToCell calls this. No Ares row is here; a non-positive type value keeps the engine's."
   },
   {
-   "file": "src/ramfile.cpp",
+   "file": "src/radsite.cpp",
    "old": "\tRadDuration = Rule->RadDurationMultiple * RadLevel;",
    "new": "\t{ extern int YR_Ext_RadSite_DurationMultiple(RadSiteClass *, int); RadDuration = YR_Ext_RadSite_DurationMultiple(this, Rule->RadDurationMultiple) * RadLevel; }",
    "why": "The same for a site that adds level to an existing one (Phobos RadSiteExt::Add)."
