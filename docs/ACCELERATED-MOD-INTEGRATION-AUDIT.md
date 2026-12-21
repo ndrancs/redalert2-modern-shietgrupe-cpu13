@@ -116,8 +116,10 @@ Corrections and completed items:
   Continue measuring actual per-run hit rates; do not infer acceleration from
   restored cache size.
 
-Revised work order: build a bounded host-usable MIX reader and precedence
-fixture; extend the harness with deterministic engine scenario assertions once
+Revised work order: the bounded legacy MIX parser and malformed-input host
+tests are now implemented. Next add multi-archive precedence and loose-vs-MIX
+collision fixtures, then connect the proven lookup results to engine archive
+resolution. Extend the harness with deterministic engine scenario assertions once
 a licensed runtime fixture is available; then integrate complete prerequisite
 and production chains at verified shared seams. A local `gamemd.exe` without
 MIX resources is not a runtime fixture. Keep desktop/headless and Android
@@ -128,3 +130,8 @@ Current state is 2,099 sites: 7 integrated, 50 host-tested, 24 unsupported,
 2,014 remaining, 0 gameplay-validated. These tracker states do not estimate
 playable capability. Private device/runtime validation remains required before
 any state reaches gameplay-validated.
+
+The bounded MIX reader passed host and sanitizer regression tests plus arm64,
+combined and Ares+Phobos CI in run `50720687546`. It covers legacy unencrypted
+archive structure, CRC name lookup, and malformed bounds. It does not yet prove
+engine archive precedence or mod menu compatibility.

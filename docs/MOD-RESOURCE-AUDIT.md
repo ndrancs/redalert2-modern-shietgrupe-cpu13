@@ -232,11 +232,12 @@ IR-7. CI: add the new host tests next to the existing `mod_*` g++ steps in
 `g++ -std=c++17 -Wall -Wextra -I port/include -I port/src tests/mod_asset_precedence_test.cpp port/src/port_core.cpp`
 and `g++ -std=c++17 -Wall -Wextra -I port/include tests/mod_resources_test.cpp port/src/mod_resources.cpp`.
 
-IR-8. Provide a small, bounded, host-usable MIX reader seam (open, list, find by
-name, reject malformed headers) in the port library so MIX entry precedence,
-corrupt-MIX handling and loose-vs-MIX collisions can be integration-tested
-without building the engine. This is the only way to close the largest row in
-section 5.
+IR-8. Implemented as a bounded host reader for legacy unencrypted MIX files:
+open, CRC lookup by ID/name, and reject truncated tables, payloads and
+out-of-range entries. Host regressions cover known filename CRC, ordering,
+lookup and malformed input. The seam does not yet parse encrypted MIX files or
+exercise `MixFileClass` precedence across archives, CSF loading, or
+loose-vs-MIX collisions; those still need engine adapters and fixtures.
 
 IR-9. On mod switch or restart, flush saves, close archives, clear
 `MixFileClass::List`/`ExpandMix`/the directory cache and release the old mod

@@ -1233,3 +1233,10 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Updated the historical mod-resource audit to distinguish implemented rename adapter behavior from the missing in-game fixture. Centralized DamageArea containment in the existing `phobos_map.py` manifest mapper so census classification and hook mapping share one address-resolution implementation.
 - Advanced the candidate to `0.1.4-android B9` / versionCode 9. Runtime menu, skirmish, tech-tree, and Android gameplay validation remain outstanding.
 - B9 standard integration CI passed as run `50718029994`. The Ares+Phobos APK passed verification/private upload as run `50719704421`; created private release page [RA2 Native B9 — Ares + Phobos](https://github.com/shietgrupe-cpu13/RA2ModernFiles/releases/tag/B9) with APK and receipt. APK SHA-256: `0dd668906e8f1699a5f60d2e786e91f14eaac4ba7b7ccf4b6dad1ddee49f027b`.
+
+## Host MIX reader and B10 candidate
+
+- Merged `wave/class-f-mix-reader` (`27e87db`, test corrections `7ffd30e` and `476cac3`) after green CI run `50720687546` (arm64, host regressions, ASan/UBSan, combined, Ares+Phobos). `ra2port::MixReader` now parses bounded legacy unencrypted MIX tables, performs CRC/name lookup, and rejects truncated structures and payload-out-of-range entries. The real engine archive-list precedence and encrypted MIX remain outside this seam.
+- The known uppercase `RULESMD.INI` CRC, lowercase normalization, sorted table, entry lookup, corrupt offset and truncation are covered by host regression tests. No saved-class layout changes or fixup rows; Ares overlap remains 24 rows across 17 shared seams, with no new collision.
+- Hook delta: 0 emitted, 0 masked. Regenerated map/matrix/census: 2,099 sites, 7 integrated, 50 host-tested, 24 unsupported, 2,014 remaining, 0 gameplay-validated. The 21 DamageArea behavior sites remain unresolved Class D work.
+- Advanced the next Android candidate to `0.1.4-android B10` / versionCode 10. B9 remains the installed test build; B10 needs integration CI and a separate APK build.
