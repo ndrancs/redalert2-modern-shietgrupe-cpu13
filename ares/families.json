@@ -1,0 +1,363 @@
+{
+ "about": "The Ares feature families of the pinned src/ares_hooks.h, grouped by the ares_*.cpp module each comment block names (tools/phobos_map.py --ares-hooks regenerates it). \"api\" counts the declarations, macros and definitions of that group.",
+ "source": "ares_hooks.h",
+ "revision": "2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295",
+ "families": [
+  {
+   "family": "ares core",
+   "api": 90
+  },
+  {
+   "family": "ares_abduct",
+   "api": 7
+  },
+  {
+   "family": "ares_animpal",
+   "api": 3
+  },
+  {
+   "family": "ares_attach",
+   "api": 12
+  },
+  {
+   "family": "ares_audio",
+   "api": 4
+  },
+  {
+   "family": "ares_bldfix",
+   "api": 18
+  },
+  {
+   "family": "ares_bounty",
+   "api": 4
+  },
+  {
+   "family": "ares_bugfix",
+   "api": 19
+  },
+  {
+   "family": "ares_bugfix2",
+   "api": 2
+  },
+  {
+   "family": "ares_buildart",
+   "api": 3
+  },
+  {
+   "family": "ares_buildbeh",
+   "api": 17
+  },
+  {
+   "family": "ares_buildings",
+   "api": 21
+  },
+  {
+   "family": "ares_buildsw",
+   "api": 5
+  },
+  {
+   "family": "ares_buildtime",
+   "api": 7
+  },
+  {
+   "family": "ares_bullet",
+   "api": 3
+  },
+  {
+   "family": "ares_cameo",
+   "api": 11
+  },
+  {
+   "family": "ares_cameolist",
+   "api": 18
+  },
+  {
+   "family": "ares_capture",
+   "api": 24
+  },
+  {
+   "family": "ares_carryall",
+   "api": 4
+  },
+  {
+   "family": "ares_chrono",
+   "api": 6
+  },
+  {
+   "family": "ares_chronosphere",
+   "api": 17
+  },
+  {
+   "family": "ares_combat",
+   "api": 11
+  },
+  {
+   "family": "ares_commands",
+   "api": 13
+  },
+  {
+   "family": "ares_convert",
+   "api": 5
+  },
+  {
+   "family": "ares_country",
+   "api": 13
+  },
+  {
+   "family": "ares_countryui",
+   "api": 11
+  },
+  {
+   "family": "ares_cursor",
+   "api": 13
+  },
+  {
+   "family": "ares_curtain",
+   "api": 6
+  },
+  {
+   "family": "ares_degrade",
+   "api": 10
+  },
+  {
+   "family": "ares_emp",
+   "api": 5
+  },
+  {
+   "family": "ares_eva",
+   "api": 5
+  },
+  {
+   "family": "ares_firestorm",
+   "api": 19
+  },
+  {
+   "family": "ares_foundation",
+   "api": 11
+  },
+  {
+   "family": "ares_fx",
+   "api": 43
+  },
+  {
+   "family": "ares_harvester",
+   "api": 7
+  },
+  {
+   "family": "ares_house",
+   "api": 18
+  },
+  {
+   "family": "ares_htech",
+   "api": 21
+  },
+  {
+   "family": "ares_htmisca",
+   "api": 9
+  },
+  {
+   "family": "ares_htmiscb",
+   "api": 17
+  },
+  {
+   "family": "ares_hunter",
+   "api": 8
+  },
+  {
+   "family": "ares_hunterfly",
+   "api": 7
+  },
+  {
+   "family": "ares_inifile",
+   "api": 5
+  },
+  {
+   "family": "ares_insignia",
+   "api": 3
+  },
+  {
+   "family": "ares_keys",
+   "api": 16
+  },
+  {
+   "family": "ares_killdriver",
+   "api": 5
+  },
+  {
+   "family": "ares_load",
+   "api": 1
+  },
+  {
+   "family": "ares_locos",
+   "api": 8
+  },
+  {
+   "family": "ares_lostmsg",
+   "api": 5
+  },
+  {
+   "family": "ares_misc",
+   "api": 20
+  },
+  {
+   "family": "ares_missile",
+   "api": 6
+  },
+  {
+   "family": "ares_occupants",
+   "api": 3
+  },
+  {
+   "family": "ares_prereq",
+   "api": 3
+  },
+  {
+   "family": "ares_prism",
+   "api": 12
+  },
+  {
+   "family": "ares_promote",
+   "api": 4
+  },
+  {
+   "family": "ares_residual",
+   "api": 7
+  },
+  {
+   "family": "ares_rtechno",
+   "api": 40
+  },
+  {
+   "family": "ares_rui_country",
+   "api": 8
+  },
+  {
+   "family": "ares_rui_menu",
+   "api": 21
+  },
+  {
+   "family": "ares_rui_rmg",
+   "api": 8
+  },
+  {
+   "family": "ares_rui_side",
+   "api": 4
+  },
+  {
+   "family": "ares_rulesmisc",
+   "api": 2
+  },
+  {
+   "family": "ares_save",
+   "api": 2
+  },
+  {
+   "family": "ares_side",
+   "api": 2
+  },
+  {
+   "family": "ares_sideui",
+   "api": 14
+  },
+  {
+   "family": "ares_small",
+   "api": 5
+  },
+  {
+   "family": "ares_smoke",
+   "api": 3
+  },
+  {
+   "family": "ares_spy",
+   "api": 11
+  },
+  {
+   "family": "ares_storage",
+   "api": 1
+  },
+  {
+   "family": "ares_super",
+   "api": 6
+  },
+  {
+   "family": "ares_supermsg",
+   "api": 6
+  },
+  {
+   "family": "ares_survivor",
+   "api": 4
+  },
+  {
+   "family": "ares_swai",
+   "api": 32
+  },
+  {
+   "family": "ares_swtypes",
+   "api": 35
+  },
+  {
+   "family": "ares_techno2",
+   "api": 12
+  },
+  {
+   "family": "ares_technoart",
+   "api": 19
+  },
+  {
+   "family": "ares_technobeh",
+   "api": 28
+  },
+  {
+   "family": "ares_technohooks",
+   "api": 17
+  },
+  {
+   "family": "ares_techtype",
+   "api": 10
+  },
+  {
+   "family": "ares_togglepower",
+   "api": 5
+  },
+  {
+   "family": "ares_trigger",
+   "api": 35
+  },
+  {
+   "family": "ares_tunnel",
+   "api": 15
+  },
+  {
+   "family": "ares_ui",
+   "api": 9
+  },
+  {
+   "family": "ares_uicolors",
+   "api": 5
+  },
+  {
+   "family": "ares_unitbeh",
+   "api": 4
+  },
+  {
+   "family": "ares_urban",
+   "api": 16
+  },
+  {
+   "family": "ares_visual",
+   "api": 16
+  },
+  {
+   "family": "ares_warhead",
+   "api": 7
+  },
+  {
+   "family": "ares_wavelaser",
+   "api": 2
+  },
+  {
+   "family": "ares_weapons",
+   "api": 48
+  }
+ ]
+}

@@ -1,0 +1,596 @@
+{
+ "version": 2,
+ "about": "The evidence matrix the hook status generator reads (tools/phobos_map.py). Each feature is a behaviour of this port, tied to the pinned extension source's own modules and to our source and tests. A status is a current state: remaining < mapped (a location is known) < implemented (our code exists) < integrated (wired into the generated engine units and active at runtime) < host_tested (a host regression test runs it) < gameplay_validated (a real gameplay/device run proves it), or unsupported with a reason and an owner-visible impact. Compilation alone is never past integrated. 'inherited' names the upstream layer whose behaviour the row relies on (Ares functionality is tracked separately from local implementation); 'seam_owner' names the shared seam that owns a row both extensions would patch (yr/ext_overlap.json). The Ares numbers are the pinned tree's own fixup rows (ares/fixups-summary.json).",
+ "phobos_revision": "6878a4949cc54e19cf998b7b7656091779485d0f",
+ "ares_revision": "2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295",
+ "features": [
+  {
+   "layer": "phobos",
+   "name": "INI vocabulary and type registries",
+   "modules": [
+    "src/Utilities",
+    "src/New/Type"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_ext.hpp",
+    "yr/glue/yr_ext_ini_file.hpp",
+    "yr/glue/yr_ini_inherit.hpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ini_inherit_test.cpp",
+    "tests/yr_ext_registry_test.cpp"
+   ],
+   "limitations": "The adapter covers the sections this port reads; Phobos's full INI parser surface (all Valueable/Nullable types) is not reproduced."
+  },
+  {
+   "layer": "phobos",
+   "name": "Custom armor types (ArmorTypes) and warhead Versus",
+   "modules": [
+    "src/Utilities",
+    "src/New/Type",
+    "src/Ext/WarheadType",
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "YR_Ext_Warhead_Multiplier",
+   "evidence": [
+    "yr/glue/yr_ext_registry.hpp",
+    "yr/glue/yr_warhead.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_warhead_test.cpp",
+    "tests/yr_ext_registry_test.cpp"
+   ],
+   "limitations": "Armor identities follow one authority (Ares when enabled, else the Phobos host); engine Modifier[] bounds and unknown armor names are handled, but Phobos's full Armor= inheritance semantics are not all ported."
+  },
+  {
+   "layer": "phobos",
+   "name": "AttachEffect (duration, stacking, groups, firepower/armor/speed/ROF multipliers, DisableWeapons, expiry)",
+   "modules": [
+    "src/New/Type",
+    "src/New/Entity",
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_attacheffect.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp"
+   ],
+   "tests": [
+    "tests/yr_attacheffect_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "DiscardOn is evaluated at the AI seam (moving, ammo, land type, mission, house control; health, target range, harvesting and the infantry sequence are deferred - the pinned subset lacks those accessors). Powered/online, per-effect versus/penalty timers, pips, cloak and invulnerability remain."
+  },
+  {
+   "layer": "phobos",
+   "name": "Shields (absorb/pass percent, over-damage, ImmuneToCrit, armor scale, respawn, self-heal rate)",
+   "modules": [
+    "src/New/Type",
+    "src/New/Entity",
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_shield.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp"
+   ],
+   "tests": [
+    "tests/yr_shield_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "No shield-specific verses beyond armor scale; AbsorbPercent, PassPercent, AbsorbOverDamage, ImmuneToCrit, SelfHealing/Rate, warhead Break/Penetrate, the HitAnim/BreakAnim one-shot anims and the shield pip bar (Pips/Pips.Building/Pips.Building.Empty/Pips.HideIfNoStrength/BracketDelta/ConditionYellow/Red at the Draw_Health_Bar seams) are wired and host-tested (awaiting CI). Pips.Background and HitFlash are not ported."
+  },
+  {
+   "layer": "phobos",
+   "name": "TechnoClass::AI integration (effect tick and shield update once per update)",
+   "modules": [
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "YR_Ext_Techno_AI_Tick",
+   "evidence": [
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Host-level proof only: the tick runs once per generated TechnoClass::AI call (checked in the generated units by CI), but no gameplay run has been validated."
+  },
+  {
+   "layer": "phobos",
+   "name": "Damage interception ordering (shields first, then armor multipliers, after the engine's rejections)",
+   "modules": [
+    "src/Ext/Techno",
+    "src/Ext/WarheadType"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "The engine's own rejection checks are preserved by the seam's position; forced, healing and negative damage interplay with Ares's damage hooks is not separately tested."
+  },
+  {
+   "layer": "phobos",
+   "name": "Type conversion replaces the old type's effects and shield",
+   "modules": [
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Tested at the host table level; a real Convert.Water/Land scenario is not validated."
+  },
+  {
+   "layer": "phobos",
+   "name": "Extension state teardown at session boundaries",
+   "modules": [
+    "src/New/Entity",
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "ext_reset() clears the activation, rules source, per-type/per-techno effect tables and the type registries, but a scenario end inside a running engine is not yet proven to call it everywhere (save load and mod switch paths remain)."
+  },
+  {
+   "layer": "phobos",
+   "name": "Projectile trajectories (B4)",
+   "modules": [
+    "src/Ext/Bullet"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_trajectory.hpp",
+    "yr/glue/yr_trajectory_core.hpp",
+    "yr/glue/yr_trajectory_engine.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_trajectory_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Straight, Parabola (all 6 OpenFireModes, DetonationAngle, DetonationHeight) and Bombard (Height, FallPercent, FallSpeed) are wired and host-tested for ROT=0 non-vertical bullets; Meteor/Vertical/obstacle bounces and gameplay validation remain."
+  },
+  {
+   "layer": "phobos",
+   "name": "AttachEffect, shield and timer persistence in saves",
+   "modules": [
+    "src/Phobos.Save.cpp",
+    "src/New/Entity"
+   ],
+   "status": "integrated",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_ext_save.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_ext_save_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "The stream and the host adapter are host-tested; the engine block (saveload.cpp Put_All/Get_All and the object lookup) is compiled in CI but not exercised by a real save/load run. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
+   "name": "Shield and AttachEffect UI (pips, tooltips, animation)",
+   "modules": [
+    "src/Ext/Techno"
+   ],
+   "status": "remaining",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [],
+   "tests": [],
+   "limitations": ""
+  },
+  {
+   "layer": "phobos",
+   "name": "laser draw, animations, weapons beyond versus, superweapons, house/sidebar/tooltips, bug fixes",
+   "modules": [
+    "src/Misc/Hooks.LaserDraw.cpp",
+    "src/Ext/Anim",
+    "src/Ext/WeaponType",
+    "src/Ext/SWType",
+    "src/Ext/House",
+    "src/Ext/Sidebar",
+    "src/Misc/Hooks.UI.cpp",
+    "src/Misc/Hooks.BugFixes.cpp"
+   ],
+   "status": "remaining",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [],
+   "tests": [],
+   "limitations": "Most of the 2,099 hook sites. The mapped addresses are a location inventory, not progress."
+  },
+  {
+   "layer": "ares",
+   "name": "Versus table and the ForceFire/Retaliate/PassiveAcquire flags",
+   "modules": [
+    "src/combat.cpp",
+    "src/techno.cpp"
+   ],
+   "families": [
+    "ares_combat",
+    "ares_warhead"
+   ],
+   "status": "integrated",
+   "inherited": "ares",
+   "seam_owner": "YR_Ext_Warhead_Multiplier (and ForceFire/Retaliate/PassiveAcquire)",
+   "evidence": [
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/glue/yr_warhead.hpp"
+   ],
+   "tests": [
+    "tests/yr_warhead_test.cpp"
+   ],
+   "limitations": "The shared accessor is compiled and owned by the seam (CI builds it), but the host test covers the derived Phobos flags, not a run against Ares's registry; no gameplay validation."
+  },
+  {
+   "layer": "ares",
+   "name": "Armor identity authority (one registry for every name)",
+   "modules": [
+    "src/combat.cpp",
+    "src/techno.cpp"
+   ],
+   "families": [
+    "ares_combat"
+   ],
+   "status": "integrated",
+   "inherited": "ares",
+   "seam_owner": "YR_Ext_Warhead_Multiplier",
+   "evidence": [
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/glue/yr_ext_engine.cpp"
+   ],
+   "tests": [],
+   "limitations": "Compiled in the Ares lane only; the name-to-index mapping is not exercised by a host test (Ares needs the full engine)."
+  },
+  {
+   "layer": "ares",
+   "name": "TechnoClass::AI hooks (amphibious conversion, passenger turret, techno art, attach update)",
+   "modules": [
+    "src/techno.cpp"
+   ],
+   "families": [
+    "ares_convert",
+    "ares_technoart",
+    "ares_attach"
+   ],
+   "status": "integrated",
+   "inherited": "ares",
+   "seam_owner": "YR_Ext_Techno_AI_Tick",
+   "evidence": [
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [],
+   "limitations": "The seam calls them in upstream order only when Ares is enabled; no runtime test."
+  },
+  {
+   "layer": "ares",
+   "name": "The rest of the Ares extension (superweapons, prerequisites, AI, UI, saves, ...)",
+   "modules": [],
+   "families": [],
+   "status": "remaining",
+   "inherited": "ares",
+   "seam_owner": "",
+   "evidence": [],
+   "tests": [],
+   "limitations": "Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported."
+  },
+  {
+   "layer": "phobos",
+   "name": "Radiation types (multi-type fields, per-type level, delay, colour, damage)",
+   "modules": [
+    "src/Ext/RadSite"
+   ],
+   "status": "integrated",
+   "evidence": [
+    "yr/glue/yr_radsite.hpp",
+    "yr/glue/yr_ext_registry.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_radsite_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Per-type fields, delays, colour, duration multiple, foot/building damage, several sites on one base cell, owner/invoker attribution and save/load of site type and per-cell levels are wired (the last three awaiting CI); the RadSiteWarhead.Detonate flags remain. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
+   "name": "Warhead combat extensions (Crit.Chance/ExtraDamage/Affects, Shield.Penetrate/Break, AffectsEnemies/Owner, Nonprovocative, TransactMoney, AttachEffect attach/remove)",
+   "modules": [
+    "src/Ext/WarheadType",
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_warhead.hpp",
+    "port/src/yr_ext_host.cpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Deterministic lazy Random_Pick crit roll with Crit.Affects RTTI filtering, shield penetrate/break, house filtering (AffectsEnemies/Owner), Nonprovocative, TransactMoney, and on-hit AttachEffect attach/remove/remove-groups are wired in TechnoClass::Take_Damage and host-tested; Crit.Warhead and remaining warhead hooks are not yet ported."
+  },
+  {
+   "layer": "phobos",
+   "name": "Weapon DiskLaser.Radius",
+   "modules": [
+    "src/Ext/WeaponType"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/fixups.json",
+    "yr/glue/yr_ext_engine.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Host regression, arm64, combined and Ares+Phobos CI passed. The active weapon's radius updates the engine's shared 16-point table at DiskLaserClass::AI; gameplay validation remains."
+  },
+  {
+   "layer": "phobos",
+   "name": "Weapon ROF.RandomDelay (weapon override and CombatDamage fallback)",
+   "modules": [
+    "src/Ext/WeaponType",
+    "src/Ext/Rules",
+    "src/Ext/Techno"
+   ],
+   "status": "host_tested",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/fixups.json",
+    "yr/glue/yr_weapon.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Host-tested with weapon and CombatDamage ranges, including disabled mode. Uses the engine's inclusive integer RNG and preserves the engine's ROF and house bias; gameplay validation remains."
+  },
+  {
+   "layer": "phobos",
+   "name": "Weapon laser thickness and single colour",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/WeaponType"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_weapon.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_weapon_test.cpp"
+   ],
+   "limitations": "The beam colour falloff rewrite is not ported; the value applies to every laser CreateLaser builds (Phobos only to simulated bullet lasers). One shared seam owns Ares row 280."
+  },
+  {
+   "layer": "phobos",
+   "name": "Weapon burst delays",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/WeaponType"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_weapon.hpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_weapon_test.cpp"
+   ],
+   "limitations": "Only Burst.Delays is read; Burst.FireWithinSequence is not."
+  },
+  {
+   "layer": "phobos",
+   "name": "EBolt arcs, strand colours and per-bolt lifetime",
+   "status": "host_tested",
+   "modules": [
+    "src/Ext/EBolt"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_ebolt.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ebolt_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Bolt.Arcs bounds the draw loop, Bolt.DisableN skips a strand, Bolt.ColorN colours it and Bolt.Duration sets EBolt::Lifetime (Ares row 199 is owned by the same seam); host regression, arm64, combined and Ares+Phobos CI passed. The particle system is not wired; gameplay validation remains."
+  },
+  {
+   "layer": "phobos",
+   "name": "LaserTrail",
+   "status": "integrated",
+   "modules": [
+    "src/New/Entity/LaserTrailClass",
+    "src/New/Type/LaserTrailTypeClass"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_lasertrail.hpp",
+    "yr/glue/yr_ext_registry.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_lasertrail_test.cpp"
+   ],
+   "limitations": "First cut: the recorded positions are drawn as one-pixel depth-shaded lines in the type colour or the house colour. Thickness, SegmentLength, Beam/Bolt shapes, FLH offsets and turret placement, CloakVisible/DropPodOnly and save persistence are not ported. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
+   "name": "AnimType XDrawOffset",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/AnimType"
+   ],
+   "inherited": "",
+   "seam_owner": "YR_Ext_Anim_Type_Loaded (the AnimType read seam)",
+   "evidence": [
+    "yr/glue/yr_anim.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Only XDrawOffset is wired (the engine already has YDrawOffset) at the four draw positions; the bracket-width variants and the rest of AnimType's extension fields are not ported. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
+   "name": "AI/scripting extensions (script ranges, waypoint names, variables, team type)",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/Team",
+    "src/Ext/Script",
+    "src/Ext/Scenario",
+    "src/Ext/TEvent",
+    "src/Ext/TAction"
+   ],
+   "inherited": "",
+   "seam_owner": "YR_Ext_TEvent_Persistable (the trigger event seam)",
+   "evidence": [
+    "yr/glue/yr_aiext.hpp",
+    "yr/glue/yr_ext_seam.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_aiext_test.cpp"
+   ],
+   "limitations": "The pure models and the TEvent persistable seam are wired (the seam owns Ares row 609, awaiting CI); the scenario variable/waypoint maps, the script dispatcher, force-jump and the team-type INI cache are not integrated. No gameplay validation."
+  },
+  {
+   "layer": "phobos",
+   "name": "AttachEffect animations",
+   "status": "integrated",
+   "modules": [
+    "src/New/Entity/AttachEffectClass",
+    "src/New/Type/AttachEffectTypeClass"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_attacheffect.hpp",
+    "yr/glue/yr_ext_registry.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_attacheffect_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "Animation= and CumulativeAnimations (one anim per name while the effect is on, switched by stack count) are created/removed through the host queue drained by the glue (the cumulative part awaiting CI). RestartOnChange, CountIncrement and the idle/damaged anim variants are not ported; the anims are not saved (they are recreated on the next update after a load). No gameplay validation."
+  },
+  {
+   "layer": "phobos",
+   "name": "OmniFire.TurnToTarget",
+   "status": "integrated",
+   "modules": [
+    "src/Ext/WeaponType",
+    "src/Ext/Unit"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_weapon.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_weapon_test.cpp"
+   ],
+   "limitations": "First cut: turretless, non-spinning, non-moving units; the NoTurret_TrackTarget REARM option, warping check and jumpjet locomotion facing are not ported. No Ares row is in the anchor."
+  },
+  {
+   "layer": "phobos",
+   "name": "Restricted factory plant cost and refund multipliers",
+   "status": "implemented",
+   "modules": [
+    "src/Ext/House",
+    "src/Ext/BuildingType",
+    "src/Ext/TechnoType"
+   ],
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_house.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_house_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "AllowTypes, DisallowTypes, MaxCount and the product FactoryPlant.Multiplier use host side tables and the reconstructed Cost_Of/GetRefund functions. CI compilation is pending; no gameplay validation."
+  }
+ ]
+}

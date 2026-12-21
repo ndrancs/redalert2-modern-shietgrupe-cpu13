@@ -86,24 +86,26 @@ def is_coff(path):
 
 
 def is_elf(path):
-    """An ELF object (the Linux build, lane L4), or an archive of them (RB_TARGET=linux, as is_coff's)."""
+    """An ELF object (the Android build): its names carry no leading underscore."""
     try:
         with open(path, 'rb') as f:
-            head = f.read(8)
+            return f.read(4) == b'\x7fELF'
     except OSError:
         return False
-    if head.startswith(b'!<arch>'):
-        return os.environ.get('RB_TARGET') == 'linux'
-    return head[:4] == b'\x7fELF'
+
+
+def logical(sym, elf):
+    """The undecorated name: Mach-O/COFF symbols have a leading underscore, ELF none."""
+    return sym if elf else sym[1:]
 
 
 def nm_defined(paths):
-    """The external names objects define, in the Mach-O spelling (COFF and ELF names gain the leading underscore,
-    as tools/link_closure.py reads them on Windows and Linux)."""
+    """The external names objects define, in the Mach-O spelling (COFF names gain the leading underscore, as
+    tools/link_closure.py reads them on Windows)."""
     nm = [host_tools.tool('nm'), '-g', '--defined-only', '-j']
     out = ''.join(subprocess.run(nm + batch, capture_output=True, text=True).stdout
                   for batch in host_tools.batches(nm, paths, len(paths) or 1))
-    prefix = '_' if paths and (is_coff(paths[0]) or is_elf(paths[0])) else ''
+    prefix = '_' if paths and is_coff(paths[0]) else ''
     return sorted({prefix + s for s in out.split('\n') if s and not s.endswith(':')})
 
 
@@ -130,16 +132,19 @@ def main():
     def section(addr):
         return next((s for s in secs if s['start'] <= addr < s['end']), None)
 
+    inputs = [p for p in (gen / 'link_inputs.txt').read_text().split('\n') if p.endswith('.o')] \
+        if (gen / 'link_inputs.txt').exists() else []
+    elf = bool(inputs) and is_elf(inputs[0])
     symbols = [s.strip() for s in a.undefined.read_text().split('\n') if s.strip()]
     names = data_globals.demangle(symbols)
     bss, unsourced, unbound = [], [], []
     for sym, dem in zip(symbols, names):
-        if sym.startswith('__Z'):
+        if logical(sym, elf).startswith('_Z'):
             if '(' in dem or dem.startswith(('vtable for', 'typeinfo', 'VTT for', 'guard variable')):
                 continue
             name = dem
         else:
-            name = sym[1:]
+            name = logical(sym, elf)
         cands = [c for c in by_key.get(name, []) if c[2] != 'func']
         addr, msvc = (cands[0][1], cands[0][0]) if cands else (None, None)
         if addr is None:
@@ -161,11 +166,11 @@ def main():
         (bss if addr >= s['raw_end'] else unsourced).append(row)
 
     # One storage per original address (as data_globals.py).
-    objs = [p for p in (gen / 'link_inputs.txt').read_text().split('\n') if p.endswith('.o')]
+    objs = inputs
     defined_at = {}
     dsyms = defined_symbols(objs)
     for sym, dem in zip(dsyms, data_globals.demangle(dsyms)):
-        name = dem if sym.startswith('__Z') else sym[1:]
+        name = dem if logical(sym, elf).startswith('_Z') else logical(sym, elf)
         if '(' in name:
             continue
         for c in by_key.get(name, []):

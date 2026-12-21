@@ -18,6 +18,7 @@ RA2_LONG, literal L suffixes, operator new sizes, pointer-width Win32 typedefs, 
     python3 yr/tools/yr_units.py --out build/yr-native/gen
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -49,12 +50,69 @@ def read(path):
 
 
 FIXUPS_PATH = ROOT / 'yr/fixups.json'
+OVERLAP_PATH = ROOT / 'yr/ext_overlap.json'
 
 
-def load_fixups():
-    rows = json.loads(FIXUPS_PATH.read_text())['fixups']
+def fixups_digest(path):
+    """A fixups file's SHA-256 with line endings normalized to LF: the pin must
+    not depend on a checkout's CRLF conversion (Windows trees are CRLF, CI LF)."""
+    return hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+
+
+def overlap_rows(extra):
+    """The external rows our shared seams own (yr/ext_overlap.json, PLANTOMODS M1).
+
+    Returns {(path, index)} of the external fixups to leave out, or an empty set
+    when no extension is configured. The table is pinned by the extension
+    revision and by the SHA-256 of its fixups.json: a different external file
+    stops generation instead of filtering rows by a guessed position."""
+    if not extra:
+        return set()
+    pinned = json.loads(OVERLAP_PATH.read_text())
+    wanted = pinned['fixups_sha256']
+    matched = []
+    for path in map(Path, extra):
+        if fixups_digest(path) == wanted:
+            matched.append(path)
+    if not matched:
+        raise SystemExit('yr_units: no extra fixups file matches %s %s (yr/ext_overlap.json); '
+                         'review the shared seams before using another extension revision'
+                         % (pinned['extension'], pinned['revision']))
+    drop = set()
+    for path in matched:
+        total = len(json.loads(path.read_text())['fixups'])
+        for row in pinned['rows']:
+            for index in row['indices']:
+                if index < 0 or index >= total:
+                    raise SystemExit('yr_units: %s row %d is out of range (%d rows)' % (path, index, total))
+                drop.add((path.resolve(), index))
+    return drop
+
+
+def load_fixups(extra=()):
+    """yr/fixups.json's rows, then each extra file's (an engine extension's fixups.json:
+    RA2_YR_EXTENSION); an "append" names a file in the glue folder beside its fixups file
+    (yr/glue, <extension>/glue).
+
+    An external row listed in yr/ext_overlap.json is left out: our shared seam row
+    (the same file's fixups.json) is the one owner of that source location, and it
+    dispatches to the extension's functions rather than duplicating the edit."""
+    drop = overlap_rows(extra)
+    rows = []
+    for path in (FIXUPS_PATH,) + tuple(Path(p) for p in extra):
+        for index, r in enumerate(json.loads(path.read_text())['fixups']):
+            r['glue_dir'] = path.parent / 'glue'
+            r['glue_name'] = (path.parent.name + '/glue') if path != FIXUPS_PATH else 'yr/glue'
+            r['superseded'] = (path.resolve(), index) in drop
+            rows.append(r)
     for r in rows:
         r['hits'] = 0
+        if r.get('skip_with_extension'):
+            raise SystemExit('yr_units: skip_with_extension is retired (PLANTOMODS M1); '
+                             'give the seam an owner in yr/ext_overlap.json instead')
+        if r['superseded']:
+            r['rx'] = None
+            continue
         if r.get('skip_unit') or 'append' in r:
             r['rx'] = None
             continue
@@ -93,11 +151,12 @@ def apply_fixups(key, text, fixups):
             continue
         text, n = r['rx'].subn((lambda m, r=r: m.expand(r['new'])) if r.get('regex') else (lambda m, r=r: r['new']), text)
         r['hits'] += n
-    # "append": a native glue file (yr/glue) added to the end of the unit, so it sees the
-    # unit's includes and declarations (a native draft of a function the tree leaves unmatched).
+    # "append": a native glue file (yr/glue, or the extension's glue beside its fixups
+    # file) added to the end of the unit, so it sees the unit's includes and declarations
+    # (a native draft of a function the tree leaves unmatched).
     for r in fixups:
         if 'append' in r and r['file'].lower() == key.lower():
-            text += '\n#line 1 "yr/glue/%s"\n' % r['append'] + (ROOT / 'yr/glue' / r['append']).read_text(encoding='latin-1')
+            text += '\n#line 1 "%s/%s"\n' % (r['glue_name'], r['append']) + (r['glue_dir'] / r['append']).read_text(encoding='latin-1')
             r['hits'] += 1
     return text
 
@@ -125,9 +184,25 @@ def member_alias_text(rows):
     if not rows:
         return ''
     def lines(column):
-        return ''.join('__asm__(".globl %s\\n%s = %s + %s");   // %s = %s.%s (0x%s)\n' % (
-            r['symbol'], r['symbol'], r['owner_symbol'], r[column], r['name'], r['owner'],
-            re.sub(r'base:[^.]*\.', '', r['member']), r['address'][2:]) for r in rows)
+        # member_aliases.tsv is spelled for Mach-O: a C name gets one leading underscore and
+        # a C++ name two. ELF adds none, so on ELF both the alias name and its owner drop the
+        # extra one (the COFF build's coff_asm_labels.py does the same for Windows). Without
+        # this the alias never binds and the global keeps a separate zero object.
+        def variant(elf):
+            out = []
+            for r in rows:
+                symbol, owner = r['symbol'], r['owner_symbol']
+                if elf:
+                    symbol = symbol[1:] if symbol.startswith('_') else symbol
+                    # A C name has one extra underscore in the Mach-O spelling, a C++ name two;
+                    # ELF has neither, so exactly one is dropped from both kinds.
+                    owner = owner[1:] if owner.startswith('_') else owner
+                out.append('__asm__(".globl %s\\n%s = %s + %s");   // %s = %s.%s (0x%s)\n' % (
+                    symbol, symbol, owner, r[column], r['name'], r['owner'],
+                    re.sub(r'base:[^.]*\.', '', r['member']), r['address'][2:]))
+            return ''.join(out)
+        return ('#if defined(__ELF__)\n' + variant(True)
+                + '#else\n' + variant(False) + '#endif\n')
     return ('\n// NATIVE (lane Y15): gamemd.exe globals that are members of this unit\'s objects\n'
             '// (yr/data/member_aliases.tsv, yr_member_aliases.py): one storage, as in gamemd.exe.\n'
             '#if defined(__x86_64__)\n' + lines('offset_win64') + '#else\n' + lines('offset_arm64') + '#endif\n')
@@ -143,6 +218,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', required=True)
     ap.add_argument('--only', default='', help='comma-separated src names (probe runs)')
+    ap.add_argument('--extra-fixups', action='append', default=[], help="another fixups file (an engine extension's, RA2_YR_EXTENSION)")
     a = ap.parse_args()
     out = Path(a.out)
     headers = {}
@@ -152,7 +228,7 @@ def main():
                 headers[h.relative_to(base).as_posix().lower()] = h
     # case-insensitive includes (VC6 on Windows): the overlay keeps each header under its
     # lower-case name and the original spelling (a symlink would not survive every checkout).
-    fixups = load_fixups()
+    fixups = load_fixups(a.extra_fixups)
     texts = {k: native_units.port(apply_fixups('hdr/' + k, read(p), fixups)) for k, p in headers.items()}
     for k, text in texts.items():
         emit(out / 'hdr' / k, text)
@@ -170,11 +246,12 @@ def main():
             emit(out / 'hdr' / name, texts[k])
     members = member_aliases()
     only = set(x for x in a.only.split(',') if x)
-    units, skipped = [], []
+    units, skipped, selected_sources = [], [], set()
     for src in sorted((TREE / 'src').rglob('*.cpp')):
         rel = src.relative_to(TREE / 'src').as_posix()
         if only and rel not in only and src.stem not in only:
             continue
+        selected_sources.add(rel.lower())
         if any(r.get('skip_unit') and r['file'].lower() == ('src/' + rel).lower() for r in fixups):
             skipped.append(rel)
             for r in fixups:
@@ -186,9 +263,20 @@ def main():
         emit(target, '#line 1 "vendor/ra2-decomp/src/%s"\n' % rel + native_units.port(apply_fixups('src/' + rel, read(src), fixups)) +
              member_alias_text(members.get(target.name, [])))
         units.append(target)
-    unused = [r.get('old', r.get('cut', r['file'])) for r in fixups if not r['hits'] and (not only or r['file'] == '*' or r['file'].startswith('hdr/'))]
+    if only:
+        # A focused source pass is for iterating on one translation unit's
+        # anchors. Header and wildcard rows still run during generation, but
+        # their full-tree coverage is checked by the ordinary (no --only) run.
+        checked_rows = [r for r in fixups if r['file'].lower() in
+                        {'src/' + rel for rel in selected_sources}]
+    else:
+        checked_rows = fixups
+    unused = [r.get('old', r.get('cut', r['file'])) for r in checked_rows
+              if not r['hits'] and not r.get('superseded')]
     if unused:
         raise SystemExit('yr_units: fixups that match nothing: %s' % unused)
+    if only:
+        print('yr_units: focused pass; wildcard and header anchor coverage remains unchecked')
     emit(out / 'units.cmake', host_tools.cmake_list('YR_NATIVE_UNITS', units))
     emit(out / 'report.json', json.dumps({'headers': len(headers), 'units': len(units), 'skipped': skipped}, indent=1) + '\n')
     print('yr_units: %d headers, %d units (%d left out) -> %s' % (len(headers), len(units), len(skipped), out))

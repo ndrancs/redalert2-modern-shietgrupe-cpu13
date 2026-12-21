@@ -1327,6 +1327,7 @@ BOOL CharToOemBuffA(const char *src, char *dst, DWORD n) { if (src != dst) memmo
 // ---- rectangles and strings ----------------------------------------------
 
 BOOL SetRect(RECT *r, int l, int t, int rr, int b) { if (!r) return 0; *r = {l, t, rr, b}; return 1; }
+extern "C" BOOL OffsetRect(RECT *r, int dx, int dy) { return ra2port::offset_rect(r, dx, dy); }
 BOOL IntersectRect(RECT *out, const RECT *a, const RECT *b)
 {
     RECT r = {a->left > b->left ? a->left : b->left, a->top > b->top ? a->top : b->top,
@@ -2029,6 +2030,38 @@ HWND build_dialog(const void *templ, unsigned id, HWND parent, DLGPROC proc, LPA
     }
     ra2port::set_skip_startup_movies(false);       // a dialog: the start-up movies are over
     if (style & 0x10000000u) ShowWindow(hdlg, 5);    // WS_VISIBLE
+    // RA2_NATIVE_AUTOSTART=<id>[,<id>...] (test scaffolding, the benchmark): each dialog
+    // shown presses the first control of the list it has, in order - the real lobby code
+    // runs, with no coordinates and no screen touch. "1667,1401,1559" is Single Player,
+    // Skirmish, Start Game: straight to a skirmish's loading screen (the same ids in RA2
+    // and YR). Posted, like a click's WM_COMMAND, so the dialog's own loop reads it.
+    if (style & 0x10000000u) {
+        static std::vector<int> autostart_ids;
+        static size_t autostart_next = 0;
+        static bool autostart_read = false;
+        if (!autostart_read) {
+            autostart_read = true;
+            if (char const *spec = getenv("RA2_NATIVE_AUTOSTART")) {
+                for (char const *p = spec; *p;) {
+                    autostart_ids.push_back(atoi(p));
+                    while (*p && *p != ',') ++p;
+                    if (*p == ',') ++p;
+                }
+            }
+        }
+        if (autostart_next < autostart_ids.size()) {
+            HWND target = 0;
+            for (HWND c : dlg->children) {
+                Window *cw = win(c);
+                if (cw && cw->visible && cw->id == autostart_ids[autostart_next]) { target = c; break; }
+            }
+            if (target) {
+                fprintf(stderr, "port: autostart: dialog #%u, pressing control %d\n", id, autostart_ids[autostart_next]);
+                PostMessageA(hdlg, 0x0111, (WPARAM)(autostart_ids[autostart_next] & 0xFFFF), (LPARAM)target);
+                ++autostart_next;
+            }
+        }
+    }
     // The game toggle's exit (lane Y5): Exit Game in the main menu, then OK in its question.
     if (game_exit_pending) {
         if (main_menu) {

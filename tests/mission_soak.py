@@ -49,6 +49,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game_process  # noqa: E402
+import mission_assertions  # noqa: E402
 
 SKIP = 77
 BAD = re.compile(r'unrecovered|\btrap\b|signal \d+|SIG(SEGV|BUS|ILL|ABRT|FPE)|crash:|assert|not written', re.I)
@@ -208,7 +209,9 @@ def main():
     ap.add_argument('--ubsan', action='store_true', help='a float-cast-overflow build: any report is a fault (lane P54)')
     ap.add_argument('--reference', default='', help='a second binary (a release build) whose runs must match (lane P44)')
     ap.add_argument('--orders', default='', help='RA2_NATIVE_ORDERS instead of the default soak orders')
+    ap.add_argument('--assertions', default='', help='JSON outcome assertions applied to every mission result')
     a = ap.parse_args()
+    assertions = mission_assertions.load(a.assertions) if a.assertions else None
     name = 'mission-soak-%s-%s' % (a.game, a.side)
     need = 'game.exe' if a.game == 'ra2' else 'gamemd.exe'
     if not a.data_dir or not os.path.exists(os.path.join(a.data_dir, need)):
@@ -249,6 +252,10 @@ def main():
         if r['faults']:
             failures.append('mission %d (%s): faults: %s' % (n, r['scenario'], '; '.join(r['faults'][:3])))
             notes.append('FAULT ' + r['faults'][0][:80])
+        if assertions:
+            for failure in mission_assertions.evaluate(r, assertions):
+                failures.append('mission %d (%s): %s' % (n, r['scenario'], failure))
+                notes.append('ASSERT ' + failure[:90])
         if twice:
             other = results[(n, 'b')]
             if other['faults']:

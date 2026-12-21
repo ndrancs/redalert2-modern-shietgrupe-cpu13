@@ -49,6 +49,33 @@ bool fault_pc(void *context, uintptr_t *pc)
 #endif
 }
 
+bool fault_info(void *context, FaultInfo *out)
+{
+    if (!context || !out) return false;
+#if defined(__arm64__)
+    const auto &ss = ((ucontext_t *)context)->uc_mcontext->__ss;
+    out->pc = (uintptr_t)ss.__pc;
+    out->lr = (uintptr_t)ss.__lr;
+    out->sp = (uintptr_t)ss.__sp;
+    out->fp = (uintptr_t)ss.__fp;
+    out->fault_address = (uintptr_t)((ucontext_t *)context)->uc_mcontext->__es.__far;
+    out->registers = true;
+    return true;
+#elif defined(__x86_64__)
+    const auto &ss = ((ucontext_t *)context)->uc_mcontext->__ss;
+    out->pc = (uintptr_t)ss.__rip;
+    out->sp = (uintptr_t)ss.__rsp;
+    out->fp = (uintptr_t)ss.__rbp;
+    out->registers = true;
+    return true;
+#else
+    (void)out;
+    return false;
+#endif
+}
+
+void vibrate(int) {}   // no haptic feedback wired on Apple platforms
+
 void exclude_from_backup(const char *path)
 {
 #if TARGET_OS_IOS
@@ -178,6 +205,7 @@ bool post_system_keys(void *native_window, const char *text)
 bool pick_import_folder(void *, void (*)(void *, const char *), void *) { return false; }
 bool pick_mod_source(void *, void (*)(void *, const char *), void *) { return false; }
 bool imports_game_files() { return false; }
+bool import_picks_directly() { return false; }
 bool usable_rect(void *, Rect *) { return false; }
 void watch_audio_interruptions(void (*)(bool)) {}
 std::string device_report() { return ""; }
@@ -234,6 +262,7 @@ void reveal_file(const char *) {}
 bool post_system_click(void *, double, double) { return false; }
 bool post_system_keys(void *, const char *) { return false; }
 bool imports_game_files() { return true; }
+bool import_picks_directly() { return false; }
 
 }  // namespace hostos
 

@@ -1,0 +1,619 @@
+{
+ "version": 2,
+ "about": "Per-hook evidence. A key is either an address (0x006F7D31: the older rows; it applies to every site at that address, so no IDA note is lost when several hooks share one) or a site identity 'address|phobos file|line|kind|name' (the exact hook). A site entry overrides an address entry field by field; a missing field is inherited. status: mapped, implemented, integrated, host_tested, gameplay_validated or unsupported (with reason and impact). The older words discovered/manual/tested/validated are still read as mapped/mapped/host_tested/gameplay_validated.",
+ "hooks": {
+  "0x004A757B|src/Ext/WeaponType/Hooks.DiskLaserRadius.cpp|23|hook|DiskLaser_Circle": {
+   "note": "DiskLaser.Radius updates DiskLaserClass::DrawCoords from the active weapon type at the start of DiskLaserClass::AI (yr/fixups.json); host and Ares+Phobos CI passed.",
+   "status": "host_tested"
+  },
+  "0x006FD0B5|src/Ext/Techno/Hooks.Firing.cpp|1173|hook|TechnoClass_RearmDelay_ROF": {
+   "note": "ROF.RandomDelay uses the weapon value or CombatDamage default through TechnoClass::Rearm_Delay (yr/fixups.json); host test and Ares+Phobos CI passed.",
+   "status": "host_tested"
+  },
+  "0x00711F39|src/Ext/TechnoType/Hooks.cpp|98|hook|TechnoTypeClass_CostOf_FactoryPlant": {
+   "note": "Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::Cost_Of anchor through the engine and host side tables. CI compile required before this state advances.",
+   "status": "implemented"
+  },
+  "0x00711FDF|src/Ext/TechnoType/Hooks.cpp|112|hook|TechnoTypeClass_RefundAmount_FactoryPlant": {
+   "note": "Restricted FactoryPlant.AllowTypes/DisallowTypes and FactoryPlant.Multiplier are applied in the exact TechnoTypeClass::GetRefund anchor through the engine and host side tables. CI compile required before this state advances.",
+   "status": "implemented"
+  },
+  "0x0075EE49|src/Misc/Hooks.BugFixes.cpp|1878|hook|WaveClass_DrawSonic_CrashFix": {
+   "note": "WaveClass::Set_Sonic_Pixel bounds its radius-table index and clamps its color index to 12 before lookup, then dispatches Ares Wave.Color through the shared seam. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD24|src/Misc/Hooks.BugFixes.cpp|1895|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD33|src/Misc/Hooks.BugFixes.cpp|1896|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD54|src/Misc/Hooks.BugFixes.cpp|1897|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0075FD78|src/Misc/Hooks.BugFixes.cpp|1898|patch|": {
+   "note": "The wrapping-ZBuffer top-down sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x00760035|src/Misc/Hooks.BugFixes.cpp|1900|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x00760044|src/Misc/Hooks.BugFixes.cpp|1901|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x00760069|src/Misc/Hooks.BugFixes.cpp|1902|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now ends three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x0076007C|src/Misc/Hooks.BugFixes.cpp|1903|patch|": {
+   "note": "The wrapping-ZBuffer bottom-up sonic loop now starts three pixels inside the clip rectangle, matching the direct-buffer loop; host and Ares+Phobos CI passed in run 50662745673.",
+   "status": "host_tested"
+  },
+  "0x00423365": {
+   "note": "natively at the same address: AnimClass::Draw_It's extra shadow draws are gated by the type's ExtraShadow (yr/fixups.json; YR_Ext_Anim_Extra_Shadow)",
+   "status": "host_tested"
+  },
+  "0x00423654": {
+   "note": "natively at the same address: AnimClass::Draw_It's tiled height uses Tiled.Interval (yr/fixups.json; YR_Ext_Anim_Tiled_Interval)",
+   "status": "host_tested"
+  },
+  "0x00423660": {
+   "note": "natively at the same address: AnimClass::Draw_It's tiled centering uses Tiled.AlignToCenter (yr/fixups.json; YR_Ext_Anim_Tiled_Center)",
+   "status": "host_tested"
+  },
+  "0x00423B95": {
+   "note": "natively at the same address: AnimClass::AI's HideIfNoOre check compares against the type's threshold (yr/fixups.json; YR_Ext_Anim_Hide_If_No_Ore)",
+   "status": "host_tested"
+  },
+  "0x00424CB0": {
+   "note": "natively at the same address: AnimClass::In_Which_Layer honors Layer.UseObjectLayer (the owner object's layer, or the type's) (yr/fixups.json; YR_Ext_Anim_Which_Layer)",
+   "status": "host_tested"
+  },
+  "0x00424CF1": {
+   "note": "natively at the same address: AnimClass::Start plays the type's DetachedReport voice (yr/fixups.json; YR_Ext_Anim_Detached_Report)",
+   "status": "host_tested"
+  },
+  "0x004250E1": {
+   "note": "natively at the same address: AnimClass::Middle's crater branch consults Crater.DestroyTiberium (AnimType) or [General] AnimCraterDestroyTiberium before reducing tiberium (yr/fixups.json; yr/glue/yr_ext_engine.cpp YR_Ext_Anim_Crater_Destroy_Tiberium)",
+   "status": "host_tested"
+  },
+  "0x0044BD38": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_REPAIR uses the building type's Units_RepairRate for the repair stage (yr/fixups.json; YR_Ext_Units_Repair_Rate)",
+   "status": "host_tested"
+  },
+  "0x0044D074": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x0044D264": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x0044D2AE": {
+   "note": "natively at the same address: BuildingClass::Do_MISSION_MISSILE uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x00465D40": {
+   "note": "natively at the same head: BuildingTypeClass::IsVehicle returns the type's ConsideredVehicle when set (yr/fixups.json; YR_Ext_Considered_Vehicle). The mass-select hook Ares places at this address stays Ares's",
+   "status": "host_tested"
+  },
+  "0x00466EA5": {
+   "note": "natively at the same address: BulletClass::AI's safety-altitude check uses the bullet type's MissileSafetyAltitude (yr/fixups.json; YR_Ext_Bullet_Safety_Altitude)",
+   "status": "host_tested"
+  },
+  "0x004671B9": {
+   "note": "natively at the same address: BulletClass::AI uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x006FA167": {
+   "note": "natively at the same address: TechnoClass::AI's drain-money block reads the draining techno's type DrainMoneyAmount/DrainMoneyFrameDelay (yr/fixups.json; YR_Ext_Drain_Money_Amount, YR_Ext_Drain_Money_Frame_Delay)",
+   "status": "host_tested"
+  },
+  "0x006FD183": {
+   "note": "natively at the same address: TechnoClass::Rearm_Delay's occupied-building ROF uses the building type's BuildingOccupyROFMult (yr/fixups.json; YR_Ext_Occupy_ROF_Multiplier)",
+   "status": "host_tested"
+  },
+  "0x006FD1C7": {
+   "note": "natively at the same address: TechnoClass::Rearm_Delay's bunker ROF uses the bunker building type's BuildingBunkerROFMult (yr/fixups.json; YR_Ext_Bunker_ROF_Multiplier)",
+   "status": "host_tested"
+  },
+  "0x006FDAA6": {
+   "note": "natively at the same address: TechnoClass::Barrel_Pitch uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x006FECB2": {
+   "note": "natively at the same address: TechnoClass::Fire_At uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x006F7481": {
+   "note": "natively at the same address: TechnoClass::In_Weapon_Range uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x006F7D31": {
+   "note": "natively at a different seam: the shield absorbs the hit just before ObjectClass::Take_Damage (yr/fixups.json) instead of replacing the armor's Versus value",
+   "status": "implemented"
+  },
+  "0x006F9E50": {
+   "note": "natively at the same address: the AttachEffect and shield update in TechnoClass::AI (yr/glue/yr_ext_engine.cpp, batches B2/B3); the rest of Phobos's hook is not ported",
+   "status": "implemented"
+  },
+  "0x0070EFE0": {
+   "note": "natively at the same head: TechnoClass::Get_Max_Speed returns the disguise type's MaxSpeed for a disguised unit when UseDisguiseMovementSpeed is on (yr/fixups.json; YR_Ext_Max_Speed)",
+   "status": "host_tested"
+  },
+  "0x00711E90": {
+   "note": "natively at the same head: TechnoTypeClass::CanAttackMove ignores the primary-weapon check when [General] AttackMove.IgnoreWeaponCheck is on (yr/fixups.json; YR_Ext_AttackMove_Ignore_Weapon_Check)",
+   "status": "host_tested"
+  },
+  "0x007120DD": {
+   "note": "natively at the same address: TechnoTypeClass::Repair_Cost keeps the intermediate division in floating point when [General] FixRepairStepCost is on (yr/fixups.json; YR_Ext_Repair_Step_Cost)",
+   "status": "host_tested"
+  },
+  "0x0071C110": {
+   "note": "natively at the same head: TerrainClass::Set_Occupy_Bit sets no occupy bits for passable terrain (type IsPassable, else [General] Terrain.IsPassable / Tibtree.IsPassable) (yr/fixups.json; YR_Ext_Terrain_Passable)",
+   "status": "host_tested"
+  },
+  "0x00746A30": {
+   "note": "natively at the same address: UnitClass::UpdateDisguise picks from the unit type's DefaultMirageDisguises when it has one (yr/fixups.json; YR_Ext_Default_Mirage_Disguise)",
+   "status": "host_tested"
+  },
+  "0x00772A0A": {
+   "note": "natively at the same address: WeaponTypeClass::Init_Max_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x00772AA2": {
+   "note": "natively at the same address: WeaponTypeClass::Allowed_Threats returns THREAT_AIR for an AAOnly bullet (yr/fixups.json; YR_Ext_Bullet_AA_Only)",
+   "status": "host_tested"
+  },
+  "0x00773087": {
+   "note": "natively at the same address: WeaponTypeClass::Get_Speed uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity)",
+   "status": "host_tested"
+  },
+  "0x007CD810": {
+   "note": "IDA: inside start at 0x007CD80F +1 (Phobos init entry)",
+   "status": "mapped"
+  },
+  "0x007CD8EA": {
+   "note": "IDA: inside start at 0x007CD80F +219 (Phobos init entry)",
+   "status": "mapped"
+  },
+  "0x007E2098": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E212C": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2268": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2328": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E24A8": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2544": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2548": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2564": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2574": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2668": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E2908": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E290C": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E339C": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E3F40": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E3FB4": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E417C": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E418C": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E4290": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E4610": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E85FC": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E8A24": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E8F34": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E8F38": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007E8F54": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB0CC": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB0DC": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB140": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB1AC": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB2F8": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB2FC": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB318": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB328": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB418": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007EB448": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007ECD8C": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007ECD98": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007ECDB4": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007ECDB8": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007ECDF4": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F4A34": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F4C00": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F4C04": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F4C20": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5024": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5A4C": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5CE4": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5CF4": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5D20": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5D58": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5E58": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5E60": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5F10": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5F14": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5F30": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F5F40": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x007F6030": {
+   "note": "IDA: .rdata data pointer (vtable/call pointer patch) - needs a source-level equivalent",
+   "status": "mapped"
+  },
+  "0x0043FB23|src/Ext/RadSite/Hooks.cpp|123|hook|BuildingClass_AI_Radiation": {
+   "status": "integrated",
+   "note": "wired via YR_Ext_Building_Radiation in BuildingClass::AI (yr/fixups.json, yr/glue/yr_ext_engine.cpp)"
+  },
+  "0x0047DA74": {
+   "note": "natively at the same address: the tile anim drawer sets UseCellLightConvert from TheaterPalette (yr/fixups.json; YR_Ext_Anim_Theater_Palette)",
+   "status": "host_tested"
+  },
+  "0x00483DDF": {
+   "note": "natively at the same address: a passable terrain occupier in CellClass::Recalc_Passability leaves the cell PASSABLE_LAND (yr/fixups.json; YR_Ext_Terrain_Passable)",
+   "status": "host_tested"
+  },
+  "0x004DA59F|src/Ext/RadSite/Hooks.cpp|253|hook|FootClass_AI_Radiation": {
+   "status": "integrated",
+   "note": "wired via YR_Ext_Foot_Radiation in FootClass::AI (yr/fixups.json, yr/glue/yr_ext_engine.cpp)"
+  },
+  "0x0050BF60": {
+   "note": "natively at the same head: HouseClass::CalculateCostMultipliers counts each factory-plant building type at most FactoryPlant.MaxCount times (yr/fixups.json; YR_Ext_Cost_Multipliers)",
+   "status": "host_tested"
+  },
+  "0x0063F080|src/Misc/Hooks.BugFixes.cpp|1911|hook|WaveClass_RasterizePolygon_NonMonotoneFix": {
+   "note": "Rasterize_Polygon rejects fewer-than-three or Y-non-monotone spans before allocating/writing, matching the pinned Phobos crash guard. Host, sanitizer, arm64, and Ares+Phobos CI passed in run 50661439736.",
+   "status": "host_tested"
+  },
+  "0x0065B63E|src/Ext/RadSite/Hooks.cpp|405|hook|RadSiteClass_Activate_LightFactor": {
+   "status": "integrated",
+   "note": "wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json)"
+  },
+  "0x0065B6A0|src/Ext/RadSite/Hooks.cpp|414|hook|RadSiteClass_Activate_TintFactor": {
+   "status": "integrated",
+   "note": "wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json)"
+  },
+  "0x0065B6CA|src/Ext/RadSite/Hooks.cpp|415|hook|RadSiteClass_Activate_TintFactor": {
+   "status": "integrated",
+   "note": "wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json)"
+  },
+  "0x0065B6F2|src/Ext/RadSite/Hooks.cpp|416|hook|RadSiteClass_Activate_TintFactor": {
+   "status": "integrated",
+   "note": "wired via YR_Ext_RadSite_Activate_Color in RadSiteClass::Activate (yr/fixups.json)"
+  },
+  "0x004666F7|src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp|436|hook|BulletClass_AI_Trajectories": {
+   "status": "host_tested",
+   "note": "Straight, Parabola (6 OpenFireModes, DetonationAngle/Height) and Bombard (two-leg climb/fall) wired via YR_Ext_Bullet_AI (yr/glue/yr_trajectory_engine.hpp, tests/yr_ext_host_test.cpp)"
+  },
+  "0x00468B72|src/Ext/Bullet/Trajectories/PhobosTrajectory.cpp|592|hook|BulletClass_Unlimbo_Trajectories": {
+   "status": "host_tested",
+   "note": "Straight, Parabola (with real gravity) and Bombard launch wired via YR_Ext_Bullet_Unlimbo (yr/glue/yr_trajectory_engine.hpp, tests/yr_ext_host_test.cpp)"
+  },
+  "0x0046902C|src/Ext/Bullet/Hooks.cpp|401|hook|BulletClass_Explode_Cluster": {
+   "status": "integrated",
+   "note": "BulletClass::Bullet_Explodes uses the cached BulletType ClusterScatter.Min/Max range via YR_Ext_Bullet_Cluster_Scatter (yr/fixups.json)."
+  },
+  "0x006FC0C5|src/Ext/Techno/Hooks.Firing.cpp|445|hook|TechnoClass_CanFire_DisableWeapons": {
+   "status": "host_tested",
+   "note": "AttachEffect DisableWeapons wired via YR_Ext_Techno_Weapons_Disabled in TechnoClass::Can_Fire (yr/fixups.json, tests/yr_ext_host_test.cpp)"
+  },
+  "0x006FCBE6|src/Ext/Techno/Hooks.Firing.cpp|573|hook|TechnoClass_CanFire_BridgeAAFix": {
+   "status": "host_tested",
+   "note": "Bridge-coordinate checks are skipped for airborne targets through yr_ext::can_fire_check_bridge_coordinates; ground targets retain native checks (yr/fixups.json, tests/yr_weapon_test.cpp)."
+  },
+  "0x006FE4A4|src/Ext/Techno/Hooks.Firing.cpp|1016|hook|TechnoClass_FireAt_ChargeTurret1": {
+   "status": "host_tested",
+   "note": "ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp)."
+  },
+  "0x006FF29E|src/Ext/Techno/Hooks.Firing.cpp|1029|hook|TechnoClass_FireAt_ChargeTurret2": {
+   "status": "host_tested",
+   "note": "ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp)."
+  },
+  "0x006FF905|src/Ext/Techno/Hooks.Firing.cpp|899|hook|TechnoClass_FireAt_FireOnce": {
+   "status": "host_tested",
+   "note": "FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp, CI run 50752808086)."
+  },
+  "0x00701900|src/Ext/Techno/Hooks.ReceiveDamage.cpp|15|hook|TechnoClass_ReceiveDamage_Shield": {
+   "status": "host_tested",
+   "note": "Shield absorb/pass/overdamage/break/penetrate wired via YR_Ext_Techno_Damage_Warhead in TechnoClass::Take_Damage (yr/fixups.json, tests/yr_ext_host_test.cpp)"
+  },
+  "0x00701966|src/Ext/Techno/Hooks.cpp|598|hook|TechnoClass_ReceiveDamage_ArmorMultiplier": {
+   "status": "host_tested",
+   "note": "AttachEffect armor/firepower multipliers and warhead crit/attach-effect wired via YR_Ext_Techno_Damage_Warhead (yr/fixups.json, tests/yr_ext_host_test.cpp)"
+  },
+  "0x007027E6|src/Ext/WarheadType/Hooks.cpp|531|hook|TechnoClass_ReceiveDamage_Nonprovocative": {
+   "status": "host_tested",
+   "note": "Nonprovocative and TransactMoney wired via YR_Ext_Warhead_Post_Damage in TechnoClass::Take_Damage (yr/fixups.json, tests/yr_ext_host_test.cpp)"
+  },
+  "0x0041AA80|src/Misc/SyncLogging.cpp|466|hook|AircraftClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0041BB30|src/Misc/SyncLogging.cpp|512|hook|AircraftClass_OverrideMission_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x00443B90|src/Misc/SyncLogging.cpp|439|hook|BuildingClass_AssignTarget_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x00455D50|src/Misc/SyncLogging.cpp|477|hook|BuildingClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x004C9300|src/Misc/SyncLogging.cpp|416|hook|FacingClass_Set_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x004D8F40|src/Misc/SyncLogging.cpp|523|hook|FootClass_OverrideMission_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0051AA40|src/Misc/SyncLogging.cpp|488|hook|InfantryClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0051B1F0|src/Misc/SyncLogging.cpp|428|hook|InfantryClass_AssignTarget_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0051B20E|src/Ext/Techno/Hooks.Misc.cpp|884|hook|InfantryClass_AssignTarget_FireOnce": {
+   "status": "host_tested",
+   "note": "FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp, CI run 50752808086)."
+  },
+  "0x0065C7D0|src/Misc/SyncLogging.cpp|392|hook|Random2Class_Random_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0065C88A|src/Misc/SyncLogging.cpp|402|hook|Random2Class_RandomRanged_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x006FCDB0|src/Misc/SyncLogging.cpp|450|hook|TechnoClass_AssignTarget_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x007013A0|src/Misc/SyncLogging.cpp|534|hook|TechnoClass_OverrideMission_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x00741970|src/Misc/SyncLogging.cpp|499|hook|UnitClass_AssignDestination_SyncLog": {
+   "status": "unsupported",
+   "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
+   "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0040A55D|src/Utilities/Debug.cpp|236|jump|": {
+   "status": "unsupported",
+   "reason": "Phobos patches out a diagnostic sound-buffer logging call; the native port has no corresponding debug logger.",
+   "impact": "Sound-buffer debug logging is unavailable; audio and simulation behavior are unchanged."
+  },
+  "0x0040A5BC|src/Utilities/Debug.cpp|237|jump|": {
+   "status": "unsupported",
+   "reason": "Phobos patches out a diagnostic sound-buffer logging call; the native port has no corresponding debug logger.",
+   "impact": "Sound-buffer debug logging is unavailable; audio and simulation behavior are unchanged."
+  },
+  "0x0048CE85|src/Misc/Hooks.UI.cpp|375|hook|MainGame_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The pinned decomp has no verified ShowBriefing function or portable dialog entry point for this main-loop hook.",
+   "impact": "Campaign briefing presentation is unavailable at the main game transition; native main and skirmish menus continue to use their existing flow."
+  },
+  "0x0055D14F|src/Misc/Hooks.UI.cpp|388|hook|AuxLoop_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The pinned decomp has no verified ShowBriefing function or portable dialog entry point for this auxiliary-loop hook.",
+   "impact": "Campaign briefing presentation after clearing a scenario is unavailable."
+  },
+  "0x00604985|src/Misc/Hooks.UI.cpp|437|hook|GetDialogUIStatusLabels_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook reads a Win32 owner-draw dialog label path with no verified SDL/native equivalent.",
+   "impact": "The custom briefing resume status label is unavailable."
+  },
+  "0x00640B8D|src/Misc/Hooks.UI.cpp|29|hook|LoadingScreen_DisableEmptySpawnPositions": {
+   "status": "unsupported",
+   "reason": "The hook address maps to preview.cpp:333, an unrelated map-preview radar-color operation; the register/branch site has no exact native source seam.",
+   "impact": "Empty multiplayer/skirmish spawn positions are not filtered by this Phobos option."
+  },
+  "0x00641B41|src/Misc/Hooks.UI.cpp|45|hook|LoadingScreen_SkipPreview": {
+   "status": "unsupported",
+   "reason": "The mapped preview.cpp:65 location has no matching function body or verified register contract for this hook.",
+   "impact": "Zero-size map previews may still follow the engine?s existing rejection path."
+  },
+  "0x0065F764|src/Misc/Hooks.UI.cpp|423|hook|BriefingDialog_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook uses Win32 dialog controls (GetDlgItem/SendMessageA); the Android SDL UI has no verified equivalent dialog-control API.",
+   "impact": "The custom briefing resume button and its label are unavailable."
+  },
+  "0x00683E41|src/Misc/Hooks.UI.cpp|345|hook|ScenarioClass_Start_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The mapped source location is scenario.cpp:913, which is the IsMoneyTiberium conversion loop, not the briefing branch; no exact native hook body is verified.",
+   "impact": "Per-scenario ShowBriefing and BriefingTheme behavior is unavailable."
+  },
+  "0x00683F66|src/Misc/Hooks.UI.cpp|401|hook|PauseGame_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook depends on Phobos BriefingTemp state and the absent ShowBriefing dialog path; the pinned native subset has no matching portable entry point.",
+   "impact": "The briefing resume flow from pause is unavailable."
+  },
+  "0x00685D95|src/Misc/Hooks.UI.cpp|412|hook|DoWin_ShowBriefing": {
+   "status": "unsupported",
+   "reason": "The hook depends on Phobos BriefingTemp state and the absent ShowBriefing dialog path; the pinned native subset has no matching portable entry point.",
+   "impact": "The briefing resume flow after a win is unavailable."
+  }
+ },
+ "phobos_revision": "6878a4949cc54e19cf998b7b7656091779485d0f"
+}

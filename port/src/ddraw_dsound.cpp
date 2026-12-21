@@ -427,10 +427,15 @@ struct DirectDraw {
 #pragma pack(push, 1)
 struct WAVEFORMATEX { WORD wFormatTag, nChannels; DWORD nSamplesPerSec, nAvgBytesPerSec; WORD nBlockAlign, wBitsPerSample, cbSize; };
 #pragma pack(pop)
+WAVEFORMATEX &primary_saved_format() { static WAVEFORMATEX f = {}; return f; }
+bool &primary_format_saved() { static bool saved = false; return saved; }
 struct DSBUFFERDESC { DWORD dwSize, dwFlags, dwBufferBytes, dwReserved; WAVEFORMATEX *lpwfxFormat; };
 struct DSBCAPS { DWORD dwSize, dwFlags, dwBufferBytes, dwUnlockTransferRate, dwPlayCpuOverhead; };
 
 struct SoundBuffer;
+// The game's primary DirectSound buffer (DSBCAPS_PRIMARYBUFFER): the movie player
+// switches its format around playback, and puts the old one back after.
+SoundBuffer *&primary_buffer() { static SoundBuffer *b = nullptr; return b; }
 std::mutex &mixer_mutex() { static std::mutex m; return m; }
 bool g_mixer_active = false;
 bool mixer_active() { return g_mixer_active; }
@@ -665,6 +670,7 @@ struct DirectSound {
         b->flags = d->dwFlags;
         if (d->lpwfxFormat) { b->format = *d->lpwfxFormat; b->frequency = b->format.nSamplesPerSec; }
         if (!(d->dwFlags & 1)) b->data.assign(d->dwBufferBytes, 0);   // not DSBCAPS_PRIMARYBUFFER
+        else if (!primary_buffer()) primary_buffer() = b;              // the movie player reformats it
         *out = b;
         return DD_OK;
     }
@@ -818,4 +824,46 @@ HRESULT DirectSoundCreate(const void *guid, DirectSound **out, void *outer)
     *out = new DirectSound;
     return DD_OK;
 }
+}
+
+// ---- the movie player's audio helpers ---------------------------------------
+// The rebuild's movie unit declares these but carries no body (RA2
+// 0x0040A6E0, 0x0040A770 and the HMI volume conversion): the link closure's
+// traps would otherwise stop a movie. They act on the emulated DirectSound
+// primary buffer as the originals did on the Windows one.
+
+void Set_Primary_Audio_Format(int rate, int bits, int channels)
+{
+    SoundBuffer *primary = primary_buffer();
+    if (!primary) return;
+    if (!primary_format_saved()) {
+        DWORD written = 0;
+        if (primary->GetFormat(&primary_saved_format(), sizeof(WAVEFORMATEX), &written) == DD_OK)
+            primary_format_saved() = true;
+    }
+    WAVEFORMATEX format = primary_format_saved() ? primary_saved_format()
+                                                 : WAVEFORMATEX{1, 2, 44100, 176400, 4, 16, 0};
+    format.nChannels = (WORD)channels;
+    format.nSamplesPerSec = (DWORD)rate;
+    format.wBitsPerSample = (WORD)bits;
+    format.nBlockAlign = (WORD)(format.nChannels * format.wBitsPerSample / 8);
+    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+    primary->SetFormat(&format);
+    fprintf(stderr, "ra2_port: primary audio format %d Hz, %d bits, %d channels\n", rate, bits, channels);
+}
+
+void Restore_Primary_Audio_Format()
+{
+    SoundBuffer *primary = primary_buffer();
+    if (primary && primary_format_saved()) primary->SetFormat(&primary_saved_format());
+}
+
+// HMI's volume is a linear amplitude (0..255), DirectSound's is hundredths of a
+// decibel (0 .. -10000, what SoundBuffer::SetVolume and the mixer's db_gain read):
+// 20 * log10(amplitude), clamped at the DirectSound minimum.
+int Convert_HMI_To_Direct_Sound_Volume(int volume)
+{
+    if (volume <= 0) return -10000;
+    if (volume >= 255) return 0;
+    return (int)(2000.0 * log10((double)volume / 255.0));
 }

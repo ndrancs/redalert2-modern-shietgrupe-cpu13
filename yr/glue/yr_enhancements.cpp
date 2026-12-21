@@ -26,10 +26,6 @@
 // Mouse_Left_Release (0x004AB9B0) the band's walk, RadarClass::RTacticalClass::Action
 // (0x006539D0) the flags. The touch tap across player-controlled houses (RA2's lane C18 campaign
 // case, Allied mission 2's Tanya) is carried over too (lane Y12, Tap_Selects_Across_Houses).
-//
-// Touch only, Classic (issue 15; RA2's ra2/glue/controls_native.inc, the same rule): Clear selection after order: a plain tap whose
-// action is an order to the selection (move, attack, enter, deploy and the like; not a selection,
-// a box, a placement or another mode) leaves nothing selected once Mouse_Left_Release has given it.
 #include "always.h"
 #include "geometry.h"
 #include "display.h"
@@ -46,7 +42,11 @@
 #include "queue.h"
 #include "tactical.h"
 #include "conquer.h"
+#include "infantry.h"
+#include "unit.h"
+#include "unittype.h"
 #include <stdio.h>
+#include "ra2port/controls_rules.hpp"
 
 namespace Game { void __fastcall UICommands_TypeSelect_7327D0(char const * name); }
 
@@ -54,17 +54,17 @@ extern "C" long long ra2port_now_ms(void);
 // The settings (platform/sdl/enhancements.cpp). Weak defaults: the original behaviour.
 extern "C" __attribute__((weak)) int ra2_enh_queue_five(void) { return 0; }
 extern "C" __attribute__((weak)) int ra2_enh_modern_controls(void) { return 0; }
-extern "C" __attribute__((weak)) int ra2_enh_tap_clear(void) { return 0; }
-extern "C" __attribute__((weak)) int ra2_enh_bug_fixes(void) { return 0; }
-// The Bug fixes enhancement (owner review of PR 39): the YR tree's fixups ask here (src/ownrdraw.cpp's WM_TIMER,
-// whose block-scope declaration sits inside namespace OwnerDraw, so the name is OwnerDraw's).
-namespace OwnerDraw { int Yr_Bug_Fixes(void) { return ra2_enh_bug_fixes(); } }
+extern "C" __attribute__((weak)) int ra2_enh_controls_mode(void) { return 0; }
+extern "C" __attribute__((weak)) int ra2_enh_tap_again(void) { return 0; }
+extern "C" __attribute__((weak)) int ra2_enh_double_tap_ms(void) { return 500; }
+extern "C" __attribute__((weak)) int ra2_enh_double_tap(void) { return 1; }
+// The game's own deploy command (uicmnds.cpp, GAMEMD 0x00730AF0): the D key's.
+void FUN_00730AF0(void);
 
 namespace {
 
 constexpr unsigned short kShift = 0x10, kCtrl = 0x11, kAlt = 0x12;   // VK_SHIFT, VK_CONTROL, VK_MENU
 constexpr int kQueueFive = 5;
-constexpr long long kDoubleClickMs = 500;                           // Windows' default double-click time
 
 bool Held(unsigned short key) { return Keyboard != NULL && Keyboard->Down((KeyNumType)key); }
 
@@ -96,6 +96,17 @@ bool Band_Takes(ObjectClass *object)
     return house != NULL && house->Is_Player_Control() && object->CanBeSelected() && object->CanBeSelectedNow()
            && !object->IsInLimbo;
 }
+// Controls presets for touch (Mobile 2, Hybrid 3), as in RA2's controls_native.inc: the type says
+// whether a unit can deploy at all, the engine whether it may right now, so an invalid attempt is
+// swallowed instead of becoming an order.
+bool Yr_Deploy_Capable(ObjectClass *object)
+{
+    if (object == NULL || !(object->AbstractFlags & 1)) return false;
+    if (object->RTTI == RTTI_INFANTRY) return ((InfantryClass *)object)->FUN_005224E0();
+    if (object->RTTI == RTTI_UNIT) return ((UnitClass *)object)->Class->IsSimpleDeployer;
+    return false;
+}
+
 int band_objects = 0, band_unselected = 0;
 void Count_Band(ObjectClass *object)
 {
@@ -128,31 +139,6 @@ bool Tap_Selects_Across_Houses(ObjectClass *object, ActionType action)
     return selected != NULL && selected->Owner_HouseClass() != house;
 }
 
-// Touch (issue 15): a tap's order clears the selection after Mouse_Left_Release (Yr_Modern_Left_Done).
-bool tap_clear_due = false;
-
-// A tap with no toolbar mode or modifier: a touch's left click, no Ctrl, Alt or Shift, no mode on.
-bool Plain_Tap()
-{
-    return ra2_host_touch_click() && !In_Mode() && !Held(kCtrl) && !Held(kAlt) && !Held(kShift);
-}
-
-// The actions that order the selection (Mouse_Left_Release's Active_Click), not selections, modes
-// or refusals.
-bool Is_Order(ActionType action)
-{
-    switch (action) {
-    case ACTION_MOVE: case ACTION_ENTER: case ACTION_SELF: case ACTION_ATTACK: case ACTION_HARVEST: case ACTION_CAPTURE:
-    case ACTION_EATEN: case ACTION_SABOTAGE: case ACTION_TOTE: case ACTION_GUARD_AREA: case ACTION_HEAL: case ACTION_DAMAGE:
-    case ACTION_GREPAIR: case ACTION_ENTER_TUNNEL: case ACTION_AREA_ATTACK: case ACTION_IVAN_BOMB: case ACTION_DETONATE:
-    case ACTION_DETONATE_ALL: case ACTION_DISARM_BOMB: case ACTION_ATTACK_SUPPORT: case ACTION_ATTACK_MOVE_NAV:
-    case ACTION_ATTACK_MOVE_TAR: case ACTION_DEMOLISH:
-        return true;
-    default:
-        return false;
-    }
-}
-
 }  // namespace
 
 // The sidebar's PRODUCE event (glue/sidebar_native.inc): five copies with the setting on and
@@ -170,21 +156,47 @@ bool Yr_Queue_Five_Add(EventClass const &event)
 // The left button released over the map (WM_LBUTTONUP): the action Mouse_Left_Release performs
 // for the original's action there (band: the selection band is being dragged, DisplayClass::
 // IsRubberBand). May clear the selection or the object.
-static ActionType Yr_Modern_Left_Action(ObjectClass *&object, ActionType action, bool band);
 ActionType Yr_Modern_Left_Up(ObjectClass *&object, ActionType action, bool band)
 {
     type_select = NULL;
-    tap_clear_due = false;
-    if (band || ra2_enh_modern_controls() || !ra2_host_touch_click()) return Yr_Modern_Left_Action(object, action, band);
-    ActionType result = Yr_Modern_Left_Action(object, action, band);
-    if (ra2_enh_tap_clear() && !In_Mode() && CurrentObject.Count() > 0 && Is_Order(result)) tap_clear_due = true;
-    return result;
-}
-static ActionType Yr_Modern_Left_Action(ObjectClass *&object, ActionType action, bool band)
-{
-    if (!ra2_enh_modern_controls() && !band && Tap_Selects_Across_Houses(object, action)) {
+    int mode = ra2_enh_controls_mode();   // 0 Classic, 1 Modern, 2 Mobile, 3 Hybrid
+    bool touch_scheme = mode == 2 || mode == 3;
+    if ((!ra2_enh_modern_controls() || touch_scheme) && !band && Tap_Selects_Across_Houses(object, action)) {
         fprintf(stderr, "controls: tap on another player-controlled house's unit: selected (the original's move there)\n");
         return ACTION_SELECT;
+    }
+    // The touch presets, as in RA2's controls_native.inc (the shared rules are
+    // ra2port/controls_rules.hpp): one tap keeps the original's left click (select, move,
+    // attack); a second tap deploys, does nothing (Mobile) or type-selects (Hybrid).
+    if (touch_scheme && ra2_host_touch_click() && !band && !In_Mode() && !Held(kCtrl) && !Held(kAlt)) {
+        long long now = ra2port_now_ms();
+        bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
+        last_object = twice ? NULL : object;
+        last_ms = now;
+        if (twice && Selectable(object) && object->IsSelected) {
+            ra2port::controls::SecondTap what = ra2port::controls::second_tap(
+                (ra2port::controls::Scheme)mode, ra2_enh_tap_again() != 0, ra2_enh_double_tap() != 0,
+                Yr_Deploy_Capable(object));
+            if (what == ra2port::controls::SecondTap::Deploy) {
+                fprintf(stderr, "controls: tap again on the selected unit: deploy (%s)\n", mode == 2 ? "Mobile" : "Hybrid");
+                FUN_00730AF0();
+                object = NULL;
+                return ACTION_NONE;
+            }
+            if (what == ra2port::controls::SecondTap::Swallow) {
+                fprintf(stderr, "controls: tap again: no valid deployment, nothing (%s)\n", mode == 2 ? "Mobile" : "Hybrid");
+                object = NULL;
+                return ACTION_NONE;
+            }
+            if (Type_Selectable(object)) {
+                if (!Held(kShift)) Unselect_All();
+                Game::UICommands_TypeSelect_7327D0(object->Class_Of()->IniName);
+                fprintf(stderr, "controls: double tap: %d selected of the type\n", CurrentObject.Count());
+            }
+            object = NULL;
+            return ACTION_NONE;
+        }
+        return action;   // a single tap: the original's left click
     }
     if (!ra2_enh_modern_controls() || In_Mode() || Held(kCtrl) || Held(kAlt)) return action;
     bool shift = Held(kShift);
@@ -201,10 +213,10 @@ static ActionType Yr_Modern_Left_Action(ObjectClass *&object, ActionType action,
         return ACTION_NONE;
     }
     long long now = ra2port_now_ms();
-    bool twice = object == last_object && now - last_ms <= kDoubleClickMs;
+    bool twice = object != NULL && object == last_object && now - last_ms <= ra2_enh_double_tap_ms();
     last_object = twice ? NULL : object;
     last_ms = now;
-    if (twice && Type_Selectable(object)) {
+    if (twice && Type_Selectable(object) && (mode != 3 || ra2_enh_double_tap())) {
         if (!shift) Unselect_All();
         type_select = object;
         object = NULL;
@@ -219,11 +231,6 @@ static ActionType Yr_Modern_Left_Action(ObjectClass *&object, ActionType action,
 // the screen, as YR's type select does.
 void Yr_Modern_Left_Done()
 {
-    if (tap_clear_due) {
-        tap_clear_due = false;
-        fprintf(stderr, "controls: tap gave an order: the selection of %d cleared\n", CurrentObject.Count());
-        Unselect_All();
-    }
     ObjectClass *object = type_select;
     type_select = NULL;
     if (object == NULL) return;

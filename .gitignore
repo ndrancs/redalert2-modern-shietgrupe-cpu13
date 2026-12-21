@@ -2,6 +2,8 @@
 /build/
 /toolchains/
 /private/
+# Read-only reference checkouts (RA2AndroidPort-private, AndroidDevSkill)
+/.reference/
 __pycache__/
 *.pyc
 .DS_Store
@@ -17,3 +19,7 @@ __pycache__/
 *.SAV
 # The binary release (packaging/make_release.sh)
 /dist/
+/android/.gradle/
+
+# Local Android signing material
+/android/app/debug.keystore

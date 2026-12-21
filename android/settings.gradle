@@ -1,0 +1,19 @@
+// The Android app around the native game (app/build.gradle). SDL3 and the game
+// are built by CMake through jni/CMakeLists.txt; SDL's Java activity comes from
+// the SDL source tree (-PsdlSource=<SDL 3.4.2 source>).
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'RA2Native'
+include ':app'

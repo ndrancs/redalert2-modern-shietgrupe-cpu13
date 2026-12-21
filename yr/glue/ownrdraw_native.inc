@@ -17,6 +17,7 @@ void __fastcall Remove_Modeless_Dialog(HWND window);
 WideWstring FUN_00603FC0(HWND window, HWND control, WORD low, WORD high);
 WideWstring FUN_00603F60(HWND window, HWND control);
 WideWstring FUN_00604060(HWND window, HWND control);
+extern int DAT_007F5BEC;
 namespace OwnerDraw { extern HWND CurrentDialogHwnd; }
 namespace Unsorted { extern int WSDialogCount; }
 
@@ -134,8 +135,16 @@ unsigned short YR_Hicolor(unsigned color)
 // (OwnerDraw::ResetControlDrawModeAndTimerProc, YR 0x0060A5B0, and FUN_0060B950, YR 0x0060B950, the drafts from
 // gamemd.exe's code, retired by lane P90: both matched upstream at 5d9f1c00, whose helpers return the static's drawer
 // and shape as pointers. The declarations below are the ones the drafts further down still use.)
+// The asm label is the Mach-O spelling of the C++ name (two leading underscores); ELF has one.
+#if defined(__ELF__)
+ConvertClass *YR_FUN_0072E280(void) __asm__("_Z12FUN_0072E280v");
+ConvertClass *YR_FUN_0072D450(void) __asm__("_Z12FUN_0072D450v");
+#else
 ConvertClass *YR_FUN_0072E280(void) __asm__("__Z12FUN_0072E280v");
 ConvertClass *YR_FUN_0072D450(void) __asm__("__Z12FUN_0072D450v");
+#endif
+namespace Drawing { extern int RenderWidth; }
+extern int DAT_007F5BE4;
 
 // FUN_0060C0C0, YR 0x0060C0C0 (987 bytes, unmatched in ra2-decomp): UpdateControlPosition's
 // per-control callback (lparam: the layout offset). From gamemd.exe's code: each control of the
@@ -365,17 +374,17 @@ void __fastcall DrawCampaignMenuTransition(HWND dialog, bool reverse)
 			Point2D point = FUN_0072A9C0(&rect_main);
 			int phase = YR_Slide_Phase(step - order[pieces - 1]);
 			if (phase == -1) {
-				if (!reverse && VideoModeWidth >= DAT_007F5BE4) {
+				if (!reverse && Drawing::RenderWidth >= DAT_007F5BE4) {
 					point.X += 0x50;
 				}
 				YR_Draw_Piece(drawer_c, reverse ? YR_Shape_B0FB34 : shape_main, 0, point, window);
 			} else if (phase == -2) {
-				if (reverse && VideoModeWidth >= DAT_007F5BE4) {
+				if (reverse && Drawing::RenderWidth >= DAT_007F5BE4) {
 					point.X += 0x50;
 				}
 				YR_Draw_Piece(drawer_c, reverse ? shape_main : YR_Shape_B0FB34, 0, point, window);
 			} else {
-				if (VideoModeWidth >= DAT_007F5BE4) {
+				if (Drawing::RenderWidth >= DAT_007F5BE4) {
 					point.X += 0x50;
 				}
 				YR_Draw_Piece(drawer_c, shape_main, phase * dir + base_main, point, window);

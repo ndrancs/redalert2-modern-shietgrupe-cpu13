@@ -49,6 +49,24 @@ void reveal_file(const char *path);
 // layout is not known).
 bool fault_pc(void *ucontext, uintptr_t *pc);
 
+// The whole register state of a fault (the crash log's evidence): the faulting
+// instruction, link register, stack and frame pointers, the faulting address and
+// the signal code (si_code), plus the general registers where the platform's
+// layout is known (regs[0..30] are x0..x30 on arm64, rip.. on x86_64 is only pc).
+struct FaultInfo {
+    uintptr_t pc = 0, lr = 0, sp = 0, fp = 0, fault_address = 0;
+    int signal_code = 0;
+    bool registers = false;      // pc/lr/sp/fp are filled
+    bool general = false;        // regs/pstate are filled
+    uint64_t regs[31] = {};
+    uint64_t pstate = 0;
+};
+bool fault_info(void *ucontext, FaultInfo *out);
+
+// A short vibration (the Enhancements Controls' Haptics): the platform's own
+// feedback, or nothing where it has none.
+void vibrate(int milliseconds);
+
 // Test input through the system's own event queue (macOS; RA2_NATIVE_NSEVENT_KEYS,
 // packaging/README.md): a left click at a window point (points from the window's
 // top left), and key presses for the characters a-z ('<' Backspace, '|' Return).
@@ -60,6 +78,10 @@ bool post_system_keys(void *native_window, const char *text);
 // read a folder in place from one start to the next) instead of reading the
 // installation where it is (macOS).
 bool imports_game_files();
+// The import goes straight to the folder picker, without a message box first
+// (Android: SDL's message box shows its text but no buttons on a phone, so the
+// picker is the first screen).
+bool import_picks_directly();
 // iOS one-time import of the game files (README "iOS"): the folder picker. The
 // callback receives the chosen folder's path (empty: cancelled) while the
 // folder is readable (inside the picker's security scope), on the main thread.

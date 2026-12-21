@@ -1,0 +1,10 @@
+# Android/Gradle build outputs (never tracked)
+.build/
+.gradle/
+local.properties
+.cxx/
+app/build/
+app/libs/*.so
+*.apk
+*.aab
+!gradle/wrapper/gradle-wrapper.jar

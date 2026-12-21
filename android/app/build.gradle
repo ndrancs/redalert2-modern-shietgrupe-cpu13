@@ -1,0 +1,215 @@
+// The RA2 Android app: SDL3's activity (from the SDL source tree) plus the native
+// game built by CMake (jni/CMakeLists.txt -> the repository's top-level CMake).
+// arm64-v8a only: the game is arm64 (upstream issue #3).
+plugins {
+    id 'com.android.application'
+}
+
+def sdlSource = project.findProperty('sdlSource') ?: System.getenv('RA2_SDL_SOURCE')
+
+// The extension tree the native build is given (the ares-phobos lane), as a
+// Gradle property or RA2_EXT_DIR. The same value configures CMake
+// (RA2_YR_EXTENSION) and the launcher's capability descriptor (BuildConfig):
+// one input, so the advertised layers and the linked layers cannot diverge
+// (PLANTOMODS M0.1). Empty is the standard Phobos-only build.
+def extDir = project.findProperty('extDir') ?: System.getenv('RA2_EXT_DIR') ?: ''
+extDir = extDir.toString().trim()
+def withAres = !extDir.isEmpty()
+
+// An explicit Ares+Phobos task without the extension tree would package a
+// Phobos-only library under an Ares name: refuse at configuration time
+// (PLANTOMODS M0.1: the advertised layers and the linked layers agree).
+def aresRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('ares') }
+if (aresRequested && !withAres) {
+    throw new GradleException(
+        'The Ares+Phobos variant needs the Ares extension tree: pass ' +
+        '-PextDir=<ra2yr-ares> (or set RA2_EXT_DIR). The standard variants stay Phobos-only.')
+}
+
+android {
+    namespace 'io.github.ra2native.RA2'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
+    buildFeatures {
+        buildConfig true
+    }
+
+    // A fixed debug key (the standard Android debug credentials): a keystore made by
+    // each CI runner would make every APK uninstallable over the previous one, losing
+    // the app's imported game files. Debug builds only; releases are not signed here.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    defaultConfig {
+        applicationId 'io.github.ra2native.RA2'
+        minSdk 24
+        targetSdk 35
+        versionCode 13
+        versionName '0.1.4-android B13'
+        // The native capability descriptor's Java face (NativeCapabilities.java):
+        // the same `withAres` input that passes RA2_YR_EXTENSION to CMake.
+        buildConfigField 'boolean', 'RA2_PHOBOS', 'true'
+        buildConfigField 'boolean', 'RA2_ARES', withAres ? 'true' : 'false'
+        buildConfigField 'String', 'RA2_BUILD_MODE', '"' + (withAres ? 'ares_phobos' : 'phobos') + '"'
+        externalNativeBuild {
+            cmake {
+                // c++_shared: the NDK's libc++ is shared between SDL3 and the game.
+                // The combined app: Red Alert 2 and Yuri's Revenge in ra2yr-one, the
+                // packaged libmain.so (the standalone libraries get other names).
+                arguments '-DANDROID_STL=c++_shared', '-DANDROID_PLATFORM=android-24',
+                          '-DRA2_NATIVE_YR=ON', '-DRA2_NATIVE_COMBINED=ON', '-DRA2_NATIVE_ONE_EXECUTABLE=ON',
+                          // 16 KB page-size compatible ELF segments (NDK r27 switch; the reference app
+                          // sets it too: the device showed a page-size mismatch dialog).
+                          '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
+                          "-DRA2_SDL_SOURCE=${sdlSource}", '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                if (withAres) arguments.add("-DRA2_YR_EXTENSION=${extDir}")
+                // Only the combined library is built (and packaged): the separate engine
+                // bundles and the standalone games are Mac/Windows targets.
+                targets 'ra2yr-one'
+                // -Pccache: CI compiles through ccache (a warm cache makes rebuilds short).
+                if (project.hasProperty('ccache')) {
+                    arguments '-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'
+                }
+                abiFilters 'arm64-v8a'
+            }
+        }
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    // Keep the native code optimised in both build types (debug has symbols).
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+            externalNativeBuild {
+                cmake {
+                    arguments '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                }
+            }
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            externalNativeBuild {
+                cmake {
+                    arguments '-DCMAKE_BUILD_TYPE=Release'
+                }
+            }
+        }
+        // The Ares+Phobos APK lane (PLANTOMODS M5), task assembleAresDebug: the
+        // debug variant of the same app (same applicationId, versionCode and
+        // debug signer, so it upgrades the installed app in place) with the
+        // extension tree required. -PextDir points at the pinned ra2yr-ares
+        // tree, and defaultConfig already forwards it to CMake
+        // (RA2_YR_EXTENSION) and to the launcher descriptor (BuildConfig); the
+        // packaged native target is therefore the combined Ares+Phobos
+        // ra2yr-one library. The variant is enabled only when the tree is given
+        // (androidComponents below), so `assemble` never names a Phobos-only
+        // APK Ares.
+        aresDebug {
+            initWith debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    externalNativeBuild {
+        cmake {
+            path 'jni/CMakeLists.txt'
+            version '3.30.5'
+        }
+    }
+
+    // SDL's Java activity is read from the SDL source tree, never copied into this repository.
+    sourceSets.main {
+        java.srcDirs += ["${sdlSource}/android-project/app/src/main/java"]
+        // Keep the Android APK's corresponding-source and third-party notices
+        // beside the binary. These are generated from the exact source tree
+        // and SDL checkout used by this build.
+        assets.srcDir("$buildDir/generated/ra2-licenses")
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+tasks.register('stageReleaseNotices', Copy) {
+    into "$buildDir/generated/ra2-licenses/licenses"
+    from(rootProject.file('../LICENSE'))
+    from(rootProject.file('../THIRD_PARTY.md'))
+    from(rootProject.file('../vendor/ra2-rebuild/LICENSE.md')) {
+        rename { 'ra2-rebuild-LICENSE.md' }
+    }
+    from(rootProject.file('../vendor/ra2-decomp/COPYING.md'))
+    from(rootProject.file('../vendor/ra2-decomp/LICENSE')) {
+        rename { 'ra2-decomp-LICENSE' }
+    }
+    from(rootProject.file('../vendor/tibsun/LICENSE.md')) {
+        rename { 'tibsun-LICENSE.md' }
+    }
+    from({ file("${sdlSource}/LICENSE.txt") }) {
+        rename { 'SDL3-LICENSE.txt' }
+    }
+    doFirst {
+        if (!sdlSource || !file("${sdlSource}/LICENSE.txt").isFile()) {
+            throw new GradleException('SDL3 LICENSE.txt is required for the APK notice payload')
+        }
+    }
+    doLast {
+        def sha = (project.findProperty('buildSha') ?: System.getenv('GITHUB_SHA') ?: 'local').toString()
+        def source = new File(destinationDir, 'SOURCE.txt')
+        source.text = """RA2Modern Android corresponding source
+
+License: GNU GPL version 3 or later. See LICENSE in this folder.
+Engine source commit: ${sha}
+Source: https://github.com/shietgrupe-cpu13/redalert2-modern/tree/${sha}
+Build profile: Phobos-only (RA2_PHOBOS=true, RA2_ARES=false).
+Phobos provenance pin: 6878a4949cc54e19cf998b7b7656091779485d0f.
+SDL3: 3.4.2 (its license is in SDL3-LICENSE.txt).
+
+The linked engine, Android source and build scripts are in the source commit above.
+The source repository includes the vendored engine license texts and provenance records.
+"""
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn 'stageReleaseNotices' }
+
+// The Ares+Phobos lane exists only when there is an extension tree: a plain
+// `./gradlew assemble` must not package a Phobos-only library under an Ares
+// name. An explicit assembleAresDebug without the tree fails earlier with a
+// clear message.
+androidComponents {
+    beforeVariants(selector().withBuildType('aresDebug')) { variantBuilder ->
+        variantBuilder.enable = withAres
+    }
+}
+
+// The Ares APK's file name states the mode it really is (PLANTOMODS M5): the
+// standard variants keep AGP's names. -PbuildSha is the reviewed source
+// revision (the private workflow passes the engine commit); without it the name
+// says "local", so a local file is never mistaken for a CI build.
+def buildSha = (project.findProperty('buildSha') ?: System.getenv('GITHUB_SHA') ?: 'local').toString()
+if (buildSha.length() > 12) {
+    buildSha = buildSha.substring(0, 12)
+}
+android.applicationVariants.all { variant ->
+    if (variant.buildType.name == 'aresDebug') {
+        variant.outputs.each { output ->
+            output.outputFileName = "RA2Native-ares-phobos-${buildSha}.apk"
+        }
+    }
+}
+
+// The APK is a test build: it needs the user's own game files imported at run time and is not published.

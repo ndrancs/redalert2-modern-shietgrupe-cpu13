@@ -124,3 +124,4 @@ __Z11Attaches_To11TActionType	__Z12Action_Flagsi
 # "create building at" call it) is gamemd.exe 0x00458A80, the tree's BuildingClass::FUN_00458A80(Coord const &, Dir256) (the coord
 # by reference, an int-sized enum for the unsigned: the same arm64 call). Lane P91 retired lane N3's stand-in (glue/building_native.inc).
 __ZN13BuildingClass11ForceCreateER5Coordj	__ZN13BuildingClass12FUN_00458A80ERK5Coord6Dir256
+__ZN11StringTable11LoadStringAEPKcPPcS1_i	__ZN11StringTable10LoadStringEPKcPPcS1_i

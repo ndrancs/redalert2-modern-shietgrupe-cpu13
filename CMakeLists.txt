@@ -28,6 +28,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(ANDROID)
+  # Keep floating-point results consistent with the original engine on ARM64.
+  add_compile_options(-ffp-contract=off)
+endif()
 if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
   set(CMAKE_OSX_ARCHITECTURES arm64)
 endif()
@@ -71,7 +75,7 @@ if(RA2_SDL_SOURCE)
   # both games draw in): SDL3::SDL3 is then the shared library; the static one stays for the link closure. The Mac
   # links SDL3::SDL3 as the shared library always (libSDL3.0.dylib, bundled by packaging/make_app.sh), the same shape as
   # Homebrew's. iOS links one executable, so SDL stays static there.
-  if((WIN32 AND RA2_NATIVE_COMBINED) OR (APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS"))
+  if((WIN32 AND RA2_NATIVE_COMBINED) OR (APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS") OR ANDROID)
     set(SDL_SHARED ON CACHE BOOL "" FORCE)
   else()
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -81,8 +85,8 @@ if(RA2_SDL_SOURCE)
   set(SDL_TESTS OFF CACHE BOOL "" FORCE)
   set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
   add_subdirectory("${RA2_SDL_SOURCE}" "${CMAKE_CURRENT_BINARY_DIR}/sdl3" EXCLUDE_FROM_ALL)
-elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR WIN32)
-  message(FATAL_ERROR "the iOS and Windows builds need RA2_SDL_SOURCE (the SDL 3.4.2 source)")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR WIN32 OR ANDROID)
+  message(FATAL_ERROR "the iOS, Windows and Android builds need RA2_SDL_SOURCE (the SDL 3.4.2 source)")
 else()
   find_package(SDL3 3.2 CONFIG REQUIRED)
 endif()
@@ -116,6 +120,8 @@ if(RA2_LINUX)
 endif()
 add_library(ra2_port STATIC ${RA2_PORT_SOURCES})
 target_include_directories(ra2_port PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/port/include")
+# The Android YR extension host includes the extension's pure registry interfaces.
+target_include_directories(ra2_port PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/yr/glue")
 target_compile_options(ra2_port PRIVATE -Wall -Wno-unused-parameter -Wno-unused-function)
 if(WIN32)
   # The x86_64 Windows build (cmake/llvm-mingw-x86_64.cmake): the port's Windows layer (platform/win).
@@ -129,8 +135,8 @@ endif()
 
 # The SDL host (platform/sdl): window, input, touch, the app's setup and the Enhancements page, in its game mode
 # (RA2_NATIVE_GAME: the players' app mode, which asks for the user's game folder on first start).
-set(ra2_host_sources platform/sdl/main.cpp platform/sdl/host.cpp platform/sdl/touch.cpp platform/sdl/enhancements.cpp
-    platform/sdl/mod_import.cpp)
+set(ra2_host_sources platform/sdl/main.cpp platform/sdl/host.cpp platform/sdl/touch.cpp
+    platform/sdl/command_rail.cpp platform/sdl/enhancements.cpp platform/sdl/mod_import.cpp platform/sdl/mod_extract.cpp)
 if(APPLE)
   list(APPEND ra2_host_sources platform/sdl/host_apple.mm)
   set_source_files_properties(platform/sdl/host_apple.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
@@ -138,6 +144,8 @@ elseif(WIN32)
   list(APPEND ra2_host_sources platform/win/host_win.cpp)
 elseif(RA2_LINUX)
   list(APPEND ra2_host_sources platform/linux/host_linux.cpp)   # lane L1: the host's Linux services
+elseif(ANDROID)
+  list(APPEND ra2_host_sources platform/android/host_android.cpp)
 endif()
 # libarchive (vendor/libarchive, BSD-2-Clause, unchanged) on the Mac, iOS, Linux and Windows: mod import reads .rar (RAR4 and RAR5)
 # with it, and a .zip its own reader cannot (platform/sdl/mod_import.cpp). Only what reading those needs is built:
@@ -195,6 +203,17 @@ endif()
 add_library(ra2_host_objs OBJECT ${ra2_host_sources})
 target_link_libraries(ra2_host_objs PRIVATE SDL3::SDL3 ra2_port)
 target_compile_definitions(ra2_host_objs PRIVATE RA2_NATIVE_GAME=1)
+if(ANDROID)
+  # Android's supported ZIP importer needs deflate; fail configuration instead
+  # of shipping a build that silently imports stored-entry ZIPs only.
+  find_package(ZLIB REQUIRED)
+else()
+  find_package(ZLIB QUIET)
+endif()
+if(ZLIB_FOUND)
+  target_compile_definitions(ra2_host_objs PRIVATE RA2_MODS_ZLIB=1)
+  target_link_libraries(ra2_host_objs PRIVATE ZLIB::ZLIB)
+endif()
 
 enable_testing()
 include(ra2/ra2.cmake)
@@ -233,6 +252,11 @@ if(RA2_NATIVE_YR)
   if(RA2_HAS_NO_LIFETIME_DSE)
     target_compile_options(ra2_dialect INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:-fno-lifetime-dse>")
   endif()
+  if(ANDROID)
+    # Android arm64 defaults to unsigned char; the original units require signed char.
+    target_compile_options(ra2_dialect INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:-fsigned-char>"
+      "$<$<COMPILE_LANGUAGE:CXX>:-fms-compatibility-version=19>")
+  endif()
   if(WIN32)
     # The VC6 dialect on mingw-w64 headers (platform/win/dialect_win.hpp), before the prelude.
     target_compile_options(ra2_dialect BEFORE INTERFACE
@@ -256,6 +280,11 @@ if(RA2_NATIVE_YR)
   elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(ra2_closure_frameworks Foundation UIKit UniformTypeIdentifiers AVFAudio CoreGraphics)
     set(RA2_NATIVE_CLOSURE_SYSTEM_LIBS "$<TARGET_FILE:SDL3-static>")
+  elseif(ANDROID)
+    # SDL is shared by the Android app host and engine closure.
+    set(ra2_closure_frameworks "")
+    set(RA2_NATIVE_CLOSURE_SYSTEM_LIBS "$<TARGET_FILE:SDL3-shared>")
+    set(RA2_NATIVE_CLOSURE_SYSTEM_DEPS SDL3-shared)
   elseif(RA2_LINUX)
     # Lane L1: no frameworks; the installed libSDL3.so (cmake/linux.cmake).
     set(ra2_closure_frameworks "")

@@ -32,34 +32,25 @@ void ra2_native_original_records()
     }
     fprintf(stderr, "ra2-native: %lu static initialisers run after the original data\n", count);
 }
-#elif defined(__linux__)
-// The x86_64 Linux build (lane L5): defer_initializers.py renamed the units' .init_array sections
-// rb_init_func (plain data, so the loader leaves them alone); lld lays them out in link order and
-// marks the list's ends with __start_rb_init_func and __stop_rb_init_func. Weak, so a link without
-// the units (no section, no bounds) still resolves; hidden, so each image walks its own list.
-#include <dlfcn.h>
-
-typedef void (*RbInitialiser)(void);
-extern "C" {
-extern RbInitialiser __start_rb_init_func[] __attribute__((weak, visibility("hidden")));
-extern RbInitialiser __stop_rb_init_func[] __attribute__((weak, visibility("hidden")));
-}
+#elif defined(__ANDROID__)
+// Android (ELF): defer_initializers.py renamed the units' .init_array to ra2_init_array, which the
+// loader does not run; lld concatenates the objects' entries in link order (the units' order) and
+// defines these markers around the whole section.
+extern "C" void (*__start_ra2_init_array)(void);
+extern "C" void (*__stop_ra2_init_array)(void);
 
 void ra2_native_original_records()
 {
-    RbInitialiser *volatile first = __start_rb_init_func;   // through volatile, as the Windows bounds
-    RbInitialiser *volatile last = __stop_rb_init_func;
-    unsigned long count = 0;
-    bool trace = getenv("RA2_NATIVE_INIT_TRACE") != nullptr;
-    for (RbInitialiser *p = first; p && p < last; ++p) {
-        if (!*p) continue;
-        if (trace) {
-            Dl_info at = {};
-            dladdr((const void *)*p, &at);
-            fprintf(stderr, "ra2-native: initialiser %lu %s\n", count, at.dli_sname ? at.dli_sname : "?");
+    unsigned long count = 0, index = 0;
+    for (void (**p)(void) = &__start_ra2_init_array; p < &__stop_ra2_init_array; ++p, ++index) {
+        if (*p) {
+            // The last line before a fault names the initialiser: its index in ra2_init_array
+            // (ra2_init_array is in the unstripped .so, in link order, so slot N is N's symbol).
+            fprintf(stderr, "ra2-native: initialiser %lu at %p\n", index, (void *)*p);
+            fflush(stderr);
+            (*p)();
+            ++count;
         }
-        (*p)();
-        ++count;
     }
     fprintf(stderr, "ra2-native: %lu static initialisers run after the original data\n", count);
 }

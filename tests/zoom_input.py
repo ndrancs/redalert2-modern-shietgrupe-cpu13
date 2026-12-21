@@ -57,12 +57,14 @@ STATE = re.compile(r'^harness-state (\d+) selected (\d+);(.*)$', re.M)
 FULL = (856, 736)    # the tactical area at 1024x768 (the skirmish harness's screen), at render scale 1
 
 # Each zoom is anchored at the tank clicked next, so that tank stays on the screen (the start
-# positions vary).
-STEPS = ['90 mapcheck', '100 zoom 1.37 @MTNK:1', '110 mapcheck', '120 click @MTNK:1',
-         '150 zoom 1.9 @MTNK:2', '160 mapcheck', '170 click @MTNK:2',
-         '200 zoom 0.1 400 300', '210 mapcheck', '220 click @MTNK:3']
+# positions vary). Each gesture has 60 frames to settle: the zoom follows its target by
+# elapsed time (an exponential, 50 ms), so the mapcheck after it reads the zoom it asked
+# for at any frame rate - not a queue's intermediate step.
+STEPS = ['90 mapcheck', '100 zoom 1.37 @MTNK:1', '160 mapcheck', '180 click @MTNK:1',
+         '210 zoom 1.9 @MTNK:2', '270 mapcheck', '290 click @MTNK:2',
+         '320 zoom 0.1 400 300', '380 mapcheck', '400 click @MTNK:3']
 WANT_ZOOMS = [1.369, 2.602, 0.5]     # as the player sees them (the logged zoom over the render scale)
-CLICKS = [(140, 1), (195, 2), (240, 3)]     # frame, the tank (n-th MTNK) selected then
+CLICKS = [(180, 1), (290, 2), (400, 3)]     # frame, the tank (n-th MTNK) selected then
 
 # The in-game menu's buttons in game pixels, where the original at 1024x768 has them: Save Game and
 # Abort Mission in the sidebar column's list, Back and Resume Mission at its bottom ("dN": the N-th
@@ -102,12 +104,14 @@ def quadrants(path):
 
 
 def pinch_script():
+    # Open 100 -> 220 points over 10 frames, hold 40 frames (the zoom settles on its
+    # target: the frame keeps advancing it by elapsed time, no event needed), then close.
     lines = ['100 tdown 350 300 1', '100 tdown 450 300 2']
     for k in range(1, 11):
-        lines += ['%d tmove %d 300 1' % (101 + k, 350 - 6 * k), '%d tmove %d 300 2' % (101 + k, 450 + 6 * k)]
+        lines += ['%d tmove %d 300 1' % (100 + k, 350 - 6 * k), '%d tmove %d 300 2' % (100 + k, 450 + 6 * k)]
     for k in range(1, 6):
-        lines += ['%d tmove %d 300 1' % (111 + k, 290 + 4 * k), '%d tmove %d 300 2' % (111 + k, 510 - 4 * k)]
-    lines += ['118 tup 310 300 1', '118 tup 490 300 2']
+        lines += ['%d tmove %d 300 1' % (150 + k, 290 + 4 * k), '%d tmove %d 300 2' % (150 + k, 510 - 4 * k)]
+    lines += ['156 tup 310 300 1', '156 tup 490 300 2']
     return lines
 
 
@@ -135,7 +139,7 @@ def main():
     env.pop('RA2_NATIVE_TRAP_CONTINUE', None)
     if a.case == 'steps':
         env['RA2_NATIVE_SCRIPT_AS_USER'] = '1'
-        lines, frames = STEPS, 250
+        lines, frames = STEPS, 500
     elif a.case in ('menu', 'menu-ui'):
         env['RA2_NATIVE_SCRIPT_AS_USER'] = '1'
         # Game interface size 1.25x (the Duo's setting): play lays the sidebar art out shorter than
@@ -154,7 +158,7 @@ def main():
         lines, frames = ABORT, 100000
     else:
         env['RA2_NATIVE_TOUCH_UI'] = '1'
-        lines, frames = pinch_script(), 140
+        lines, frames = pinch_script(), 190
     with tempfile.TemporaryDirectory(prefix='ra2-zoom-') as work:
         script = os.path.join(work, 'input.script')
         with open(script, 'w') as f:
@@ -225,10 +229,13 @@ def main():
             problems.append('zoom %.3f: shown %.2fx%.2f, not the tactical area divided by the zoom' % (z1, sw, sh))
     states = {int(m.group(1)): (int(m.group(2)), m.group(3)) for m in STATE.finditer(out)}
     if a.case == 'steps':
-        got = [round(z[1] / scale, 3) for z in zooms]
+        checks = [(float(m.group(1)), int(m.group(2)), float(m.group(3)), int(m.group(4))) for m in CHECK.finditer(out)]
+        # The zoom at each mapcheck (the first is the start, before any gesture): the
+        # smoothing has settled by then, so these are the zooms the gestures asked for -
+        # not a queue's intermediate steps (the log has one line per frame now).
+        got = [round(c[0] / scale, 3) for c in checks][1:]
         if [abs(g - w) < 0.002 for g, w in zip(got, WANT_ZOOMS)] != [True] * len(WANT_ZOOMS) or len(got) != len(WANT_ZOOMS):
             problems.append('zooms %s, wanted %s' % (got, WANT_ZOOMS))
-        checks = [(float(m.group(1)), int(m.group(2)), float(m.group(3)), int(m.group(4))) for m in CHECK.finditer(out)]
         for z, n, err, other in checks:
             print('mapcheck at %.3f: %d pixels, largest error %.5f, %d another' % (z, n, err, other))
             if other or err > 0.01 or n < 1000:
@@ -288,7 +295,7 @@ def main():
             problems.append('the pinch to 220 of 100 points zoomed to %.3f, not about 2.2' % peak)
         if not last < peak:
             problems.append('the fingers moving together did not zoom out')
-        st = states.get(140)
+        st = states.get(190)
         if not st or st[0] != 0:
             problems.append('the pinch selected something (%s)' % (st[0] if st else 'no state'))
     for l in bad[:20]:

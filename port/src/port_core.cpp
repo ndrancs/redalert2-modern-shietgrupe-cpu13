@@ -2,11 +2,12 @@
 // ra2_port core: logging, last-error, the handle table, DOS path mapping and
 // the host hooks shared by the Win32 seam files.
 #include "ra2port/win32_port.hpp"
+#include "ra2port/mod_resources.hpp"
 #include "os.hpp"
 
 #include <ctype.h>
 #include <dirent.h>
-#include <execinfo.h>
+#include "ra2port/backtrace_port.hpp"
 #include <signal.h>
 #include <map>
 #include <mutex>
@@ -24,6 +25,24 @@
 #include <sys/stat.h>
 #include <vector>
 
+#if defined(__ANDROID__)
+// libc++ 18's <cstdlib> names aligned_alloc, which bionic declares only from API 28
+// (yr_prelude.h declares it for the headers). C11's contract: size a multiple of alignment.
+extern "C" void *aligned_alloc(size_t alignment, size_t size)
+{
+    void *p = nullptr;
+    if (posix_memalign(&p, alignment, size)) return nullptr;
+    return p;
+}
+// bionic's stdlib.h declares atexit, but the NDK stubs do not export it (libc++_shared's
+// copy is hidden): the C library's __cxa_atexit is the implementation.
+extern "C" int __cxa_atexit(void (*func)(void *), void *arg, void *dso_handle);
+extern "C" int atexit(void (*fn)(void))
+{
+    return __cxa_atexit((void (*)(void *))fn, nullptr, nullptr);
+}
+#endif
+
 namespace ra2port {
 
 namespace {
@@ -40,6 +59,12 @@ std::string &write_root() { static std::string d; return d; }
 // below it as below the installation) is the one the game reads: loose rules.ini, art.ini,
 // string tables and shapes, expand##.mix (Init_Bootstrap_Mixfiles lists them through
 // FindFirstFileA, which lists the layers merged). The mod folder is never written.
+// The mod's file renames ([Renames] in its mod.ini; set by the app): a lookup
+// of a name the mod maps goes to the mapped name (Mental Omega's EXPANDMD##.MIX
+// is EXPANDMO##.MIX). Writes resolve through the same path (host_path_write),
+// so they follow the mod's name too, as the reference does.
+modres::RenameTable &mod_renames() { static modres::RenameTable t; return t; }
+modres::SourceTable &mod_sources() { static modres::SourceTable t; return t; }
 std::string &mod_root() { static std::string d; return d; }
 // Map packs (Options > Enhancements > Mod settings; set_pack_dirs): read layers after the mod's and ahead of the write overlay and
 // the installation, in the order given. A pack is loose map files (.map, .mpr, .yrm, .mmx, .yro and their
@@ -152,6 +177,22 @@ bool handle_close(HANDLE handle)
 std::string overlay_path(const std::string &host);
 void set_data_dir(const char *dir) { data_root() = dir ? dir : ""; }
 const char *data_dir() { return data_root().empty() ? "." : data_root().c_str(); }
+
+// Diagnostics for the link closure (link_closure.c): when the marker file exists the run
+// continues past a trap and lists every one on the path (the effect of
+// RA2_NATIVE_TRAP_CONTINUE), instead of stopping at the first. Read once.
+extern "C" int ra2port_trap_continue(void)
+{
+    static int cached = -1;
+    if (cached < 0) {
+        char path[1024];
+        host_path_write("trap-continue", path, sizeof path);
+        FILE *f = fopen(path, "rb");
+        cached = f ? 1 : 0;
+        if (f) fclose(f);
+    }
+    return cached;
+}
 
 // File-system operations on the game's behalf (Scout1209 diagnostics).
 namespace {
@@ -347,10 +388,140 @@ std::string renamed_file(const std::string &name)
 }
 void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &renames)
 {
-    mod_renames() = renames;
-    for (const auto &r : renames) fprintf(stderr, "mod: file %s read as %s\n", r.first.c_str(), r.second.c_str());
+    mod_renames() = modres::RenameTable{};
+    for (const auto &rename : renames) {
+        std::string why;
+        if (!mod_renames().add(rename.first, rename.second, &why))
+            fprintf(stderr, "mod: rename %s=%s not used: %s\n", rename.first.c_str(),
+                    rename.second.c_str(), why.c_str());
+    }
 }
 const char *mod_dir() { return mod_root().empty() ? nullptr : mod_root().c_str(); }
+
+// Effective mod strings are held outside engine classes. CSF tables are
+// layered first, mod.ini [Strings] last; YR and the optional Ares bridge read
+// this registry through the existing string adapters.
+modres::StringTable &mod_strings() { static modres::StringTable t; return t; }
+static modres::StringTable &mod_csf_strings() { static modres::StringTable t; return t; }
+static modres::StringTable &mod_ini_strings() { static modres::StringTable t; return t; }
+unsigned int &mod_strings_generation() { static unsigned int generation = 1; return generation; }
+
+static void rebuild_mod_strings()
+{
+    modres::StringTable merged = mod_csf_strings();
+    std::string why;
+    if (!merged.apply(mod_ini_strings(), &why))
+        fprintf(stderr, "mod: final [Strings] precedence could not be applied: %s\n", why.c_str());
+    mod_strings() = std::move(merged);
+}
+
+void set_mod_strings(const std::string &ini_text)
+{
+    ++mod_strings_generation();
+    mod_strings() = modres::StringTable{};
+    mod_csf_strings() = modres::StringTable{};
+    mod_ini_strings() = modres::StringTable{};
+    if (ini_text.empty()) return;
+    std::string why;
+    if (!modres::add_strings_ini(ini_text, mod_ini_strings(), &why))
+        fprintf(stderr, "mod: [Strings] not used: %s\n", why.c_str());
+    rebuild_mod_strings();
+}
+
+void add_mod_string_overrides(const std::string &ini_text)
+{
+    if (ini_text.empty()) return;
+    std::string why;
+    if (!modres::add_strings_ini(ini_text, mod_ini_strings(), &why))
+        fprintf(stderr, "mod: [Strings] overrides not used: %s\n", why.c_str());
+    rebuild_mod_strings();
+    ++mod_strings_generation();
+}
+
+bool add_mod_csf(const void *data, size_t size, const char *source)
+{
+    modres::StringTable incoming;
+    std::string why;
+    if (!modres::parse_csf(data, size, incoming, &why)) {
+        fprintf(stderr, "mod: CSF %s not loaded: %s\n", source ? source : "(unnamed)", why.c_str());
+        return false;
+    }
+    if (!mod_csf_strings().apply(incoming, &why)) {
+        fprintf(stderr, "mod: CSF %s not merged: %s\n", source ? source : "(unnamed)", why.c_str());
+        return false;
+    }
+    rebuild_mod_strings();
+    ++mod_strings_generation();
+    fprintf(stderr, "mod: CSF %s merged (%zu labels)\n", source ? source : "(unnamed)", incoming.size());
+    return true;
+}
+
+extern "C" int ra2port_mod_active()
+{
+    return mod_dir() ? 1 : 0;
+}
+
+extern "C" int ra2port_add_mod_csf(const void *data, unsigned int size, const char *source)
+{
+    return add_mod_csf(data, static_cast<size_t>(size), source) ? 1 : 0;
+}
+
+void set_mod_sources(const std::string &ini_text)
+{
+    mod_sources() = modres::SourceTable{};
+    if (ini_text.empty()) return;
+    std::string why;
+    bool complete = modres::add_sources_ini(ini_text, mod_sources(), &why);
+    if (!complete || !why.empty())
+        fprintf(stderr, "mod: [Sources] %s: %s\n", complete ? "skipped invalid entries" : "not fully loaded",
+                why.empty() ? "table limit reached" : why.c_str());
+}
+
+// The YR MIX lookup asks for the preferred archive names in mod.ini order.
+// Pointers refer to the active table and remain valid for the current run.
+extern "C" bool ra2port_mod_source(const char *file, int index, const char **archive)
+{
+    if (!file || index < 0 || !archive) return false;
+    const std::vector<std::string> entries = mod_sources().archives(file);
+    if (static_cast<size_t>(index) >= entries.size()) return false;
+    // Keep the returned pointer stable in the table rather than a temporary list.
+    static thread_local std::string selected;
+    selected = entries[static_cast<size_t>(index)];
+    *archive = selected.c_str();
+    return true;
+}
+
+// The C symbol Ares's CSF glue calls: entry `index` of the mod's [Strings]
+// (the label and text pointers live in the table). False past the end.
+extern "C" bool ra2port_mod_string(int index, const char **label, const char **text)
+{
+    if (index < 0 || label == nullptr || text == nullptr) return false;
+    const std::vector<modres::StringEntry> &entries = mod_strings().entries();
+    if ((size_t)index >= entries.size()) return false;
+    *label = entries[(size_t)index].label.c_str();
+    *text = entries[(size_t)index].text.c_str();
+    return true;
+}
+
+extern "C" unsigned int ra2port_mod_string_generation()
+{
+    return mod_strings_generation();
+}
+
+extern "C" int ra2port_mod_string_utf16(char const *label, unsigned short *output, unsigned int capacity)
+{
+    if (!label) return -1;
+    const std::string *text = mod_strings().find(label);
+    if (!text) return -1;
+    std::u16string decoded;
+    if (!modres::utf8_to_utf16(*text, decoded)) return -2;
+    if (decoded.size() > 0x7FFFFFFF) return -2;
+    if (!output) return (int)decoded.size();
+    if (capacity <= decoded.size()) return -3;
+    for (size_t i = 0; i < decoded.size(); ++i) output[i] = (unsigned short)decoded[i];
+    output[decoded.size()] = 0;
+    return (int)decoded.size();
+}
 
 int host_path_missing() { return last_lookup; }
 
@@ -359,6 +530,15 @@ char *host_path(const char *game_path, char *out, size_t n)
     last_lookup = 0;
     std::string p = game_path ? game_path : "";
     for (auto &c : p) if (c == '\\') c = '/';
+    // The mod may name its files differently ([Renames], e.g. Mental Omega's
+    // EXPANDMD##.MIX as EXPANDMO##.MIX): the read goes to the mapped name.
+    if (!mod_renames().empty()) {
+        size_t slash = p.find_last_of('/');
+        std::string name = slash == std::string::npos ? p : p.substr(slash + 1);
+        std::string mapped = mod_renames().apply(name);
+        if (mapped != name)
+            p = (slash == std::string::npos ? std::string() : p.substr(0, slash + 1)) + mapped;
+    }
     // A drive-qualified path ("C:/...") is taken relative to the data root:
     // the game only names its own installation and save folders.
     bool drive = p.size() >= 2 && p[1] == ':';
@@ -631,6 +811,14 @@ void hold_if_paused()
 }
 
 }  // namespace ra2port
+
+extern "C" char const *ra2port_mod_rename(char const *filename)
+{
+    if (!filename || ra2port::mod_renames().empty()) return nullptr;
+    static thread_local std::string mapped;
+    mapped = ra2port::mod_renames().apply(filename);
+    return mapped == filename ? nullptr : mapped.c_str();
+}
 
 // The game side's end of a Main_Loop pass takes a checkpoint request (Scout1248).
 // The frame clock (game_clock_ns): 1 starts it, 2 counts a loop frame, 3 marks a step-server wait's end, 0 stops it (glue/stepserver_native.inc).

@@ -16,6 +16,7 @@
 // answer is the original's.
 // ---------------------------------------------------------------------------------------------
 #include <stdio.h>
+#include "ra2port/zoom_steps.hpp"
 
 extern "C" double ra2_enh_map_zoom(void);
 extern "C" void ra2_enh_map_view(int, int, int, int, int, int, int, int);
@@ -44,8 +45,11 @@ const double kZoomMin = 0.5, kZoomMax = 3.0;
 int render_scale = 1;
 double zoom_min() { return kZoomMin * render_scale < 1.0 ? 1.0 : kZoomMin * render_scale; }
 double show_ox = 0, show_oy = 0, show_w = 0, show_h = 0;
-double pending_factor = 1.0, pending_ax = 0, pending_ay = 0;
-bool pending = false;
+// The zoom the pinch asks for, continuously (PLAN1 ZOOM-01): each sample moves the target,
+// and the frame approaches it by elapsed time, so the same gesture is the same at any
+// frame rate (port/include/ra2port/zoom_steps.hpp ZoomTarget, unit-tested). A reversal
+// drops the pending motion at once instead of finishing the old direction.
+ra2port::ZoomTarget zoom_target;
 int round_up(double v, int step) { int n = (int)v; if (n < v) ++n; return (n + step - 1) / step * step; }
 void report_show(Rect const & view)
 {
@@ -91,28 +95,41 @@ Point2D set_view_origin(Tactical * t, int x, int y)
 {
 	Point2D now = view_origin(t), centre = t->Get_Tactical_Position();
 	t->Set_Tactical_Position(Point2D(x + centre.X - now.X, y + centre.Y - now.Y));
+	// The pixel origin follows on a second update (view_origin's rule): read it after one,
+	// else the caller's show offset absorbs a stale value - a visible jump when the view
+	// size changes (the 1.0x crossing logged a 57 px anchor error).
+	t->Set_Tactical_Position(t->Get_Tactical_Position());
 	return Point2D(t->TacPixelX, t->TacPixelY);
 }
-void apply_zoom()
+void apply_zoom_step(double factor, double ax_in, double ay_in)
 {
-	pending = false;
 	Tactical * tactical = TacticalMap;
-	double z0 = game_zoom, z1 = z0 * pending_factor;
+	double z0 = game_zoom, z1 = z0 * factor;
 	if (z1 < zoom_min()) z1 = zoom_min();
 	if (z1 > kZoomMax * render_scale) z1 = kZoomMax * render_scale;
 	if (!tactical || z1 == z0) return;
 	Rect full = Get_Title_Screen_Area();
-	double ax = pending_ax < 0 ? 0 : pending_ax > full.Width ? full.Width : pending_ax;
-	double ay = pending_ay < 0 ? 0 : pending_ay > full.Height ? full.Height : pending_ay;
+	double ax = ax_in < 0 ? 0 : ax_in > full.Width ? full.Width : ax_in;
+	double ay = ay_in < 0 ? 0 : ay_in > full.Height ? full.Height : ay_in;
 	Point2D origin0 = view_origin(tactical);
 	Rect const view0 = TacticalRect;
 	double wx = origin0.X + show_ox + ax / z0;
 	double wy = origin0.Y + show_oy + ay / z0;
 	game_zoom = z1;
 	view_zoom = z1;
-	Rect view1 = RB_Map_View(full);
-	if (view1.Width != view0.Width || view1.Height != view0.Height) {
+	// The view this zoom would make, by Yr_Map_View's rule (RB_Map_View here): if its size is the
+	// current one, no layout is needed - the view query alone updates the shown part - so the
+	// view is not queried twice; if it changes, Set_View_Dimensions makes it.
+	int want_w = full.Width, want_h = full.Height;
+	if (z1 > 1.0 && full.Width > 0 && full.Height > 0) {
+		int w = round_up(full.Width / z1 + 1, 60), h = round_up(full.Height / z1 + 1, 30);
+		want_w = w < full.Width ? w : full.Width;
+		want_h = h < full.Height ? h : full.Height;
+	}
+	if (want_w != view0.Width || want_h != view0.Height) {
 		Map.Set_View_Dimensions(full);
+	} else {
+		RB_Map_View(full);
 	}
 	Rect const & view = TacticalRect;
 	double ox = wx - ax / z1, oy = wy - ay / z1;
@@ -128,9 +145,26 @@ void apply_zoom()
 	if (show_oy + show_h > view.Height) show_oy = view.Height - show_h;
 	if (z1 == 1.0) show_ox = show_oy = 0;
 	report_show(view);
-	fprintf(stderr, "zoom: %.3f -> %.3f at %.0f,%.0f: view %dx%d, shown %.2fx%.2f from %.2f,%.2f, origin %d,%d\n", z0, z1, ax, ay,
-		view.Width, view.Height, show_w, show_h, show_ox, show_oy, placed.X, placed.Y);
+	// The world point under the midpoint, asked where it is now: 0 except at a real map edge
+	// (or the game's own integer pixel rounding). The anchor error, in game pixels.
+	double ax_now = (wx - placed.X - show_ox) * z1, ay_now = (wy - placed.Y - show_oy) * z1;
+	fprintf(stderr, "zoom: %.3f -> %.3f at %.0f,%.0f: view %dx%d, shown %.2fx%.2f from %.2f,%.2f, origin %d,%d, anchor error %.2f,%.2f\n", z0, z1, ax, ay,
+		view.Width, view.Height, show_w, show_h, show_ox, show_oy, placed.X, placed.Y, ax_now - ax, ay_now - ay);
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
+}
+void apply_zoom(double dt)
+{
+	// The zoom shown approaches the pinch's target by elapsed time (ZoomTarget): no queue
+	// backlog and no per-frame step, so the same gesture is the same at 30, 60 or 120 Hz.
+	zoom_target.clamp(zoom_min(), kZoomMax * render_scale);
+	if (!zoom_target.pending()) return;
+	double factor = zoom_target.step(dt);
+	if (factor == 1.0) return;
+	double before = game_zoom;
+	apply_zoom_step(factor, zoom_target.ax(), zoom_target.ay());
+	zoom_target.set_current(game_zoom);
+	// At a zoom bound the step cannot move the view: settle instead of asking every frame.
+	if (game_zoom == before) zoom_target.clamp(game_zoom, game_zoom);
 }
 }
 
@@ -145,25 +179,10 @@ extern "C" void ra2_native_zoom_by(double factor, double ax, double ay)
 		last = Frame;
 		return;
 	}
-	pending_factor = pending ? pending_factor * factor : factor;
-	pending_ax = ax;
-	pending_ay = ay;
-	pending = true;
+	zoom_target.add(factor, ax, ay);
+	zoom_target.clamp(zoom_min(), kZoomMax * render_scale);
 }
 extern "C" double ra2_native_zoom(void) { return game_zoom; }
-
-// Lane P108: the touch host's question before it moves a tap at the map's bottom edge onto the command bar
-// (platform/sdl/host.cpp touch_snap): would a click at this game pixel take a unit, infantry, aircraft or building
-// (Tactical::Get_Selectable_Object, the click's own pick: the nearest selectable object, else the cell's occupier;
-// a tree or other terrain object does not count)? Its RTTI + 1, else 0 (also outside the tactical view).
-extern "C" int ra2_native_object_at(int x, int y)
-{
-	Tactical * tactical = TacticalMap;
-	Rect const & view = TacticalRect;
-	if (tactical == NULL || x < view.X || y < view.Y || x >= view.X + view.Width || y >= view.Y + view.Height) return 0;
-	ObjectClass * object = tactical->Get_Selectable_Object(Point2D(x - view.X, y - view.Y));
-	return object != NULL && object->Is_Techno() ? object->What_Am_I() + 1 : 0;
-}
 
 // The sidebar's x where the original takes the view's right edge: the tactical rectangle's right edge while zoomed.
 int RB_Sidebar_X(int view_right)
@@ -216,6 +235,7 @@ void RB_Map_Zoom_Load(void)
 	ra2_enh_in_play(0);
 	ra2_enh_loading();
 	game_zoom = ra2_enh_map_zoom() * render_scale;
+	zoom_target.reset(game_zoom);
 	RB_Hd_Vehicles_Start();
 }
 
@@ -256,6 +276,7 @@ void RB_Map_Zoom_Leave(void)
 void RB_Map_Zoom_Start(void)
 {
 	game_zoom = ra2_enh_map_zoom() * render_scale;
+	zoom_target.reset(game_zoom);
 	RB_Hd_Vehicles_Start();
 	if (game_zoom != view_zoom) {
 		Rect tactical = Get_Title_Screen_Area();
@@ -282,7 +303,17 @@ void RB_Map_Zoom_Start(void)
 void RB_Map_Zoom_Frame(void)
 {
 	ra2_enh_in_play(1);
-	if (pending) apply_zoom();
+	// Elapsed time from the monotonic clock: the units build with the VC6
+	// headers, where libc++ (std::chrono) does not compile.
+	static unsigned long long last_ns = 0;
+	struct timespec now;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	unsigned long long now_ns = (unsigned long long)now.tv_sec * 1000000000ull + (unsigned long long)now.tv_nsec;
+	double dt = last_ns == 0 ? 0.0 : (double)(now_ns - last_ns) / 1e9;
+	last_ns = now_ns;
+	if (dt < 0.0) dt = 0.0;
+	if (dt > 0.25) dt = 0.25;   // a paused or long frame: one step, not a jump
+	if (zoom_target.pending()) apply_zoom(dt);
 }
 
 // The game is over: the score screen, the next movies and the menus are shown whole; a zoomed game's last frame is cleared.
@@ -298,39 +329,19 @@ void RB_Map_Zoom_End(void)
 
 // The screen size (WinMain after reading RA2.INI, Change_Display_Mode at its top): with Zoom gestures on, a game screen of
 // 800x600 or more is made render scale (2) times larger in its map column and above the command bar.
-static int nominal_width = 0, nominal_height = 0;
+static int nominal_width = 0;
 void RB_Render_Size(int * w, int * h)
 {
 	int scale = ra2_enh_zoom_gestures() && *w >= 800 && *h >= 600 ? 2 : 1;
 	render_scale = scale;
 	ra2_enh_set_render_scale(scale);
+	zoom_target.reset(game_zoom);
 	nominal_width = *w;
-	nominal_height = *h;
 	if (scale == 1) return;
 	int nw = *w, nh = *h;
 	*w = (nw - 168) * scale + 168;
 	*h = (nh - 32) * scale + 32;
 	fprintf(stderr, "zoom: render scale %d: the game's screen %dx%d for %dx%d\n", scale, *w, *h, nw, nh);
-}
-
-// The mode a render-scaled screen size stands for (Scout1250, the user's video-settings crash: "kept
-// corrupting the sdl canvas more and more until the program crashed"). RB_Render_Size turns the
-// player's mode into the screen the game draws (1784x1080 -> 3400x2128 at scale 2), and
-// SetDisplayMode records that screen as the current DirectDraw mode. EnumDisplayModes then offered
-// the scaled size in Options' Set Game Resolution, so a player picking it asked for the screen a
-// second time: Change_Display_Mode scaled it again (3400x2128 -> 6800x4256), and each further pick
-// grew the surfaces until the picture came apart and the game aborted. The mode list and
-// Options.ScreenWidth speak in the player's own sizes, so the list asks for this instead.
-extern "C" void RB_Nominal_Size(int * w, int * h)
-{
-	if (!w || !h || render_scale <= 1) return;
-	if (nominal_width > 168 && nominal_height > 32) {
-		*w = nominal_width;
-		*h = nominal_height;
-		return;
-	}
-	*w = (*w - 168) / render_scale + 168;
-	*h = (*h - 32) / render_scale + 32;
 }
 
 // Layout_Sidebar_Art's command bar (lane N31): the x of the bar's right end, the shown part's at render scale 2.
@@ -377,15 +388,10 @@ static void relayout_art(int width, int height, int sidebar_height)
 		Layout_Sidebar_Art(width, sidebar_height);
 	}
 }
-static int dialog_saved_w = 0, dialog_saved_h = 0;   // the screen's size while the in-play dialogs have theirs
-static int dialog_w = 0, dialog_h = 0;               // the dialogs' size
-static bool dialog_set = false;
 void RB_Dialog_Screen(bool on)
 {
-	int & saved_w = dialog_saved_w;
-	int & saved_h = dialog_saved_h;
-	bool & set = dialog_set;
-	static bool scaled = false;
+	static int saved_w = 0, saved_h = 0;
+	static bool set = false, scaled = false;
 	if (on && !set) {
 		saved_w = VideoModeWidth;
 		saved_h = VideoModeHeight;
@@ -400,8 +406,8 @@ void RB_Dialog_Screen(bool on)
 		bool boxed = bw != w || bh != h;
 		if (!scaled && !boxed && RB_Sidebar_Height(saved_h) == saved_h) return;
 		set = true;
-		VideoModeWidth = dialog_w = bw;
-		VideoModeHeight = dialog_h = bh;
+		VideoModeWidth = bw;
+		VideoModeHeight = bh;
 		relayout_art(VideoModeWidth, VideoModeHeight, VideoModeHeight);
 		if (scaled) ra2_enh_set_dialog_screen(1);
 		if (boxed) ra2_enh_set_dialog_box(bw, bh);
@@ -417,21 +423,3 @@ void RB_Dialog_Screen(bool on)
 	}
 }
 
-// A game loaded from the in-game menu (issue 15 part 1.3, a foldable iPhone's report: Red Alert 2's command bar gone after
-// Options > Load in play, there after a main-menu load): LoadOptionsClass::Load_File runs Load_Game inside Special_Dialog's
-// loop, where RB_Dialog_Screen gave the screen the dialogs' size (Zoom gestures' render scale, a box, a Game interface
-// size). Load_Game lays the game's interface out at the screen's size (Prep_For_Side's sidebar art, Get_All's view,
-// TabClass::Init_For_House's command bar row SlotTop and ButtonsLeft, Init_IO's buttons, Reposition_Sidebar), so the loaded
-// game kept the dialogs' layout: its command bar buttons in the dialogs' bottom row, under the map of the larger screen,
-// and never laid out again. The load runs at the screen's own size (before: true) and the dialogs get theirs back after it
-// (false) for the rest of the menu (a failed load's message, the dialogs closing). Outside the in-play dialogs (the main
-// menu's Load, --load-save) nothing changes.
-void RB_Dialog_Screen_Load(bool before)
-{
-	if (!dialog_set) return;
-	int w = before ? dialog_saved_w : dialog_w, h = before ? dialog_saved_h : dialog_h;
-	VideoModeWidth = w;
-	VideoModeHeight = h;
-	relayout_art(w, h, before ? RB_Sidebar_Height(h) : h);
-	if (before) fprintf(stderr, "zoom: in-game load at the screen's %dx%d (the dialogs' %dx%d)\n", w, h, dialog_w, dialog_h);
-}

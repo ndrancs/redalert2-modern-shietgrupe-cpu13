@@ -1,0 +1,1273 @@
+{
+ "about": "Ares extension revision audit: 47510c339c3d24c777838f235f917b23cb718d34 -> 2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295. Machine-readable companion of docs/ARES-UPGRADE-AUDIT.md. No pin in this repository was changed by the audit.",
+ "old_revision": "47510c339c3d24c777838f235f917b23cb718d34",
+ "candidate_revision": "2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295",
+ "upstream_default_branch_head": "2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295",
+ "newer_revision_exists": false,
+ "fixups_rows": {
+  "old": 1190,
+  "new": 1368,
+  "added": 178,
+  "removed": 0,
+  "changed": 9
+ },
+ "fixups_sha256_lf": {
+  "old": "4d6608a7101d3beec886a63e5632aa997bd9d077e2a4db214edb4363884618d1",
+  "new": "18d49ca0e51622fbf2e5890f345419bc78d08e0e4906ba3dc15a572f7dfaabfb"
+ },
+ "seams": [
+  {
+   "index": 160,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Techno_AI_Tick",
+   "function": "void TechnoClass::AI (start)",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 210,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Techno_AI_Tick",
+   "function": "void TechnoClass::AI (start)",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 472,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Techno_AI_Tick",
+   "function": "void TechnoClass::AI (inserted conversion line)",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 513,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Techno_AI_Tick",
+   "function": "void TechnoClass::AI (inserted passenger-turret line)",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 32,
+   "file": "src/combat.cpp",
+   "owner": "YR_Ext_Warhead_Multiplier",
+   "function": "int Modify_Damage (free function; combat.cpp)",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 33,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Warhead_Multiplier",
+   "function": "int TechnoClass::What_Weapon_Should_I_Use (Ares calls it SelectWeapon)",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 34,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Warhead_PassiveAcquire",
+   "function": "bool TechnoClass::CanAutoTargetObject",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 35,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Warhead_ForceFire",
+   "function": "FireErrorType TechnoClass::Can_Fire",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 36,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Warhead_Retaliate",
+   "function": "bool TechnoClass::Is_Allowed_To_Retaliate",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 37,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Warhead_Multiplier",
+   "function": "double TechnoClass::Target_Threat",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 38,
+   "file": "src/techno.cpp",
+   "owner": "YR_Ext_Warhead_Multiplier",
+   "function": "double TechnoClass::Target_Threat",
+   "unchanged_at_same_index": true
+  },
+  {
+   "index": 924,
+   "file": "src/xsurface.cpp",
+   "owner": "the port's unconditional DSurface::Lock guard",
+   "function": "bool XSurface::Draw_Ellipse",
+   "unchanged_at_same_index": true
+  }
+ ],
+ "seam_indices_all_unchanged": true,
+ "exact_source_line_overlaps": [],
+ "same_function_overlaps": [
+  {
+   "new_index": 1206,
+   "file": "src/techno.cpp",
+   "function": "void TechnoClass::AI",
+   "shares_with_seams": [
+    160,
+    210
+   ],
+   "line_overlap": false,
+   "why": "Antares TechnoClass_Update_SelfHeal (0x6FA743): SelfHealing.Amount points a step, none while crashing or sinking (ares_techno2.cpp)."
+  },
+  {
+   "new_index": 1279,
+   "file": "src/techno.cpp",
+   "function": "void TechnoClass::AI",
+   "shares_with_seams": [
+    160,
+    210
+   ],
+   "line_overlap": false,
+   "why": "Antares TechnoClass_Update_SparkParticles (0x6FAD49): [TechnoType] DamageSparksParticleSystems= (ares_technohooks.cpp)."
+  },
+  {
+   "new_index": 1284,
+   "file": "src/techno.cpp",
+   "function": "void TechnoClass::AI",
+   "shares_with_seams": [
+    160,
+    210
+   ],
+   "line_overlap": false,
+   "why": "DamageSparksParticleSystems=, as above: the game's list only without Ares."
+  }
+ ],
+ "semantic_conflicts": [],
+ "changed_rows": [
+  {
+   "old_index": 89,
+   "new_index": 89,
+   "file": "src/sidebar.cpp",
+   "changed_fields": [
+    "new",
+    "why"
+   ],
+   "why": "The cameo PCX (Ares), if any. And its palette (Ares CameoPalette/SidebarPalette)."
+  },
+  {
+   "old_index": 90,
+   "new_index": 90,
+   "file": "src/sidebar.cpp",
+   "changed_fields": [
+    "new",
+    "why"
+   ],
+   "why": "Antares StripClass_Draw_TechnoType_PCX (0x6A980A): CameoPCX/AltCameoPCX. Antares StripClass_Draw_Main (0x6A9A2A): CameoPalette."
+  },
+  {
+   "old_index": 91,
+   "new_index": 91,
+   "file": "src/sidebar.cpp",
+   "changed_fields": [
+    "new",
+    "why"
+   ],
+   "why": "Antares StripClass_Draw_SuperWeapon_PCX (0x6A9952): SidebarPCX. Antares StripClass_Draw_SuperWeapon (0x6A9948): SidebarPalette."
+  },
+  {
+   "old_index": 92,
+   "new_index": 92,
+   "file": "src/sidebar.cpp",
+   "changed_fields": [
+    "new",
+    "why"
+   ],
+   "why": "Antares StripClass_Draw_SkipSHPForPCX/DrawPCX (0x6A99F3, 0x6A9A43): the PCX in place of the SHP. The SHP through CameoPalette/SidebarPalette when set (0x6A9A2A)."
+  },
+  {
+   "old_index": 285,
+   "new_index": 285,
+   "file": "src/techno.cpp",
+   "changed_fields": [
+    "new"
+   ],
+   "why": "Antares TechnoClass_Fire_SonicWave (0x6FF449, WeaponTypeExt::CreateWave): the wave knows its weapon (Wave.Color, Wave.ReverseAgainst*)."
+  },
+  {
+   "old_index": 286,
+   "new_index": 286,
+   "file": "src/techno.cpp",
+   "changed_fields": [
+    "new"
+   ],
+   "why": "Antares TechnoClass_Fire_OtherWaves (0x6FF5F5, WeaponTypeExt::CreateWave): the magnetron wave knows its weapon."
+  },
+  {
+   "old_index": 423,
+   "new_index": 423,
+   "file": "src/infantry.cpp",
+   "changed_fields": [
+    "why"
+   ],
+   "why": "Ares's EngineerRepairable (ares/src/ares_buildbeh.cpp): an engineer that reaches the building leaves it as if it were whole (Antares InfantryClass_UpdatePosition_EngineerRepairsFriendly 0x519FAF; its rubble part is ares_urban.cpp's)."
+  },
+  {
+   "old_index": 545,
+   "new_index": 545,
+   "file": "src/techno.cpp",
+   "changed_fields": [
+    "new"
+   ],
+   "why": "Antares TechnoClass_Fire_OtherWaves (0x6FF5F5 in TechnoClass::Fire_At 0x6FDD50): Wave.IsLaser / Wave.IsBigLaser fire a laser wave (ares_wavelaser.cpp; none on an IsMagBeam weapon)."
+  },
+  {
+   "old_index": 841,
+   "new_index": 841,
+   "file": "src/techno.cpp",
+   "changed_fields": [
+    "new"
+   ],
+   "why": "Antares HouseExt InvalidatePointer (a passenger gone leaves its tunnel hold, ares_tunnel.cpp) and BuildingExt's per-building data dropped (ares_bldfix.cpp)."
+  }
+ ],
+ "added_rows_by_file": {
+  "src/aircraft.cpp": 6,
+  "src/blight.cpp": 3,
+  "src/building.cpp": 18,
+  "src/ccini.cpp": 1,
+  "src/cell.cpp": 2,
+  "src/combat.cpp": 5,
+  "src/display.cpp": 1,
+  "src/droppod.cpp": 1,
+  "src/ebolt.cpp": 1,
+  "src/event.cpp": 1,
+  "src/house.cpp": 12,
+  "src/houstype.cpp": 1,
+  "src/hover.cpp": 7,
+  "src/infantry.cpp": 6,
+  "src/init.cpp": 7,
+  "src/jumpjet.cpp": 2,
+  "src/mouse.cpp": 1,
+  "src/multiplayer.cpp": 3,
+  "src/object.cpp": 2,
+  "src/objtype.cpp": 6,
+  "src/overtype.cpp": 1,
+  "src/ownrdraw.cpp": 6,
+  "src/parasite.cpp": 5,
+  "src/queue.cpp": 4,
+  "src/rules.cpp": 1,
+  "src/sidebar.cpp": 9,
+  "src/slavemanager.cpp": 6,
+  "src/super.cpp": 7,
+  "src/tactical.cpp": 1,
+  "src/techno.cpp": 22,
+  "src/techtype.cpp": 3,
+  "src/teleport.cpp": 1,
+  "src/temporal.cpp": 4,
+  "src/tunnel.cpp": 4,
+  "src/unit.cpp": 17,
+  "src/wave.cpp": 1
+ },
+ "added_rows": [
+  {
+   "index": 1190,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_GetBuildTime (0x6F47A0): BuildTime.LowPowerPenalty/MinLowPower/MaxLowPower/MultipleFactory per type, and a wall with BuildTime.Speed= not slowed by WallBuildSpeedCoefficient (ares_"
+  },
+  {
+   "index": 1191,
+   "file": "src/techtype.cpp",
+   "why": "Antares TechnoTypeClass_GetBuildSpeed (0x711EE0): BuildTime.Speed= and BuildTime.Cost= over [General] BuildSpeed= and Cost= (ares_buildtime.cpp)."
+  },
+  {
+   "index": 1192,
+   "file": "src/techtype.cpp",
+   "why": "Antares HouseClass_GetCostMult (0x50BEB0): FactoryPlant.Multiplier= scales the factory plants' cost bonus for the type (ares_buildtime.cpp)."
+  },
+  {
+   "index": 1193,
+   "file": "src/techtype.cpp",
+   "why": "Antares HouseClass_GetCostMult (0x50BEB0), in the refund: FactoryPlant.Multiplier= (ares_buildtime.cpp)."
+  },
+  {
+   "index": 1194,
+   "file": "src/sidebar.cpp",
+   "why": "Antares SelectClass_ProcessInput_BuildTime (0x6AB8BB): the sidebar's money estimate for a wall with BuildTime.Speed= set leaves out WallBuildSpeedCoefficient (ares_buildtime.cpp)."
+  },
+  {
+   "index": 1195,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_UpdateDisplayTo (0x44F7A0, BuildingExt::UpdateDisplayTo): a radar's owner's RadarSpied made from SpyEffect.RevealRadar buildings and SpyEffect.KeepRadar reveals (ares_spy.cpp)."
+  },
+  {
+   "index": 1196,
+   "file": "src/infantry.cpp",
+   "why": "Antares InfantryClass_Init_Academy (0x517D51): the spy's veterancy effects before the academy (ares_spy.cpp)."
+  },
+  {
+   "index": 1197,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Init_Academy (0x74689B): SpyEffect.NavalVeterancy (ares_spy.cpp)."
+  },
+  {
+   "index": 1198,
+   "file": "src/aircraft.cpp",
+   "why": "Antares AircraftClass_Init_Academy (0x413FD2): SpyEffect.AircraftVeterancy (ares_spy.cpp)."
+  },
+  {
+   "index": 1199,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_Init_Academy (0x442D1B): the country's VeteranBuildings= and SpyEffect.BuildingVeterancy (ares_spy.cpp)."
+  },
+  {
+   "index": 1200,
+   "file": "src/houstype.cpp",
+   "why": "Antares HouseTypeExt LoadFromINIFile: VeteranBuildings= (ares_spy.cpp)."
+  },
+  {
+   "index": 1201,
+   "file": "src/rules.cpp",
+   "why": "Antares RulesExt: [General] Degrade.Enabled/Percentage/AmountNormal/AmountConsumer and Message.SilosNeeded (ares_degrade.cpp)."
+  },
+  {
+   "index": 1202,
+   "file": "src/house.cpp",
+   "why": "Antares HouseClass_Update_DamageDelay (0x4F8B08): Degrades= houses' buildings damaged on low power every DamageDelay (ares_degrade.cpp)."
+  },
+  {
+   "index": 1203,
+   "file": "src/house.cpp",
+   "why": "Antares HouseClass_Update_SilosNeededEVA (0x4F8C23): EVA_SilosNeeded and [General] Message.SilosNeeded (ares_degrade.cpp)."
+  },
+  {
+   "index": 1204,
+   "file": "src/house.cpp",
+   "why": "Antares HouseClass_InitFromINI (0x50114D): a map house's Degrades= (ares_degrade.cpp)."
+  },
+  {
+   "index": 1205,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_ShouldSelfHealOneStep (0x70BE80): SelfHealing.Rate/Amount/Max/CombatDelay (ares_techno2.cpp)."
+  },
+  {
+   "index": 1206,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_Update_SelfHeal (0x6FA743): SelfHealing.Amount points a step, none while crashing or sinking (ares_techno2.cpp)."
+  },
+  {
+   "index": 1207,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_ReceiveDamage (Hooks.Damage.cpp): damage that landed starts SelfHealing.CombatDelay (ares_techno2.cpp)."
+  },
+  {
+   "index": 1208,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_Update_Veterancy (0x6FA054, HandlePromotion): Promote.EliteFlash, Promote.IncludePassengers, Promote.VeteranType/EliteType with .VeteranExperience/.EliteExperience (ares_promote.cp"
+  },
+  {
+   "index": 1209,
+   "file": "src/aircraft.cpp",
+   "why": "Antares AircraftClass_GetActionOnObject_CanTote (0x417D75): Carryall.Allowed / Carryall.SizeLimit (ares_carryall.cpp)."
+  },
+  {
+   "index": 1210,
+   "file": "src/aircraft.cpp",
+   "why": "Antares AircraftClass_Mi_MoveCarryall_CanTote (0x416E37): a unit it may not lift is not picked up (ares_carryall.cpp)."
+  },
+  {
+   "index": 1211,
+   "file": "src/house.cpp",
+   "why": "Antares HouseExt::RequirementsMet: Prerequisite.Negative= forbids the type while the house owns any of it (ares_buildings.cpp)."
+  },
+  {
+   "index": 1212,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_CanAutoTargetObject_CivilianEnemy (0x6F826E): [CombatDamage] AutoRepel= / PlayerAutoRepel= (ares_rulesmisc.cpp)."
+  },
+  {
+   "index": 1213,
+   "file": "src/sidebar.cpp",
+   "why": "Antares SidebarClass_ProcessCameoClick_SelectTarget (0x6AAF9D): EVA.SelectTarget (ares_swai.cpp)."
+  },
+  {
+   "index": 1214,
+   "file": "src/super.cpp",
+   "why": "Antares SuperClass_Update_DrainMoney (0x6CBD6B): Money.DrainAmount / Money.DrainDelay; out of money ends the drain (ares_swai.cpp)."
+  },
+  {
+   "index": 1215,
+   "file": "src/house.cpp",
+   "why": "Antares GetSuperWeaponStatuses: SW.AlwaysGranted needs no building (ares_swai.cpp)."
+  },
+  {
+   "index": 1216,
+   "file": "src/house.cpp",
+   "why": "Antares GetSuperWeaponStatuses: SW.AlwaysGranted needs no building (ares_swai.cpp)."
+  },
+  {
+   "index": 1217,
+   "file": "src/super.cpp",
+   "why": "Antares SWTypeExt::CreateChronoAnim: SW.AnimationVisibility (ares_swai.cpp)."
+  },
+  {
+   "index": 1218,
+   "file": "src/super.cpp",
+   "why": "Antares SW_ChronoWarp::Activate: Chronosphere.BlastSrc / Chronosphere.BlastDest (ares_chronosphere.cpp)."
+  },
+  {
+   "index": 1219,
+   "file": "src/super.cpp",
+   "why": "Antares SW_ChronoWarp::Activate: Chronosphere.KillOrganic / Chronosphere.KillTeleporters (ares_chronosphere.cpp)."
+  },
+  {
+   "index": 1220,
+   "file": "src/super.cpp",
+   "why": "Antares SW_ChronoWarp::Activate: Chronosphere.AffectsIronCurtain (ares_chronosphere.cpp)."
+  },
+  {
+   "index": 1221,
+   "file": "src/temporal.cpp",
+   "why": "Antares TemporalClass_Update_Abductor (0x71AAAC): Abductor.Temporal takes the erased target in (ares_abduct.cpp)."
+  },
+  {
+   "index": 1222,
+   "file": "src/wave.cpp",
+   "why": "Antares WaveClass_Update (0x760F50, a replacement of WaveClass::AI): with the wave's weapon known, the cells it covers take damage each frame only when the weapon's AmbientDamage is not 0, for every w"
+  },
+  {
+   "index": 1223,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_GetCrewCount (0x6F3950): Survivor.Pilots, else one for a Crewed type."
+  },
+  {
+   "index": 1224,
+   "file": "src/super.cpp",
+   "why": "Antares SW_GeneticMutator::Activate: Mutate.Explosion/IgnoreCyborg/IgnoreNotHuman/KillNatural with SW.Damage, SW.Warhead, SW.Range and SW.AffectsHouse/Target (ares_swtypes.cpp)."
+  },
+  {
+   "index": 1225,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_Put_1/2 (0x6F6D0E, 0x6F6F20 in TechnoClass::Unlimbo 0x6F6CA0): a HasSpotlight=yes vehicle, infantry or aircraft gets a spotlight (ares_technoart.cpp)."
+  },
+  {
+   "index": 1226,
+   "file": "src/blight.cpp",
+   "why": "Antares BuildingLightClass_SDDTOR (0x4370C0): the techno carrying the spotlight forgets it (map work only)."
+  },
+  {
+   "index": 1227,
+   "file": "src/blight.cpp",
+   "why": "Antares BuildingLightClass_Update (0x436459 in BuildingLightClass::AI 0x4361D0): a non-building's spotlight points Spotlight.Distance ahead of its body or turret (Spotlight.AttachedTo) instead of swee"
+  },
+  {
+   "index": 1228,
+   "file": "src/blight.cpp",
+   "why": "Antares BuildingLightClass_Draw_Spotlight (0x435CD3): Spotlight.DisableColor/Red/Green/Blue."
+  },
+  {
+   "index": 1229,
+   "file": "src/object.cpp",
+   "why": "ObjectClass::Unlimbo reads Class_Of()->UseLineTrail outside its objclass != NULL test; a spotlight (BuildingLightClass, no type) placed by Ares's HasSpotlight on a unit faulted there. A decompilation "
+  },
+  {
+   "index": 1230,
+   "file": "src/infantry.cpp",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares InfantryClass_GarrisonBuilding_OccupierEntered (0x52297F): an occupier entering another house's Bunker.Raidable= building raids it."
+  },
+  {
+   "index": 1231,
+   "file": "src/building.cpp",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_UnloadOccupants_AllOccupantsHaveLeft (0x4581CD): an emptied raided building goes back to its owner."
+  },
+  {
+   "index": 1232,
+   "file": "src/building.cpp",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_KillOccupiers_EachOccupierKilled/AllOccupantsKilled (0x4586CA, 0x458729): a raided building whose occupants were killed goes back to "
+  },
+  {
+   "index": 1233,
+   "file": "src/building.cpp",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_IsSellable (0x4494D2): a raided building cannot be sold."
+  },
+  {
+   "index": 1234,
+   "file": "src/building.cpp",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_Destroy_RubbleYell/KickOutOfRubble (0x441F12, 0x441F2C): a destroyed building with Rubble.Destroyed= becomes its rubble before the su"
+  },
+  {
+   "index": 1235,
+   "file": "src/infantry.cpp",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares InfantryClass_GetActionOnObject_EngineerOverFriendlyBuilding (0x51E635): an engineer over allied rubble (Rubble.Intact=) shows the repair cursor."
+  },
+  {
+   "index": 1236,
+   "file": "src/infantry.cpp",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares InfantryClass_UpdatePosition_EngineerRepairsFriendly (0x519FAF): an engineer reaching allied rubble rebuilds it into its Rubble.Intact= and comes b"
+  },
+  {
+   "index": 1237,
+   "file": "src/building.cpp",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares BuildingClass_Put (0x440709): a wall tower put on any Wall=yes overlay of its owner's sells it."
+  },
+  {
+   "index": 1238,
+   "file": "src/building.cpp",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares BuildingClass_Put (0x440709): a gate put on any Wall=yes overlay of its owner's sells it."
+  },
+  {
+   "index": 1239,
+   "file": "src/cell.cpp",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares CellClass_AttachesToNeighbourOverlay (0x480534): any Wall=yes overlay is a wall its neighbours connect to."
+  },
+  {
+   "index": 1240,
+   "file": "src/cell.cpp",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares CellClass_CanThisExistHere_GateOnWall (0x47C8AB): a Gate=yes building may be placed on any wall of its owner's"
+  },
+  {
+   "index": 1241,
+   "file": "src/house.cpp",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares HouseClass_GiveTiberium_Storage (0x4F9610): Tiberian Sun's storage restored: a human player's or a campaign's ore goes into the si"
+  },
+  {
+   "index": 1242,
+   "file": "src/unit.cpp",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares UnitClass_Mi_Unload_Storage (0x73E4A2): the harvester's load goes on the bank, or into the silos with the refinery's Refinery.UseS"
+  },
+  {
+   "index": 1243,
+   "file": "src/infantry.cpp",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares InfantryClass_Slave_UnloadAt_Storage (0x522D75): a slave's load as a harvester's (Refinery.UseStorage=)."
+  },
+  {
+   "index": 1244,
+   "file": "src/building.cpp",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares BuildingClass_Destroy_Refinery (0x441B30): a destroyed building's stored ore leaves the account at once and is spilled only with T"
+  },
+  {
+   "index": 1245,
+   "file": "src/building.cpp",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares BuildingClass_GetPipFillLevel_Tiberium (0x44D755): the tiberium pips show the building's storage, else its house's."
+  },
+  {
+   "index": 1246,
+   "file": "src/techno.cpp",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares TechnoClass_DrawPipscale_SkipSkipTiberium (0x709B4E): buildings show their tiberium pips, except a refinery's whose storage is not"
+  },
+  {
+   "index": 1247,
+   "file": "src/techno.cpp",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares TechnoClass_ReceiveDamage_SpillTiberium (0x702200): a destroyed unit with TiberiumSpill= spills the ore it carried."
+  },
+  {
+   "index": 1248,
+   "file": "src/super.cpp",
+   "why": "Ares superweapon AI targeting and shared SW keys (ares/src/ares_swai.cpp): Antares SuperClass_SetOnHold (0x6CB4D0): a charge-drain superweapon put on hold while draining is switched off, its drain tur"
+  },
+  {
+   "index": 1249,
+   "file": "src/init.cpp",
+   "why": "Ares power toggling (ares/src/ares_togglepower.cpp): Antares CommandClassCallback_Register (0x533058): the TogglePower command (the development commands are not ported)."
+  },
+  {
+   "index": 1250,
+   "file": "src/house.cpp",
+   "why": "Ares power toggling (ares/src/ares_togglepower.cpp): Antares HouseClass_Update_TogglePower (0x4F8440): a computer house turns buildings off on low power and back on (TogglePowerAllowed=, [IQ] TogglePo"
+  },
+  {
+   "index": 1251,
+   "file": "src/slavemanager.cpp",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_harvester.cpp)."
+  },
+  {
+   "index": 1252,
+   "file": "src/slavemanager.cpp",
+   "why": "Antares SlaveManagerClass_UpdateSlaves_SlaveScan (0x6AF748, Ext/TechnoType/Hooks.Harvester.cpp): the slave's Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1253,
+   "file": "src/slavemanager.cpp",
+   "why": "Antares SlaveManagerClass_UpdateMiner_ScanCorrection (0x6B01A3): the miner's Harvester.ScanCorrection= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1254,
+   "file": "src/slavemanager.cpp",
+   "why": "Antares SlaveManagerClass_UpdateMiner_ShortScan (0x6B006D, 0x6B026C): the miner's Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1255,
+   "file": "src/slavemanager.cpp",
+   "why": "Antares SlaveManagerClass_UpdateMiner_LongScan (0x6AFDFC, 0x6B00BD, 0x6B02CC): the miner's Harvester.LongScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1256,
+   "file": "src/slavemanager.cpp",
+   "why": "Antares SlaveManagerClass_ShouldWakeUp_ShortScan (0x6B1065): the miner's Harvester.KickDelay= and Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1257,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_LongScan (0x73E772): Harvester.LongScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1258,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_LongScan (0x73E851): Harvester.LongScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1259,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73E9F1): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1260,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73EA17): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1261,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73EAA6): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1262,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73EAC6): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1263,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_TooFarDistance1 (0x73EC0E): Harvester.TooFarDistance= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1264,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Harvest_TooFarDistance2 (0x73EE40): Harvester.TooFarDistance= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1265,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_Guard_KickFrameDelay (0x74081F): Harvester.KickDelay= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1266,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Mi_AreaGuard_KickFrameDelay (0x74410D): Harvester.KickDelay= (ares_harvester.cpp)."
+  },
+  {
+   "index": 1267,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_Init_1 (0x6F407D) and TechnoClass_Init_2 (0x6F4103, which skips the game's primary-only checks): the capture, temporal and parasite managers of any weapon slot (ares_technohooks.cp"
+  },
+  {
+   "index": 1268,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_Init_2 (0x6F4103): as above."
+  },
+  {
+   "index": 1269,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_Init_2 (0x6F4103): as above."
+  },
+  {
+   "index": 1270,
+   "file": "src/parasite.cpp",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1271,
+   "file": "src/parasite.cpp",
+   "why": "Antares ParasiteClass_UpdateSquiddy (0x629804): the parasite weapon's own slot (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1272,
+   "file": "src/parasite.cpp",
+   "why": "Antares ParasiteClass_Update (0x62A020): the parasite weapon's own slot (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1273,
+   "file": "src/parasite.cpp",
+   "why": "Antares Parasite_ExitUnit (0x62A7B1): the parasite weapon's own slot (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1274,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_ReceiveGunner (0x74642C): the IFV's own temporal lets go and is kept aside (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1275,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_RemoveGunner (0x74653C): the IFV gets its own temporal back (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1276,
+   "file": "src/aircraft.cpp",
+   "why": "Antares AircraftClass_Carryall_Unload_DestroyCargo (0x416C4D): cargo that cannot be put down is destroyed with the carryall (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1277,
+   "file": "src/aircraft.cpp",
+   "why": "Antares AircraftClass_Carryall_Unload_UpdateCargo (0x416C94): the dropped unit takes its cell, an unpowered one stays off (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1278,
+   "file": "src/aircraft.cpp",
+   "why": "Antares AircraftClass_Carryall_Unload_Guard (0x416CF4): the dropped unit guards where it landed, back in its team (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1279,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_Update_SparkParticles (0x6FAD49): [TechnoType] DamageSparksParticleSystems= (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1280,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_ReceiveDamage_SmokeParticles (0x702894): [TechnoType] DamageSmokeParticleSystems= (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1281,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_ReceiveDamage_TiberiumHeal (0x702216): TiberiumRemains= (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1282,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_Destroy_TiberiumExplosive (0x738749): the harvester explodes with its ore's power ([CombatDamage] TiberiumExplosiveWarhead=, [AudioVisual] TiberiumExplosiveAnim=; ares_technohooks.cp"
+  },
+  {
+   "index": 1283,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_UpdatePosition_Visceroid (0x739F21): two small visceroids in one cell become a LargeVisceroid (ares_technohooks.cpp)."
+  },
+  {
+   "index": 1284,
+   "file": "src/techno.cpp",
+   "why": "DamageSparksParticleSystems=, as above: the game's list only without Ares."
+  },
+  {
+   "index": 1285,
+   "file": "src/techno.cpp",
+   "why": "DamageSmokeParticleSystems=, as above: the game's list only without Ares."
+  },
+  {
+   "index": 1286,
+   "file": "src/hover.cpp",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_locos.cpp)."
+  },
+  {
+   "index": 1287,
+   "file": "src/hover.cpp",
+   "why": "Antares HoverLocomotionClass_UpdateHover_DeployToLand (0x513EAA): a hover unit landing to deploy gets no lift (ares_locos.cpp)."
+  },
+  {
+   "index": 1288,
+   "file": "src/hover.cpp",
+   "why": "Antares HoverLocomotionClass_ILocomotion_Process_DeployToLand (0x514A21): a DeployToLand hover unit in the air stops, turns and comes down (ares_locos.cpp)."
+  },
+  {
+   "index": 1289,
+   "file": "src/hover.cpp",
+   "why": "Antares HoverLocomotionClass_ILocomotion_MoveTo (0x514F60): a hover unit without a destination stops (ares_locos.cpp)."
+  },
+  {
+   "index": 1290,
+   "file": "src/hover.cpp",
+   "why": "Antares HoverLocomotionClass_ILocomotion_MoveTo_DeployToLand (0x514DFE): a DeployToLand hover unit told to move is no longer landing (ares_locos.cpp)."
+  },
+  {
+   "index": 1291,
+   "file": "src/hover.cpp",
+   "why": "Antares HoverLocomotionClass_ILocomotion_MoveTo (0x514E97, 0x514F60): as above, after the move is set up (ares_locos.cpp)."
+  },
+  {
+   "index": 1292,
+   "file": "src/hover.cpp",
+   "why": "Antares HoverLocomotionClass_sub_515ED0 (0x516305): as above (ares_locos.cpp)."
+  },
+  {
+   "index": 1293,
+   "file": "src/jumpjet.cpp",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_locos.cpp)."
+  },
+  {
+   "index": 1294,
+   "file": "src/jumpjet.cpp",
+   "why": "Antares JumpjetLocomotionClass_State4_54C550_DeployDir (0x54C767): a jumpjet with a DeployingAnim= lands at its DeployDir= (ares_locos.cpp)."
+  },
+  {
+   "index": 1295,
+   "file": "src/unit.cpp",
+   "why": "Antares UnitClass_SimpleDeploy_Facing (0x739B8A): a unit with a DeployingAnim= turns to its DeployDir= before it deploys (ares_locos.cpp)."
+  },
+  {
+   "index": 1296,
+   "file": "src/tunnel.cpp",
+   "why": "Antares TunnelLocomotionClass_ILocomotion_Process_Dig (0x728EF0) / _sub_7291F0_Dig (0x7292CF): DigInSound=, DigInAnim= (ares_locos.cpp)."
+  },
+  {
+   "index": 1297,
+   "file": "src/tunnel.cpp",
+   "why": "Antares TunnelLocomotionClass_sub_729370_Dig (0x7293DA): DigInSound=, DigInAnim= (ares_locos.cpp)."
+  },
+  {
+   "index": 1298,
+   "file": "src/tunnel.cpp",
+   "why": "Antares TunnelLocomotionClass_sub_729580_Dig (0x7297C4): DigOutSound= (ares_locos.cpp)."
+  },
+  {
+   "index": 1299,
+   "file": "src/tunnel.cpp",
+   "why": "Antares TunnelLocomotionClass_sub_7298F0_Dig (0x7299A9): DigOutSound=, DigOutAnim= (ares_locos.cpp)."
+  },
+  {
+   "index": 1300,
+   "file": "src/ccini.cpp",
+   "why": "Antares INIClass_GetPipIdx (0x4748A0): a pip given as a number; an unknown name keeps the default (ares_bugfix2.cpp)."
+  },
+  {
+   "index": 1301,
+   "file": "src/droppod.cpp",
+   "why": "Antares DropPodLocomotionClass_ILocomotion_Process_Report (0x4B5F9E): no pick from an empty Report= list (ares_bugfix2.cpp)."
+  },
+  {
+   "index": 1302,
+   "file": "src/ownrdraw.cpp",
+   "why": "Antares DSurface_FillRectWithColor (0x621B80; #954): the rectangle is clipped to the surface (ares_bugfix2.cpp)."
+  },
+  {
+   "index": 1303,
+   "file": "src/objtype.cpp",
+   "why": "Antares ObjectTypeClass_UnloadPipsSHP (0x5F77F0): a loose file's buffer is freed as the bytes it was loaded into (ares_bugfix2.cpp)."
+  },
+  {
+   "index": 1304,
+   "file": "src/objtype.cpp",
+   "why": "As above."
+  },
+  {
+   "index": 1305,
+   "file": "src/objtype.cpp",
+   "why": "As above."
+  },
+  {
+   "index": 1306,
+   "file": "src/objtype.cpp",
+   "why": "As above."
+  },
+  {
+   "index": 1307,
+   "file": "src/house.cpp",
+   "why": "Antares HouseClass_SWFire_PreDependent (0x4FAE72): a PostClick superweapon's predependent is the ChronoSphere the house fired last, not the PreDependent= type's slot (ares_chronosphere.cpp)."
+  },
+  {
+   "index": 1308,
+   "file": "src/house.cpp",
+   "why": "Antares HouseClass_SWDefendAgainst_Aborted (0x4FAF2A): the computer does not pull back to defend against a superweapon whose launch was aborted (it is still ready)."
+  },
+  {
+   "index": 1309,
+   "file": "src/house.cpp",
+   "why": "Antares HouseClass_PickOffensiveSWTarget (0x50CFAA): a cloaked or invisible techno is no target of the computer's superweapon, instead of a random one."
+  },
+  {
+   "index": 1310,
+   "file": "src/teleport.cpp",
+   "why": "Antares TeleportLocomotionClass_Unwarp_SinkJumpJets (0x7188F2): a deactivated hover unit does not float, and a hover jumpjet chronoshifted onto water sinks."
+  },
+  {
+   "index": 1311,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_IsPowerOnline_KeepOnline (0x4555D5): a building in an active battery's Battery.KeepOnline stays online without overpowerers when switched off (ares_swtypes.cpp)."
+  },
+  {
+   "index": 1312,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_IsPowerOnline_KeepOnline (0x4555D5): and through low power."
+  },
+  {
+   "index": 1313,
+   "file": "src/combat.cpp",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer (0x489E9F): [Warhead] BridgeAbsoluteDestroyer= (default: the IonCannonWarhead) damages a bridge regardless of BridgeStrength and retries a failed one (ares_w"
+  },
+  {
+   "index": 1314,
+   "file": "src/combat.cpp",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer2/3 (0x489FD8): likewise for the bridge."
+  },
+  {
+   "index": 1315,
+   "file": "src/combat.cpp",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer2/3 (0x48A15D): likewise for the bridge."
+  },
+  {
+   "index": 1316,
+   "file": "src/combat.cpp",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer4/5 (0x48A229): likewise for the low bridge."
+  },
+  {
+   "index": 1317,
+   "file": "src/combat.cpp",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer4/5 (0x48A283): likewise for the low bridge."
+  },
+  {
+   "index": 1318,
+   "file": "src/infantry.cpp",
+   "why": "Antares InfantryClass_UpdatePanic_ProneWater (0x5201CC): panicking infantry do not go prone on a beach or in water."
+  },
+  {
+   "index": 1319,
+   "file": "src/object.cpp",
+   "why": "Antares ObjectClass_ReceiveDamage_Culling (0x5F5456): a Culling=yes warhead kills a victim in its Culling.BelowHealth band outright (ares_weapons.cpp)."
+  },
+  {
+   "index": 1320,
+   "file": "src/parasite.cpp",
+   "why": "Antares ParasiteClass_UpdateSquiddy_Culling (0x629BC0): the Squid's grapple kills by the warhead's Culling.* band, and an allied victim gives no veterancy."
+  },
+  {
+   "index": 1321,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_ReceiveDamage_OverrideVoiceDie (0x702185): [Warhead] VoiceDie.Override= replaces the victim's dying voice."
+  },
+  {
+   "index": 1322,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_Place_SkipFreeUnits (0x446AAF): the free unit comes with the building's first placing only (ares_bugfix2.cpp)."
+  },
+  {
+   "index": 1323,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_Place_SkipFreeUnits (0x446AAF): likewise the pad's aircraft."
+  },
+  {
+   "index": 1324,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_DrawExtras_PowerOff (0x6F526C): the repair wrench moves aside for the power-off marker."
+  },
+  {
+   "index": 1325,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_DrawExtras_PowerOff (0x6F526C): a building its player toggled off shows POWEROFF.SHP (ares_bldfix.cpp)."
+  },
+  {
+   "index": 1326,
+   "file": "src/init.cpp",
+   "why": "Antares Ares::RegisterCommands (0x533058): the development commands AIControl, AIBasePlan, DumpTypes and FPSCounter (ares_commands.cpp)."
+  },
+  {
+   "index": 1327,
+   "file": "src/tactical.cpp",
+   "why": "Antares TacticalClass_Draw_TheDarkSideOfTheMoon (0x6D4B25): the FPSCounter command's frame rate."
+  },
+  {
+   "index": 1328,
+   "file": "src/ebolt.cpp",
+   "why": "Antares EBolt_Fire_Particles (0x4C2AFF): the weapon's Bolt.ParticleSystem= makes the bolt's sparks (ares_visual.cpp)."
+  },
+  {
+   "index": 1329,
+   "file": "src/multiplayer.cpp",
+   "why": "Antares MPGameModeClass_CreateStartingUnits_UnitCost (0x5D6D9A): [General] StartInMultiplayerUnitCost=, or the average cost of the types the countries' StartInMultiplayer.Types= lists give (ares_small"
+  },
+  {
+   "index": 1330,
+   "file": "src/multiplayer.cpp",
+   "why": "Antares MPGameMode_SpawnStartingUnits_Types (0x5D7163): [Country] StartInMultiplayer.Types= the starting units are picked from (an empty list: none, the credits are refunded) (ares_small.cpp)."
+  },
+  {
+   "index": 1331,
+   "file": "src/multiplayer.cpp",
+   "why": "Antares MPGameMode_SpawnBaseUnit_BaseUnit (0x5D705E): a country that can build nothing from [General] BaseUnit= is logged."
+  },
+  {
+   "index": 1332,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_Put_ProduceCash (0x4409F4): an upgrade with ProduceCashDelay= starts its own cash timer (ares_small.cpp)."
+  },
+  {
+   "index": 1333,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_Update_ProduceCash (0x43FD2C): each upgrade's ProduceCashAmount= on its ProduceCashDelay= (ares_small.cpp)."
+  },
+  {
+   "index": 1334,
+   "file": "src/display.cpp",
+   "why": "Antares MapClass_CanBuildingTypeBePlacedHere_Ignore (0x4A8FF5): nothing is built off a building a UnitDelivery superweapon with Deliver.BaseNormal=no placed (ares_small.cpp)."
+  },
+  {
+   "index": 1335,
+   "file": "src/overtype.cpp",
+   "why": "Antares OverlayTypeClass_GetRadarColor (0x5FED00): an overlay's radar colour is its RadarColor= (ares_small.cpp)."
+  },
+  {
+   "index": 1336,
+   "file": "src/objtype.cpp",
+   "why": "Antares ObjectTypeClass_TheaterSpecificID (0x5F96B0): NewTheater= renames any image whose first character is a letter (ares_small.cpp)."
+  },
+  {
+   "index": 1337,
+   "file": "src/objtype.cpp",
+   "why": "Antares ObjectTypeClass_FindFactory (0x5F7900, HouseExt::HasFactory): only a factory BuiltAt= / Factory.ExplicitOnly= allow serves the type (ares_small.cpp)."
+  },
+  {
+   "index": 1338,
+   "file": "src/temporal.cpp",
+   "why": "Antares TemporalClass_GetWarpPerStep (0x71AB10): the damage of the owner's Temporal=yes weapon slot (ares_small.cpp)."
+  },
+  {
+   "index": 1339,
+   "file": "src/temporal.cpp",
+   "why": "Antares TemporalClass_CanWarpTarget (0x71AE50, TechnoExt::IsWarpable): the UNWARPABLE ability (ares_small.cpp)."
+  },
+  {
+   "index": 1340,
+   "file": "src/temporal.cpp",
+   "why": "Antares TechnoExt::IsWarpable (IsInWarfactory with checkNaval): a unit in a naval yard can be warped."
+  },
+  {
+   "index": 1341,
+   "file": "src/techno.cpp",
+   "why": "Antares TechnoClass_DrawExtraInfo (0x70AA60): Fake=yes reads TXT_FAKE; a spied silo or refinery its owner's money; the power line; Primary/Pri for allies only (ares_small.cpp)."
+  },
+  {
+   "index": 1342,
+   "file": "src/house.cpp",
+   "why": "Antares HouseExt::PrereqValidate (HouseClass_CanBuild 0x4F7870), its HasFactory step: no factory that may build the type (BuiltAt=, Factory.ExplicitOnly=, the owners and navality) is 0, only an unpowe"
+  },
+  {
+   "index": 1343,
+   "file": "src/queue.cpp",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit: Ares's network events."
+  },
+  {
+   "index": 1344,
+   "file": "src/queue.cpp",
+   "why": "Antares sub_64B660_PayloadSize (0x64B704, AresNetEvent::GetPayloadSize): Ares's own events (TrenchRedirectClick, 10 bytes) are sent with their payload (ares_urban.cpp)."
+  },
+  {
+   "index": 1345,
+   "file": "src/queue.cpp",
+   "why": "Antares sub_64BDD0_PayloadSize1 (0x64BE83): an Ares event's payload is read back from the packet."
+  },
+  {
+   "index": 1346,
+   "file": "src/queue.cpp",
+   "why": "Antares sub_64BDD0_PayloadSize2 (0x64C314): the next event in the packet follows an Ares event's payload."
+  },
+  {
+   "index": 1347,
+   "file": "src/event.cpp",
+   "why": "Antares Networking_RespondToEvent (0x4C6CCD): Ares's TrenchRedirectClick moves the source trench's occupants into the clicked one on every machine (ares_urban.cpp)."
+  },
+  {
+   "index": 1348,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_GetActionOnObject_TargetABuilding (0x44725F): an occupied trench's enter cursor over a neighbouring segment of the same IsTrench= kind with room (ares_urban.cpp)."
+  },
+  {
+   "index": 1349,
+   "file": "src/building.cpp",
+   "why": "Antares BuildingClass_ActionOnObject (0x443414, AresNetEvent::Handlers::RaiseTrenchRedirectClick): the click on the neighbouring trench sends Ares's TrenchRedirectClick event (the clicked cell, then t"
+  },
+  {
+   "index": 1350,
+   "file": "src/sidebar.cpp",
+   "why": "Unlimited cameos: the calls sidebar.cpp's Buildables rows make (ares_cameolist.h)."
+  },
+  {
+   "index": 1351,
+   "file": "src/sidebar.cpp",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): the entries after a removed cameo move up one by one, past the game's 75 into the overflow store (ares_cameolist.cpp); the same result as t"
+  },
+  {
+   "index": 1352,
+   "file": "src/sidebar.cpp",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): StripClass::Init_Clear empties the tab's overflow entries too (ares_cameolist.cpp)."
+  },
+  {
+   "index": 1353,
+   "file": "src/sidebar.cpp",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): SidebarClass_FlashCameo (0x6AC6D9): the flash finds a cameo past the 75 (ares_cameolist.cpp)."
+  },
+  {
+   "index": 1354,
+   "file": "src/sidebar.cpp",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): StripClass_AddCameo_ReplaceItAll (0x6A8710), StripClass_GetTip_NoLimit (0x6A9304): a tab takes more than 75 cameos while Ares is on (ares::"
+  },
+  {
+   "index": 1355,
+   "file": "src/sidebar.cpp",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): SelectClass_ProcessInput_* (0x6AAD2F..0x6AB92F): a cameo button reads its entry through the overflow store (ares_cameolist.cpp)."
+  },
+  {
+   "index": 1356,
+   "file": "src/sidebar.cpp",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): StripClass's entries past the game's 75 are in the overflow store (ares_cameolist.cpp; the first 75 stay in Buildables, which MouseClass sa"
+  },
+  {
+   "index": 1357,
+   "file": "src/mouse.cpp",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): SidebarClass_Load_InitCameosList (0x6A4FD8): the overflow store is emptied for the CAMO chunk to fill; with Ares off a tab keeps its first "
+  },
+  {
+   "index": 1358,
+   "file": "src/init.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_SelectHoverSound 0x52EE04): hovering any of the four pictures starts its anima"
+  },
+  {
+   "index": 1359,
+   "file": "src/init.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_ImageMouseDown 0x52EF39): a picture takes the click when it has a campaign."
+  },
+  {
+   "index": 1360,
+   "file": "src/init.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_StartCampaign 0x52F232): the picture released on starts its own campaign (Camp"
+  },
+  {
+   "index": 1361,
+   "file": "src/init.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_* 0x52EF39): a release over another of the four pictures moves the animation t"
+  },
+  {
+   "index": 1362,
+   "file": "src/init.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_InitializeMoreButtons 0x52F191): the third and fourth pictures set up as the game's"
+  },
+  {
+   "index": 1363,
+   "file": "src/ownrdraw.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_StaticButtonImage 0x60A90A): every picture, the fourth too, is an animated shape."
+  },
+  {
+   "index": 1364,
+   "file": "src/ownrdraw.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_SetAnimationDuration 0x60357E): every picture animates at the game's period."
+  },
+  {
+   "index": 1365,
+   "file": "src/ownrdraw.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_ChooseButtonPalette 0x60378B): a picture is drawn in its Campaign<n>.Palette=."
+  },
+  {
+   "index": 1366,
+   "file": "src/ownrdraw.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_ChooseButtonImage 0x603A2E): a picture shows its Campaign<n>.Image=."
+  },
+  {
+   "index": 1367,
+   "file": "src/ownrdraw.cpp",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp DialogFunc_SubText_CampaignIconA/B 0x6041ED, 0x6041F5): a picture's tool tip is its Campaign<n>."
+  }
+ ],
+ "ares_hooks_header": {
+  "declarations_deleted": [
+   "void wave_created(WaveClass *wave, WeaponTypeClass const *weapon);"
+  ],
+  "declarations_added": 191,
+  "seam_apis_unchanged": [
+   "verses",
+   "armor_types_read_ini",
+   "armor_types_count",
+   "armor_from_ini",
+   "armor_name",
+   "ARES_MODIFIER",
+   "convert_amphibious",
+   "technoart_update",
+   "attach_update"
+  ],
+  "wave_created_new_signature": "void wave_created(WaveClass *wave, WeaponTypeClass const *weapon, TechnoClass const *firer = nullptr);",
+  "wave_created_called_by_our_glue": false
+ },
+ "implementation_changes_relevant_to_seams": [
+  {
+   "file": "src/ares_convert.cpp",
+   "seam": "convert_amphibious",
+   "change": "convert_amphibious unchanged; added convert_to_named for Promote.VeteranType/EliteType",
+   "conflict": false
+  },
+  {
+   "file": "src/ares_technoart.cpp",
+   "seam": "technoart_update",
+   "change": "added operator_update(techno, *t) after the existing powered/jammer work",
+   "conflict": false
+  },
+  {
+   "file": "src/ares_armor.cpp",
+   "seam": "verses/armor_*",
+   "change": "file unchanged",
+   "conflict": false
+  },
+  {
+   "file": "src/ares_attach.cpp",
+   "seam": "attach_update",
+   "change": "file unchanged",
+   "conflict": false
+  },
+  {
+   "file": "src/ares_capture.cpp",
+   "seam": "passenger_turret",
+   "change": "file unchanged",
+   "conflict": false
+  }
+ ],
+ "pin_proposal": {
+  "owner": "lead",
+  "applies_to": "yr/ext_overlap.json",
+  "revision": "2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295",
+  "fixups_sha256": "18d49ca0e51622fbf2e5890f345419bc78d08e0e4906ba3dc15a572f7dfaabfb",
+  "rows": "unchanged: the same 8 entries and 12 indices, each verified identical at the same index",
+  "other_files_referencing_the_pin": [
+   ".github/workflows/android.yml (ARES_REVISION)",
+   "ares/fixups-summary.json (revision, fixups_sha256, total, per-file counts)",
+   "phobos/feature-status.json (ares_revision)",
+   "PHOBOS-HOOK-STATUS.md (revision and fixups.json SHA-256)",
+   "PLANTOMODS.md (history line and the pinned-extension link; historical, not a live pin)"
+  ]
+ },
+ "repo_references_to_old_revision": [
+  {
+   "file": "ares/fixups-summary.json",
+   "line": 3,
+   "field": "revision"
+  },
+  {
+   "file": "PLANTOMODS.md",
+   "line": 22,
+   "field": "history table"
+  },
+  {
+   "file": "PLANTOMODS.md",
+   "line": 166,
+   "field": "pinned extension link"
+  },
+  {
+   "file": ".github/workflows/android.yml",
+   "line": 386,
+   "field": "ARES_REVISION"
+  },
+  {
+   "file": "phobos/feature-status.json",
+   "line": 4,
+   "field": "ares_revision"
+  },
+  {
+   "file": "PHOBOS-HOOK-STATUS.md",
+   "line": 147,
+   "field": "revision and SHA-256"
+  },
+  {
+   "file": "yr/ext_overlap.json",
+   "line": 4,
+   "field": "revision"
+  }
+ ],
+ "checks": {
+  "check_fixup_overlap_with_current_ext_overlap": {
+   "command": "python yr/tools/check_fixup_overlap.py <candidate>/fixups.json",
+   "exit_code": 1,
+   "result": "yr_units: no extra fixups file matches ra2yr-ares 47510c339c3d24c777838f235f917b23cb718d34 (yr/ext_overlap.json); review the shared seams before using another extension revision"
+  },
+  "check_fixup_overlap_with_proposed_ext_overlap": {
+   "command": "python <temp-copy>/yr/tools/check_fixup_overlap.py <candidate>/fixups.json",
+   "exit_code": 0,
+   "result": "fixup overlap: 12 external row(s) owned by 8 shared seam(s), pin 2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295"
+  }
+ }
+}

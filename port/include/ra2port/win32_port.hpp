@@ -12,6 +12,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <utility>
 #include <vector>
 #include <string>
 
@@ -38,6 +39,22 @@ typedef intptr_t (*DLGPROC)(HWND, UINT, WPARAM, LPARAM);
 
 struct POINT { LONG x, y; };
 struct RECT { LONG left, top, right, bottom; };
+
+namespace ra2port {
+// Win32 RECT operation used by the Ares UI path. Kept here as a small host
+// primitive so its behavior can be covered without linking the window system.
+inline BOOL offset_rect(RECT *rect, int dx, int dy)
+{
+    if (!rect) return 0;
+    rect->left += dx;
+    rect->right += dx;
+    rect->top += dy;
+    rect->bottom += dy;
+    return 1;
+}
+}
+
+extern "C" BOOL OffsetRect(RECT *rect, int dx, int dy);
 struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; POINT pt; };
 struct FILETIME { DWORD dwLowDateTime, dwHighDateTime; };
 struct SYSTEMTIME { WORD wYear, wMonth, wDayOfWeek, wDay, wHour, wMinute, wSecond, wMilliseconds; };
@@ -80,6 +97,20 @@ void set_write_dir(const char *dir);
 // the installation; null without one. layer_dirs: a host folder's twins in the mod, the write
 // folder and the installation that exist, in reading order (FindFirstFileA lists them merged).
 void set_mod_dir(const char *dir);
+// The mod's file renames ([Renames] in its mod.ini): a read of a mapped name
+// resolves to the mapped name (the mod's own archive names); writes keep their
+// own name. Cleared by an empty list.
+void set_mod_renames(const std::vector<std::pair<std::string, std::string>> &renames);
+// The mod's effective string table: numbered CSF layers, followed by mod.ini
+// [Strings]. Cleared by an empty text.
+void set_mod_strings(const std::string &ini_text);
+// Apply mod.ini [Strings] with final priority over loaded CSF layers.
+void add_mod_string_overrides(const std::string &ini_text);
+// Merge one validated CSF layer. Later layers replace earlier ones; mod.ini
+// [Strings] remains final and missing mod labels use the game's CSF table.
+bool add_mod_csf(const void *data, size_t size, const char *source = nullptr);
+// The mod's [Sources] archive preferences. Cleared by an empty mod.ini.
+void set_mod_sources(const std::string &ini_text);
 const char *mod_dir();
 // Map packs (Options > Enhancements > Mod settings): folders of loose map files, read layers after the mod's, in order.
 void set_pack_dirs(const std::vector<std::string> &dirs);
@@ -252,5 +283,11 @@ void display_mode_changed(int width, int height);
 void set_launcher(const char *event_name, const char *message);
 
 }  // namespace ra2port
+
+// Name adapter used by YR's CCFileClass before it searches an opened MIX.
+// Returns a thread-local mapped name, or null when the original name applies.
+extern "C" char const *ra2port_mod_rename(char const *filename);
+extern "C" unsigned int ra2port_mod_string_generation();
+extern "C" int ra2port_mod_string_utf16(char const *label, unsigned short *output, unsigned int capacity);
 
 #endif

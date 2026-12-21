@@ -1,0 +1,321 @@
+# Private Ares+Phobos APK lane (PLANTOMODS M5).
+#
+# DRAFT: this file does not run from the public engine repository. It belongs at
+#   shietgrupe-cpu13/RA2ModernFiles:.github/workflows/ares-private.yml
+# (the private repository), so its logs, caches and artifacts are private by
+# repository visibility. The public engine source is checked out at a reviewed
+# commit; the Ares-linked output never leaves RA2ModernFiles.
+#
+# Rules kept here (PLAN2.md, PLANTOMODS.md M5, CI-RUNBOOK.md):
+# - workflow_dispatch only: no pull_request, no pull_request_target, so a fork
+#   never gets the secret;
+# - the engine and the Ares extension are built at exact full-SHA pins, passed
+#   as dispatch inputs, and the checkout is verified against them;
+# - ccache is namespaced for this private lane and stored by actions/cache in
+#   the private repository only (no public cache);
+# - nothing is uploaded as a workflow artifact: no raw log, no .so, no APK. The
+#   only output is the verified APK + receipt in RA2ModernFiles;
+# - the write access is checked with a harmless unique sentinel (write, read
+#   back, delete, verify 404) before anything is published;
+# - the delivery is claimed only after the private asset is read back and its
+#   SHA-256 matches.
+name: ares-private
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine_sha:
+        description: 'Reviewed redalert2-modern commit (full 40-hex SHA)'
+        required: true
+        type: string
+      ares_revision:
+        description: 'ra2yr-ares commit (full 40-hex SHA)'
+        required: true
+        default: '2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ares-private-${{ inputs.engine_sha }}
+  cancel-in-progress: false
+
+env:
+  ENGINE_REPOSITORY: shietgrupe-cpu13/redalert2-modern
+  PRIVATE_REPOSITORY: shietgrupe-cpu13/RA2ModernFiles
+  NDK_VERSION: 27.2.12479018
+  SDL_VERSION: 3.4.2
+  SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+  LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+  # The signer of the installed app: android/app/debug.keystore (the standard
+  # Android debug identity). The APK is signed by the same key, so it upgrades
+  # the existing install in place; a different signer would refuse the install.
+  EXPECTED_SIGNER_SHA256: f511ff32e75cf345a415254a1a4596f04693ce438f143c696698a15ce1219e6a
+  PHOBOS_REVISION: 6878a4949cc54e19cf998b7b7656091779485d0f
+
+jobs:
+  ares-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Validate the dispatch inputs
+        env:
+          ENGINE_SHA: ${{ inputs.engine_sha }}
+          ARES_REVISION: ${{ inputs.ares_revision }}
+        run: |
+          set -euo pipefail
+          for pair in "engine_sha:$ENGINE_SHA" "ares_revision:$ARES_REVISION"; do
+            name=${pair%%:*}; value=${pair#*:}
+            if ! [[ "$value" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::$name must be a full 40-hex commit SHA"
+              exit 1
+            fi
+          done
+
+      - name: Check out the reviewed engine commit
+        env:
+          ENGINE_SHA: ${{ inputs.engine_sha }}
+        run: |
+          set -euo pipefail
+          git init -q engine
+          cd engine
+          git remote add origin "https://github.com/$ENGINE_REPOSITORY"
+          git fetch -q --depth 1 origin "$ENGINE_SHA"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ENGINE_SHA"
+          echo "engine: $ENGINE_SHA"
+
+      - name: Fetch the Ares extension at its pinned revision
+        env:
+          ARES_REVISION: ${{ inputs.ares_revision }}
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/ra2yr-ares"
+          cd "$RUNNER_TEMP/ra2yr-ares"
+          # The upstream tree at an exact commit. If it is mirrored privately,
+          # replace the URL (and authenticate) without changing the pin.
+          git remote add origin https://github.com/lastowl/ra2yr-ares
+          git fetch -q --depth 1 origin "$ARES_REVISION"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ARES_REVISION"
+          echo "Ares extension: $ARES_REVISION"
+
+      # The shared seams (yr/glue/yr_ext_seam.cpp) own ten source locations that
+      # the extension also edits. yr/ext_overlap.json pins those rows by index
+      # and by this fixups.json's SHA-256; the check fails fast if it is stale.
+      - name: Verify the shared seam ownership
+        working-directory: engine
+        run: python3 yr/tools/check_fixup_overlap.py "$RUNNER_TEMP/ra2yr-ares/fixups.json"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install NDK and CMake
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.30.5" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: false
+          gradle-home-cache-cleanup: true
+
+      # Public-safe toolchain sources only; the cache is private to this repo.
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+
+      - name: ccache
+        run: |
+          command -v ccache > /dev/null || sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$HOME/.cache/ccache-ares" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "CCACHE_NAMESPACE=ra2modernfiles-ares-private" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=3G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          ccache --max-size=3G
+          ccache --set-config=compression=true
+
+      # Private ccache: the key is namespaced to this lane and the pin, and the
+      # cache service of a private repository is not publicly readable.
+      - name: Restore the private Ares ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache-ares
+          key: ares-ccache-${{ env.NDK_VERSION }}-${{ inputs.engine_sha }}-${{ inputs.ares_revision }}-${{ github.run_id }}
+          restore-keys: |
+            ares-ccache-${{ env.NDK_VERSION }}-${{ inputs.engine_sha }}-${{ inputs.ares_revision }}-
+            ares-ccache-${{ env.NDK_VERSION }}-
+
+      - name: Assemble the Ares+Phobos APK
+        env:
+          ENGINE_SHA: ${{ inputs.engine_sha }}
+          ARES_DIR: ${{ runner.temp }}/ra2yr-ares
+        run: |
+          set -euo pipefail
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cd engine/android
+          chmod +x gradlew
+          # -PextDir is the one extension input: it configures RA2_YR_EXTENSION
+          # for the native combined ra2yr-one target and the launcher's
+          # BuildConfig. -PbuildSha names the APK by the reviewed engine commit.
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew assembleAresDebug \
+              -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+              -PextDir="$ARES_DIR" \
+              -PbuildSha="${ENGINE_SHA:0:12}" \
+              -Pccache --build-cache --no-daemon 2>&1 | tee gradle-log.txt
+            code=${PIPESTATUS[0]}
+            set -e
+            if [ "$code" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -lt 3 ] && grep -Eq 'status code (429|5[0-9][0-9])|Connection reset|Read timed out|Timeout' gradle-log.txt; then
+              echo "a transient dependency download failed (attempt $attempt); retrying in $((attempt * 30))s"
+              sleep $((attempt * 30))
+              continue
+            fi
+            exit "$code"
+          done
+
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
+
+      # An APK success is not combined-engine success: the packaged entry
+      # library must be the combined Ares+Phobos one, and the launcher's
+      # descriptor must agree with it.
+      - name: Verify the packaged APK
+        env:
+          ENGINE_SHA: ${{ inputs.engine_sha }}
+        run: |
+          set -euo pipefail
+          apk=$(ls engine/android/app/build/outputs/apk/aresDebug/*.apk | head -1)
+          test -n "$apk"
+          expected="RA2Native-ares-phobos-${ENGINE_SHA:0:12}.apk"
+          test "$(basename "$apk")" = "$expected"
+          echo "APK_PATH=$apk" >> "$GITHUB_ENV"
+
+          bc=$(find engine/android/app/build/generated/source/buildConfig/aresDebug -name BuildConfig.java | head -1)
+          grep -q 'public static final boolean RA2_ARES = true;' "$bc"
+          grep -q 'public static final boolean RA2_PHOBOS = true;' "$bc"
+          grep -q 'public static final String RA2_BUILD_MODE = "ares_phobos";' "$bc"
+          grep -q 'public static final String APPLICATION_ID = "io.github.ra2native.RA2";' "$bc"
+
+          unzip -p "$apk" lib/arm64-v8a/libmain.so > "$RUNNER_TEMP/libmain.so"
+          test -s "$RUNNER_TEMP/libmain.so"
+          strings "$RUNNER_TEMP/libmain.so" | grep -q "Yuri's Revenge"
+          strings "$RUNNER_TEMP/libmain.so" | grep -q "Red Alert 2"
+          ninja=$(find engine/android/app/.cxx -name build.ninja | head -1)
+          grep -q 'RA2_CAP_ARES=1' "$ninja"
+          grep -q 'RA2_CAP_PHOBOS=1' "$ninja"
+
+          zipalign=$(ls "$ANDROID_HOME"/build-tools/*/zipalign | tail -1)
+          "$zipalign" -c -P 16 4 "$apk"
+
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          signer=$("$apksigner" verify --print-certs "$apk" \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 \
+            | tr -d ':' | tr 'A-F' 'a-f')
+          test -n "$signer"
+          if [ "$signer" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::the APK signer ($signer) is not the installed app's signer"
+            exit 1
+          fi
+          echo "SIGNER_SHA256=$signer" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      # The token goes into an Authorization header, never into a URL; no shell
+      # tracing, and the log carries fixed labels only. The sentinel proves
+      # write access before anything is published.
+      - name: Deliver the APK to the private repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ENGINE_SHA: ${{ inputs.engine_sha }}
+          ARES_REVISION: ${{ inputs.ares_revision }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then echo "PRIVATE_WRITE: token absent"; exit 1; fi
+          repo=$PRIVATE_REPOSITORY
+          api="https://api.github.com/repos/$repo/contents"
+          sentinel="ci/sentinel-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
+          body=$(printf 'sentinel %s/%s' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" | base64 | tr -d '\n')
+          auth=(-H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json")
+          put=$(curl -sS -X PUT "${auth[@]}" "$api/$sentinel" \
+                  -d "{\"message\":\"ci sentinel\",\"content\":\"$body\"}")
+          sha=$(printf '%s' "$put" | jq -r '.content.sha // empty')
+          got=$(curl -sS "${auth[@]}" "$api/$sentinel" | jq -r '.content // empty' | tr -d '\n')
+          if [ -z "$sha" ] || [ "$got" != "$body" ]; then
+            echo "PRIVATE_WRITE: failed (write or read back)"
+            exit 1
+          fi
+          curl -sS -X DELETE "${auth[@]}" "$api/$sentinel" \
+            -d "{\"message\":\"ci sentinel cleanup\",\"sha\":\"$sha\"}" > /dev/null
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "${auth[@]}" "$api/$sentinel")
+          if [ "$code" != "404" ]; then
+            echo "PRIVATE_WRITE: failed (the sentinel was not deleted)"
+            exit 1
+          fi
+          echo "PRIVATE_WRITE: ok (sentinel written, read back and deleted)"
+
+          name=$(basename "$APK_PATH")
+          receipt="$RUNNER_TEMP/$name.receipt.txt"
+          {
+            echo "mode ares_phobos"
+            echo "engine_commit $ENGINE_SHA"
+            echo "ares_revision $ARES_REVISION"
+            echo "phobos_revision $PHOBOS_REVISION"
+            echo "sdl $SDL_VERSION sha256 $SDL_SHA256"
+            echo "ndk $NDK_VERSION"
+            echo "package io.github.ra2native.RA2"
+            echo "version_code 1"
+            echo "version_name 0.1.4-android"
+            echo "apk $name"
+            echo "sha256 $APK_SHA256"
+            echo "signer_sha256 $SIGNER_SHA256"
+            echo "workflow_commit $GITHUB_SHA"
+            echo "run $GITHUB_RUN_ID"
+          } > "$receipt"
+
+          if ! gh release view nightly --repo "$repo" > /dev/null 2>&1; then
+            gh release create nightly --repo "$repo" --prerelease --title nightly \
+              --notes "Rolling private candidate builds. Never public."
+          fi
+          gh release upload nightly "$APK_PATH" "$receipt" --repo "$repo" --clobber
+
+          dir="$RUNNER_TEMP/readback"
+          rm -rf "$dir"; mkdir -p "$dir"
+          gh release download nightly --repo "$repo" --pattern "$name" --dir "$dir"
+          actual=$(sha256sum "$dir/$name" | cut -d' ' -f1)
+          if [ "$actual" != "$APK_SHA256" ]; then
+            echo "the private upload read back a different APK"
+            exit 1
+          fi
+          echo "APK delivered privately: $name ($actual)"
+
+      - name: Save the private Ares ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache-ares
+          key: ares-ccache-${{ env.NDK_VERSION }}-${{ inputs.engine_sha }}-${{ inputs.ares_revision }}-${{ github.run_id }}

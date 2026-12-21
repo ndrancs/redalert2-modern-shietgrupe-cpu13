@@ -1,0 +1,3785 @@
+{
+ "about": "docs: the class-A INI converter output; regenerate with tools/ini_converter.py",
+ "sites": [
+  {
+   "hook": "AircraftTypeClass_ReadINI",
+   "phobos_file": "src/Ext/Rules/Hooks.Image.cpp",
+   "line": 100,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "old": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool AircraftTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "AircraftTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/AircraftType/Body.cpp",
+   "line": 108,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/airctype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/airctype.cpp Read_INI is already proposed by AircraftTypeClass_ReadINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "AnimTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/AnimType/Body.cpp",
+   "line": 278,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "BuildingTypeClass_LoadFromINI_Muzzle",
+   "phobos_file": "src/Ext/BuildingType/Hooks.cpp",
+   "line": 6,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "BuildingTypeClass_ReadINI_PowerUpAnims",
+   "phobos_file": "src/Ext/BuildingType/Hooks.Upgrade.cpp",
+   "line": 133,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "BuildingTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/BuildingType/Body.cpp",
+   "line": 1070,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/builtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/builtype.cpp",
+    "old": "bool BuildingTypeClass::Read_INI(CCINIClass &ini)\n{\n",
+    "new": "bool BuildingTypeClass::Read_INI(CCINIClass &ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "BulletTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/BulletType/Body.cpp",
+   "line": 243,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/bullettype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "Armor",
+     "key": "Armor",
+     "declared": "Nullable<ArmorType>",
+     "template": ""
+    },
+    {
+     "field": "Interceptable",
+     "key": "Interceptable",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Interceptable_DeleteOnIntercept",
+     "key": "Interceptable.DeleteOnIntercept",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Interceptable_WeaponOverride",
+     "key": "Interceptable.WeaponOverride",
+     "declared": "Valueable<WeaponTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Gravity",
+     "key": "Gravity",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "Vertical_AircraftFix",
+     "key": "Vertical.AircraftFix",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "VerticalInitialFacing",
+     "key": "VerticalInitialFacing",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shrapnel_AffectsGround",
+     "key": "Shrapnel.AffectsGround",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shrapnel_AffectsBuildings",
+     "key": "Shrapnel.AffectsBuildings",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shrapnel_UseWeaponTargeting",
+     "key": "Shrapnel.UseWeaponTargeting",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shrapnel_IgnoreHitBuildings",
+     "key": "Shrapnel.IgnoreHitBuildings",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shrapnel_ObeyWarheadTriggerConditions",
+     "key": "Shrapnel.ObeyWarheadTriggerConditions",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ClusterScatter_Min",
+     "key": "ClusterScatter.Min",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "ClusterScatter_Max",
+     "key": "ClusterScatter.Max",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "SubjectToLand",
+     "key": "SubjectToLand",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SubjectToLand_Detonate",
+     "key": "SubjectToLand.Detonate",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SubjectToWater",
+     "key": "SubjectToWater",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SubjectToWater_Detonate",
+     "key": "SubjectToWater.Detonate",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AAOnly",
+     "key": "AAOnly",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Arcing_AllowElevationInaccuracy",
+     "key": "Arcing.AllowElevationInaccuracy",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Arcing_ConsiderBuildingFoundation",
+     "key": "Arcing.ConsiderBuildingFoundation",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWeapon",
+     "key": "ReturnWeapon",
+     "declared": "Valueable<WeaponTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "ReturnWeapon_ApplyFirepowerMult",
+     "key": "ReturnWeapon.ApplyFirepowerMult",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SubjectToGround",
+     "key": "SubjectToGround",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Splits",
+     "key": "Splits",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AirburstSpread",
+     "key": "AirburstSpread",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "RetargetAccuracy",
+     "key": "RetargetAccuracy",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "RetargetSelf",
+     "key": "RetargetSelf",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "RetargetSelf_Probability",
+     "key": "RetargetSelf.Probability",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "AroundTarget",
+     "key": "AroundTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Airburst_UseCluster",
+     "key": "Airburst.UseCluster",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Airburst_RandomClusters",
+     "key": "Airburst.RandomClusters",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Airburst_TargetAsSource",
+     "key": "Airburst.TargetAsSource",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Airburst_TargetAsSource_SkipHeight",
+     "key": "Airburst.TargetAsSource.SkipHeight",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Splits_TargetingDistance",
+     "key": "Splits.TargetingDistance",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "Splits_TargetingDistance_Cylindrical",
+     "key": "Splits.TargetingDistance.Cylindrical",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Splits_AllowRepeatTargets",
+     "key": "Splits.AllowRepeatTargets",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Splits_TargetCellRange",
+     "key": "Splits.TargetCellRange",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Splits_UseWeaponTargeting",
+     "key": "Splits.UseWeaponTargeting",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AirburstWeapon_ApplyFirepowerMult",
+     "key": "AirburstWeapon.ApplyFirepowerMult",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AirburstWeapon_SourceScatterMin",
+     "key": "AirburstWeapon.SourceScatterMin",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "AirburstWeapon_SourceScatterMax",
+     "key": "AirburstWeapon.SourceScatterMax",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "AirburstWeapon_UseFiringEffects",
+     "key": "AirburstWeapon.UseFiringEffects",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AirburstWeapon_HeadToTarget",
+     "key": "AirburstWeapon.HeadToTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AirburstWeapon_RadialFireSegments",
+     "key": "AirburstWeapon.RadialFireSegments",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Parachuted",
+     "key": "Parachuted",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Parachuted_FallRate",
+     "key": "Parachuted.FallRate",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Parachuted_MaxFallRate",
+     "key": "Parachuted.MaxFallRate",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "BombParachute",
+     "key": "BombParachute",
+     "declared": "Nullable<AnimTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "AU",
+     "key": "AU",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "MissileKeepTargetCoord",
+     "key": "MissileKeepTargetCoord",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "MissileSafetyAltitude",
+     "key": "MissileSafetyAltitude",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "BallisticScatter_Min",
+     "key": "BallisticScatter.Min",
+     "declared": "Nullable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "BallisticScatter_Max",
+     "key": "BallisticScatter.Max",
+     "declared": "Nullable<Leptons>",
+     "template": ""
+    }
+   ],
+   "masked": [],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/bullettype.cpp",
+    "old": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool BulletTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "DisplayClass_ReadIni_LoadVeinholeArt",
+   "phobos_file": "src/Misc/Hooks.VeinholeMonster.cpp",
+   "line": 39,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "HouseTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/HouseType/Body.cpp",
+   "line": 105,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/houstype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "AttachEffects_AttachOnOwnerChange",
+     "key": "AttachEffect.AttachOnOwnerChange",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crew",
+     "key": "Crew",
+     "declared": "Nullable<InfantryTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "RevealHouses",
+     "key": "RevealHouses",
+     "declared": "Nullable<AffectedHouse>",
+     "template": "false, true"
+    },
+    {
+     "field": "DisguiseBlinkingVisibility",
+     "key": "DisguiseBlinkingVisibility",
+     "declared": "Nullable<AffectedHouse>",
+     "template": "false, true"
+    },
+    {
+     "field": "Academy_AllowCountryFilter",
+     "key": "Academy.AllowCountryFilter",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/houstype.cpp",
+    "old": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool HouseTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "HouseTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/HouseType/Body.cpp",
+   "line": 104,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/houstype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "AttachEffects_AttachOnOwnerChange",
+     "key": "AttachEffect.AttachOnOwnerChange",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crew",
+     "key": "Crew",
+     "declared": "Nullable<InfantryTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "RevealHouses",
+     "key": "RevealHouses",
+     "declared": "Nullable<AffectedHouse>",
+     "template": "false, true"
+    },
+    {
+     "field": "DisguiseBlinkingVisibility",
+     "key": "DisguiseBlinkingVisibility",
+     "declared": "Nullable<AffectedHouse>",
+     "template": "false, true"
+    },
+    {
+     "field": "Academy_AllowCountryFilter",
+     "key": "Academy.AllowCountryFilter",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "the anchor vendor/ra2-decomp/src/houstype.cpp Read_INI is already proposed by HouseTypeClass_LoadFromINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "InfantryTypeClass_ReadINI",
+   "phobos_file": "src/Ext/Rules/Hooks.Image.cpp",
+   "line": 55,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "old": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool InfantryTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "InfantryTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/InfantryType/Body.cpp",
+   "line": 117,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/infatype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/infatype.cpp Read_INI is already proposed by InfantryTypeClass_ReadINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "IsometricTileTypeClass_ReadINI_LunarFixes",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1082,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "OverlayClass_ReadINI",
+   "phobos_file": "src/Misc/Hooks.Overlay.cpp",
+   "line": 151,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "OverlayTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/OverlayType/Body.cpp",
+   "line": 93,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/overtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/overtype.cpp",
+    "old": "bool OverlayTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool OverlayTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "ParticleSystemTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/ParticleSystemType/Body.cpp",
+   "line": 77,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/psystype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "AdjustTargetCoordsOnRotation",
+     "key": "AdjustTargetCoordsOnRotation",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/psystype.cpp",
+    "old": "bool ParticleSystemTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool ParticleSystemTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "ParticleTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/ParticleType/Body.cpp",
+   "line": 88,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/ptype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "Gas_MaxDriftSpeed",
+     "key": "Gas.MaxDriftSpeed",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "AlphaImage_IsLightFlash",
+     "key": "AlphaImage.IsLightFlash",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/ptype.cpp",
+    "old": "bool ParticleTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool ParticleTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "ReadScenario_MissionINI_FixCasing",
+   "phobos_file": "src/Ext/Scenario/Hooks.cpp",
+   "line": 23,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "ScenarioClass_ReadINI_CellParsed",
+   "phobos_file": "src/Ext/Scenario/Hooks.Waypoints.cpp",
+   "line": 81,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "ReadScenarioINI_Inlined_ReadGlobalVariables",
+   "phobos_file": "src/Ext/Scenario/Hooks.Variables.cpp",
+   "line": 94,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "ScenarioClass_ReadINI_StartTracking",
+   "phobos_file": "src/Ext/House/Hooks.cpp",
+   "line": 123,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "ScenarioClass_LoadFromINI",
+   "phobos_file": "src/Ext/Scenario/Body.cpp",
+   "line": 286,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/scenario.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "ScenarioClass has no Name(): its INI is not one type section"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "SuperWeaponTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/SWType/Body.cpp",
+   "line": 377,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/suprtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "Money_Amount",
+     "key": "Money.Amount",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "EVA_Impatient",
+     "key": "EVA.Impatient",
+     "declared": "ValueableIdx<VoxClass>",
+     "template": ""
+    },
+    {
+     "field": "EVA_InsufficientFunds",
+     "key": "EVA.InsufficientFunds",
+     "declared": "ValueableIdx<VoxClass>",
+     "template": ""
+    },
+    {
+     "field": "EVA_SelectTarget",
+     "key": "EVA.SelectTarget",
+     "declared": "ValueableIdx<VoxClass>",
+     "template": ""
+    },
+    {
+     "field": "SW_UseAITargeting",
+     "key": "SW.UseAITargeting",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_AutoFire",
+     "key": "SW.AutoFire",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_ManualFire",
+     "key": "SW.ManualFire",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_ShowCameo",
+     "key": "SW.ShowCameo",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_Unstoppable",
+     "key": "SW.Unstoppable",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_AllowPlayer",
+     "key": "SW.AllowPlayer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_AnyInhibitor",
+     "key": "SW.AnyInhibitor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_AnyDesignator",
+     "key": "SW.AnyDesignator",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_RangeMinimum",
+     "key": "SW.RangeMinimum",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "SW_RangeMaximum",
+     "key": "SW.RangeMaximum",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "SW_TechLevel",
+     "key": "SW.TechLevel",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "SW_InitialReady",
+     "key": "SW.InitialReady",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_PostDependent",
+     "key": "SW.PostDependent",
+     "declared": "ValueableIdx<SuperWeaponTypeClass>",
+     "template": ""
+    },
+    {
+     "field": "SW_MaxCount",
+     "key": "SW.MaxCount",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "SW_Shots",
+     "key": "SW.Shots",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Message_CannotFire",
+     "key": "Message.CannotFire",
+     "declared": "Valueable<CSFText>",
+     "template": ""
+    },
+    {
+     "field": "Message_InsufficientFunds",
+     "key": "Message.InsufficientFunds",
+     "declared": "Valueable<CSFText>",
+     "template": ""
+    },
+    {
+     "field": "Message_FirerColor",
+     "key": "Message.FirerColor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Message_ColorScheme",
+     "key": "Message.Color",
+     "declared": "ValueableIdx<ColorScheme>",
+     "template": ""
+    },
+    {
+     "field": "UIDescription",
+     "key": "UIDescription",
+     "declared": "Valueable<CSFText>",
+     "template": ""
+    },
+    {
+     "field": "CameoPriority",
+     "key": "CameoPriority",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "LimboKill_AffectsHouse",
+     "key": "LimboKill.Affected",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "LimboKill_AffectsHouse",
+     "key": "LimboKill.AffectsHouse",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "SW_Next_RealLaunch",
+     "key": "SW.Next.RealLaunch",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_Next_IgnoreInhibitors",
+     "key": "SW.Next.IgnoreInhibitors",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_Next_IgnoreDesignators",
+     "key": "SW.Next.IgnoreDesignators",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ShowTimer_Priority",
+     "key": "ShowTimer.Priority",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "ShowTimer_Percentage",
+     "key": "ShowTimer.Percentage",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "EMPulse_WeaponIndex",
+     "key": "EMPulse.WeaponIndex",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "EMPulse_SuspendOthers",
+     "key": "EMPulse.SuspendOthers",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "EMPulse_TargetSelf",
+     "key": "EMPulse.TargetSelf",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_Link_Grant",
+     "key": "SW.Link.Grant",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_Link_Ready",
+     "key": "SW.Link.Ready",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SW_Link_Reset",
+     "key": "SW.Link.Reset",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Message_LinkedSWAcquired",
+     "key": "Message.LinkedSWAcquired",
+     "declared": "Valueable<CSFText>",
+     "template": ""
+    },
+    {
+     "field": "Message_Activated_Owner",
+     "key": "Message.Activated.Owner",
+     "declared": "Valueable<CSFText>",
+     "template": ""
+    },
+    {
+     "field": "Message_Activated_Allies",
+     "key": "Message.Activated.Allies",
+     "declared": "Valueable<CSFText>",
+     "template": ""
+    },
+    {
+     "field": "Message_Activated_Enemies",
+     "key": "Message.Activated.Enemies",
+     "declared": "Valueable<CSFText>",
+     "template": ""
+    },
+    {
+     "field": "EVA_Activated_Owner",
+     "key": "EVA.Activated.Owner",
+     "declared": "ValueableIdx<VoxClass>",
+     "template": ""
+    },
+    {
+     "field": "EVA_Activated_Allies",
+     "key": "EVA.Activated.Allies",
+     "declared": "ValueableIdx<VoxClass>",
+     "template": ""
+    },
+    {
+     "field": "EVA_Activated_Enemies",
+     "key": "EVA.Activated.Enemies",
+     "declared": "ValueableIdx<VoxClass>",
+     "template": ""
+    },
+    {
+     "field": "Detonate_Warhead",
+     "key": "Detonate.Warhead",
+     "declared": "Valueable<WarheadTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Detonate_Weapon",
+     "key": "Detonate.Weapon",
+     "declared": "Valueable<WeaponTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Detonate_Damage",
+     "key": "Detonate.Damage",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Detonate_Warhead_Full",
+     "key": "Detonate.Warhead.Full",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Detonate_AtFirer",
+     "key": "Detonate.AtFirer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ShowDesignatorRange",
+     "key": "ShowDesignatorRange",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "TabIndex",
+     "key": "TabIndex",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "SuperWeaponSidebar_Allow",
+     "key": "SuperWeaponSidebar.Allow",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SuperWeaponSidebar_Significance",
+     "key": "SuperWeaponSidebar.Significance",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "UseWeeds",
+     "key": "UseWeeds",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "UseWeeds_Amount",
+     "key": "UseWeeds.Amount",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "UseWeeds_StorageTimer",
+     "key": "UseWeeds.StorageTimer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "UseWeeds_ReadinessAnimationPercentage",
+     "key": "UseWeeds.ReadinessAnimationPercentage",
+     "declared": "Valueable<double>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "SW_AllowAI: its declared type is not in the module header",
+    "SW_Inhibitors: its declared type is not in the module header",
+    "SW_Designators: its declared type is not in the module header",
+    "SW_AuxBuildings: its declared type is not in the module header",
+    "SW_NegBuildings: its declared type is not in the module header",
+    "SW_AuxTechnos: its declared type is not in the module header",
+    "SW_NegTechnos: its declared type is not in the module header",
+    "LimboDelivery_Types: its declared type is not in the module header",
+    "LimboDelivery_IDs: its declared type is not in the module header",
+    "LimboDelivery_RollChances: its declared type is not in the module header",
+    "LimboKill_IDs: its declared type is not in the module header",
+    "LimboKill_Counts: its declared type is not in the module header",
+    "SW_Next: its declared type is not in the module header",
+    "SW_Next_RollChances: its declared type is not in the module header",
+    "EMPulse_Cannons: its declared type is not in the module header",
+    "SW_Link: its declared type is not in the module header",
+    "EVA_LinkedSWAcquired: its declared type is not in the module header",
+    "SW_Link_RollChances: its declared type is not in the module header"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/suprtype.cpp",
+    "old": "bool SuperWeaponTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool SuperWeaponTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "TeamTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/TeamType/Body.cpp",
+   "line": 68,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/teamtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "SetRecruitableOnLiberate",
+     "key": "SetRecruitableOnLiberate",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "ParaDropAircraft",
+     "key": "ParaDropAircraft",
+     "declared": "Valueable<AircraftTypeClass*>",
+     "template": ""
+    }
+   ],
+   "masked": [],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/teamtype.cpp",
+    "old": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TeamTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "TeamTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/TeamType/Body.cpp",
+   "line": 67,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/teamtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "SetRecruitableOnLiberate",
+     "key": "SetRecruitableOnLiberate",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "ParaDropAircraft",
+     "key": "ParaDropAircraft",
+     "declared": "Valueable<AircraftTypeClass*>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "the anchor vendor/ra2-decomp/src/teamtype.cpp Read_INI is already proposed by TeamTypeClass_LoadFromINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "TechnoTypeClass_ReadINI_MultiWeapon",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MultiWeapon.cpp",
+   "line": 3,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "TechnoTypeClass_ReadINI_Speed",
+   "phobos_file": "src/Ext/TechnoType/Hooks.cpp",
+   "line": 126,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "TechnoTypeClass_ReadINI_MultiWeapon2",
+   "phobos_file": "src/Ext/TechnoType/Hooks.MultiWeapon.cpp",
+   "line": 68,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "TerrainTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/TerrainType/Body.cpp",
+   "line": 254,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/terrtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "SpawnsTiberium_Type",
+     "key": "SpawnsTiberium.Type",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "SpawnsTiberium_Range",
+     "key": "SpawnsTiberium.Range",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "SpawnsTiberium_GrowthStage",
+     "key": "SpawnsTiberium.GrowthStage",
+     "declared": "Valueable<PartialVector2D<int>>",
+     "template": ""
+    },
+    {
+     "field": "SpawnsTiberium_CellsPerAnim",
+     "key": "SpawnsTiberium.CellsPerAnim",
+     "declared": "Valueable<PartialVector2D<int>>",
+     "template": ""
+    },
+    {
+     "field": "SpawnsTiberium_Particle",
+     "key": "SpawnsTiberium.Particle",
+     "declared": "ValueableIdx<ParticleTypeClass>",
+     "template": ""
+    },
+    {
+     "field": "DestroySound",
+     "key": "DestroySound",
+     "declared": "ValueableIdx<VocClass>",
+     "template": ""
+    },
+    {
+     "field": "MinimapColor",
+     "key": "MinimapColor",
+     "declared": "Nullable<ColorStruct>",
+     "template": ""
+    },
+    {
+     "field": "IsPassable",
+     "key": "IsPassable",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CanBeBuiltOn",
+     "key": "CanBeBuiltOn",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "HasDamagedFrames",
+     "key": "HasDamagedFrames",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "HasCrumblingFrames",
+     "key": "HasCrumblingFrames",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CrumblingSound",
+     "key": "CrumblingSound",
+     "declared": "ValueableIdx<VocClass>",
+     "template": ""
+    },
+    {
+     "field": "AnimationLength",
+     "key": "AnimationLength",
+     "declared": "Nullable<int>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "DestroyAnim: its declared type is not in the module header",
+    "TerrainStrength: its declared type is not in the module header"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/terrtype.cpp",
+    "old": "bool TerrainTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TerrainTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "TiberiumClass_LoadFromINI",
+   "phobos_file": "src/Ext/Tiberium/Body.cpp",
+   "line": 83,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/tiberium.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "MinimapColor",
+     "key": "MinimapColor",
+     "declared": "Nullable<ColorStruct>",
+     "template": ""
+    },
+    {
+     "field": "AllowRamps",
+     "key": "AllowRamps",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/tiberium.cpp",
+    "old": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool TiberiumClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "TiberiumClass_LoadFromINI",
+   "phobos_file": "src/Ext/Tiberium/Body.cpp",
+   "line": 82,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/tiberium.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "MinimapColor",
+     "key": "MinimapColor",
+     "declared": "Nullable<ColorStruct>",
+     "template": ""
+    },
+    {
+     "field": "AllowRamps",
+     "key": "AllowRamps",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "the anchor vendor/ra2-decomp/src/tiberium.cpp Read_INI is already proposed by TiberiumClass_LoadFromINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "TriggerTypeClass_ReadINI_PlayerAtX",
+   "phobos_file": "src/Ext/Trigger/Hooks.cpp",
+   "line": 32,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "UnitClass_ReadFromINI_Follower1",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1120,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "UnitClass_ReadFromINI_Follower2",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1131,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "UnitClass_ReadFromINI_Follower3",
+   "phobos_file": "src/Misc/Hooks.BugFixes.cpp",
+   "line": 1147,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "UnitTypeClass_ReadINI_TurretShape",
+   "phobos_file": "src/Ext/TechnoType/Hooks.cpp",
+   "line": 142,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "UnitTypeClass_ReadINI",
+   "phobos_file": "src/Ext/Rules/Hooks.Image.cpp",
+   "line": 78,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "old": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool UnitTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "UnitTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/UnitType/Body.cpp",
+   "line": 233,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/unittype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/unittype.cpp Read_INI is already proposed by UnitTypeClass_ReadINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "VoxelAnimTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/VoxelAnimType/Body.cpp",
+   "line": 91,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "old": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "VoxelAnimTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/VoxelAnimType/Body.cpp",
+   "line": 90,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "VoxelAnimTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/VoxelAnimType/Body.cpp",
+   "line": 89,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "VoxelAnimTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/VoxelAnimType/Body.cpp",
+   "line": 88,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "VoxelAnimTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/VoxelAnimType/Body.cpp",
+   "line": 87,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/vanimtype.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "the anchor vendor/ra2-decomp/src/vanimtype.cpp Read_INI is already proposed by VoxelAnimTypeClass_LoadFromINI"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "VocClass_ReadINI_LogMissingSamples",
+   "phobos_file": "src/Utilities/Debug.cpp",
+   "line": 239,
+   "anchor": null,
+   "reads": [],
+   "masked": [
+    "no simple this->FIELD.Read(exINI, pSection, \"Key\") read",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "WarheadTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/WarheadType/Body.cpp",
+   "line": 923,
+   "anchor": {
+    "file": "vendor/ra2-decomp/src/warhead.cpp",
+    "function": "Read_INI"
+   },
+   "reads": [
+    {
+     "field": "Reveal",
+     "key": "Reveal",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "CreateGap",
+     "key": "CreateGap",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "TransactMoney",
+     "key": "TransactMoney",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "TransactMoney_Display",
+     "key": "TransactMoney.Display",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "TransactMoney_Display_Houses",
+     "key": "TransactMoney.Display.Houses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "TransactMoney_Display_AtFirer",
+     "key": "TransactMoney.Display.AtFirer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "TransactMoney_Display_Offset",
+     "key": "TransactMoney.Display.Offset",
+     "declared": "Valueable<Point2D>",
+     "template": ""
+    },
+    {
+     "field": "SplashList_PickRandom",
+     "key": "SplashList.PickRandom",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SplashList_CreateAll",
+     "key": "SplashList.CreateAll",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SplashList_CreationInterval",
+     "key": "SplashList.CreationInterval",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "SplashList_ScatterMin",
+     "key": "SplashList.ScatterMin",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "SplashList_ScatterMax",
+     "key": "SplashList.ScatterMax",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "AnimList_PickRandom",
+     "key": "AnimList.PickRandom",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AnimList_CreateAll",
+     "key": "AnimList.CreateAll",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AnimList_CreationInterval",
+     "key": "AnimList.CreationInterval",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "AnimList_ScatterMin",
+     "key": "AnimList.ScatterMin",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "AnimList_ScatterMax",
+     "key": "AnimList.ScatterMax",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "CreateAnimsOnZeroDamage",
+     "key": "CreateAnimsOnZeroDamage",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Conventional_IgnoreUnits",
+     "key": "Conventional.IgnoreUnits",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "RemoveDisguise",
+     "key": "RemoveDisguise",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "RemoveMindControl",
+     "key": "RemoveMindControl",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "RemoveMindControl_Silent",
+     "key": "RemoveMindControl.Silent",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "RemoveParasite",
+     "key": "RemoveParasite",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DecloakDamagedTargets",
+     "key": "DecloakDamagedTargets",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ShakeIsLocal",
+     "key": "ShakeIsLocal",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ApplyModifiersOnNegativeDamage",
+     "key": "ApplyModifiersOnNegativeDamage",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesIronCurtain",
+     "key": "PenetratesIronCurtain",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesForceShield",
+     "key": "PenetratesForceShield",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Rocker_AmplitudeMultiplier",
+     "key": "Rocker.AmplitudeMultiplier",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Rocker_AmplitudeOverride",
+     "key": "Rocker.AmplitudeOverride",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Temporal_ApplyVersus",
+     "key": "Temporal.ApplyVersus",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Temporal_ApplyMultiplier",
+     "key": "Temporal.ApplyMultiplier",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crit_Chance",
+     "key": "Crit.Chance",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Crit_ApplyChancePerTarget",
+     "key": "Crit.ApplyChancePerTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crit_ExtraDamage",
+     "key": "Crit.ExtraDamage",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Crit_ExtraDamage_ApplyFirepowerMult",
+     "key": "Crit.ExtraDamage.ApplyFirepowerMult",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crit_Warhead",
+     "key": "Crit.Warhead",
+     "declared": "Valueable<WarheadTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Crit_Warhead_FullDetonation",
+     "key": "Crit.Warhead.FullDetonation",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsTarget",
+     "key": "Crit.Affects",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsTarget",
+     "key": "Crit.AffectsTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsHouse",
+     "key": "Crit.AffectsHouses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsHouse",
+     "key": "Crit.AffectsHouse",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AnimList_PickRandom",
+     "key": "Crit.AnimList.PickRandom",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AnimList_CreateAll",
+     "key": "Crit.AnimList.CreateAll",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AnimOnAffectedTargets",
+     "key": "Crit.AnimOnAffectedTargets",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsBelowPercent",
+     "key": "Crit.AffectBelowPercent",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsBelowPercent",
+     "key": "Crit.AffectsBelowPercent",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsAbovePercent",
+     "key": "Crit.AffectAbovePercent",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Crit_AffectsAbovePercent",
+     "key": "Crit.AffectsAbovePercent",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Crit_SuppressWhenIntercepted",
+     "key": "Crit.SuppressWhenIntercepted",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWarhead",
+     "key": "ReturnWarhead",
+     "declared": "Valueable<WarheadTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWarhead_Damage",
+     "key": "ReturnWarhead.Damage",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWarhead_Chance",
+     "key": "ReturnWarhead.Chance",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWarhead_ApplyChancePerTarget",
+     "key": "ReturnWarhead.ApplyChancePerTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWarhead_FullDetonation",
+     "key": "ReturnWarhead.FullDetonation",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWarhead_AffectsTarget",
+     "key": "ReturnWarhead.AffectsTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "ReturnWarhead_AffectsHouse",
+     "key": "ReturnWarhead.AffectsHouse",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "MindControl_Anim",
+     "key": "MindControl.Anim",
+     "declared": "Nullable<AnimTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "MindControl_ThreatDelay",
+     "key": "MindControl.ThreatDelay",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Penetrate",
+     "key": "Shield.Penetrate",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Break",
+     "key": "Shield.Break",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_SkipHitAnim",
+     "key": "Shield.SkipHitAnim",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_HitFlash",
+     "key": "Shield.HitFlash",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_BreakWeapon",
+     "key": "Shield.BreakWeapon",
+     "declared": "Nullable<WeaponTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Shield_AbsorbPercent",
+     "key": "Shield.AbsorbPercent",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_PassPercent",
+     "key": "Shield.PassPercent",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_ReceivedDamage_Minimum",
+     "key": "Shield.ReceivedDamage.Minimum",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Shield_ReceivedDamage_Maximum",
+     "key": "Shield.ReceivedDamage.Maximum",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Shield_ReceivedDamage_MinMultiplier",
+     "key": "Shield.ReceivedDamage.MinMultiplier",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_ReceivedDamage_MaxMultiplier",
+     "key": "Shield.ReceivedDamage.MaxMultiplier",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Respawn_Duration",
+     "key": "Shield.Respawn.Duration",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Respawn_Amount",
+     "key": "Shield.Respawn.Amount",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Respawn_Rate_InMinutes",
+     "key": "Shield.Respawn.Rate",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Respawn_RestartInCombat",
+     "key": "Shield.Respawn.RestartInCombat",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Respawn_RestartInCombatDelay",
+     "key": "Shield.Respawn.RestartInCombatDelay",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Respawn_RestartTimer",
+     "key": "Shield.Respawn.RestartTimer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_Respawn_Weapon",
+     "key": "Shield.Respawn.Weapon",
+     "declared": "Nullable<WeaponTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "Shield_SelfHealing_Duration",
+     "key": "Shield.SelfHealing.Duration",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Shield_SelfHealing_Amount",
+     "key": "Shield.SelfHealing.Amount",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_SelfHealing_Rate_InMinutes",
+     "key": "Shield.SelfHealing.Rate",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Shield_SelfHealing_RestartInCombat",
+     "key": "Shield.SelfHealing.RestartInCombat",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_SelfHealing_RestartInCombatDelay",
+     "key": "Shield.SelfHealing.RestartInCombatDelay",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Shield_SelfHealing_RestartTimer",
+     "key": "Shield.SelfHealing.RestartTimer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_ReplaceOnly",
+     "key": "Shield.ReplaceOnly",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_RemoveAll",
+     "key": "Shield.RemoveAll",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_ReplaceNonRespawning",
+     "key": "Shield.ReplaceNonRespawning",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_InheritStateOnReplace",
+     "key": "Shield.InheritStateOnReplace",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Shield_MinimumReplaceDelay",
+     "key": "Shield.MinimumReplaceDelay",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "NotHuman_DeathSequence",
+     "key": "NotHuman.DeathSequence",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "LaunchSW_RealLaunch",
+     "key": "LaunchSW.RealLaunch",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaunchSW_IgnoreInhibitors",
+     "key": "LaunchSW.IgnoreInhibitors",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaunchSW_IgnoreDesignators",
+     "key": "LaunchSW.IgnoreDesignators",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaunchSW_DisplayMoney",
+     "key": "LaunchSW.DisplayMoney",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaunchSW_DisplayMoney_Houses",
+     "key": "LaunchSW.DisplayMoney.Houses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "LaunchSW_DisplayMoney_Offset",
+     "key": "LaunchSW.DisplayMoney.Offset",
+     "declared": "Valueable<Point2D>",
+     "template": ""
+    },
+    {
+     "field": "AllowDamageOnSelf",
+     "key": "AllowDamageOnSelf",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Debris_Conventional",
+     "key": "Debris.Conventional",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DebrisTypes_Limit",
+     "key": "DebrisTypes.Limit",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DetonateOnAllMapObjects",
+     "key": "DetonateOnAllMapObjects",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DetonateOnAllMapObjects_Full",
+     "key": "DetonateOnAllMapObjects.Full",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DetonateOnAllMapObjects_RequireVerses",
+     "key": "DetonateOnAllMapObjects.RequireVerses",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DetonateOnAllMapObjects_AffectsTarget",
+     "key": "DetonateOnAllMapObjects.AffectTargets",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "DetonateOnAllMapObjects_AffectsTarget",
+     "key": "DetonateOnAllMapObjects.AffectsTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "DetonateOnAllMapObjects_AffectsHouse",
+     "key": "DetonateOnAllMapObjects.AffectHouses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "DetonateOnAllMapObjects_AffectsHouse",
+     "key": "DetonateOnAllMapObjects.AffectsHouse",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "Parasite_ParticleSystem",
+     "key": "Parasite.ParticleSystem",
+     "declared": "Nullable<ParticleSystemTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "Parasite_DisableParticleSystem",
+     "key": "Parasite.DisableParticleSystem",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Parasite_CullingTarget",
+     "key": "Parasite.CullingTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetTurnRate",
+     "key": "JumpjetTurnRate",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetSpeed",
+     "key": "JumpjetSpeed",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetClimb",
+     "key": "JumpjetClimb",
+     "declared": "Nullable<float>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetCrash",
+     "key": "JumpjetCrash",
+     "declared": "Nullable<float>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetHeight",
+     "key": "JumpjetHeight",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetAccel",
+     "key": "JumpjetAccel",
+     "declared": "Nullable<float>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetWobbles",
+     "key": "JumpjetWobbles",
+     "declared": "Nullable<float>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetNoWobbles",
+     "key": "JumpjetNoWobbles",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "JumpjetDeviation",
+     "key": "JumpjetDeviation",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Nonprovocative",
+     "key": "Nonprovocative",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "MergeBuildingDamage",
+     "key": "MergeBuildingDamage",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CombatLightDetailLevel",
+     "key": "CombatLightDetailLevel",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "CombatLightDetailLevel_CheckColored",
+     "key": "CombatLightDetailLevel.CheckColored",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CombatLightChance",
+     "key": "CombatLightChance",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "CLIsBlack",
+     "key": "CLIsBlack",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Particle_AlphaImageIsLightFlash",
+     "key": "Particle.AlphaImageIsLightFlash",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DamageOwnerMultiplier",
+     "key": "DamageOwnerMultiplier",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "DamageAlliesMultiplier",
+     "key": "DamageAlliesMultiplier",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "DamageEnemiesMultiplier",
+     "key": "DamageEnemiesMultiplier",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "DamageOwnerMultiplier_Berzerk",
+     "key": "DamageOwnerMultiplier.Berzerk",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "DamageAlliesMultiplier_Berzerk",
+     "key": "DamageAlliesMultiplier.Berzerk",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "DamageEnemiesMultiplier_Berzerk",
+     "key": "DamageEnemiesMultiplier.Berzerk",
+     "declared": "Nullable<double>",
+     "template": ""
+    },
+    {
+     "field": "DamageSourceHealthMultiplier",
+     "key": "DamageSourceHealthMultiplier",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "DamageTargetHealthMultiplier",
+     "key": "DamageTargetHealthMultiplier",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "SuppressRevengeWeapons",
+     "key": "SuppressRevengeWeapons",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "SuppressReflectDamage",
+     "key": "SuppressReflectDamage",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "BuildingSell",
+     "key": "BuildingSell",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "BuildingSell_IgnoreUnsellable",
+     "key": "BuildingSell.IgnoreUnsellable",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "BuildingUndeploy",
+     "key": "BuildingUndeploy",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "BuildingUndeploy_Leave",
+     "key": "BuildingUndeploy.Leave",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CombatAlert_Suppress",
+     "key": "CombatAlert.Suppress",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CanKill",
+     "key": "CanKill",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon",
+     "key": "KillWeapon",
+     "declared": "Valueable<WeaponTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_OnFirer",
+     "key": "KillWeapon.OnFirer",
+     "declared": "Valueable<WeaponTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_AffectsHouse",
+     "key": "KillWeapon.AffectsHouses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_AffectsHouse",
+     "key": "KillWeapon.AffectsHouse",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_OnFirer_AffectsHouse",
+     "key": "KillWeapon.OnFirer.AffectsHouses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_OnFirer_AffectsHouse",
+     "key": "KillWeapon.OnFirer.AffectsHouse",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_AffectsTarget",
+     "key": "KillWeapon.Affects",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_AffectsTarget",
+     "key": "KillWeapon.AffectsTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_OnFirer_AffectsTarget",
+     "key": "KillWeapon.OnFirer.Affects",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "KillWeapon_OnFirer_AffectsTarget",
+     "key": "KillWeapon.OnFirer.AffectsTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "ElectricAssaultLevel",
+     "key": "ElectricAssaultLevel",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "AirstrikeTargets",
+     "key": "AirstrikeTargets",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "AffectsBelowPercent",
+     "key": "AffectsBelowPercent",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "AffectsAbovePercent",
+     "key": "AffectsAbovePercent",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "AffectsVeterancy",
+     "key": "AffectsVeterancy",
+     "declared": "Valueable<AffectedVeterancy>",
+     "template": ""
+    },
+    {
+     "field": "AffectsNeutral",
+     "key": "AffectsNeutral",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsGround",
+     "key": "AffectsGround",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsAir",
+     "key": "AffectsAir",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CellSpread_Cylinder",
+     "key": "CellSpread.Cylinder",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsInvokerOnly",
+     "key": "AffectsInvokerOnly",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsInvokerOnly_Reverse",
+     "key": "AffectsInvokerOnly.Reverse",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsInvokerOnly_IgnoreInvokerState",
+     "key": "AffectsInvokerOnly.IgnoreInvokerState",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ReverseEngineer",
+     "key": "ReverseEngineer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "UnlimboDetonate",
+     "key": "UnlimboDetonate",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "UnlimboDetonate_ForceLocation",
+     "key": "UnlimboDetonate.ForceLocation",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "UnlimboDetonate_KeepTarget",
+     "key": "UnlimboDetonate.KeepTarget",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "UnlimboDetonate_KeepSelected",
+     "key": "UnlimboDetonate.KeepSelected",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsUnderground",
+     "key": "AffectsUnderground",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PlayAnimUnderground",
+     "key": "PlayAnimUnderground",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PlayAnimAboveSurface",
+     "key": "PlayAnimAboveSurface",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AnimZAdjust",
+     "key": "AnimZAdjust",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "ChangeOwner",
+     "key": "ChangeOwner",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ChangeOwner_SetAsMindControl",
+     "key": "ChangeOwner.SetAsMindControl",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ChangeOwner_MindControlAnim",
+     "key": "ChangeOwner.MindControlAnim",
+     "declared": "Nullable<AnimTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "ApplyPerTargetEffectsOnDetonate",
+     "key": "ApplyPerTargetEffectsOnDetonate",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesTransport_Level",
+     "key": "PenetratesTransport.Level",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesTransport_PassThrough",
+     "key": "PenetratesTransport.PassThrough",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesTransport_FatalRate",
+     "key": "PenetratesTransport.FatalRate",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesTransport_DamageMultiplier",
+     "key": "PenetratesTransport.DamageMultiplier",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesTransport_DamageAll",
+     "key": "PenetratesTransport.DamageAll",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PenetratesTransport_CleanSound",
+     "key": "PenetratesTransport.CleanSound",
+     "declared": "ValueableIdx<VocClass>",
+     "template": ""
+    },
+    {
+     "field": "Taunt",
+     "key": "Taunt",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Psychedelic_StackingMode",
+     "key": "Psychedelic.StackingMode",
+     "declared": "Nullable<StackingMode>",
+     "template": ""
+    },
+    {
+     "field": "PreventCrewEscape",
+     "key": "PreventCrewEscape",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PreventPassengerEscape",
+     "key": "PreventPassengerEscape",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "PreventOccupantEscape",
+     "key": "PreventOccupantEscape",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Ammo",
+     "key": "Ammo",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "IvanBomb_Detonate",
+     "key": "IvanBomb.Detonate",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "IvanBomb_Detonate_SameInvokerOnly",
+     "key": "IvanBomb.Detonate.SameInvokerOnly",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "IvanBomb_Detonate_PenetratesTransport",
+     "key": "IvanBomb.Detonate.PenetratesTransport",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "IvanBomb_Detonate_PenetratesGarrison",
+     "key": "IvanBomb.Detonate.PenetratesGarrison",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "IvanBomb_Detonate_AffectsParasite",
+     "key": "IvanBomb.Detonate.AffectsParasite",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "InflictLocomotor",
+     "key": "InflictLocomotor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "RemoveInflictedLocomotor",
+     "key": "RemoveInflictedLocomotor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsEnemies",
+     "key": "AffectsEnemies",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AffectsOwner",
+     "key": "AffectsOwner",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "EffectsRequireVerses",
+     "key": "EffectsRequireVerses",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Malicious",
+     "key": "Malicious",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Flash_Duration",
+     "key": "Flash.Duration",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Damage_Deployed",
+     "key": "Damage.Deployed",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "PreventScatter",
+     "key": "PreventScatter",
+     "declared": "Nullable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "SplashList: its declared type is not in the module header",
+    "RemoveParasite_Allow: its declared type is not in the module header",
+    "RemoveParasite_Disallow: its declared type is not in the module header",
+    "Crit_AnimList: its declared type is not in the module header",
+    "Crit_ActiveChanceAnims: its declared type is not in the module header",
+    "Shield_BreakAnim: its declared type is not in the module header",
+    "Shield_HitAnim: its declared type is not in the module header",
+    "Shield_Respawn_Anim: its declared type is not in the module header",
+    "Shield_AttachTypes: its declared type is not in the module header",
+    "Shield_RemoveTypes: its declared type is not in the module header",
+    "Shield_AffectTypes: its declared type is not in the module header",
+    "Shield_Penetrate_Types: its declared type is not in the module header",
+    "Shield_Break_Types: its declared type is not in the module header",
+    "Shield_Respawn_Types: its declared type is not in the module header",
+    "Shield_SelfHealing_Types: its declared type is not in the module header",
+    "LaunchSW: its declared type is not in the module header",
+    "DebrisAnims: its declared type is not in the module header",
+    "DebrisMinimums: its declared type is not in the module header",
+    "DetonateOnAllMapObjects_AffectTypes: its declared type is not in the module header",
+    "DetonateOnAllMapObjects_IgnoreTypes: its declared type is not in the module header",
+    "Parasite_GrappleAnim: its declared type is not in the module header",
+    "SuppressRevengeWeapons_Types: its declared type is not in the module header",
+    "SuppressReflectDamage_Types: its declared type is not in the module header",
+    "IvanBomb_Detonate_AffectTypes: its declared type is not in the module header"
+   ],
+   "ares_collisions": [],
+   "proposal": {
+    "file": "vendor/ra2-decomp/src/warhead.cpp",
+    "old": "bool WarheadTypeClass::Read_INI(CCINIClass & ini)\n{\n",
+    "new": "bool WarheadTypeClass::Read_INI(CCINIClass & ini)\n{\n\t{ extern void YR_Ext_Ini_Loaded(void *, char const *, void *); YR_Ext_Ini_Loaded(this, Name(), &ini); }\n"
+   }
+  },
+  {
+   "hook": "WeaponTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/WeaponType/Body.cpp",
+   "line": 564,
+   "anchor": null,
+   "reads": [
+    {
+     "field": "DiskLaser_Radius",
+     "key": "DiskLaser.Radius",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "ProjectileRange",
+     "key": "ProjectileRange",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "ProjectileRange_ApplyModifiers",
+     "key": "ProjectileRange.ApplyModifiers",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Bolt_ParticleSystem",
+     "key": "Bolt.ParticleSystem",
+     "declared": "Nullable<ParticleSystemTypeClass*>",
+     "template": "false, true"
+    },
+    {
+     "field": "Bolt_Arcs",
+     "key": "Bolt.Arcs",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Bolt_Duration",
+     "key": "Bolt.Duration",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Bolt_FollowFLH",
+     "key": "Bolt.FollowFLH",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "IvanBomb_Visibility",
+     "key": "IvanBomb.Visibility",
+     "declared": "Nullable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "RadType",
+     "key": "RadType",
+     "declared": "Valueable<RadTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Strafing",
+     "key": "Strafing",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_Shots",
+     "key": "Strafing.Shots",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_SimulateBurst",
+     "key": "Strafing.SimulateBurst",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_UseAmmoPerShot",
+     "key": "Strafing.UseAmmoPerShot",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_TargetCell",
+     "key": "Strafing.TargetCell",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_EndDelay",
+     "key": "Strafing.EndDelay",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget",
+     "key": "CanTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "CanTargetHouses",
+     "key": "CanTargetHouses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_MaxHealth",
+     "key": "CanTarget.MaxHealth",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_MinHealth",
+     "key": "CanTarget.MinHealth",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "CanTargetVeterancy",
+     "key": "CanTargetVeterancy",
+     "declared": "Valueable<AffectedVeterancy>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_IronCurtained",
+     "key": "CanTarget.IronCurtained",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AutoTarget_IronCurtained",
+     "key": "AutoTarget.IronCurtained",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Burst_FireWithinSequence",
+     "key": "Burst.FireWithinSequence",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Burst_NoDelay",
+     "key": "Burst.NoDelay",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AreaFire_Target",
+     "key": "AreaFire.Target",
+     "declared": "Valueable<AreaFireTarget>",
+     "template": ""
+    },
+    {
+     "field": "FeedbackWeapon",
+     "key": "FeedbackWeapon",
+     "declared": "Valueable<WeaponTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Laser_IsSingleColor",
+     "key": "IsSingleColor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaserPositionUpdate",
+     "key": "LaserPositionUpdate",
+     "declared": "Valueable<PositionFollow>",
+     "template": ""
+    },
+    {
+     "field": "LaserPositionUpdate_StopOnFirerConvert",
+     "key": "LaserPositionUpdate.StopOnFirerConvert",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaserZAdjust",
+     "key": "LaserZAdjust",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "EBoltZAdjust",
+     "key": "EBoltZAdjust",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "EBoltZAdjust_ClampInitialDepthForBuilding",
+     "key": "EBoltZAdjust.ClampInitialDepthForBuilding",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "VisualScatter",
+     "key": "VisualScatter",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ROF_RandomDelay",
+     "key": "ROF.RandomDelay",
+     "declared": "Nullable<PartialVector2D<int>>",
+     "template": ""
+    },
+    {
+     "field": "OmniFire_TurnToTarget",
+     "key": "OmniFire.TurnToTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "FireOnce_ResetSequence",
+     "key": "FireOnce.ResetSequence",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "TurretRecoil_Suppress",
+     "key": "TurretRecoil.Suppress",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AmbientDamage_Warhead",
+     "key": "AmbientDamage.Warhead",
+     "declared": "Nullable<WarheadTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "AmbientDamage_IgnoreTarget",
+     "key": "AmbientDamage.IgnoreTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Required_Any",
+     "key": "AttachEffect.Required.Any",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Required_Houses",
+     "key": "AttachEffect.Required.Houses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Disallowed_Any",
+     "key": "AttachEffect.Disallowed.Any",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Disallowed_Houses",
+     "key": "AttachEffect.Disallowed.Houses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_CheckOnFirer",
+     "key": "AttachEffect.CheckOnFirer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_IgnoreFromSameSource",
+     "key": "AttachEffect.IgnoreFromSameSource",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_SameSourceOnly",
+     "key": "AttachEffect.SameSourceOnly",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange",
+     "key": "KeepRange",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange_AllowAI",
+     "key": "KeepRange.AllowAI",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange_AllowPlayer",
+     "key": "KeepRange.AllowPlayer",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange_EarlyStopFrame",
+     "key": "KeepRange.EarlyStopFrame",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "KickOutPassengers",
+     "key": "KickOutPassengers",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Beam_Color",
+     "key": "Beam.Color",
+     "declared": "Nullable<ColorStruct>",
+     "template": ""
+    },
+    {
+     "field": "Beam_Duration",
+     "key": "Beam.Duration",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Beam_Amplitude",
+     "key": "Beam.Amplitude",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Beam_IsHouseColor",
+     "key": "Beam.IsHouseColor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaserThickness",
+     "key": "LaserThickness",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_Duration",
+     "key": "DelayedFire.Duration",
+     "declared": "Nullable<PartialVector2D<int>>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_SkipInTransport",
+     "key": "DelayedFire.SkipInTransport",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_Animation",
+     "key": "DelayedFire.Animation",
+     "declared": "Valueable<AnimTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_OpenToppedAnimation",
+     "key": "DelayedFire.OpenToppedAnimation",
+     "declared": "Nullable<AnimTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_AnimIsAttached",
+     "key": "DelayedFire.AnimIsAttached",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_CenterAnimOnFirer",
+     "key": "DelayedFire.CenterAnimOnFirer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_RemoveAnimOnNoDelay",
+     "key": "DelayedFire.RemoveAnimOnNoDelay",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_PauseFiringSequence",
+     "key": "DelayedFire.PauseFiringSequence",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_OnlyOnInitialBurst",
+     "key": "DelayedFire.OnlyOnInitialBurst",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_AnimOffset",
+     "key": "DelayedFire.AnimOffset",
+     "declared": "Nullable<CoordStruct>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_AnimOnTurret",
+     "key": "DelayedFire.AnimOnTurret",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttackFriendlies",
+     "key": "AttackFriendlies",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttackCursorOnFriendlies",
+     "key": "AttackCursorOnFriendlies",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttackNoThreatBuildings",
+     "key": "AttackNoThreatBuildings",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CylinderRangefinding",
+     "key": "CylinderRangefinding",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Anim_Update",
+     "key": "Anim.Update",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Abductor_ChangeOwner_ResetDriverKilled",
+     "key": "Abductor.ChangeOwner.ResetDriverKilled",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Abductor_ChangeOwner_IgnoreDriverKilled",
+     "key": "Abductor.ChangeOwner.IgnoreDriverKilled",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_DriverKilled",
+     "key": "CanTarget.DriverKilled",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "Burst_Delays: its declared type is not in the module header",
+    "ChargeTurret_Delays: its declared type is not in the module header",
+    "ExtraWarheads: its declared type is not in the module header",
+    "ExtraWarheads_DamageOverrides: its declared type is not in the module header",
+    "ExtraWarheads_DetonationChances: its declared type is not in the module header",
+    "ExtraWarheads_RollChances: its declared type is not in the module header",
+    "ExtraWarheads_FullDetonation: its declared type is not in the module header",
+    "AttachEffect_RequiredTypes: its declared type is not in the module header",
+    "AttachEffect_DisallowedTypes: its declared type is not in the module header",
+    "AttachEffect_RequiredMinCounts: its declared type is not in the module header",
+    "AttachEffect_RequiredMaxCounts: its declared type is not in the module header",
+    "AttachEffect_DisallowedMinCounts: its declared type is not in the module header",
+    "AttachEffect_DisallowedMaxCounts: its declared type is not in the module header",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  },
+  {
+   "hook": "WeaponTypeClass_LoadFromINI",
+   "phobos_file": "src/Ext/WeaponType/Body.cpp",
+   "line": 563,
+   "anchor": null,
+   "reads": [
+    {
+     "field": "DiskLaser_Radius",
+     "key": "DiskLaser.Radius",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "ProjectileRange",
+     "key": "ProjectileRange",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "ProjectileRange_ApplyModifiers",
+     "key": "ProjectileRange.ApplyModifiers",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Bolt_ParticleSystem",
+     "key": "Bolt.ParticleSystem",
+     "declared": "Nullable<ParticleSystemTypeClass*>",
+     "template": "false, true"
+    },
+    {
+     "field": "Bolt_Arcs",
+     "key": "Bolt.Arcs",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Bolt_Duration",
+     "key": "Bolt.Duration",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Bolt_FollowFLH",
+     "key": "Bolt.FollowFLH",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "IvanBomb_Visibility",
+     "key": "IvanBomb.Visibility",
+     "declared": "Nullable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "RadType",
+     "key": "RadType",
+     "declared": "Valueable<RadTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Strafing",
+     "key": "Strafing",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_Shots",
+     "key": "Strafing.Shots",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_SimulateBurst",
+     "key": "Strafing.SimulateBurst",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_UseAmmoPerShot",
+     "key": "Strafing.UseAmmoPerShot",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_TargetCell",
+     "key": "Strafing.TargetCell",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Strafing_EndDelay",
+     "key": "Strafing.EndDelay",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget",
+     "key": "CanTarget",
+     "declared": "Valueable<AffectedTarget>",
+     "template": ""
+    },
+    {
+     "field": "CanTargetHouses",
+     "key": "CanTargetHouses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_MaxHealth",
+     "key": "CanTarget.MaxHealth",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_MinHealth",
+     "key": "CanTarget.MinHealth",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "CanTargetVeterancy",
+     "key": "CanTargetVeterancy",
+     "declared": "Valueable<AffectedVeterancy>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_IronCurtained",
+     "key": "CanTarget.IronCurtained",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AutoTarget_IronCurtained",
+     "key": "AutoTarget.IronCurtained",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Burst_FireWithinSequence",
+     "key": "Burst.FireWithinSequence",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Burst_NoDelay",
+     "key": "Burst.NoDelay",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AreaFire_Target",
+     "key": "AreaFire.Target",
+     "declared": "Valueable<AreaFireTarget>",
+     "template": ""
+    },
+    {
+     "field": "FeedbackWeapon",
+     "key": "FeedbackWeapon",
+     "declared": "Valueable<WeaponTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "Laser_IsSingleColor",
+     "key": "IsSingleColor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaserPositionUpdate",
+     "key": "LaserPositionUpdate",
+     "declared": "Valueable<PositionFollow>",
+     "template": ""
+    },
+    {
+     "field": "LaserPositionUpdate_StopOnFirerConvert",
+     "key": "LaserPositionUpdate.StopOnFirerConvert",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaserZAdjust",
+     "key": "LaserZAdjust",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "EBoltZAdjust",
+     "key": "EBoltZAdjust",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "EBoltZAdjust_ClampInitialDepthForBuilding",
+     "key": "EBoltZAdjust.ClampInitialDepthForBuilding",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "VisualScatter",
+     "key": "VisualScatter",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "ROF_RandomDelay",
+     "key": "ROF.RandomDelay",
+     "declared": "Nullable<PartialVector2D<int>>",
+     "template": ""
+    },
+    {
+     "field": "OmniFire_TurnToTarget",
+     "key": "OmniFire.TurnToTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "FireOnce_ResetSequence",
+     "key": "FireOnce.ResetSequence",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "TurretRecoil_Suppress",
+     "key": "TurretRecoil.Suppress",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AmbientDamage_Warhead",
+     "key": "AmbientDamage.Warhead",
+     "declared": "Nullable<WarheadTypeClass*>",
+     "template": "true"
+    },
+    {
+     "field": "AmbientDamage_IgnoreTarget",
+     "key": "AmbientDamage.IgnoreTarget",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Required_Any",
+     "key": "AttachEffect.Required.Any",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Required_Houses",
+     "key": "AttachEffect.Required.Houses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Disallowed_Any",
+     "key": "AttachEffect.Disallowed.Any",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_Disallowed_Houses",
+     "key": "AttachEffect.Disallowed.Houses",
+     "declared": "Valueable<AffectedHouse>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_CheckOnFirer",
+     "key": "AttachEffect.CheckOnFirer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_IgnoreFromSameSource",
+     "key": "AttachEffect.IgnoreFromSameSource",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttachEffect_SameSourceOnly",
+     "key": "AttachEffect.SameSourceOnly",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange",
+     "key": "KeepRange",
+     "declared": "Valueable<Leptons>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange_AllowAI",
+     "key": "KeepRange.AllowAI",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange_AllowPlayer",
+     "key": "KeepRange.AllowPlayer",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "KeepRange_EarlyStopFrame",
+     "key": "KeepRange.EarlyStopFrame",
+     "declared": "Nullable<int>",
+     "template": ""
+    },
+    {
+     "field": "KickOutPassengers",
+     "key": "KickOutPassengers",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Beam_Color",
+     "key": "Beam.Color",
+     "declared": "Nullable<ColorStruct>",
+     "template": ""
+    },
+    {
+     "field": "Beam_Duration",
+     "key": "Beam.Duration",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "Beam_Amplitude",
+     "key": "Beam.Amplitude",
+     "declared": "Valueable<double>",
+     "template": ""
+    },
+    {
+     "field": "Beam_IsHouseColor",
+     "key": "Beam.IsHouseColor",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "LaserThickness",
+     "key": "LaserThickness",
+     "declared": "Valueable<int>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_Duration",
+     "key": "DelayedFire.Duration",
+     "declared": "Nullable<PartialVector2D<int>>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_SkipInTransport",
+     "key": "DelayedFire.SkipInTransport",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_Animation",
+     "key": "DelayedFire.Animation",
+     "declared": "Valueable<AnimTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_OpenToppedAnimation",
+     "key": "DelayedFire.OpenToppedAnimation",
+     "declared": "Nullable<AnimTypeClass*>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_AnimIsAttached",
+     "key": "DelayedFire.AnimIsAttached",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_CenterAnimOnFirer",
+     "key": "DelayedFire.CenterAnimOnFirer",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_RemoveAnimOnNoDelay",
+     "key": "DelayedFire.RemoveAnimOnNoDelay",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_PauseFiringSequence",
+     "key": "DelayedFire.PauseFiringSequence",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_OnlyOnInitialBurst",
+     "key": "DelayedFire.OnlyOnInitialBurst",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_AnimOffset",
+     "key": "DelayedFire.AnimOffset",
+     "declared": "Nullable<CoordStruct>",
+     "template": ""
+    },
+    {
+     "field": "DelayedFire_AnimOnTurret",
+     "key": "DelayedFire.AnimOnTurret",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttackFriendlies",
+     "key": "AttackFriendlies",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttackCursorOnFriendlies",
+     "key": "AttackCursorOnFriendlies",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "AttackNoThreatBuildings",
+     "key": "AttackNoThreatBuildings",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CylinderRangefinding",
+     "key": "CylinderRangefinding",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Anim_Update",
+     "key": "Anim.Update",
+     "declared": "Nullable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Abductor_ChangeOwner_ResetDriverKilled",
+     "key": "Abductor.ChangeOwner.ResetDriverKilled",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "Abductor_ChangeOwner_IgnoreDriverKilled",
+     "key": "Abductor.ChangeOwner.IgnoreDriverKilled",
+     "declared": "Valueable<bool>",
+     "template": ""
+    },
+    {
+     "field": "CanTarget_DriverKilled",
+     "key": "CanTarget.DriverKilled",
+     "declared": "Valueable<bool>",
+     "template": ""
+    }
+   ],
+   "masked": [
+    "Burst_Delays: its declared type is not in the module header",
+    "ChargeTurret_Delays: its declared type is not in the module header",
+    "ExtraWarheads: its declared type is not in the module header",
+    "ExtraWarheads_DamageOverrides: its declared type is not in the module header",
+    "ExtraWarheads_DetonationChances: its declared type is not in the module header",
+    "ExtraWarheads_RollChances: its declared type is not in the module header",
+    "ExtraWarheads_FullDetonation: its declared type is not in the module header",
+    "AttachEffect_RequiredTypes: its declared type is not in the module header",
+    "AttachEffect_DisallowedTypes: its declared type is not in the module header",
+    "AttachEffect_RequiredMinCounts: its declared type is not in the module header",
+    "AttachEffect_RequiredMaxCounts: its declared type is not in the module header",
+    "AttachEffect_DisallowedMinCounts: its declared type is not in the module header",
+    "AttachEffect_DisallowedMaxCounts: its declared type is not in the module header",
+    "no unique anchor in vendor/ra2-decomp"
+   ],
+   "ares_collisions": [],
+   "proposal": null
+  }
+ ]
+}
