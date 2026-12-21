@@ -158,7 +158,9 @@ tasks.register('stageReleaseNotices', Copy) {
     from(rootProject.file('../vendor/tibsun/LICENSE.md')) {
         rename { 'tibsun-LICENSE.md' }
     }
-    from({ file("${sdlSource}/LICENSE.txt") })
+    from({ file("${sdlSource}/LICENSE.txt") }) {
+        rename { 'SDL3-LICENSE.txt' }
+    }
     doFirst {
         if (!sdlSource || !file("${sdlSource}/LICENSE.txt").isFile()) {
             throw new GradleException('SDL3 LICENSE.txt is required for the APK notice payload')
