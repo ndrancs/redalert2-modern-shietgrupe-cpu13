@@ -12,9 +12,25 @@ def test_classify():
     assert census.classify((0, 'hook', 'TechnoTypeClass_ReadINI', 'src/Ext/TechnoType/Body.cpp', 1)) == 'A'
     assert census.classify((0, 'hook', 'TechnoClass_CTOR', 'src/Ext/Techno/Body.cpp', 1)) == 'B'
     assert census.classify((0, 'jump', 'Some_Function', 'src/Ext/Team/Hooks.cpp', 1)) == 'C'
-    assert census.classify((0, 'hook', 'BulletClass_AI_DamageArea', 'src/Ext/Bullet/Hooks.cpp', 1)) == 'E'
+    functions, starts = census.load_manifest()
+    assert census.classify((0x00489286, 'hook', 'MapClass_DamageArea', 'src/Ext/WarheadType/Hooks.cpp', 48),
+                           functions, starts) == 'D'
+    assert census.classify((0x00489286, 'hook', 'BulletClass_AI_DamageArea', 'src/Ext/Bullet/Hooks.cpp', 1),
+                           functions, starts) == 'D'
+    assert census.classify((0x00100000, 'hook', 'MapClass_DamageArea', 'src/Ext/WarheadType/Hooks.cpp', 48),
+                           functions, starts) == 'E'
+    assert census.classify((0x00489286, 'hook', 'MapClass_DamageArea', 'src/Ext/WarheadType/Hooks.cpp', 48)) == 'E'
     assert census.classify((0, 'hook', 'SidebarClass_Draw_It', 'src/Ext/Sidebar/Hooks.cpp', 1)) == 'F'
     assert census.classify((0, 'hook', 'TechnoClass_Mystery', 'src/Ext/Techno/Hooks.cpp', 1)) == 'D'
+
+
+def test_all_current_damage_sites_have_exact_coverage_evidence():
+    sites = census.load_sites()
+    functions, starts = census.load_manifest()
+    damage_sites = [site for site in sites if 'DamageArea' in site[2]]
+    assert len(damage_sites) == 21
+    assert all(census.classify(site, functions, starts) == 'D' for site in damage_sites)
+    assert census.build(sites, census.load_status(), functions, starts)['E']['total'] == 0
 
 
 def test_status_resolution():
@@ -39,6 +55,7 @@ def test_render_is_deterministic():
 
 if __name__ == '__main__':
     test_classify()
+    test_all_current_damage_sites_have_exact_coverage_evidence()
     test_status_resolution()
     test_render_is_deterministic()
     print('census: all checks passed')

@@ -19,6 +19,8 @@ address, then "remaining"). Deterministic: the same inputs give the same file.
 """
 import argparse
 import collections
+import bisect
+import csv
 import json
 import re
 import sys
@@ -27,14 +29,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / 'phobos/hooks.json'
 STATUS = ROOT / 'phobos/hook-status.json'
+MANIFEST = ROOT / 'vendor/ra2-decomp/data/manifest.csv'
 MATRIX = ROOT / 'docs/phobos-completion-matrix.json'
 OUTPUT = ROOT / 'docs/census.md'
 
-# The engine functions the pinned subset lacks: a hook naming one is a STOP.
-MISSING_ENGINE = [
-    'DamageArea', 'WarheadTypeClass_Detonate', 'Warhead_Detonate',
-    'Select_Weapon', 'Get_Weapon', '::Health',
-]
+# A semantic STOP is retained unless the site's address is contained in the
+# exact pinned native function that implements the named API. This is kept
+# deliberately explicit: containment in an unrelated function is not evidence.
+ENGINE_API_EVIDENCE = {
+    'DamageArea': {
+        'symbol': '?Explosion_Damage@@YIHABVCoord@@HPAVTechnoClass@@PBVWarheadTypeClass@@_NPAVHouseClass@@@Z',
+        'source': 'src/combat.cpp',
+    },
+}
 INI = re.compile(r'read_?ini|loadfromini|_ini_|ini_', re.IGNORECASE)
 OBJECT = re.compile(r'(^|_)(ctor|dtor|construct|destruct|load|save|create|destroy|unlimbo|limbo)(_|$)|'
                     r'::(Load|Save|Construct|Destruct)\b', re.IGNORECASE)
@@ -65,10 +72,37 @@ def state_of(site, status):
     return entry.get('status', 'remaining')
 
 
-def classify(site):
+def load_manifest(path=MANIFEST):
+    functions = []
+    with path.open(newline='', encoding='utf-8', errors='replace') as stream:
+        for row in csv.reader(stream):
+            if len(row) < 4 or not row[0].startswith('0x'):
+                continue
+            start = int(row[0], 16)
+            functions.append((start, start + int(row[1]), row[2], row[3]))
+    functions.sort()
+    starts = [row[0] for row in functions]
+    return functions, starts
+
+
+def mapped_engine_api(site, functions, starts):
+    address, _, name, _, _ = site
+    family = next((key for key in ENGINE_API_EVIDENCE if key.lower() in name.lower()), None)
+    if family is None:
+        return False
+    evidence = ENGINE_API_EVIDENCE[family]
+    index = bisect.bisect_right(starts, address) - 1
+    if index < 0:
+        return False
+    start, end, symbol, source = functions[index]
+    return start <= address < end and symbol == evidence['symbol'] and source == evidence['source']
+
+
+def classify(site, functions=None, starts=None):
     address, kind, name, path, line = site
-    if any(token.lower() in name.lower() for token in MISSING_ENGINE):
-        return 'E'
+    if any(token.lower() in name.lower() for token in ENGINE_API_EVIDENCE):
+        if functions is None or starts is None or not mapped_engine_api(site, functions, starts):
+            return 'E'
     if INI.search(name) or INI.search(path):
         return 'A'
     if OBJECT.search(name):
@@ -99,11 +133,11 @@ COVERED = {
 }
 
 
-def build(sites, status):
+def build(sites, status, functions=None, starts=None):
     per_class = collections.OrderedDict((name, {'total': 0, 'states': collections.Counter()})
                                         for name in 'ABCDEF')
     for site in sites:
-        cls = classify(site)
+        cls = classify(site, functions, starts)
         per_class[cls]['total'] += 1
         per_class[cls]['states'][state_of(site, status)] += 1
     return per_class
@@ -120,6 +154,11 @@ def render(per_class, total_sites):
         'Classes (the bulk-converter plan): A INI/rules parsing, B ext object',
         'create/destroy/save/load, C function-entry/return hooks, D mid-function',
         'hooks, E needs a missing engine function (STOP), F UI/render/platform.',
+        'Class E requires an exact address-to-function match failure; matching a',
+        'name alone is never sufficient. A mapped engine function remains unimplemented',
+        'until its Phobos behavior has separate integration and test evidence.',
+        'DamageArea sites mapped to Explosion_Damage remain unimplemented Class D',
+        'sites pending behavior and ownership review.',
         '',
         '| class | sites | remaining | integrated | host_tested | other | what a generator needs | Ares pipeline covers it |',
         '|---|---:|---:|---:|---:|---:|---|---|',
@@ -155,7 +194,8 @@ def main():
     parser.add_argument('--check', action='store_true', help='fail when docs/census.md is stale')
     args = parser.parse_args()
     sites = load_sites()
-    per_class = build(sites, load_status())
+    functions, starts = load_manifest()
+    per_class = build(sites, load_status(), functions, starts)
     text = render(per_class, len(sites))
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding='utf-8') != text:

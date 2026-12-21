@@ -110,14 +110,8 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
           restore-keys: ccache-arm64-${{ env.NDK_VERSION }}-
-      # Restore on every branch, save only on android-port: a wave branch must
-      # not snapshot the shared cache under its own SHA.
-      - name: Save ccache
-        if: github.ref == 'refs/heads/android-port' && steps.ccache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/ccache
-          key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
+      - name: Reset ccache run statistics
+        run: ccache --zero-stats
       - name: Configure (arm64-v8a, android-24)
         run: |
           set -euo pipefail
@@ -145,6 +139,15 @@ jobs:
           set +e
           cmake --build build/android --target ra2-native -j 4 2>&1 | tee -a build-log.txt
           exit ${PIPESTATUS[0]}
+
+      # Restore on every branch, save only after a successful android-port
+      # compile. Saving before compilation produced empty cache snapshots.
+      - name: Save ccache
+        if: github.ref == 'refs/heads/android-port' && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
 
       - name: ccache statistics
         if: always()
