@@ -21,7 +21,7 @@ int main() {
     CHECK(r.open(b, &error)); CHECK(r.data_start() == 30);
     CHECK(r.find(20) && r.find(20)->offset == 2 && r.find(20)->size == 3);
     CHECK(!r.find(99));
-    auto malformed = b; malformed[20] = 9; CHECK(!r.open(malformed, &error));
+    auto malformed = b; malformed[22] = 9; CHECK(!r.open(malformed, &error)); // second entry offset exceeds payload
     malformed = b; malformed.pop_back(); CHECK(!r.open(malformed, &error));
     malformed = b; malformed[6] = 30; CHECK(!r.open(malformed, &error)); // unsorted table
     if (failed) return 1;
