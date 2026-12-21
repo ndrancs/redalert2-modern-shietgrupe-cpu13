@@ -363,6 +363,14 @@ inline BuildLimitDecision build_limit_decision(
     bool include_queued,
     bool content_if_any,
     bool not_buildable);
+inline BuildLimitDecision build_limit_decision_ex(
+    BuildLimitGroupRule const &rule,
+    std::string const &item,
+    std::function<int(std::string const &, bool)> const &owned,
+    std::vector<std::string> const &queued_types,
+    bool include_queued,
+    bool content_if_any,
+    bool not_buildable);
 
 // The final buildability decision of BuildLimitGroupUpgradeCheck. contributions
 // are the group types' owned counts times their factors; queued_types are the
@@ -393,15 +401,30 @@ inline BuildLimitDecision build_limit_decision(
     bool content_if_any,
     bool not_buildable)
 {
+    return build_limit_decision_ex(rule, item,
+        [&owned](std::string const &type, bool) { return owned(type); },
+        queued_types, include_queued, content_if_any, not_buildable);
+}
+
+inline BuildLimitDecision build_limit_decision_ex(
+    BuildLimitGroupRule const &rule,
+    std::string const &item,
+    std::function<int(std::string const &, bool)> const &owned,
+    std::vector<std::string> const &queued_types,
+    bool include_queued,
+    bool content_if_any,
+    bool not_buildable)
+{
     BuildLimitDecision decision;
     if (rule.types.empty()) return decision;
 
-    std::vector<int> const limits = effective_build_limits(rule, owned);
+    std::vector<int> const limits = effective_build_limits(rule,
+        [&owned](std::string const &type) { return owned(type, false); });
     std::vector<int> contributions;
     contributions.reserve(rule.types.size());
     for (size_t i = 0; i < rule.types.size(); ++i) {
         int const type_factor = i < rule.type_factors.size() ? rule.type_factors[i] : 1;
-        contributions.push_back(owned(rule.types[i]) * type_factor);
+        contributions.push_back(owned(rule.types[i], true) * type_factor);
     }
 
     auto queued = [&](std::string const &type) {

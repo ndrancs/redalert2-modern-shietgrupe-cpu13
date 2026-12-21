@@ -2960,6 +2960,12 @@
    "old": "wchar_t const * StringTable::LoadString(char const * label, char ** extra, char const * file, int line)\n{\n\tif (extra) {",
    "new": "wchar_t const * StringTable::LoadString(char const * label, char ** extra, char const * file, int line)\n{\n\t{ extern wchar_t const * YR_Ext_Mod_String_LoadString(char const *, char **, char const *, int); wchar_t const * yr_mod_text = YR_Ext_Mod_String_LoadString(label, extra, file, line); if (yr_mod_text) return yr_mod_text; }\n\tif (extra) {",
    "why": "Use the active mod's bounded [Strings] table before the exact native CSF lookup. StringTable::LoadString(char const *, char **, char const *, int) is verified at GAMEMD 0x00734E60 in src/uicmnds2.cpp; missing labels continue through the original CSF table. The adapter stores 16-bit wide text in a host side cache keyed by mod-table generation, keeps returned pointers stable, and sets extra to null for plain-text overrides. Invalid UTF-8 entries are rejected and logged during mod.ini parsing. No saved-class layout changes."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "classify:\n\tswitch (type->Fetch_RTTI()) {",
+   "new": "classify:\n\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\tswitch (type->Fetch_RTTI()) {",
+   "why": "Apply cached BuildLimitGroup rules after the exact vanilla prerequisite checks and before its per-type build-limit switch. A group-blocked item returns the engine's verified temporary status (-1); no configured or unsupported rule falls through to vanilla. Ownership uses the pinned HouseClass quantity counters and DeploysInto/UndeploysInto fields; installed PowersUp.Buildings upgrades use the exact Buildings/Upgrades arrays. Queue checks and removals use the pinned global Factories, FactoryClass::Total/Remove_From_Queue, and HouseClass::Fetch_Factory APIs."
   }
  ]
 }

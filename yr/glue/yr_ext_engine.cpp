@@ -23,6 +23,7 @@
 #include "aircraft.h"
 #include "foot.h"
 #include "house.h"
+#include "factory.h"
 #include "bullet.h"
 #include "bullettype.h"
 #include "disklaser.h"
@@ -184,7 +185,21 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	for (int i = 0; i < InfantryTypes.Count(); ++i) if (InfantryTypes[i]) yr_ext_cache_type(InfantryTypes[i], InfantryTypes[i]->Name());
 	for (int i = 0; i < UnitTypes.Count(); ++i) if (UnitTypes[i]) yr_ext_cache_type(UnitTypes[i], UnitTypes[i]->Name());
 	for (int i = 0; i < AircraftTypes.Count(); ++i) if (AircraftTypes[i]) yr_ext_cache_type(AircraftTypes[i], AircraftTypes[i]->Name());
-	for (int i = 0; i < BuildingTypes.Count(); ++i) if (BuildingTypes[i]) yr_ext_cache_type(BuildingTypes[i], BuildingTypes[i]->Name());
+	for (int i = 0; i < BuildingTypes.Count(); ++i) {
+		BuildingTypeClass *type = BuildingTypes[i];
+		if (!type) continue;
+		yr_ext_cache_type(type, type->Name());
+		char const *legacy_target = (char *)type->PowersUpBuilding;
+		if (legacy_target && *legacy_target) {
+			for (int target_index = 0; target_index < BuildingTypes.Count(); ++target_index) {
+				BuildingTypeClass *target = BuildingTypes[target_index];
+				if (target && stricmp(target->Name(), legacy_target) == 0) {
+					yr_ext_build_limit_add_powerup_target(type, target->Name());
+					break;
+				}
+			}
+		}
+	}
 	for (int i = 0; i < Warheads.Count(); ++i) if (Warheads[i]) yr_ext_cache_warhead(Warheads[i], Warheads[i]->Name());
 	for (int i = 0; i < BulletTypes.Count(); ++i) if (BulletTypes[i]) yr_ext_cache_bullet_type(BulletTypes[i], BulletTypes[i]->Name());
 	for (int i = 0; i < Weapons.Count(); ++i) if (Weapons[i]) yr_ext_cache_weapon_type(Weapons[i], Weapons[i]->Name());
@@ -540,6 +555,129 @@ void YR_Ext_House_Factory_Destroyed(BuildingClass *factory)
 {
 	if (!factory) return;
 	yr_ext_house_factory_destroyed(factory);
+}
+
+namespace {
+
+TechnoTypeClass *find_build_limit_type(char const *name)
+{
+	if (!name || !*name) return NULL;
+	for (int i = 0; i < BuildingTypes.Count(); ++i)
+		if (BuildingTypes[i] && stricmp(BuildingTypes[i]->Name(), name) == 0) return BuildingTypes[i];
+	for (int i = 0; i < UnitTypes.Count(); ++i)
+		if (UnitTypes[i] && stricmp(UnitTypes[i]->Name(), name) == 0) return UnitTypes[i];
+	for (int i = 0; i < InfantryTypes.Count(); ++i)
+		if (InfantryTypes[i] && stricmp(InfantryTypes[i]->Name(), name) == 0) return InfantryTypes[i];
+	for (int i = 0; i < AircraftTypes.Count(); ++i)
+		if (AircraftTypes[i] && stricmp(AircraftTypes[i]->Name(), name) == 0) return AircraftTypes[i];
+	return NULL;
+}
+
+int build_limit_count_owned(HouseClass *house, TechnoTypeClass *type)
+{
+	if (!house || !type) return -1;
+	int const id = type->Fetch_Heap_ID();
+	if (id < 0) return -1;
+	switch (type->Fetch_RTTI()) {
+	case RTTI_BUILDINGTYPE: return house->BQuantity.Value(id);
+	case RTTI_UNITTYPE: return house->UQuantity.Value(id);
+	case RTTI_INFANTRYTYPE: return house->IQuantity.Value(id);
+	case RTTI_AIRCRAFTTYPE: return house->AQuantity.Value(id);
+	default: return -1;
+	}
+}
+
+int build_limit_owned(void *context, char const *name, int include_deploy,
+	                  char const *const *upgrade_targets, int target_count, int *supported)
+{
+	if (supported) *supported = 0;
+	HouseClass *house = (HouseClass *)context;
+	TechnoTypeClass *type = find_build_limit_type(name);
+	if (!house || !type) return 0;
+	if (target_count > 0) {
+		int count = 0;
+		for (int target_index = 0; target_index < target_count; ++target_index) {
+			BuildingTypeClass *target = NULL;
+			char const *target_name = upgrade_targets[target_index];
+			for (int i = 0; target_name && i < BuildingTypes.Count(); ++i)
+				if (BuildingTypes[i] && stricmp(BuildingTypes[i]->Name(), target_name) == 0) {
+					target = BuildingTypes[i];
+					break;
+				}
+			if (!target) return 0;
+			for (int i = 0; i < house->Buildings.Count(); ++i) {
+				BuildingClass *building = house->Buildings[i];
+				if (!building || !building->UpgradeLevel || building->Class != target) continue;
+				for (int slot = 0; slot < BUILDING_UPGRADE_MAX; ++slot)
+					if (building->Upgrades[slot] == type) ++count;
+			}
+		}
+		if (supported) *supported = 1;
+		return count;
+	}
+	int count = build_limit_count_owned(house, type);
+	if (count < 0) return 0;
+	if (include_deploy) {
+		if (type->DeploysInto) {
+			int deployed = build_limit_count_owned(house, type->DeploysInto);
+			if (deployed < 0) return 0;
+			count += deployed;
+		}
+		if (type->UndeploysInto) {
+			int undeployed = build_limit_count_owned(house, type->UndeploysInto);
+			if (undeployed < 0) return 0;
+			count += undeployed;
+		}
+	}
+	if (supported) *supported = 1;
+	return count;
+}
+
+int build_limit_queued(void *context, char const *name, int *supported)
+{
+	if (supported) *supported = 0;
+	HouseClass *house = (HouseClass *)context;
+	TechnoTypeClass *type = find_build_limit_type(name);
+	if (!house || !type) return 0;
+	for (int i = 0; i < Factories.Count(); ++i) {
+		FactoryClass *factory = Factories[i];
+		// BuildLimitGroupUpgradeCheck uses FindByOwnerAndProduct, which is a
+		// presence check over CountTotal and therefore includes an active item.
+		if (factory && factory->Get_House() == house && factory->Total(type) > 0) {
+			if (supported) *supported = 1;
+			return 1;
+		}
+	}
+	if (supported) *supported = 1;
+	return 0;
+}
+
+int build_limit_remove_queue(void *context, char const *name, int count)
+{
+	HouseClass *house = (HouseClass *)context;
+	TechnoTypeClass *type = find_build_limit_type(name);
+	if (!house || !type) return 0;
+	int build_category = 0;
+	if (type->Fetch_RTTI() == RTTI_BUILDINGTYPE)
+		build_category = ((BuildingTypeClass *)type)->BuildCat;
+	FactoryClass *factory = house->Fetch_Factory(type->Fetch_RTTI(), type->Naval, build_category);
+	if (!factory) return 1;
+	int queued = factory->Total(type);
+	if (count >= 0 && queued > count) queued = count;
+	for (int i = 0; i < queued; ++i) factory->Remove_From_Queue(type);
+	return 1;
+}
+
+} // namespace
+
+// Class-A-cached BuildLimitGroup rules feed the same owned, queue and removal
+// behavior used by Phobos's HouseExt check, through vendor-decomp APIs only.
+int YR_Ext_House_Can_Build_Group(HouseClass *house, TechnoTypeClass *type, int include_queued)
+{
+	int handled = 0;
+	int result = yr_ext_build_limit_group(type, house, build_limit_owned,
+		build_limit_queued, build_limit_remove_queue, include_queued, &handled);
+	return handled ? result : 0;
 }
 
 // Dumps one type's INI section into the host table: the generic half of the
