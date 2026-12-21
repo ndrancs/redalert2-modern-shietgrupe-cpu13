@@ -764,11 +764,16 @@ int YR_Ext_House_Factory_Owners(HouseClass const *house, TechnoTypeClass const *
 	unsigned int plans = yr_ext_house_factory_plan_mask(house);
 	for (int i = 0; i < house->Buildings.Count(); ++i) {
 		BuildingClass *building = house->Buildings[i];
-		if (!building || building->House != house || building->IsInLimbo || !building->Class || !building->Class->Is_Factory()) continue;
+		if (!building || building->House != house || building->IsInLimbo || !building->Class) continue;
 		int origin = yr_ext_building_factory_owner(building);
-		if (origin < 0 || origin >= 32) return -1;
-		if (count >= 256) return -1;
-		origins[count++] = origin;
+		if (origin < 0 || origin >= 32) {
+			if (building->Class->Is_Factory() || yr_ext_ini_bool(building->Class, "FactoryOwners.HasAllPlans", 0)) return -1;
+			continue;
+		}
+		if (building->Class->Is_Factory()) {
+			if (count >= 256) return -1;
+			origins[count++] = origin;
+		}
 		if (yr_ext_ini_bool(building->Class, "FactoryOwners.HasAllPlans", 0))
 			plans |= (1u << origin);
 		for (int level = 0; level < BUILDING_UPGRADE_MAX; ++level)

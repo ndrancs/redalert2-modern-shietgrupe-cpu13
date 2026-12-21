@@ -290,6 +290,35 @@ void test_empty()
     CHECK(tables.effects.empty() && tables.shields.empty());
 }
 
+// Container v2 contained the same house stolen-tech records but no factory
+// plans or factory-origin table. Keep old extension saves readable.
+void test_previous_container_version()
+{
+    detail::SaveWriter payload;
+    payload.u32(0); // objects
+    payload.u32(1); // houses
+    payload.u64(17);
+    payload.u32(0x20u);
+    detail::SaveWriter header;
+    header.u32(kSaveMagic);
+    header.u16(kSaveContainerPreviousVersion);
+    header.u16(kAttachEffectShieldProfile.id);
+    header.u16(kAttachEffectShieldProfile.revision);
+    header.u16(0);
+    header.u32((std::uint32_t)payload.bytes().size());
+    std::uint32_t checksum = crc32(header.bytes().data(), header.bytes().size());
+    checksum = crc32(payload.bytes().data(), payload.bytes().size(), checksum);
+    header.u32(checksum);
+    std::vector<std::uint8_t> bytes = header.bytes();
+    bytes.insert(bytes.end(), payload.bytes().begin(), payload.bytes().end());
+
+    SavedState decoded;
+    CHECK(decode(bytes, decoded) == SaveError::none);
+    CHECK(decoded.houses.size() == 1 && decoded.houses[0].id == 17);
+    CHECK(decoded.houses[0].mask == 0x20u && decoded.houses[0].factory_plans == 0);
+    CHECK(decoded.factories.empty());
+}
+
 // A type the rules no longer define is not guessed at: the load fails and the
 // tables keep what they had.
 void test_unknown_types()
@@ -617,6 +646,7 @@ int main()
     test_round_trip();
     test_deterministic();
     test_empty();
+    test_previous_container_version();
     test_unknown_types();
     test_bad_streams();
     test_duplicate_ids();
