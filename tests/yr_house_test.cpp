@@ -310,6 +310,10 @@ void test_build_limit()
     rule.types = {"MTNK", "FV"};
     rule.nums = {1, 1};
     rule.factor = 1;
+    rule.extra_limit_types.clear();
+    rule.extra_limit_nums.clear();
+    rule.extra_limit_max_count.clear();
+    rule.extra_limit_max_num = -1;
     auto all_owned = [](std::string const &) { return 1; };
     BuildLimitDecision keep_queue = build_limit_decision(rule, "TRUCK", all_owned, {}, false, false, false);
     BuildLimitDecision clear_queue = build_limit_decision(rule, "TRUCK", all_owned, {}, false, false, true);
