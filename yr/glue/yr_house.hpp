@@ -347,6 +347,23 @@ inline std::vector<int> effective_build_limits(
 
 enum class CanBuild { Buildable, TemporarilyUnbuildable };
 
+enum class BuildLimitQueueRemoval { None, MatchingItem, AllMatchingItem };
+
+struct BuildLimitDecision {
+    CanBuild result = CanBuild::Buildable;
+    BuildLimitQueueRemoval queue_removal = BuildLimitQueueRemoval::None;
+    int queue_removal_count = 0; // meaningful only for MatchingItem
+};
+
+inline BuildLimitDecision build_limit_decision(
+    BuildLimitGroupRule const &rule,
+    std::string const &item,
+    std::function<int(std::string const &)> const &owned,
+    std::vector<std::string> const &queued_types,
+    bool include_queued,
+    bool content_if_any,
+    bool not_buildable);
+
 // The final buildability decision of BuildLimitGroupUpgradeCheck. contributions
 // are the group types' owned counts times their factors; queued_types are the
 // group types with something in the production queue.
@@ -358,58 +375,119 @@ inline CanBuild build_limit_result(BuildLimitGroupRule const &rule,
                                    bool content_if_any,
                                    bool not_buildable)
 {
-    if (rule.types.empty()) return CanBuild::Buildable;
+    return build_limit_decision(rule, item, owned, queued_types, include_queued,
+                                content_if_any, not_buildable).result;
+}
+
+// Full BuildLimitGroupUpgradeCheck decision, including its production-queue
+// side effect. `not_buildable` controls queue cleanup when a reached limit
+// blocks the candidate; it does not change the pure buildability result.
+// `include_queued` follows Phobos's `includeQueued` argument and only affects
+// the final temporary-limit checks (the earlier hard-limit checks always run).
+inline BuildLimitDecision build_limit_decision(
+    BuildLimitGroupRule const &rule,
+    std::string const &item,
+    std::function<int(std::string const &)> const &owned,
+    std::vector<std::string> const &queued_types,
+    bool include_queued,
+    bool content_if_any,
+    bool not_buildable)
+{
+    BuildLimitDecision decision;
+    if (rule.types.empty()) return decision;
 
     std::vector<int> const limits = effective_build_limits(rule, owned);
     std::vector<int> contributions;
     contributions.reserve(rule.types.size());
-
     for (size_t i = 0; i < rule.types.size(); ++i) {
-        int const factor = i < rule.type_factors.size() ? rule.type_factors[i] : 1;
-        contributions.push_back(owned(rule.types[i]) * factor);
+        int const type_factor = i < rule.type_factors.size() ? rule.type_factors[i] : 1;
+        contributions.push_back(owned(rule.types[i]) * type_factor);
     }
 
     auto queued = [&](std::string const &type) {
         return include_queued && detail::contains(queued_types, type);
     };
+    auto block_and_remove_all = [&]() {
+        decision.result = CanBuild::TemporarilyUnbuildable;
+        decision.queue_removal = BuildLimitQueueRemoval::AllMatchingItem;
+        return decision;
+    };
 
     int const factor = rule.factor;
+    if (limits.size() == 1) {
+        int sum = 0;
+        bool inside = false;
+        for (size_t i = 0; i < rule.types.size(); ++i) {
+            sum += contributions[i];
+            inside = inside || rule.types[i] == item;
+        }
+        if (sum >= limits[0] + 1 - factor) {
+            int const num = sum - limits[0];
+            decision.result = CanBuild::TemporarilyUnbuildable;
+            if (inside) {
+                decision.queue_removal = BuildLimitQueueRemoval::MatchingItem;
+                decision.queue_removal_count = (num + factor - 1) / factor;
+            } else if (num >= 1 - factor || not_buildable) {
+                decision.queue_removal = BuildLimitQueueRemoval::AllMatchingItem;
+            }
+            return decision;
+        }
+    } else {
+        size_t const size = std::min(limits.size(), rule.types.size());
+        bool reached = true;
+        bool real_reached = true;
+        for (size_t i = 0; i < size; ++i) {
+            bool const item_is_group_type = item == rule.types[i];
+            int const num = contributions[i] - limits[i];
+            if (item_is_group_type) {
+                if (num >= 1 - factor) {
+                    if (content_if_any) {
+                        decision.result = CanBuild::TemporarilyUnbuildable;
+                        decision.queue_removal = BuildLimitQueueRemoval::MatchingItem;
+                        decision.queue_removal_count = (num + factor - 1) / factor;
+                        return decision;
+                    }
+                } else {
+                    reached = false;
+                }
+            } else if (num >= 0) {
+                if (content_if_any) return block_and_remove_all();
+            } else {
+                reached = false;
+            }
+        }
+        if (reached && (real_reached || not_buildable)) return block_and_remove_all();
+    }
 
     if (content_if_any) {
         for (size_t i = 0; i < std::min(rule.types.size(), limits.size()); ++i) {
-            if (contributions[i] >= limits[i] + 1 - factor && !queued(rule.types[i]))
-                return CanBuild::TemporarilyUnbuildable;
+            if (contributions[i] >= limits[i] + 1 - factor && !queued(rule.types[i])) {
+                decision.result = CanBuild::TemporarilyUnbuildable;
+                return decision;
+            }
         }
-        return CanBuild::Buildable;
+        return decision;
     }
-
     if (limits.size() == 1) {
         int sum = 0;
-        for (int contribution : contributions) sum += contribution;
-
-        if (sum >= limits[0] + 1 - factor) {
-            bool any_queued = false;
-            for (std::string const &type : rule.types)
-                if (queued(type)) { any_queued = true; break; }
-            if (!any_queued) return CanBuild::TemporarilyUnbuildable;
+        bool any_queued = false;
+        for (size_t i = 0; i < rule.types.size(); ++i) {
+            sum += contributions[i];
+            any_queued = any_queued || queued(rule.types[i]);
         }
-        return CanBuild::Buildable;
+        if (sum >= limits[0] + 1 - factor && !any_queued)
+            decision.result = CanBuild::TemporarilyUnbuildable;
+        return decision;
     }
-
     for (size_t i = 0; i < std::min(rule.types.size(), limits.size()); ++i) {
-        std::string const &type = rule.types[i];
-
-        if (item == type) {
-            if (contributions[i] < limits[i] + 1 - factor) return CanBuild::Buildable;
-            if (queued(type)) return CanBuild::Buildable;
-        } else {
-            if (contributions[i] < limits[i]) return CanBuild::Buildable;
-            if (queued(type)) return CanBuild::Buildable;
+        if (item == rule.types[i]) {
+            if (contributions[i] < limits[i] + 1 - factor || queued(rule.types[i])) return decision;
+        } else if (contributions[i] < limits[i] || queued(rule.types[i])) {
+            return decision;
         }
     }
-
-    (void)not_buildable;  // only affects the queue-removal side effect
-    return CanBuild::TemporarilyUnbuildable;
+    decision.result = CanBuild::TemporarilyUnbuildable;
+    return decision;
 }
 
 }  // namespace yr_ext
