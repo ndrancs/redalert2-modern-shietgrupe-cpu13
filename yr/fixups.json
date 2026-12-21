@@ -2963,8 +2963,8 @@
   },
   {
    "file": "src/house.cpp",
-   "old": "classify:\n\tswitch (type->Fetch_RTTI()) {",
-   "new": "classify:\n\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\tswitch (type->Fetch_RTTI()) {",
+   "old": "switch (type->Fetch_RTTI()) {",
+   "new": "{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\tswitch (type->Fetch_RTTI()) {",
    "why": "Apply cached BuildLimitGroup rules after the exact vanilla prerequisite checks and before its per-type build-limit switch. A group-blocked item returns the engine's verified temporary status (-1); no configured or unsupported rule falls through to vanilla. Ownership uses the pinned HouseClass quantity counters and DeploysInto/UndeploysInto fields; installed PowersUp.Buildings upgrades use the exact Buildings/Upgrades arrays. Queue checks and removals use the pinned global Factories, FactoryClass::Total/Remove_From_Queue, and HouseClass::Fetch_Factory APIs."
   }
  ]
