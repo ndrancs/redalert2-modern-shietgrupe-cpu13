@@ -422,13 +422,24 @@ void yr_ext_house_factory_clear(void *house, int category, void *factory);
 void yr_ext_house_factory_destroyed(void *factory);
 
 /* The generic INI value table (class-A conversion): the seam dumps a type's
- * whole INI section, the consumers parse typed values. Storing an empty value
- * erases the key. */
+ * whole INI section, the consumers parse typed values. Empty values remain
+ * present so documented empty-list overrides can be distinguished from an
+ * absent key. Passing NULL erases a key. */
 void yr_ext_ini_store(void *type_key, char const *key, char const *value);
 char const *yr_ext_ini_string(void const *type_key, char const *key);
+int yr_ext_ini_has(void const *type_key, char const *key);
 int yr_ext_ini_int(void *type_key, char const *key, int fallback);
 double yr_ext_ini_double(void *type_key, char const *key, double fallback);
 int yr_ext_ini_bool(void *type_key, char const *key, int fallback);
+
+/* Ares-documented Prerequisite.Lists/List0/List# adapter. The callback returns
+ * 1 when the house satisfies a named building prerequisite, 0 when it does
+ * not, and -1 when the name/input is unsupported. Return 0 to let the game's
+ * default prerequisite check run, 1 when an alternate list satisfies it, and
+ * -1 when List0 replaces the default but no configured list is satisfied. */
+typedef int (*yr_ext_prerequisite_owned_fn)(void *context, char const *building);
+int yr_ext_prerequisite_alternatives(void const *type_key, void *context,
+                                     yr_ext_prerequisite_owned_fn owned);
 
 /* The site the weapon created (or added to) takes the weapon's RadType; the
  * first type a site has stays. The firing house and invoker techno are kept

@@ -39,6 +39,16 @@ struct BuildLimitFixture {
     std::string unsupported_name;
 };
 
+struct PrerequisiteFixture { std::set<std::string> owned; };
+
+int prerequisite_owned(void *opaque, char const *name)
+{
+    if (!name || !*name) return -1;
+    PrerequisiteFixture *fixture = (PrerequisiteFixture *)opaque;
+    if (std::string(name) == "UNKNOWN") return -1;
+    return fixture->owned.count(name) ? 1 : 0;
+}
+
 int build_limit_owned(void *opaque, char const *name, int include_deploy,
                       char const *const *targets, int target_count, int *supported)
 {
@@ -126,6 +136,34 @@ void test_build_limit_group_bridge()
     CHECK(yr_ext_build_limit_group(&item_key, &fixture, build_limit_owned,
                                    build_limit_queued, build_limit_remove, 0, &handled) == 0);
     CHECK(handled == 0); // unknown engine input is masked, not guessed
+}
+
+void test_prerequisite_alternatives_bridge()
+{
+    int key = 79;
+    PrerequisiteFixture fixture;
+    yr_ext_ini_store(&key, "Prerequisite.Lists", "1");
+    yr_ext_ini_store(&key, "Prerequisite.List1", "GAPILE, GATECH");
+    CHECK(yr_ext_ini_has(&key, "Prerequisite.List1") == 1);
+    fixture.owned = {"GAPILE", "GATECH"};
+    CHECK(yr_ext_prerequisite_alternatives(&key, &fixture, prerequisite_owned) == 1);
+    fixture.owned = {"GAPILE"};
+    CHECK(yr_ext_prerequisite_alternatives(&key, &fixture, prerequisite_owned) == 0);
+
+    // List0 replaces vanilla prerequisites; an empty but present List0 is a
+    // valid always-satisfied list and must not be mistaken for absence.
+    yr_ext_ini_store(&key, "Prerequisite.List0", "GAPILE");
+    fixture.owned.clear();
+    CHECK(yr_ext_prerequisite_alternatives(&key, &fixture, prerequisite_owned) == -1);
+    yr_ext_ini_store(&key, "Prerequisite.List0", "");
+    CHECK(yr_ext_ini_has(&key, "Prerequisite.List0") == 1);
+    CHECK(yr_ext_prerequisite_alternatives(&key, &fixture, prerequisite_owned) == 1);
+
+    yr_ext_ini_store(&key, "Prerequisite.List0", "UNKNOWN");
+    CHECK(yr_ext_prerequisite_alternatives(&key, &fixture, prerequisite_owned) == -1);
+    yr_ext_ini_store(&key, "Prerequisite.Lists", nullptr);
+    yr_ext_ini_store(&key, "Prerequisite.List0", nullptr);
+    yr_ext_ini_store(&key, "Prerequisite.List1", nullptr);
 }
 
 // The engine's INI in a test: sections of ordered key/value pairs.
@@ -1225,6 +1263,7 @@ int main(int argc, char **argv)
 
     type_immune_to_crit();
     test_build_limit_group_bridge();
+    test_prerequisite_alternatives_bridge();
 
     // Last: a reset tears the shared state down, so nothing after it may
     // depend on the registries loaded above.

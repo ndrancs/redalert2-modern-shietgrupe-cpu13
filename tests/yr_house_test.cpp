@@ -332,6 +332,43 @@ void test_build_limit()
     CHECK(content_trim.queue_removal_count == 1);
 }
 
+void test_prerequisite_alternatives()
+{
+    auto owned = [](std::string const &name) {
+        return name == "GAPILE" || name == "GATECH" ? 1 : 0;
+    };
+    auto defaults = prerequisite_alternatives(0, false, "", {}, owned);
+    CHECK(!defaults.configured && !defaults.replace_default);
+
+    // With only extra lists, a satisfied extra list grants an alternative;
+    // if none match, the engine still evaluates its original prerequisite list.
+    auto extra = prerequisite_alternatives(2, false, "", {"GAPILE, GATECH", "NAHAND, NATECH"}, owned);
+    CHECK(extra.configured && extra.satisfied && !extra.replace_default);
+    auto extra_unmet = prerequisite_alternatives(1, false, "", {"NAHAND,NATECH"}, owned);
+    CHECK(extra_unmet.configured && !extra_unmet.satisfied && !extra_unmet.replace_default);
+
+    // List0 replaces the stock list; List1 remains a separate OR alternative.
+    auto replacement = prerequisite_alternatives(
+        1, true, "NAHAND, NATECH", {"YABRCK"}, [](std::string const &name) { return name == "YABRCK" ? 1 : 0; });
+    CHECK(replacement.configured && replacement.replace_default && replacement.satisfied);
+    auto blocked = prerequisite_alternatives(0, true, "NAHAND", {}, owned);
+    CHECK(blocked.replace_default && !blocked.satisfied);
+
+    // Empty lists are satisfied, while unbounded counts and unknown types are
+    // marked malformed so the engine adapter can log and mask them.
+    auto empty = prerequisite_alternatives(1, false, "", {""}, owned);
+    CHECK(empty.satisfied);
+    auto too_many = prerequisite_alternatives(33, false, "", {}, owned);
+    CHECK(too_many.malformed && !too_many.configured);
+    auto unknown = prerequisite_alternatives(
+        1, true, "NO_SUCH_BUILDING", {"OTHER"}, [](std::string const &name) {
+            return name == "NO_SUCH_BUILDING" ? -1 : 0;
+        });
+    CHECK(unknown.malformed && unknown.replace_default && !unknown.satisfied);
+    bool malformed = false;
+    CHECK(parse_prerequisite_buildings(" GAPILE, GATECH ", &malformed).size() == 2 && !malformed);
+}
+
 }  // namespace
 
 int main()
@@ -344,6 +381,7 @@ int main()
     test_grinding();
     test_adjacent();
     test_build_limit();
+    test_prerequisite_alternatives();
 
     if (failures) {
         std::fprintf(stderr, "house: %d check(s) failed\n", failures);

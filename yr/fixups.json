@@ -2981,6 +2981,12 @@
   },
   {
    "file": "src/house.cpp",
+   "old": "\t\tint i = 0; for(; i < pre.Count(); i++) {",
+   "new": "\t\t{ extern int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *, TechnoTypeClass const *); int yr_prerequisite = YR_Ext_House_Prerequisite_Alternatives(this, ttype); if (yr_prerequisite < 0) return(0); if (yr_prerequisite > 0) goto classify; }\n\t\tint i = 0; for(; i < pre.Count(); i++) {",
+   "why": "Implement Ares-documented Prerequisite.Lists/List0/List# behavior from the official Prerequisites specification (https://ares-developers.github.io/Ares-docs/new/prerequisites.html) at the verified HouseClass::Can_Build seam. The host side table evaluates OR-of-AND lists; List0 replaces the stock list, otherwise an unsatisfied extension list leaves the engine's vanilla check in control. Building and installed-upgrade ownership are resolved by verified reconstructed engine APIs. No Ares source or headers are used and no saved class layout changes."
+  },
+  {
+   "file": "src/house.cpp",
    "old": "case RTTI_UNITTYPE: {\n\t\t\tint limit = ttype->BuildLimit;",
    "new": "case RTTI_UNITTYPE: {\n\t\t\t{ extern int YR_Ext_House_Can_Build_Group(HouseClass *, TechnoTypeClass *, int); if (YR_Ext_House_Can_Build_Group((HouseClass *)this, (TechnoTypeClass *)ttype, include_in_progress) < 0) return(-1); }\n\t\t\tint limit = ttype->BuildLimit;",
    "why": "Apply the cached BuildLimitGroup decision only within the exact HouseClass::Can_Build techno-type classification branches, after vanilla prerequisites and any Ares factory check. The helper uses verified vendor quantity counters, deploy fields, installed upgrade slots and production queue APIs. Unsupported rules are masked; a group-blocked item returns the verified temporary status (-1). No saved-class fields are added."

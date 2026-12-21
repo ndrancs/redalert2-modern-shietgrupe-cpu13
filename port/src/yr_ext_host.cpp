@@ -2195,7 +2195,7 @@ void yr_ext_house_factory_destroyed(void *factory)
 void yr_ext_ini_store(void *type_key, char const *key, char const *value)
 {
     if (!ext_enabled() || !type_key || !key) return;
-    if (value && *value) {
+    if (value) {
         ini_values()[type_key][key] = value;
         return;
     }
@@ -2210,6 +2210,54 @@ char const *yr_ext_ini_string(void const *type_key, char const *key)
     if (found == ini_values().end()) return "";
     auto item = found->second.find(key);
     return item == found->second.end() ? "" : item->second.c_str();
+}
+
+int yr_ext_ini_has(void const *type_key, char const *key)
+{
+    if (!type_key || !key) return 0;
+    auto found = ini_values().find((void *)type_key);
+    return found != ini_values().end() && found->second.find(key) != found->second.end() ? 1 : 0;
+}
+
+int yr_ext_prerequisite_alternatives(void const *type_key, void *context,
+                                     yr_ext_prerequisite_owned_fn owned)
+{
+    if (!ext_enabled() || !type_key || !owned) return 0;
+    bool has_list0 = yr_ext_ini_has(type_key, "Prerequisite.List0") != 0;
+    bool has_count = yr_ext_ini_has(type_key, "Prerequisite.Lists") != 0;
+    char const *count_text = yr_ext_ini_string(type_key, "Prerequisite.Lists");
+    int count = has_count ? yr_ext::parse_int(count_text, -1) : 0;
+    bool invalid_count = count < 0 || count > 32;
+    if (invalid_count && !has_list0) {
+        static std::set<void const *> warned;
+        if (warned.insert(type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported Prerequisite.Lists value '%s'; using engine prerequisites\n",
+                    type_key, count_text);
+        return 0;
+    }
+
+    int safe_count = invalid_count ? 0 : count;
+    std::vector<std::string> extra;
+    extra.reserve((size_t)safe_count);
+    for (int i = 1; i <= safe_count; ++i) {
+        std::string key = "Prerequisite.List" + std::to_string(i);
+        extra.push_back(yr_ext_ini_string(type_key, key.c_str()));
+    }
+    auto is_owned = [context, owned](std::string const &name) {
+        return owned(context, name.c_str());
+    };
+    yr_ext::PrerequisiteAlternativeDecision decision = yr_ext::prerequisite_alternatives(
+        safe_count, has_list0, yr_ext_ini_string(type_key, "Prerequisite.List0"), extra, is_owned);
+    decision.malformed = decision.malformed || invalid_count;
+    if (decision.malformed) {
+        static std::set<void const *> warned;
+        if (warned.insert(type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported alternate prerequisite input; unknown or malformed entries are masked\n",
+                    type_key);
+    }
+    if (!decision.configured) return 0;
+    if (decision.replace_default) return decision.satisfied ? 1 : -1;
+    return decision.satisfied ? 1 : 0;
 }
 
 int yr_ext_ini_int(void *type_key, char const *key, int fallback)

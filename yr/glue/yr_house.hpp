@@ -17,6 +17,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace yr_ext {
@@ -511,6 +512,94 @@ inline BuildLimitDecision build_limit_decision_ex(
     }
     decision.result = CanBuild::TemporarilyUnbuildable;
     return decision;
+}
+
+// Ares-documented alternate prerequisite lists. The stock prerequisite list
+// remains the engine's authority unless List0 is present or one extra list is
+// satisfied. Callback results are 1=owned, 0=not owned, negative=unsupported
+// input (for example an unknown BuildingType name).
+struct PrerequisiteAlternativeDecision {
+    bool configured = false;
+    bool replace_default = false; // Prerequisite.List0 was explicitly present
+    bool satisfied = false;
+    bool malformed = false;
+};
+
+inline std::vector<std::string> parse_prerequisite_buildings(std::string const &text,
+                                                              bool *malformed = nullptr)
+{
+    if (malformed) *malformed = false;
+    std::vector<std::string> names;
+    if (text.size() > 4096) {
+        if (malformed) *malformed = true;
+        return names;
+    }
+    size_t at = 0;
+    while (at <= text.size()) {
+        size_t end = text.find(',', at);
+        if (end == std::string::npos) end = text.size();
+        size_t first = at, last = end;
+        while (first < last && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r' || text[first] == '\n')) ++first;
+        while (last > first && (text[last - 1] == ' ' || text[last - 1] == '\t' || text[last - 1] == '\r' || text[last - 1] == '\n')) --last;
+        if (last > first) {
+            std::string name = text.substr(first, last - first);
+            if (name.size() > 64 || name.find_first_of("=;[]") != std::string::npos || names.size() >= 64) {
+                if (malformed) *malformed = true;
+                return std::vector<std::string>();
+            }
+            names.push_back(std::move(name));
+        }
+        if (end == text.size()) break;
+        at = end + 1;
+    }
+    return names;
+}
+
+inline PrerequisiteAlternativeDecision prerequisite_alternatives(
+    int extra_lists,
+    bool has_list0,
+    std::string const &list0,
+    std::vector<std::string> const &extra,
+    std::function<int(std::string const &)> const &owned)
+{
+    PrerequisiteAlternativeDecision out;
+    out.replace_default = has_list0;
+    if (extra_lists < 0 || extra_lists > 32 || extra.size() != (size_t)std::max(0, extra_lists)) {
+        out.malformed = true;
+        return out;
+    }
+    out.configured = has_list0 || extra_lists > 0;
+    if (!out.configured) return out;
+
+    auto satisfied = [&](std::string const &raw) {
+        bool malformed = false;
+        std::vector<std::string> names = parse_prerequisite_buildings(raw, &malformed);
+        if (malformed) {
+            out.malformed = true;
+            return false;
+        }
+        for (std::string const &name : names) {
+            int result = owned ? owned(name) : -1;
+            if (result < 0) {
+                out.malformed = true;
+                return false;
+            }
+            if (result == 0) return false;
+        }
+        return true; // an empty list is satisfied, as documented by Ares
+    };
+
+    if (has_list0 && satisfied(list0)) {
+        out.satisfied = true;
+        return out;
+    }
+    for (std::string const &raw : extra) {
+        if (satisfied(raw)) {
+            out.satisfied = true;
+            return out;
+        }
+    }
+    return out;
 }
 
 }  // namespace yr_ext

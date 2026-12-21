@@ -680,6 +680,34 @@ int YR_Ext_House_Can_Build_Group(HouseClass *house, TechnoTypeClass *type, int i
 	return handled ? result : 0;
 }
 
+// Ares-documented alternate prerequisite lists. The host parses the type's
+// side-table INI values; this adapter resolves each documented BuildingType
+// against verified engine registries and owned/installed building upgrades.
+static int YR_Ext_Prerequisite_Building_Owned(void *context, char const *name)
+{
+	HouseClass *house = (HouseClass *)context;
+	if (!house || !name || !*name) return -1;
+	StructType index = BuildingTypeClass::From_Name(name);
+	if (index == STRUCT_NONE || index < STRUCT_FIRST || index >= BuildingTypes.Count()) return -1;
+	BuildingTypeClass *required = BuildingTypes[index];
+	if (!required) return -1;
+	if (required->PowersUpBuilding[0] == '\0')
+		return house->ABQuantity.Value(index) > 0 ? 1 : 0;
+	for (int i = house->Buildings.Count() - 1; i >= 0; --i) {
+		BuildingClass *building = house->Buildings[i];
+		if (!building || building->House != house || building->IsInLimbo || !building->IsOn) continue;
+		if (building->Get_Mission() == MISSION_DECONSTRUCTION || building->MissionQueue == MISSION_DECONSTRUCTION) continue;
+		for (int level = 0; level < BUILDING_UPGRADE_MAX; ++level)
+			if (building->Upgrades[level] == required) return 1;
+	}
+	return 0;
+}
+
+int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *house, TechnoTypeClass const *type)
+{
+	return yr_ext_prerequisite_alternatives(type, (void *)house, YR_Ext_Prerequisite_Building_Owned);
+}
+
 // Dumps one type's INI section into the host table: the generic half of the
 // class-A conversion (tools/ini_converter.py proposes the rows). The host owns
 // the typed parsing; this only reads every entry of the section.
