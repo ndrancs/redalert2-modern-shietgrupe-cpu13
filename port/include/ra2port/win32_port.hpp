@@ -266,5 +266,7 @@ void set_launcher(const char *event_name, const char *message);
 // Name adapter used by YR's CCFileClass before it searches an opened MIX.
 // Returns a thread-local mapped name, or null when the original name applies.
 extern "C" char const *ra2port_mod_rename(char const *filename);
+extern "C" unsigned int ra2port_mod_string_generation();
+extern "C" int ra2port_mod_string_utf16(char const *label, unsigned short *output, unsigned int capacity);
 
 #endif

@@ -144,5 +144,9 @@ inline bool parse_csf(const std::string &data, StringTable &out, std::string *wh
     return parse_csf(data.data(), data.size(), out, why);
 }
 
+// Strict UTF-8 to UTF-16 conversion for mod string values. Invalid encodings
+// are rejected instead of being silently truncated or treated as Latin-1.
+bool utf8_to_utf16(const std::string &input, std::u16string &output, std::string *why = nullptr);
+
 }  // namespace modres
 }  // namespace ra2port

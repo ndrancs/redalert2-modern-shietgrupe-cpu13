@@ -335,9 +335,11 @@ const char *mod_dir() { return mod_root().empty() ? nullptr : mod_root().c_str()
 // ra2port_mod_string (Ares's glue, csf_ares.inc). A malformed section is
 // refused with a reason and leaves an empty table.
 modres::StringTable &mod_strings() { static modres::StringTable t; return t; }
+unsigned int &mod_strings_generation() { static unsigned int generation = 1; return generation; }
 
 void set_mod_strings(const std::string &ini_text)
 {
+    ++mod_strings_generation();
     mod_strings() = modres::StringTable{};
     if (ini_text.empty()) return;
     std::string why;
@@ -380,6 +382,26 @@ extern "C" bool ra2port_mod_string(int index, const char **label, const char **t
     *label = entries[(size_t)index].label.c_str();
     *text = entries[(size_t)index].text.c_str();
     return true;
+}
+
+extern "C" unsigned int ra2port_mod_string_generation()
+{
+    return mod_strings_generation();
+}
+
+extern "C" int ra2port_mod_string_utf16(char const *label, unsigned short *output, unsigned int capacity)
+{
+    if (!label) return -1;
+    const std::string *text = mod_strings().find(label);
+    if (!text) return -1;
+    std::u16string decoded;
+    if (!modres::utf8_to_utf16(*text, decoded)) return -2;
+    if (decoded.size() > 0x7FFFFFFF) return -2;
+    if (!output) return (int)decoded.size();
+    if (capacity <= decoded.size()) return -3;
+    for (size_t i = 0; i < decoded.size(); ++i) output[i] = (unsigned short)decoded[i];
+    output[decoded.size()] = 0;
+    return (int)decoded.size();
 }
 
 int host_path_missing() { return last_lookup; }

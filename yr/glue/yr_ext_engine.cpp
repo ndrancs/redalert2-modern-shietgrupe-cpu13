@@ -46,7 +46,88 @@
 #include "terrtype.h"
 #include "ra2port/yr_ext_host.h"
 
+#include <string.h>
+
 extern "C" char const *ra2port_mod_rename(char const *filename);
+extern "C" unsigned int ra2port_mod_string_generation();
+extern "C" int ra2port_mod_string_utf16(char const *label, unsigned short *output, unsigned int capacity);
+
+struct YRModStringCacheEntry {
+	char *label;
+	wchar_t *text;
+	YRModStringCacheEntry *next;
+};
+
+namespace {
+static YRModStringCacheEntry *yr_mod_string_cache = NULL;
+static unsigned int yr_mod_string_cache_generation = 0;
+
+void YR_Ext_Clear_Mod_String_Cache()
+{
+	while (yr_mod_string_cache) {
+		YRModStringCacheEntry *entry = yr_mod_string_cache;
+		yr_mod_string_cache = entry->next;
+		delete [] entry->label;
+		delete [] entry->text;
+		delete entry;
+	}
+}
+}
+
+// Stable UTF-16 side-table strings for mod.ini [Strings]. The game's
+// Narrow_To_Wide helper returns one of eight scratch buffers, so mod overrides
+// use their own cached allocations that remain valid for UI strings.
+wchar_t const *YR_Ext_Mod_String_LoadString(char const *label, char **extra,
+													char const *file, int line)
+{
+	(void)file;
+	(void)line;
+	if (!label) return NULL;
+	unsigned int generation = ra2port_mod_string_generation();
+	if (generation != yr_mod_string_cache_generation) {
+		YR_Ext_Clear_Mod_String_Cache();
+		yr_mod_string_cache_generation = generation;
+	}
+	for (YRModStringCacheEntry *entry = yr_mod_string_cache; entry; entry = entry->next) {
+		if (stricmp(entry->label, label) == 0) {
+			if (extra) *extra = NULL;
+			return entry->text;
+		}
+	}
+	int units = ra2port_mod_string_utf16(label, NULL, 0);
+	if (units < 0 || units > 8192) return NULL;
+	unsigned short *encoded = new unsigned short[units + 1];
+	wchar_t *wide = new wchar_t[units + 1];
+	if (!encoded || !wide) {
+		delete [] encoded;
+		delete [] wide;
+		return NULL;
+	}
+	if (ra2port_mod_string_utf16(label, encoded, (unsigned int)units + 1) != units) {
+		delete [] encoded;
+		delete [] wide;
+		return NULL;
+	}
+	static_assert(sizeof(wchar_t) == sizeof(unsigned short), "YR requires 16-bit wchar_t");
+	memcpy(wide, encoded, ((size_t)units + 1) * sizeof(unsigned short));
+	delete [] encoded;
+	unsigned int label_bytes = (unsigned int)strlen(label);
+	char *label_copy = new char[label_bytes + 1];
+	YRModStringCacheEntry *entry = new YRModStringCacheEntry;
+	if (!label_copy || !entry) {
+		delete [] label_copy;
+		delete entry;
+		delete [] wide;
+		return NULL;
+	}
+	memcpy(label_copy, label, label_bytes + 1);
+	entry->label = label_copy;
+	entry->text = wide;
+	entry->next = yr_mod_string_cache;
+	yr_mod_string_cache = entry;
+	if (extra) *extra = NULL;
+	return wide;
+}
 
 char const *YR_Ext_Mod_Rename(char const *filename)
 {

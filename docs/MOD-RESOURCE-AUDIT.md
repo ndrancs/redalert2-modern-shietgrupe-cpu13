@@ -145,7 +145,7 @@ Case-insensitive names | proved for the host resolver; MIX names are upper-cased
 RA2 vs YR variants | catalog has `Game=`, per-game selection keys, per-game write dir (`/YR`), combined app runs one engine | no resource-level isolation test; no RA2/YR fixture
 `rules.ini`/`art.ini`/`ai.ini` | loose overlay proved generically (`rules.ini`, `ART.INI`); engine reads them by name | no test that a mod MIX INI beats a base loose INI or vice versa (engine search order)
 Map packs | merged listing includes mod-only maps (`maps/b.map`); `MAPS*.MIX` opened from merged listing | no map-discovery test; no pack gatherer/unpacker (Lastowl has `gather_map_pack`); no mod map list test
-CSF strings | loose `strings/ra2md.csf` override proved; mod `STRINGS/RA2MD.CSF` wins | no CSF content/merge test; no custom-string mechanism; MO's CSF lives in a MIX
+CSF strings | bounded CSF parsing is host-tested; `mod.ini [Strings]` now overrides at the verified `StringTable::LoadString` entry and preserves stable UTF-16 results | extra CSF files in the mod folder or MIX archives are not yet loaded; MO's CSF remains unverified
 SHP/VXL/HVA, audio, theater | the same loose/MIX mechanism applies | no per-type fixtures or tests
 Custom MIX names | a mod-only `expandmo97.mix` resolves; wildcard MIX listing merges | the base engine never opens `EXPANDMO##.MIX`; custom names are not registered
 Archive remaps (`[Sources]`) | `wave/class-d-mod-sources` loads the bounded `SourceTable` from mod.ini and applies its ordered preferences in `MixFileClass::Offset`, logging an unavailable archive before normal-list fallback | per-mod engine fixture and asset precedence are not yet verified
@@ -215,10 +215,12 @@ archive-list walk. If an archive is not registered, log it and keep the normal
 walk as fallback. Per-mod engine fixtures still need to verify actual entry
 precedence and menu assets.
 
-IR-4. Add a CSF override hook: mod CSF tables from the mod folder and from its
-MIX archives loaded after the base tables, plus `[Strings]` over all of them,
-with an explicit precedence documented and tested. A missing or corrupt CSF
-must not crash and must produce a private diagnostic.
+IR-4. Partly implemented. `mod.ini [Strings]` now overrides the verified
+`StringTable::LoadString` call using a generation-scoped host side table with
+stable UTF-16 storage; malformed UTF-8 is rejected and logged. The existing
+bounded CSF parser remains host-tested, but automatic loading of additional CSF
+files from mod folders and MIX archives, precedence between those tables, and
+corrupt-file runtime diagnostics remain open.
 
 IR-5. Map discovery: merged listing of `maps/` and `MAPS*.MIX` across layers,
 map pack gathering for archives, and a test with two mods and the base.
