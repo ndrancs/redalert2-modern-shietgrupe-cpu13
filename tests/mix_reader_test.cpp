@@ -10,6 +10,7 @@ static int failed = 0;
 
 int main() {
     using namespace ra2port;
+    CHECK(MixReader::filename_crc("rulesmd.ini") == 0x1f674573u);
     CHECK(MixReader::filename_crc("rulesmd.ini") == MixReader::filename_crc("RULESMD.INI"));
     std::vector<unsigned char> b;
     put16(b, 2); put32(b, 5);
@@ -22,7 +23,7 @@ int main() {
     CHECK(!r.find(99));
     auto malformed = b; malformed[20] = 9; CHECK(!r.open(malformed, &error));
     malformed = b; malformed.pop_back(); CHECK(!r.open(malformed, &error));
-    malformed = b; malformed[6] = 20; CHECK(!r.open(malformed, &error)); // unsorted table
+    malformed = b; malformed[6] = 30; CHECK(!r.open(malformed, &error)); // unsorted table
     if (failed) return 1;
     std::puts("MIX reader: all checks passed"); return 0;
 }
