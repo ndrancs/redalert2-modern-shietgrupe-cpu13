@@ -60,7 +60,8 @@ namespace yr_ext {
 // ---- the stream's identity ---------------------------------------------------------
 
 inline constexpr std::uint32_t kSaveMagic = 0x31584559;   // "YEX1" little-endian
-inline constexpr std::uint16_t kSaveContainerVersion = 2;
+inline constexpr std::uint16_t kSaveContainerVersion = 3;
+inline constexpr std::uint16_t kSaveContainerPreviousVersion = 2;
 inline constexpr std::uint16_t kSaveContainerLegacyVersion = 1;
 inline constexpr std::size_t kSaveHeaderSize = 20;
 
@@ -121,8 +122,14 @@ struct SavedState {
     struct HouseStolenTech {
         std::uint64_t id = 0;
         std::uint32_t mask = 0;
+        std::uint32_t factory_plans = 0;
+    };
+    struct FactoryOwner {
+        std::uint64_t id = 0;
+        std::uint8_t initial_owner = 0;
     };
     std::vector<HouseStolenTech> houses;
+    std::vector<FactoryOwner> factories;
 };
 
 // ---- errors -----------------------------------------------------------------------
@@ -344,9 +351,18 @@ inline SaveError encode(SavedState const &state, std::vector<std::uint8_t> &out,
     payload.u32((std::uint32_t)state.houses.size());
     std::set<std::uint64_t> house_ids;
     for (SavedState::HouseStolenTech const &house : state.houses) {
-        if (!house.id || !house.mask || !house_ids.insert(house.id).second) return SaveError::bad_value;
+        if (!house.id || (!house.mask && !house.factory_plans) || !house_ids.insert(house.id).second) return SaveError::bad_value;
         payload.u64(house.id);
         payload.u32(house.mask);
+        payload.u32(house.factory_plans);
+    }
+    if (state.factories.size() > limits.max_objects) return SaveError::object_limit;
+    payload.u32((std::uint32_t)state.factories.size());
+    std::set<std::uint64_t> factory_ids;
+    for (SavedState::FactoryOwner const &factory : state.factories) {
+        if (!factory.id || factory.initial_owner >= 32 || !factory_ids.insert(factory.id).second) return SaveError::bad_value;
+        payload.u64(factory.id);
+        payload.u8(factory.initial_owner);
     }
 
     detail::SaveWriter header;
@@ -386,7 +402,8 @@ inline SaveError decode(std::uint8_t const *data, std::size_t size, SavedState &
     header.u32(payload_size);
     header.u32(checksum);
     if (magic != kSaveMagic) return SaveError::bad_magic;
-    if (container != kSaveContainerVersion && container != kSaveContainerLegacyVersion) return SaveError::container_version;
+    if (container != kSaveContainerVersion && container != kSaveContainerPreviousVersion &&
+        container != kSaveContainerLegacyVersion) return SaveError::container_version;
     if (profile_id != profile.id) return SaveError::profile;
     if (revision != profile.revision) return SaveError::profile_revision;
     if (flags != 0) return SaveError::bad_flags;
@@ -435,7 +452,7 @@ inline SaveError decode(std::uint8_t const *data, std::size_t size, SavedState &
         }
         result.objects.push_back(std::move(object));
     }
-    if (container == kSaveContainerVersion) {
+    if (container == kSaveContainerVersion || container == kSaveContainerPreviousVersion) {
         std::uint32_t house_count = 0;
         if (!payload.u32(house_count)) return SaveError::truncated;
         if (house_count > 64) return SaveError::object_limit;
@@ -444,8 +461,22 @@ inline SaveError decode(std::uint8_t const *data, std::size_t size, SavedState &
         for (std::uint32_t i = 0; i < house_count; ++i) {
             SavedState::HouseStolenTech house;
             if (!payload.u64(house.id) || !payload.u32(house.mask)) return SaveError::truncated;
-            if (!house.id || !house.mask || !house_ids.insert(house.id).second) return SaveError::bad_value;
+            if (container == kSaveContainerVersion && !payload.u32(house.factory_plans)) return SaveError::truncated;
+            if (!house.id || (!house.mask && !house.factory_plans) || !house_ids.insert(house.id).second) return SaveError::bad_value;
             result.houses.push_back(house);
+        }
+        if (container == kSaveContainerVersion) {
+            std::uint32_t factory_count = 0;
+            if (!payload.u32(factory_count)) return SaveError::truncated;
+            if (factory_count > limits.max_objects) return SaveError::object_limit;
+            std::set<std::uint64_t> factory_ids;
+            result.factories.reserve(factory_count);
+            for (std::uint32_t i = 0; i < factory_count; ++i) {
+                SavedState::FactoryOwner factory;
+                if (!payload.u64(factory.id) || !payload.u8(factory.initial_owner)) return SaveError::truncated;
+                if (!factory.id || factory.initial_owner >= 32 || !factory_ids.insert(factory.id).second) return SaveError::bad_value;
+                result.factories.push_back(factory);
+            }
         }
     }
     if (!payload.at_end()) return SaveError::trailing_data;

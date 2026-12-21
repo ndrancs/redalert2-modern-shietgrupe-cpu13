@@ -1,5 +1,28 @@
 # Progress
 
+## 2026-12-22 FactoryOwners batch
+
+- Added a clean-room Ares FactoryOwners policy adapter: case-sensitive? No; country
+  IDs are resolved by the engine's verified HouseType registry; duplicate country
+  entries are collapsed, invalid names are logged and masked to vanilla.
+- Added host-side initial factory ownership, capture/permanent-plan handling,
+  `HasAllPlans` evaluation for factory types and installed upgrades, AI building
+  exception, and save/load persistence using stable object/house IDs. Saved class
+  layouts remain unchanged. The extension save container now writes version 3 and
+  reads versions 1 and 2 as well.
+- Native fixups target exact pinned YR constructor, capture and `Can_Build` source
+  sites. No Ares implementation source or YRpp headers were reused.
+- Host verification: `python3 -B tools/preflight.py --host` (all tests passed).
+  Fixup generation, overlap check against `.reference/ra2yr-ares/fixups.json`,
+  and tracker checks: `python3 -B tools/preflight.py --python --ares-fixups
+  .reference/ra2yr-ares/fixups.json` (passed). No Android build or gameplay test
+  has run for this batch yet.
+- Evidence-backed new behavior count for this batch: 0 Phobos, 8 Ares-compatible
+  host-tested behaviors. These counts are not a release total; the 50+50 target
+  remains unmet. Keep gameplay validation at 0 until an actual game test.
+- Next: compile the changed native YR units, then add save/load and capture checks
+  against an actual mod configuration before counting this as runtime integrated.
+
 Updated 2026-12-12. Details and evidence: `docs/ANDROID-PORT.md`.
 
 ## Working on Android (verified on the device)

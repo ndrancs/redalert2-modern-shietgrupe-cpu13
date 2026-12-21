@@ -3026,6 +3026,24 @@
    "old": "\tInit_Expansion_Files();\n\treturn true;",
    "new": "\tInit_Expansion_Files();\n\textern void Yr_Load_Mod_CSF_Layers();\n\tYr_Load_Mod_CSF_Layers();\n\treturn true;",
    "why": "Load numbered mod CSF layers after Init_Expansion_Files registers expansion archives, so CCFileClass can resolve archive-resident tables. The exact lifecycle call is from the pinned reconstructed YR source."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tInit();\n\n\tFactoryPtrTracker.Add(this);",
+   "new": "\tInit();\n\t{ extern void YR_Ext_Building_Factory_Owner_Initialized(BuildingClass *); YR_Ext_Building_Factory_Owner_Initialized(this); }\n\n\tFactoryPtrTracker.Add(this);",
+   "why": "Record each building's country at its verified post-Init constructor seam in a host side table. FactoryOwners must use initial owner across capture; no saved class layout changes."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "bool BuildingClass::Captured(HouseClass * newowner, bool announce)\n{\n\tif (newowner != House) {",
+   "new": "bool BuildingClass::Captured(HouseClass * newowner, bool announce)\n{\n\tif (newowner != House) {\n\t\t{ extern void YR_Ext_Building_Factory_Owner_Captured(BuildingClass *, HouseClass *); YR_Ext_Building_Factory_Owner_Captured(this, newowner); }",
+   "why": "The pinned YR source gives the exact capture method and new owner before its original ownership changes. Permanently grant plans only for an INI-selected FactoryOwners.Permanent building type, using the preserved initial country in host state."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (!Is_Human_Player()) return(1);",
+   "new": "\t\t{ extern int YR_Ext_House_Factory_Owners(HouseClass const *, TechnoTypeClass const *); int yr_factory_owner = YR_Ext_House_Factory_Owners(this, ttype); if (yr_factory_owner == 0) return(0); }\n\t\tif (!Is_Human_Player()) return(1);",
+   "why": "Check the documented FactoryOwners restriction before the verified human/AI prerequisite split. The adapter collects initial origins of owned factory buildings and permanent plans; AI building exceptions are implemented by the host policy. Unsupported input is masked to vanilla."
   }
  ]
 }

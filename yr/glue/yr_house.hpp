@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <string>
@@ -713,6 +714,88 @@ inline StolenTechPrerequisiteDecision stolen_tech_prerequisites(
     out.configured = !indices.empty();
     if (disabled) return out; // documented -1 sentinel disables the requirement
     for (int index : indices) if (!has_tech || !has_tech(index)) out.satisfied = false;
+    return out;
+}
+
+// Ares-documented FactoryOwners production policy. Factory provenance is the
+// country that first owned each factory; capture does not rewrite that value.
+// Permanent plans are stored separately and survive loss of their source
+// building. The engine adapter supplies these country ids from host-side
+// registries and must not add fields to saved engine classes.
+struct FactoryOwnerPolicy {
+    std::vector<int> allowed;
+    std::vector<int> forbidden;
+    bool malformed = false;
+};
+
+struct FactoryOwnerDecision {
+    bool configured = false;
+    bool allowed = true;
+    bool malformed = false;
+};
+
+inline FactoryOwnerPolicy parse_factory_owner_policy(
+    std::string const &allowed_text, std::string const &forbidden_text,
+    std::function<int(std::string const &)> const &resolve)
+{
+    FactoryOwnerPolicy out;
+    auto parse = [&](std::string const &text, std::vector<int> &ids) {
+        if (text.size() > 4096) { out.malformed = true; return; }
+        size_t at = 0;
+        while (at <= text.size()) {
+            size_t end = text.find(',', at);
+            if (end == std::string::npos) end = text.size();
+            size_t first = at, last = end;
+            while (first < last && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r' || text[first] == '\n')) ++first;
+            while (last > first && (text[last - 1] == ' ' || text[last - 1] == '\t' || text[last - 1] == '\r' || text[last - 1] == '\n')) --last;
+            if (last > first) {
+                std::string name = text.substr(first, last - first);
+                int id = name.size() <= 64 && resolve ? resolve(name) : -1;
+                if (id < 0 || id >= 32) { out.malformed = true; return; }
+                if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
+                if (ids.size() > 32) { out.malformed = true; return; }
+            }
+            if (end == text.size()) break;
+            at = end + 1;
+        }
+    };
+    parse(allowed_text, out.allowed);
+    if (!out.malformed) parse(forbidden_text, out.forbidden);
+    if (out.malformed) { out.allowed.clear(); out.forbidden.clear(); }
+    return out;
+}
+
+inline FactoryOwnerDecision factory_owner_decision(
+    FactoryOwnerPolicy const &policy, std::vector<int> const &live_factory_origins,
+    std::uint32_t permanent_plan_mask, bool is_building, bool is_ai)
+{
+    FactoryOwnerDecision out;
+    out.malformed = policy.malformed;
+    if (out.malformed) return out; // unsupported config is masked to vanilla
+    out.configured = !policy.allowed.empty() || !policy.forbidden.empty();
+    if (!out.configured || (is_ai && is_building)) return out;
+
+    auto contains = [](std::vector<int> const &values, int id) {
+        return std::find(values.begin(), values.end(), id) != values.end();
+    };
+    bool eligible = false;
+    bool has_any_source = false;
+    for (int id : live_factory_origins) {
+        if (id < 0 || id >= 32) continue;
+        has_any_source = true;
+        bool permitted = policy.allowed.empty() || contains(policy.allowed, id);
+        if (permitted && !contains(policy.forbidden, id)) eligible = true;
+    }
+    for (int id = 0; id < 32; ++id) {
+        if (!(permanent_plan_mask & (std::uint32_t(1) << id))) continue;
+        has_any_source = true;
+        bool permitted = policy.allowed.empty() || contains(policy.allowed, id);
+        if (permitted && !contains(policy.forbidden, id)) eligible = true;
+    }
+    // An allow list requires at least one eligible source. A forbid-only list
+    // blocks only when the player's complete source set is forbidden.
+    out.allowed = !policy.allowed.empty() ? eligible
+        : (policy.forbidden.empty() || !has_any_source || eligible);
     return out;
 }
 

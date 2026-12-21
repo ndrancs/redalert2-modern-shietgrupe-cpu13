@@ -330,6 +330,18 @@ std::map<void *, std::uint32_t> &house_stolen_techs()
     return all;
 }
 
+std::map<void *, int> &building_factory_origins()
+{
+    static std::map<void *, int> all;
+    return all;
+}
+
+std::map<void *, std::uint32_t> &house_factory_plans()
+{
+    static std::map<void *, std::uint32_t> all;
+    return all;
+}
+
 // Every INI value of each loaded type, keyed by the type pointer and the key
 // name: the generic half of the class-A conversion (the seam dumps a section,
 // the consumers parse what they need).
@@ -541,6 +553,9 @@ void ext_reset()
     unit_dump_rate().clear();
     unit_load_rate().clear();
     house_parallel().clear();
+    house_stolen_techs().clear();
+    building_factory_origins().clear();
+    house_factory_plans().clear();
     ini_values().clear();
     build_limit_groups().clear();
     cached_type_names().clear();
@@ -1514,14 +1529,33 @@ int yr_ext_save_write(yr_ext_object_id_fn id_of, yr_ext_object_type_fn type_of,
     std::vector<std::uint8_t> bytes;
     yr_ext::SaveError error = yr_ext::snapshot(live_tables(), save, state);
     if (error == yr_ext::SaveError::none && house_id_of) {
+        std::map<std::uint64_t, yr_ext::SavedState::HouseStolenTech> saved_houses;
         for (auto const &entry : house_stolen_techs()) {
             if (!entry.second) continue;
             unsigned long long id = house_id_of(entry.first, context);
             if (!id) continue;
-            state.houses.push_back(yr_ext::SavedState::HouseStolenTech{(std::uint64_t)id, entry.second});
+            auto &saved = saved_houses[(std::uint64_t)id];
+            saved.id = (std::uint64_t)id;
+            saved.mask = entry.second;
         }
-        std::sort(state.houses.begin(), state.houses.end(),
-                  [](yr_ext::SavedState::HouseStolenTech const &a, yr_ext::SavedState::HouseStolenTech const &b) {
+        for (auto const &entry : house_factory_plans()) {
+            if (!entry.second) continue;
+            unsigned long long id = house_id_of(entry.first, context);
+            if (!id) continue;
+            auto &saved = saved_houses[(std::uint64_t)id];
+            saved.id = (std::uint64_t)id;
+            saved.factory_plans = entry.second;
+        }
+        for (auto const &entry : saved_houses) state.houses.push_back(entry.second);
+    }
+    if (error == yr_ext::SaveError::none && id_of) {
+        for (auto const &entry : building_factory_origins()) {
+            unsigned long long id = id_of(entry.first, context);
+            if (!id) continue;
+            state.factories.push_back(yr_ext::SavedState::FactoryOwner{(std::uint64_t)id, (std::uint8_t)entry.second});
+        }
+        std::sort(state.factories.begin(), state.factories.end(),
+                  [](yr_ext::SavedState::FactoryOwner const &a, yr_ext::SavedState::FactoryOwner const &b) {
                       return a.id < b.id;
                   });
     }
@@ -1684,13 +1718,22 @@ int yr_ext_save_read(yr_ext_find_fn find, yr_ext_object_type_fn type_of,
     }
     std::fprintf(stderr, "ext: saved state applied: %u object(s), %u effect(s)\n",
                  result.objects, result.effects);
-    if (house_of) {
+    {
         yr_ext::SavedState state;
         yr_ext::SaveError error = yr_ext::decode(techno_bytes, state, limits);
-        if (error != yr_ext::SaveError::none) report_save_error("stolen-tech state not applied", error);
-        else for (yr_ext::SavedState::HouseStolenTech const &saved : state.houses) {
+        if (error != yr_ext::SaveError::none) report_save_error("house/factory extension state not applied", error);
+        else {
+            if (house_of) for (yr_ext::SavedState::HouseStolenTech const &saved : state.houses) {
             void *house = house_of((unsigned long long)saved.id, context);
-            if (house) house_stolen_techs()[house] = saved.mask;
+            if (house) {
+                if (saved.mask) house_stolen_techs()[house] = saved.mask;
+                if (saved.factory_plans) house_factory_plans()[house] = saved.factory_plans;
+            }
+        }
+            for (yr_ext::SavedState::FactoryOwner const &saved : state.factories) {
+                void *factory = find ? find((unsigned long long)saved.id, context) : nullptr;
+                if (factory) building_factory_origins()[factory] = saved.initial_owner;
+            }
         }
     }
     if (!rad_bytes.empty()) {
@@ -1708,6 +1751,8 @@ void yr_ext_save_begin(void)
     techno_shields().clear();
     techno_types().clear();
     house_stolen_techs().clear();
+    building_factory_origins().clear();
+    house_factory_plans().clear();
     bullet_trajectories().clear();
     // Radiation state is not in the save stream: the loaded sites start
     // untyped, so stale entries keyed by reused addresses must go.
@@ -2357,6 +2402,76 @@ int yr_ext_prerequisite_stolen_techs(void const *type_key, void const *house_key
     }
     if (!decision.configured) return 0;
     return decision.satisfied ? 1 : -1;
+}
+
+int yr_ext_factory_owners_allowed(void const *type_key, int const *live_origins,
+                                  int origin_count, unsigned int permanent_plan_mask,
+                                  int is_building, int is_ai,
+                                  yr_ext_factory_owner_resolve_fn resolve, void *context)
+{
+    if (!ext_enabled() || !type_key) return 1;
+    bool has_allowed = yr_ext_ini_has(type_key, "FactoryOwners") != 0;
+    bool has_forbidden = yr_ext_ini_has(type_key, "FactoryOwners.Forbidden") != 0;
+    if (!has_allowed && !has_forbidden) return 1;
+    if (origin_count < 0 || origin_count > 256 || (origin_count && !live_origins) || !resolve) {
+        static std::set<void const *> warned;
+        if (warned.insert(type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported FactoryOwners adapter input; using vanilla production check\n", type_key);
+        return -1;
+    }
+    yr_ext::FactoryOwnerPolicy policy = yr_ext::parse_factory_owner_policy(
+        has_allowed ? yr_ext_ini_string(type_key, "FactoryOwners") : "",
+        has_forbidden ? yr_ext_ini_string(type_key, "FactoryOwners.Forbidden") : "",
+        [resolve, context](std::string const &name) { return resolve(context, name.c_str()); });
+    std::vector<int> origins;
+    origins.reserve((size_t)origin_count);
+    for (int i = 0; i < origin_count; ++i) origins.push_back(live_origins[i]);
+    yr_ext::FactoryOwnerDecision decision = yr_ext::factory_owner_decision(
+        policy, origins, (std::uint32_t)permanent_plan_mask, is_building != 0, is_ai != 0);
+    if (decision.malformed) {
+        static std::set<void const *> warned;
+        if (warned.insert(type_key).second)
+            fprintf(stderr, "yr-ext: type@%p: unsupported FactoryOwners country; using vanilla production check\n", type_key);
+        return -1;
+    }
+    return decision.allowed ? 1 : 0;
+}
+
+int yr_ext_building_factory_owner_register(void *building_key, int initial_owner)
+{
+    if (!ext_enabled() || !building_key || initial_owner < 0 || initial_owner >= 32) return -1;
+    auto inserted = building_factory_origins().emplace(building_key, initial_owner);
+    return inserted.first->second;
+}
+
+int yr_ext_building_factory_owner(void const *building_key)
+{
+    if (!building_key) return -1;
+    auto found = building_factory_origins().find((void *)building_key);
+    return found == building_factory_origins().end() ? -1 : found->second;
+}
+
+int yr_ext_building_factory_owner_capture(void *building_key, void const *building_type_key,
+                                          void *new_house_key)
+{
+    if (!ext_enabled() || !building_key || !building_type_key || !new_house_key) return 0;
+    auto found = building_factory_origins().find(building_key);
+    if (found == building_factory_origins().end()) return 0;
+    if (!yr_ext_ini_bool((void *)building_type_key, "FactoryOwners.Permanent", 0)) return 0;
+    house_factory_plans()[new_house_key] |= (std::uint32_t(1) << found->second);
+    return 1;
+}
+
+void yr_ext_building_factory_owner_forget(void *building_key)
+{
+    if (building_key) building_factory_origins().erase(building_key);
+}
+
+unsigned int yr_ext_house_factory_plan_mask(void const *house_key)
+{
+    if (!house_key) return 0;
+    auto found = house_factory_plans().find((void *)house_key);
+    return found == house_factory_plans().end() ? 0u : found->second;
 }
 
 int yr_ext_building_steal_tech(void const *building_type_key, void *house_key)

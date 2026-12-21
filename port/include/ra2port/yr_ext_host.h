@@ -455,6 +455,21 @@ int yr_ext_required_theater(void const *type_key, char const *current_theater);
 int yr_ext_house_mark_stolen_tech(void *house_key, int index);
 int yr_ext_house_has_stolen_tech(void const *house_key, int index);
 int yr_ext_prerequisite_stolen_techs(void const *type_key, void const *house_key);
+
+/* Ares FactoryOwners policy. owner IDs and permanent_plan_mask use the
+ * engine's 0..31 country indices. Returns 1 allowed, 0 denied, and -1 for
+ * malformed configured input (the caller must mask unsupported input). */
+typedef int (*yr_ext_factory_owner_resolve_fn)(void *context, char const *country);
+int yr_ext_factory_owners_allowed(void const *type_key, int const *live_origins,
+                                  int origin_count, unsigned int permanent_plan_mask,
+                                  int is_building, int is_ai,
+                                  yr_ext_factory_owner_resolve_fn resolve, void *context);
+int yr_ext_building_factory_owner_register(void *building_key, int initial_owner);
+int yr_ext_building_factory_owner(void const *building_key);
+int yr_ext_building_factory_owner_capture(void *building_key, void const *building_type_key,
+                                          void *new_house_key);
+void yr_ext_building_factory_owner_forget(void *building_key);
+unsigned int yr_ext_house_factory_plan_mask(void const *house_key);
 int yr_ext_building_steal_tech(void const *building_type_key, void *house_key);
 
 /* The site the weapon created (or added to) takes the weapon's RadType; the

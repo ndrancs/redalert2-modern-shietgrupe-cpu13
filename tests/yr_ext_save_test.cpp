@@ -196,7 +196,8 @@ void test_round_trip()
     CHECK(state.objects[0].shield.present == false);
     CHECK(state.objects[1].effects.empty());
     CHECK(state.objects[1].shield.present && state.objects[1].shield.current == 40);
-    state.houses.push_back(SavedState::HouseStolenTech{7, 0x80000001u});
+    state.houses.push_back(SavedState::HouseStolenTech{7, 0x80000001u, 0x00000004u});
+    state.factories.push_back(SavedState::FactoryOwner{55, 2});
 
     // One object holding both an AttachEffect and a shield is one record, not a
     // duplicate id (the two tables are merged by object).
@@ -218,6 +219,8 @@ void test_round_trip()
     CHECK(decoded.objects[0].effects[1].remaining == 3);
     CHECK(decoded.houses.size() == 1);
     CHECK(decoded.houses[0].id == 7 && decoded.houses[0].mask == 0x80000001u);
+    CHECK(decoded.houses[0].factory_plans == 0x00000004u);
+    CHECK(decoded.factories.size() == 1 && decoded.factories[0].id == 55 && decoded.factories[0].initial_owner == 2);
 
     Tables target;
     Objects loaded;
@@ -279,7 +282,7 @@ void test_empty()
     CHECK(state.objects.empty());
     std::vector<std::uint8_t> bytes;
     CHECK(encode(state, bytes) == SaveError::none);
-    CHECK(bytes.size() == kSaveHeaderSize + 8);   // object count + house-state count
+    CHECK(bytes.size() == kSaveHeaderSize + 12);  // object, house-state and factory-origin counts
 
     LoadResult result = load(bytes, tables.view(), objects.load_context());
     CHECK(result.error == SaveError::none);
@@ -349,7 +352,7 @@ void test_bad_streams()
     damaged[0] ^= 0xFF;
     CHECK(decode(damaged, decoded) == SaveError::bad_magic);
     damaged = bytes;
-    damaged[4] = 3;
+    damaged[4] = 4;
     CHECK(decode(damaged, decoded) == SaveError::container_version);
     damaged = bytes;
     damaged[6] = 9;

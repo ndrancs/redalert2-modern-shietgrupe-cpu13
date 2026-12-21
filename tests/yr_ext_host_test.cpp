@@ -49,6 +49,51 @@ int prerequisite_owned(void *opaque, char const *name)
     return fixture->owned.count(name) ? 1 : 0;
 }
 
+int factory_owner_resolve(void *, char const *name)
+{
+    if (!name) return -1;
+    if (std::string(name) == "Americans") return 0;
+    if (std::string(name) == "Russians") return 1;
+    return -1;
+}
+
+void test_factory_owners_bridge()
+{
+    int type = 86;
+    int origins[] = {1};
+    yr_ext_ini_store(&type, "FactoryOwners", "Americans");
+    CHECK(yr_ext_factory_owners_allowed(&type, origins, 1, 0, 0, 0,
+                                        factory_owner_resolve, nullptr) == 0);
+    origins[0] = 0;
+    CHECK(yr_ext_factory_owners_allowed(&type, origins, 1, 0, 0, 0,
+                                        factory_owner_resolve, nullptr) == 1);
+    yr_ext_ini_store(&type, "FactoryOwners", nullptr);
+    yr_ext_ini_store(&type, "FactoryOwners.Forbidden", "Russians");
+    origins[0] = 1;
+    CHECK(yr_ext_factory_owners_allowed(&type, origins, 1, 0, 0, 0,
+                                        factory_owner_resolve, nullptr) == 0);
+    CHECK(yr_ext_factory_owners_allowed(&type, origins, 1, 0, 1, 1,
+                                        factory_owner_resolve, nullptr) == 1);
+    CHECK(yr_ext_factory_owners_allowed(&type, origins, 1, 0, 0, 1,
+                                        factory_owner_resolve, nullptr) == 0);
+    yr_ext_ini_store(&type, "FactoryOwners.Forbidden", "UnknownCountry");
+    CHECK(yr_ext_factory_owners_allowed(&type, origins, 1, 0, 0, 0,
+                                        factory_owner_resolve, nullptr) == -1);
+    yr_ext_ini_store(&type, "FactoryOwners.Forbidden", nullptr);
+
+    int building = 87, building_type = 88, captured_house = 89;
+    CHECK(yr_ext_building_factory_owner_register(&building, 0) == 0);
+    CHECK(yr_ext_building_factory_owner_register(&building, 1) == 0); // capture never rewrites origin
+    CHECK(yr_ext_building_factory_owner(&building) == 0);
+    CHECK(yr_ext_building_factory_owner_capture(&building, &building_type, &captured_house) == 0);
+    yr_ext_ini_store(&building_type, "FactoryOwners.Permanent", "yes");
+    CHECK(yr_ext_building_factory_owner_capture(&building, &building_type, &captured_house) == 1);
+    CHECK(yr_ext_house_factory_plan_mask(&captured_house) == 1u);
+    yr_ext_building_factory_owner_forget(&building);
+    CHECK(yr_ext_building_factory_owner(&building) == -1);
+    yr_ext_ini_store(&building_type, "FactoryOwners.Permanent", nullptr);
+}
+
 int build_limit_owned(void *opaque, char const *name, int include_deploy,
                       char const *const *targets, int target_count, int *supported)
 {
@@ -352,16 +397,23 @@ void save_and_load()
     auto house_of = [](unsigned long long id, void *) -> void * { return (void *)(uintptr_t)id; };
     int house = 22;
     CHECK(yr_ext_house_mark_stolen_tech(&house, 11) == 1);
+    int building = 23, building_type = 24;
+    CHECK(yr_ext_building_factory_owner_register(&building, 0) == 0);
+    yr_ext_ini_store(&building_type, "FactoryOwners.Permanent", "yes");
+    CHECK(yr_ext_building_factory_owner_capture(&building, &building_type, &house) == 1);
 
     std::string block;
     CHECK(yr_ext_save_write(id_of, type_of, site_id, cell_xy, house_id, write, &block) > 4);
     // A load begins: the per-object tables are empty, as after Clear_Scenario.
     yr_ext_save_begin();
     CHECK(yr_ext_house_has_stolen_tech(&house, 11) == 0);
+    CHECK(yr_ext_building_factory_owner(&building) == -1);
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 30);
     std::string remaining = block;
     CHECK(yr_ext_save_read(find, type_of, site_of, cell_at, house_of, read, &remaining) > 0);
     CHECK(yr_ext_house_has_stolen_tech(&house, 11) == 1);
+    CHECK(yr_ext_house_factory_plan_mask(&house) == 1u);
+    CHECK(yr_ext_building_factory_owner(&building) == 0);
     // The saved shield (70 hp left) is back and absorbs again.
     CHECK(yr_ext_techno_damage(techno, nullptr, 30) == 0);
     // A saved block whose owner type no longer matches is refused as a whole.
@@ -375,6 +427,7 @@ void save_and_load()
     std::string third = block;
     CHECK(yr_ext_save_read(no_object, type_of, site_of, cell_at, house_of, read, &third) == 0);
     yr_ext_techno_destroy(techno);
+    yr_ext_ini_store(&building_type, "FactoryOwners.Permanent", nullptr);
 }
 
 // A bullet type with Trajectory=Straight drives the per-bullet table: Unlimbo
@@ -1333,6 +1386,7 @@ int main(int argc, char **argv)
     test_negative_prerequisite_bridge();
     test_required_theater_bridge();
     test_stolen_tech_prerequisite_bridge();
+    test_factory_owners_bridge();
 
     // Last: a reset tears the shared state down, so nothing after it may
     // depend on the registries loaded above.

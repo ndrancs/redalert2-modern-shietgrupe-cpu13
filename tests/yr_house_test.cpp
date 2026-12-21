@@ -395,6 +395,36 @@ void test_prerequisite_alternatives()
     CHECK(parse_prerequisite_buildings(" GAPILE, GATECH ", &malformed).size() == 2 && !malformed);
 }
 
+void test_factory_owners()
+{
+    auto resolve = [](std::string const &name) {
+        if (name == "Americans") return 0;
+        if (name == "Russians") return 1;
+        if (name == "YuriCountry") return 2;
+        return -1;
+    };
+    FactoryOwnerPolicy allied = parse_factory_owner_policy(" Americans, Americans ", "", resolve);
+    CHECK(!allied.malformed && allied.allowed == std::vector<int>{0});
+    FactoryOwnerPolicy invalid = parse_factory_owner_policy("MissingCountry", "", resolve);
+    CHECK(invalid.malformed && invalid.allowed.empty());
+
+    auto denied = factory_owner_decision(allied, {1}, 0, false, false);
+    CHECK(denied.configured && !denied.allowed);
+    auto captured = factory_owner_decision(allied, {0}, 0, false, false);
+    CHECK(captured.allowed); // current captor is irrelevant; original owner is 0
+    auto permanent = factory_owner_decision(allied, {}, std::uint32_t(1) << 0, false, false);
+    CHECK(permanent.allowed); // permanent plan survives loss of its factory
+    auto temporary_lost = factory_owner_decision(allied, {}, 0, false, false);
+    CHECK(!temporary_lost.allowed); // HasAllPlans is supplied only while the building exists
+
+    FactoryOwnerPolicy forbidden = parse_factory_owner_policy("", "Russians", resolve);
+    CHECK(!factory_owner_decision(forbidden, {1}, 0, false, false).allowed);
+    CHECK(factory_owner_decision(forbidden, {1, 0}, 0, false, false).allowed);
+    CHECK(factory_owner_decision(forbidden, {1}, 0, true, true).allowed); // documented AI building exception
+    CHECK(!factory_owner_decision(forbidden, {1}, 0, false, true).allowed); // units remain restricted for AI
+    CHECK(factory_owner_decision(invalid, {1}, 0, false, false).allowed); // malformed config is masked
+}
+
 }  // namespace
 
 int main()
@@ -408,6 +438,7 @@ int main()
     test_adjacent();
     test_build_limit();
     test_prerequisite_alternatives();
+    test_factory_owners();
 
     if (failures) {
         std::fprintf(stderr, "house: %d check(s) failed\n", failures);

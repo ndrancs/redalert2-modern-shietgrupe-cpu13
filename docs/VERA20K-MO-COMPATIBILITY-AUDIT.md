@@ -66,5 +66,11 @@ source out of a public APK and record provenance per subsystem.
   uncommitted batch; it requires Android CI and install validation.
 - `Prerequisite.Lists`, `Negative`, `RequiredTheaters`, and `StolenTechs` have
   host regression coverage. No Mental Omega gameplay validation has been done.
-- Next subsystem: FactoryOwners; release status remains not ready for a claim
-  of broad Ares or Mental Omega compatibility.
+- FactoryOwners now has a clean-room host policy and C bridge, exact pinned YR
+  constructor/capture/`Can_Build` fixups, side-table provenance and plan state,
+  and versioned save/load fields. Host regression tests cover ownership lists,
+  capture, plans, AI behavior and save/load. Native unit compilation and live
+  mod gameplay are still outstanding, so this work is not yet runtime-integrated
+  evidence and does not establish broad Ares or Mental Omega compatibility.
+- Next subsystem: finish FactoryOwners runtime validation and real-mod capture/
+  save-load tests, then take the next MO-used Phobos subsystem as a batch.

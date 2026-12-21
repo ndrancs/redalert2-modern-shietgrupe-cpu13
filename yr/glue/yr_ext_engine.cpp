@@ -556,6 +556,7 @@ void YR_Ext_House_Factory_Destroyed(BuildingClass *factory)
 {
 	if (!factory) return;
 	yr_ext_house_factory_destroyed(factory);
+	yr_ext_building_factory_owner_forget(factory);
 }
 
 namespace {
@@ -745,6 +746,52 @@ int YR_Ext_House_Prerequisite_Alternatives(HouseClass const *house, TechnoTypeCl
 int YR_Ext_House_Prerequisite_Stolen_Techs(HouseClass const *house, TechnoTypeClass const *type)
 {
 	return yr_ext_prerequisite_stolen_techs(type, house);
+}
+
+static int YR_Ext_Factory_Owner_Resolve(void *, char const *name)
+{
+	if (!name || !*name) return -1;
+	HousesType owner = HouseTypeClass::From_Name(name);
+	return owner >= HOUSE_FIRST && owner < HouseTypes.Count() && owner < 32 ? (int)owner : -1;
+}
+
+int YR_Ext_House_Factory_Owners(HouseClass const *house, TechnoTypeClass const *type)
+{
+	if (!house || !type) return -1;
+	int origins[256];
+	int count = 0;
+	unsigned int plans = yr_ext_house_factory_plan_mask(house);
+	for (int i = 0; i < house->Buildings.Count(); ++i) {
+		BuildingClass *building = house->Buildings[i];
+		if (!building || building->House != house || building->IsInLimbo || !building->Class || !building->Class->Is_Factory()) continue;
+		int origin = yr_ext_building_factory_owner(building);
+		if (origin < 0 || origin >= 32) return -1;
+		if (count >= 256) return -1;
+		origins[count++] = origin;
+		if (yr_ext_ini_bool(building->Class, "FactoryOwners.HasAllPlans", 0))
+			plans |= (1u << origin);
+		for (int level = 0; level < BUILDING_UPGRADE_MAX; ++level)
+			if (building->Upgrades[level] &&
+				yr_ext_ini_bool(building->Upgrades[level], "FactoryOwners.HasAllPlans", 0))
+				plans |= (1u << origin);
+	}
+	return yr_ext_factory_owners_allowed(type, origins, count, plans,
+		type->Fetch_RTTI() == RTTI_BUILDINGTYPE, house->Is_Human_Player() ? 0 : 1,
+		YR_Ext_Factory_Owner_Resolve, 0);
+}
+
+void YR_Ext_Building_Factory_Owner_Initialized(BuildingClass *building)
+{
+	if (!building || !building->House) return;
+	yr_ext_building_factory_owner_register(building, (int)building->House->Class->House);
+}
+
+void YR_Ext_Building_Factory_Owner_Captured(BuildingClass *building, HouseClass *newowner)
+{
+	if (!building || !newowner) return;
+	yr_ext_building_factory_owner_capture(building, building->Class, newowner);
+	for (int i = 0; i < BUILDING_UPGRADE_MAX; ++i)
+		if (building->Upgrades[i]) yr_ext_building_factory_owner_capture(building, building->Upgrades[i], newowner);
 }
 
 void YR_Ext_Building_Steal_Tech(BuildingClass *building, HouseClass *house)
