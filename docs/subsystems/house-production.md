@@ -55,9 +55,7 @@ or host-tested by the engine today.
 
 `yr/glue/yr_house.hpp` - pure C++ models (no game headers) of the parts of the
 subsystem whose logic does not need an engine seam, with
-`tests/yr_house_test.cpp` (36 checks, compiled and run locally with
-`g++ -std=c++17 -Wall -Wextra`; ASan/UBSan runs in CI where the sanitizer
-runtimes exist):
+`tests/yr_house_test.cpp` (compiled in the CI host and ASan/UBSan lanes):
 
 | Model | Phobos origin | Covered behaviour |
 |---|---|---|
@@ -68,13 +66,14 @@ runtimes exist):
 | `FactoryCounts`, `factory_count_without_non_mfb` | `HouseExt::GetFactoryCountWithoutNonMFB` | ExcludeFromMultipleFactoryBonus subtraction per factory kind, clamped at 0 |
 | `GrindingRules`, `can_grind` | `BuildingExt::CanGrindTechno` | AllowOwner/AllowAllies switches, Allow/DisallowTypes |
 | `AdjacentRules`, `classify_adjacent` | `DisplayClass_BuildingProximityCheck_BuildArea` | Allowed list, Disallowed list (same house), Prohibit |
-| `BuildLimitGroupRule`, `effective_build_limits`, `build_limit_result` | `HouseExt::BuildLimitGroupUpgradeCheck` | ExtraLimit counts/caps/MaxNum and the final CanBuild decision (ContentIfAny, single and multi limit) |
+| `BuildLimitGroupRule`, `effective_build_limits`, `build_limit_decision_ex` | `HouseExt::BuildLimitGroupUpgradeCheck` | ExtraLimit counts/caps/MaxNum, deployed-type contributions, ContentIfAny, single/multi limits, and requested queue cleanup (`MatchingItem` count or `AllMatchingItem`) |
 
 Status per the project ladder: these are **implemented** (our code exists) and
 exercised by a host test of the model, but **not integrated** into the engine,
 so they are not claimed as `host_tested` engine behaviour or
-`gameplay_validated`. The queue-removal side effects of
-`BuildLimitGroupUpgradeCheck` are deliberately left to the engine adapter.
+`gameplay_validated`. The queue decision is modeled, but the engine still needs
+verified ownership, upgrade, factory queue and removal adapters before the
+behavior can be integrated.
 
 ## 4. Capability matrix
 
