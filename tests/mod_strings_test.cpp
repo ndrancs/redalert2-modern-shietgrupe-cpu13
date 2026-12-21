@@ -55,8 +55,22 @@ int main()
     CHECK(std::string(label) == "TXT_A" && std::string(text) == "override A");
     CHECK(!ra2port_mod_string(2, &label, &text));           // past the end
     CHECK(!ra2port_mod_string(-1, &label, &text));          // a negative index
+    unsigned int generation = ra2port_mod_string_generation();
+    std::string utf8_ini = "[Strings]\nTXT_UTF8=A";
+    utf8_ini += "\xC3\xA9\xF0\x9F\x98\x80\n";
+    ra2port::set_mod_strings(utf8_ini);
+    CHECK(ra2port_mod_string_generation() != generation);
+    unsigned short wide[8] = {};
+    int wide_len = ra2port_mod_string_utf16("txt_utf8", wide, 8);
+    CHECK(wide_len == 4);
+    CHECK(wide[0] == 0x0041 && wide[1] == 0x00E9 && wide[2] == 0xD83D && wide[3] == 0xDE00 && wide[4] == 0);
+    CHECK(ra2port_mod_string_utf16("missing", wide, 8) == -1);
+    CHECK(ra2port_mod_string_utf16("txt_utf8", wide, 4) == -3);
+    generation = ra2port_mod_string_generation();
     ra2port::set_mod_strings("");                          // cleared
+    CHECK(ra2port_mod_string_generation() != generation);
     CHECK(!ra2port_mod_string(0, &label, &text));
+    CHECK(ra2port_mod_string_utf16("txt_utf8", wide, 8) == -1);
 
     if (failures) {
         std::fprintf(stderr, "mod strings: %d check(s) failed\n", failures);

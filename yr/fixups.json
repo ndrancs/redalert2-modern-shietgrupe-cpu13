@@ -2954,6 +2954,12 @@
    "old": "char const * CCFileClass::Set_Name(char const * filename)\n{\n\tAvailability = 0;",
    "new": "char const * CCFileClass::Set_Name(char const * filename)\n{\n\t{ extern char const * YR_Ext_Mod_Rename(char const *); char const * yr_filename = YR_Ext_Mod_Rename(filename); if (yr_filename != NULL) filename = yr_filename; }\n\tAvailability = 0;",
    "why": "Apply the active mod's exact filename rename before CCFileClass searches loose files or entries in registered MIX archives. host_path already renames external archive and loose-file names; this adds the same verified RenameTable mapping to internal archive entry lookup. The exact reconstructed function signature is char const * CCFileClass::Set_Name(char const *), GAMEMD 0x00473FC0; unchanged or unsupported names pass through. No saved-class layout changes."
+  },
+  {
+   "file": "src/uicmnds2.cpp",
+   "old": "wchar_t const * StringTable::LoadString(char const * label, char ** extra, char const * file, int line)\n{\n\tif (extra) {",
+   "new": "wchar_t const * StringTable::LoadString(char const * label, char ** extra, char const * file, int line)\n{\n\t{ extern wchar_t const * YR_Ext_Mod_String_LoadString(char const *, char **, char const *, int); wchar_t const * yr_mod_text = YR_Ext_Mod_String_LoadString(label, extra, file, line); if (yr_mod_text) return yr_mod_text; }\n\tif (extra) {",
+   "why": "Use the active mod's bounded [Strings] table before the exact native CSF lookup. StringTable::LoadString(char const *, char **, char const *, int) is verified at GAMEMD 0x00734E60 in src/uicmnds2.cpp; missing labels continue through the original CSF table. The adapter stores 16-bit wide text in a host side cache keyed by mod-table generation, keeps returned pointers stable, and sets extra to null for plain-text overrides. Invalid UTF-8 entries are rejected and logged during mod.ini parsing. No saved-class layout changes."
   }
  ]
 }

@@ -360,6 +360,22 @@ void test_string_bounds()
     CHECK(full.find("NEW") == nullptr);
 }
 
+void test_utf8_to_utf16()
+{
+    std::u16string out;
+    std::string why;
+    CHECK(utf8_to_utf16(std::string("A\xC3\xA9\xF0\x9F\x98\x80"), out, &why));
+    CHECK(out.size() == 4);
+    CHECK(out[0] == 0x0041 && out[1] == 0x00E9 && out[2] == 0xD83D && out[3] == 0xDE00);
+    std::u16string kept = out;
+    why.clear();
+    CHECK(!utf8_to_utf16(std::string("bad\xC0\xAF", 5), out, &why));
+    CHECK(!why.empty() && out == kept);
+    StringTable table;
+    CHECK(!table.set("TXT_BAD_UTF8", std::string("bad\xC0\xAF", 5), &why));
+    CHECK(table.find("TXT_BAD_UTF8") == nullptr);
+}
+
 }  // namespace
 
 int main()
@@ -376,6 +392,7 @@ int main()
     test_csf_edges();
     test_csf_malformed();
     test_string_bounds();
+    test_utf8_to_utf16();
     if (failures) {
         std::fprintf(stderr, "mod resources: %d check(s) failed\n", failures);
         return 1;

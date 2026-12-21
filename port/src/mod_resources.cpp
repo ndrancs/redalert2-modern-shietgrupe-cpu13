@@ -306,6 +306,12 @@ bool StringTable::set(const std::string &label, const std::string &text, std::st
         add_reason(why, "string '" + label.substr(0, 64) + "': the text is too large or has a NUL");
         return false;
     }
+    std::u16string decoded;
+    std::string encoding_why;
+    if (!utf8_to_utf16(text, decoded, &encoding_why)) {
+        add_reason(why, "string '" + label.substr(0, 64) + "': " + encoding_why);
+        return false;
+    }
     auto it = index_.find(folded(label));
     if (it != index_.end()) {
         StringEntry &e = entries_[it->second];
@@ -347,6 +353,40 @@ void StringTable::clear()
     entries_.clear();
     index_.clear();
     bytes_ = 0;
+}
+
+bool utf8_to_utf16(const std::string &input, std::u16string &output, std::string *why)
+{
+    std::u16string decoded;
+    for (size_t at = 0; at < input.size();) {
+        unsigned char lead = (unsigned char)input[at++];
+        uint32_t cp = 0;
+        size_t extra = 0;
+        if (lead <= 0x7F) cp = lead;
+        else if (lead >= 0xC2 && lead <= 0xDF) { cp = lead & 0x1F; extra = 1; }
+        else if (lead >= 0xE0 && lead <= 0xEF) { cp = lead & 0x0F; extra = 2; }
+        else if (lead >= 0xF0 && lead <= 0xF4) { cp = lead & 0x07; extra = 3; }
+        else { add_reason(why, "text is not valid UTF-8"); return false; }
+        if (extra > input.size() - at) { add_reason(why, "text ends inside a UTF-8 sequence"); return false; }
+        for (size_t i = 0; i < extra; ++i) {
+            unsigned char next = (unsigned char)input[at++];
+            if ((next & 0xC0) != 0x80) { add_reason(why, "text is not valid UTF-8"); return false; }
+            cp = (cp << 6) | (next & 0x3F);
+        }
+        if ((extra == 1 && cp < 0x80) || (extra == 2 && cp < 0x800) ||
+            (extra == 3 && cp < 0x10000) || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
+            add_reason(why, "text contains an invalid UTF-8 code point");
+            return false;
+        }
+        if (cp <= 0xFFFF) decoded.push_back((char16_t)cp);
+        else {
+            cp -= 0x10000;
+            decoded.push_back((char16_t)(0xD800 + (cp >> 10)));
+            decoded.push_back((char16_t)(0xDC00 + (cp & 0x3FF)));
+        }
+    }
+    output.swap(decoded);
+    return true;
 }
 
 bool add_strings_ini(const std::string &ini_text, StringTable &table, std::string *why)
