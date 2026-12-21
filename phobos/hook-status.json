@@ -466,6 +466,18 @@
    "status": "host_tested",
    "note": "Bridge-coordinate checks are skipped for airborne targets through yr_ext::can_fire_check_bridge_coordinates; ground targets retain native checks (yr/fixups.json, tests/yr_weapon_test.cpp)."
   },
+  "0x006FE4A4|src/Ext/Techno/Hooks.Firing.cpp|1016|hook|TechnoClass_FireAt_ChargeTurret1": {
+   "status": "host_tested",
+   "note": "ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp)."
+  },
+  "0x006FF29E|src/Ext/Techno/Hooks.Firing.cpp|1029|hook|TechnoClass_FireAt_ChargeTurret2": {
+   "status": "host_tested",
+   "note": "ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp)."
+  },
+  "0x006FF905|src/Ext/Techno/Hooks.Firing.cpp|899|hook|TechnoClass_FireAt_FireOnce": {
+   "status": "integrated",
+   "note": "FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
+  },
   "0x00701900|src/Ext/Techno/Hooks.ReceiveDamage.cpp|15|hook|TechnoClass_ReceiveDamage_Shield": {
    "status": "host_tested",
    "note": "Shield absorb/pass/overdamage/break/penetrate wired via YR_Ext_Techno_Damage_Warhead in TechnoClass::Take_Damage (yr/fixups.json, tests/yr_ext_host_test.cpp)"
@@ -517,6 +529,10 @@
    "status": "unsupported",
    "reason": "Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher.",
    "impact": "Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged."
+  },
+  "0x0051B20E|src/Ext/Techno/Hooks.Misc.cpp|884|hook|InfantryClass_AssignTarget_FireOnce": {
+   "status": "integrated",
+   "note": "FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
   },
   "0x0065C7D0|src/Misc/SyncLogging.cpp|392|hook|Random2Class_Random_SyncLog": {
    "status": "unsupported",

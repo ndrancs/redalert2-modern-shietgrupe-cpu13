@@ -23,10 +23,10 @@
   "dependencies": 57,
   "tests": 16,
   "hook_states": {
-   "mapped": 2013,
+   "mapped": 2009,
    "implemented": 4,
-   "integrated": 7,
-   "host_tested": 51,
+   "integrated": 9,
+   "host_tested": 53,
    "gameplay_validated": 0,
    "unsupported": 24
   },
@@ -16034,12 +16034,12 @@
    "file": "src/Ext/Techno/Hooks.Misc.cpp",
    "line": 884,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "integrated",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
   },
   {
    "site": "0x0051B2BD|src/Ext/Infantry/Hooks.cpp|53|hook|InfantryClass_UpdateTarget_IsControlledByHuman",
@@ -26789,12 +26789,12 @@
    "file": "src/Ext/Techno/Hooks.Firing.cpp",
    "line": 1016,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp)."
   },
   {
    "site": "0x006FE562|src/Ext/WarheadType/Hooks.cpp|632|hook|TechnoClass_Fire_SetContext",
@@ -26939,12 +26939,12 @@
    "file": "src/Ext/Techno/Hooks.Firing.cpp",
    "line": 1029,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "host_tested",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp)."
   },
   {
    "site": "0x006FF2BE|src/Ext/Techno/Hooks.Firing.cpp|988|hook|TechnoClass_FireAt_BurstOffsetFix",
@@ -27089,12 +27089,12 @@
    "file": "src/Ext/Techno/Hooks.Firing.cpp",
    "line": 899,
    "capability": "src/Ext/Techno",
-   "status": "mapped",
+   "status": "integrated",
    "reason": "",
    "impact": "",
    "inherited": "",
    "seam_owner": "",
-   "note": ""
+   "note": "FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI)."
   },
   {
    "site": "0x006FFD4C|src/Ext/Techno/Hooks.cpp|2480|hook|TechnoClass_ClickedMission_VoiceSpecialAttack",

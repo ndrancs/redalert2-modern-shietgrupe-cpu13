@@ -147,6 +147,12 @@ yr_ext::ExtMap<void *, yr_ext::AttachEffectList> &techno_effects()
     return all;
 }
 
+std::set<void *> &infantry_fire_once_skips()
+{
+    static std::set<void *> pending;
+    return pending;
+}
+
 // The shield type each techno type names ([MTNK] ShieldType=).
 std::map<void const *, yr_ext::ShieldType const *> &type_shields()
 {
@@ -505,6 +511,7 @@ void ext_reset()
     warhead_ext().clear();
     techno_types().clear();
     techno_effects().clear();
+    infantry_fire_once_skips().clear();
     bullet_trajectory_types().clear();
     bullet_ext().clear();
     bullet_trajectories().clear();
@@ -1114,6 +1121,7 @@ int yr_ext_techno_damage(void *techno, void *source, int damage)
 void yr_ext_techno_destroy(void *techno)
 {
     if (!techno) return;
+    infantry_fire_once_skips().erase(techno);
     techno_effects().erase(techno);
     techno_shields().erase(techno);
     techno_types().erase(techno);
@@ -1163,6 +1171,20 @@ int yr_ext_techno_weapons_disabled(void *techno)
 int yr_ext_techno_canfire_bridge_checks(int bridge_mismatch, int target_in_air)
 {
     return yr_ext::can_fire_check_bridge_coordinates(bridge_mismatch != 0, target_in_air != 0) ? 1 : 0;
+}
+
+int yr_ext_infantry_mark_fire_once(void *infantry, void const *weapon_type)
+{
+    if (!ext_enabled() || !infantry || !weapon_type ||
+        yr_ext_weapon_fire_once_reset_sequence(weapon_type)) return 0;
+    infantry_fire_once_skips().insert(infantry);
+    return 1;
+}
+
+int yr_ext_infantry_consume_fire_once_skip(void *infantry)
+{
+    if (!infantry) return 0;
+    return infantry_fire_once_skips().erase(infantry) ? 1 : 0;
 }
 
 int yr_ext_shield_pips(void *techno, int is_building, int length, double rule_yellow, double rule_red,
@@ -1237,6 +1259,13 @@ int yr_ext_weapon_burst_delay(void const *type_key, int burst_index)
 {
     auto found = weapon_ext().find(type_key);
     return found == weapon_ext().end() ? -1 : yr_ext::burst_delay(found->second.burst_delays, burst_index);
+}
+
+int yr_ext_weapon_fire_once_reset_sequence(void const *type_key)
+{
+    if (!ext_enabled()) return 1;
+    auto found = weapon_ext().find(type_key);
+    return found == weapon_ext().end() || found->second.fire_once_reset_sequence ? 1 : 0;
 }
 
 void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *maximum)

@@ -167,7 +167,7 @@ int mtnk_key = 0, htnk_key = 1, apoc_key = 2, plain_key = 3, conv_key = 4, spd_k
 // Stands in for a BulletTypeClass pointer.
 int bullet_key = 0;
 // Stand in for WeaponTypeClass and WarheadTypeClass pointers.
-int rad_weapon_key = 10, rad_weapon2_key = 11, rad_warhead_key = 20;
+int rad_weapon_key = 10, rad_weapon2_key = 11, fire_once_weapon_key = 12, rad_warhead_key = 20;
 int rof_type_key = 30, disarm_type_key = 31, adv_shield_type_key = 32, init_hp_type_key = 33, discard_type_key = 34, curley_type_key = 35;
 int crit_wh_key = 40, pen_wh_key = 41, brk_wh_key = 42, ae_wh_key = 43, rm_wh_key = 44, house_wh_key = 45;
 int parabola_bullet_key = 50, bombard_bullet_key = 51;
@@ -710,6 +710,7 @@ int main(int argc, char **argv)
     put("BOMB", "Trajectory.Bombard.FallPercent", "0.5");
     put("BOMB", "Trajectory.Bombard.FallSpeed", "100");
     put("BOMB", "Trajectory.Bombard.DetonationDistance", "30");
+    put("FIREONCE", "FireOnce.ResetSequence", "no");
 
     // The engine's [Radiation] values: level max 10, delays 4, application 3,
     // factor 1, red. The overlay file is not in play in this test.
@@ -727,6 +728,7 @@ int main(int argc, char **argv)
     yr_ext_cache_bullet_type(&bullet_key, "120MM");
     yr_ext_cache_weapon_type(&rad_weapon_key, "RADW");
     yr_ext_cache_weapon_type(&rad_weapon2_key, "RADW2");
+    yr_ext_cache_weapon_type(&fire_once_weapon_key, "FIREONCE");
     {
         int minimum = 0, maximum = 0;
         yr_ext_weapon_rof_random_delay(&rad_weapon_key, &minimum, &maximum);
@@ -778,6 +780,21 @@ int main(int argc, char **argv)
     CHECK(yr_ext_weapon_charge_turret(&rad_weapon_key, 1, 99) == 20);
     CHECK(yr_ext_weapon_charge_turret(&rad_weapon_key, 5, 99) == 20);
     CHECK(yr_ext_weapon_charge_turret(&mtnk_key, 0, 99) == 99);   // no delays: the engine's
+
+    // FireOnce.ResetSequence is a one-shot infantry side-table flag. It is
+    // consumed once and cleared with the techno to avoid pointer reuse leaks.
+    {
+        void *infantry = (void *)0x620;
+        CHECK(yr_ext_weapon_fire_once_reset_sequence(&rad_weapon_key) == 1);
+        CHECK(yr_ext_weapon_fire_once_reset_sequence(&fire_once_weapon_key) == 0);
+        CHECK(yr_ext_infantry_mark_fire_once(infantry, &rad_weapon_key) == 0);
+        CHECK(yr_ext_infantry_mark_fire_once(infantry, &fire_once_weapon_key) == 1);
+        CHECK(yr_ext_infantry_consume_fire_once_skip(infantry) == 1);
+        CHECK(yr_ext_infantry_consume_fire_once_skip(infantry) == 0);
+        CHECK(yr_ext_infantry_mark_fire_once(infantry, &fire_once_weapon_key) == 1);
+        yr_ext_techno_destroy(infantry);
+        CHECK(yr_ext_infantry_consume_fire_once_skip(infantry) == 0);
+    }
 
     // ROFMultiplier and DisableWeapons on AttachEffect.
     {

@@ -74,6 +74,8 @@ int yr_ext_weapon_laser_thickness(void const *type_key, int fallback);
 int yr_ext_weapon_single_color(void const *type_key);
 /* Burst.Delays for one shot: -1 means the engine's own logic. */
 int yr_ext_weapon_burst_delay(void const *type_key, int burst_index);
+/* FireOnce.ResetSequence on the selected weapon; defaults to true. */
+int yr_ext_weapon_fire_once_reset_sequence(void const *type_key);
 /* ROF.RandomDelay, falling back to the CombatDamage rules range. */
 void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *maximum);
 /* DiskLaser.Radius; the caller supplies the engine's 240-pixel default. */
@@ -192,6 +194,9 @@ int yr_ext_techno_rof(void *techno, int rof);
 int yr_ext_techno_weapons_disabled(void *techno);
 /* True when TechnoClass::Can_Fire must retain its bridge-coordinate checks. */
 int yr_ext_techno_canfire_bridge_checks(int bridge_mismatch, int target_in_air);
+/* Per-infantry, one-shot FireOnce sequence suppression; state is consumed once. */
+int yr_ext_infantry_mark_fire_once(void *infantry, void const *weapon_type);
+int yr_ext_infantry_consume_fire_once_skip(void *infantry);
 /* The shield bar (Phobos DrawShieldBar): 0 when the techno has no shield type (or
  * Pips.HideIfNoStrength hides an empty one). Writes the number of filled pips for
  * `length`, the PIPS.SHP frame for the current condition (the engine's thresholds

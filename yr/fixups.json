@@ -193,6 +193,18 @@
   },
   {
    "file": "src/techno.cpp",
+   "old": "\tif (weapon->FireOnce) {\n\t\tFootClass * foot = As_Foot(this);",
+   "new": "\tif (weapon->FireOnce) {\n\t\t{ extern void YR_Ext_Infantry_FireOnce(TechnoClass *, WeaponTypeClass *); YR_Ext_Infantry_FireOnce(this, weapon); }\n\t\tFootClass * foot = As_Foot(this);",
+   "why": "FireOnce.ResetSequence (Phobos TechnoClass_FireAt_FireOnce at 0x006FF905): remember a one-shot reset-suppression request for the firing infantry in a host side table before the engine's FireOnce target clear."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\tif (target != TarCom) {\n\t\tif (Strength > 0) {\n\t\t\tIsFiring = false;\n\t\t\tif (Doing == 0x1b) goto deploy_fire;\n\t\t\tif (Doing == 0x1c) goto deploy_fire;\n\t\t\tif (Doing == 0x1d) goto deploy_fire;\n\t\t\tif (Doing == 0x1e) {\ndeploy_fire:\n\t\t\t\tDo_Action((DoType)0x1c);\n\t\t\t} else if (IsProne) {\n\t\t\t\tDo_Action(DO_PRONE);\n\t\t\t} else {\n\t\t\t\tDo_Action(DO_STAND_READY);\n\t\t\t}\n\t\t}\n\n\t\tif (target != TarCom) {\n\t\t\tif (DirectRockerLinkedUnit != NULL) {\n\t\t\t\tDirectRockerLinkedUnit->DirectRockerLinkedUnit = NULL;\n\t\t\t\tDirectRockerLinkedUnit = NULL;\n\t\t\t}\n\t\t}\n\t}",
+   "new": "\tif (target != TarCom) {\n\t\tint yr_skip_fireonce_reset = 0;\n\t\tif (target == NULL) {\n\t\t\textern int YR_Ext_Infantry_Consume_FireOnce(InfantryClass *);\n\t\t\tyr_skip_fireonce_reset = YR_Ext_Infantry_Consume_FireOnce(this);\n\t\t}\n\t\tif (yr_skip_fireonce_reset) {\n\t\t\tIsFiring = false;\n\t\t} else {\n\t\t\tif (Strength > 0) {\n\t\t\t\tIsFiring = false;\n\t\t\t\tif (Doing == 0x1b) goto deploy_fire;\n\t\t\t\tif (Doing == 0x1c) goto deploy_fire;\n\t\t\t\tif (Doing == 0x1d) goto deploy_fire;\n\t\t\t\tif (Doing == 0x1e) {\ndeploy_fire:\n\t\t\t\t\tDo_Action((DoType)0x1c);\n\t\t\t\t} else if (IsProne) {\n\t\t\t\t\tDo_Action(DO_PRONE);\n\t\t\t\t} else {\n\t\t\t\t\tDo_Action(DO_STAND_READY);\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tif (target != TarCom) {\n\t\t\t\tif (DirectRockerLinkedUnit != NULL) {\n\t\t\t\t\tDirectRockerLinkedUnit->DirectRockerLinkedUnit = NULL;\n\t\t\t\t\tDirectRockerLinkedUnit = NULL;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}",
+   "why": "InfantryClass_AssignTarget_FireOnce at 0x0051B20E: when FireOnce.ResetSequence=no marked this infantry and target clears to NULL, the engine clears IsFiring but skips the normal stance reset and DirectRocker unlink block once. The side-table token is consumed on this call and erased on techno destruction."
+  },
+  {
+   "file": "src/techno.cpp",
    "old": "\t\tif (IsOnBridge != techno->IsOnBridge) {",
    "new": "\t\textern int YR_Ext_Techno_CanFire_BridgeChecks(int, int);\n\t\tif (YR_Ext_Techno_CanFire_BridgeChecks(IsOnBridge != techno->IsOnBridge, techno->In_Air())) {",
    "why": "Phobos CanFire_BridgeAAFix at 0x006FCBE6 skips bridge-coordinate guards for an airborne target, allowing AA fire at aircraft while bridge coordinates differ. Ground targets retain the engine checks. The decision helper is host-tested and keeps all state outside engine classes."

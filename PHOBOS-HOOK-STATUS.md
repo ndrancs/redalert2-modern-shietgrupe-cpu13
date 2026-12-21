@@ -19,7 +19,7 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | hooks_at_shared_addresses | 98 |
 | mapped_by_tool | 2041 |
 | unresolved_by_tool | 58 |
-| remaining | 2013 |
+| remaining | 2009 |
 | name agrees with the mapped symbol | 1556 |
 | name differs (needs a look) | 258 |
 
@@ -27,10 +27,10 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 
 | state | hooks |
 |---|---:|
-| mapped | 2013 |
+| mapped | 2009 |
 | implemented | 4 |
-| integrated | 7 |
-| host_tested | 51 |
+| integrated | 9 |
+| host_tested | 53 |
 | gameplay_validated | 0 |
 | unsupported | 24 |
 | **total** | **2099** |
@@ -40,9 +40,9 @@ Ares revision: `2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295`
 | milestone | hooks |
 |---|---:|
 | mapped or better | 2075 |
-| implemented or better | 62 |
-| integrated or better | 58 |
-| host_tested or better | 51 |
+| implemented or better | 66 |
+| integrated or better | 62 |
+| host_tested or better | 53 |
 | gameplay_validated or better | 0 |
 
 The states are mutually exclusive; the milestones are cumulative and nest. A mapped
@@ -309,7 +309,7 @@ site at that address and a site entry overrides it field by field.
 
 | module | hooks | mapped | manual | implemented | integrated | host tested | gameplay validated | unsupported | remaining | features of ours |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| src/Ext/Techno | 467 | 432 | 35 | 2 | 0 | 9 | 0 | 0 | 456 | 1 remaining, 9 host_tested |
+| src/Ext/Techno | 467 | 432 | 35 | 2 | 2 | 11 | 0 | 0 | 452 | 1 remaining, 9 host_tested |
 | src/Misc/Hooks.BugFixes.cpp | 296 | 289 | 7 | 0 | 0 | 11 | 0 | 0 | 285 | 1 remaining |
 | src/Ext/Building | 117 | 116 | 1 | 0 | 0 | 1 | 0 | 0 | 116 | - |
 | src/Ext/Unit | 92 | 89 | 3 | 0 | 0 | 0 | 0 | 0 | 92 | 1 integrated |
@@ -1632,7 +1632,7 @@ None: every sidecar entry matches a site.
 | 0x0051AB5C | hook | InfantryClass_SetDestination_JJInfFix | src/Misc/Hooks.BugFixes.cpp:2834 | src/infantry.cpp | 284 | agree | mapped | - | - | - | - |
 | 0x0051B1F0 | hook | InfantryClass_AssignTarget_SyncLog | src/Misc/SyncLogging.cpp:428 | src/infantry.cpp | 0 | agree | unsupported | - | - | Phobos sync logging is a diagnostic hook; the pinned native engine has no sync log dispatcher. | Multiplayer desync diagnostics are unavailable; simulation behavior is unchanged. |
 | 0x0051B1F0 | apply |  | src/Phobos.cpp:451 | src/infantry.cpp | 0 | - | mapped | - | - | - | - |
-| 0x0051B20E | hook | InfantryClass_AssignTarget_FireOnce | src/Ext/Techno/Hooks.Misc.cpp:884 | src/infantry.cpp | 30 | agree | mapped | - | - | - | - |
+| 0x0051B20E | hook | InfantryClass_AssignTarget_FireOnce | src/Ext/Techno/Hooks.Misc.cpp:884 | FireOnce.ResetSequence consumes a per-infantry one-shot flag and bypasses the reset block through YR_Ext_Infantry_Consume_FireOnce (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI). | 30 | agree | integrated | - | - | - | - |
 | 0x0051B2BD | hook | InfantryClass_UpdateTarget_IsControlledByHuman | src/Ext/Infantry/Hooks.cpp:53 | src/infantry.cpp | 205 | agree | mapped | - | - | - | - |
 | 0x0051B389 | hook | FootClass_TunnelAI_Enter | src/Ext/Techno/Hooks.cpp:105 | src/infantry.cpp | 57 | differ | mapped | - | - | - | - |
 | 0x0051BA94 | hook | FootClass_TunnelAI_Exit | src/Ext/Techno/Hooks.cpp:135 | src/infantry.cpp | 1860 | differ | mapped | - | - | - | - |
@@ -2349,7 +2349,7 @@ None: every sidecar entry matches a site.
 | 0x006FE3F1 | hook | TechnoClass_FireAt_OccupyDamageBonus | src/Ext/BuildingType/Hooks.cpp:277 | src/techno.cpp | 1697 | agree | mapped | - | - | - | - |
 | 0x006FE421 | hook | TechnoClass_FireAt_BunkerDamageBonus | src/Ext/BuildingType/Hooks.cpp:288 | src/techno.cpp | 1745 | agree | mapped | - | - | - | - |
 | 0x006FE43B | hook | TechnoClass_FireAt_OpenToppedDmgMult | src/Ext/Techno/Hooks.Firing.cpp:775 | src/techno.cpp | 1771 | agree | mapped | - | - | - | - |
-| 0x006FE4A4 | hook | TechnoClass_FireAt_ChargeTurret1 | src/Ext/Techno/Hooks.Firing.cpp:1016 | src/techno.cpp | 1876 | agree | mapped | - | - | - | - |
+| 0x006FE4A4 | hook | TechnoClass_FireAt_ChargeTurret1 | src/Ext/Techno/Hooks.Firing.cpp:1016 | ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp). | 1876 | agree | host_tested | - | - | - | - |
 | 0x006FE562 | hook | TechnoClass_Fire_SetContext | src/Ext/WarheadType/Hooks.cpp:632 | src/techno.cpp | 2066 | agree | mapped | - | - | - | - |
 | 0x006FECB2 | hook | TechnoClass_FireAt_ApplyGravity | src/Ext/Bullet/Hooks.cpp:258 | natively at the same address: TechnoClass::Fire_At uses the bullet type's adjusted gravity (yr/fixups.json; YR_Ext_Bullet_Gravity) | 3938 | agree | host_tested | - | - | - | - |
 | 0x006FED2F | hook | TechnoClass_FireAt_VerticalInitialFacing | src/Misc/Hooks.BugFixes.cpp:2551 | src/techno.cpp | 4063 | agree | mapped | - | - | - | - |
@@ -2359,7 +2359,7 @@ None: every sidecar entry matches a site.
 | 0x006FF15F | hook | TechnoClass_FireAt_ObstacleCellSet | src/Ext/Techno/Hooks.WeaponEffects.cpp:28 | src/techno.cpp | 5135 | agree | mapped | - | - | - | - |
 | 0x006FF189 | hook | TechnoClass_FireAt_SparkFireTargetSet | src/Ext/Techno/Hooks.WeaponEffects.cpp:47 | src/techno.cpp | 5177 | agree | mapped | - | - | - | - |
 | 0x006FF1D7 | hook | TechnoClass_FireAt_SparkFireTargetSet | src/Ext/Techno/Hooks.WeaponEffects.cpp:46 | src/techno.cpp | 5255 | agree | mapped | - | - | - | - |
-| 0x006FF29E | hook | TechnoClass_FireAt_ChargeTurret2 | src/Ext/Techno/Hooks.Firing.cpp:1029 | src/techno.cpp | 5454 | agree | mapped | - | - | - | - |
+| 0x006FF29E | hook | TechnoClass_FireAt_ChargeTurret2 | src/Ext/Techno/Hooks.Firing.cpp:1029 | ChargeTurret.Delays uses the per-burst delay adapter; host regression covers fallback, indexed values and last-value repetition (yr/fixups.json; tests/yr_ext_host_test.cpp). | 5454 | agree | host_tested | - | - | - | - |
 | 0x006FF2BE | hook | TechnoClass_FireAt_BurstOffsetFix | src/Ext/Techno/Hooks.Firing.cpp:988 | src/techno.cpp | 5486 | agree | mapped | - | - | - | - |
 | 0x006FF42B | hook | TechnoClass_Fire_Anim | src/Ext/Anim/Hooks.cpp:724 | src/techno.cpp | 5851 | agree | mapped | - | - | - | - |
 | 0x006FF43F | hook | TechnoClass_FireAt_FeedbackWeapon | src/Ext/Techno/Hooks.Firing.cpp:863 | src/techno.cpp | 5871 | agree | mapped | - | - | - | - |
@@ -2369,7 +2369,7 @@ None: every sidecar entry matches a site.
 | 0x006FF660 | hook | TechnoClass_FireAt_ObstacleCellUnset | src/Ext/Techno/Hooks.WeaponEffects.cpp:246 | src/techno.cpp | 6416 | agree | mapped | - | - | - | - |
 | 0x006FF769 | hook | TechnoClass_Fire_SetReloadTimer | src/Ext/Techno/Hooks.Firing.cpp:1442 | src/techno.cpp | 6681 | agree | mapped | - | - | - | - |
 | 0x006FF7FF | hook | TechnoClass_Fire_UnlimboDetonate | src/Ext/WarheadType/Hooks.cpp:644 | src/techno.cpp | 6831 | agree | mapped | - | - | - | - |
-| 0x006FF905 | hook | TechnoClass_FireAt_FireOnce | src/Ext/Techno/Hooks.Firing.cpp:899 | src/techno.cpp | 7093 | agree | mapped | - | - | - | - |
+| 0x006FF905 | hook | TechnoClass_FireAt_FireOnce | src/Ext/Techno/Hooks.Firing.cpp:899 | FireOnce.ResetSequence marks a one-shot infantry side-table token before Fire_At clears its target (yr/fixups.json; tests/yr_ext_host_test.cpp pending CI). | 7093 | agree | integrated | - | - | - | - |
 | 0x006FFD4C | hook | TechnoClass_ClickedMission_VoiceSpecialAttack | src/Ext/Techno/Hooks.cpp:2480 | src/techno.cpp | 364 | agree | mapped | - | - | - | - |
 | 0x006FFE55 | hook | EventClass_OutList_MakeRoom | src/Ext/Event/Hooks.cpp:98 | src/techno.cpp | 85 | differ | mapped | - | - | - | - |
 | 0x007001B0 | hook | TechnoClass_MouseOverObject_EnableGuardObject | src/Ext/Aircraft/Hooks.cpp:907 | src/techno.cpp | 752 | agree | mapped | - | - | - | - |

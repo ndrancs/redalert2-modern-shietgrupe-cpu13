@@ -961,6 +961,17 @@ int YR_Ext_Techno_CanFire_BridgeChecks(int bridge_mismatch, int target_in_air)
     return yr_ext_techno_canfire_bridge_checks(bridge_mismatch, target_in_air);
 }
 
+void YR_Ext_Infantry_FireOnce(TechnoClass *techno, WeaponTypeClass *weapon)
+{
+	if (techno && weapon && techno->Fetch_RTTI() == RTTI_INFANTRY)
+		yr_ext_infantry_mark_fire_once((InfantryClass *)techno, weapon);
+}
+
+int YR_Ext_Infantry_Consume_FireOnce(InfantryClass *infantry)
+{
+	return yr_ext_infantry_consume_fire_once_skip(infantry);
+}
+
 void YR_Ext_Techno_Destroy(TechnoClass *techno)
 {
 	if (techno) yr_ext_techno_destroy(techno);
