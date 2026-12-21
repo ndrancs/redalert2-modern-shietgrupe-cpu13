@@ -118,6 +118,25 @@ void test_rename_precedence()
     CHECK_STR(table.apply("expandmd02.mix"), "EXPANDMO02.MIX");
 }
 
+void test_discover_numbered_mod_archives()
+{
+    auto aliases = discover_numbered_mix_renames({"expandmo94.mix", "EXPANDMO95.MIX", "themo.mix",
+                                                   "EXPANDMD96.MIX", "../EXPANDMO97.MIX"});
+    CHECK(aliases.size() == 2);
+    RenameTable table;
+    CHECK(add_renames_ini("[Renames]\nEXPANDMD94.MIX=EXPLICIT94.MIX\n", table));
+    for (auto const &alias : aliases) CHECK(table.add(alias.from, alias.to));
+    CHECK_STR(table.apply("EXPANDMD94.MIX"), "EXPLICIT94.MIX");
+    CHECK_STR(table.apply("expandmd95.mix"), "EXPANDMO95.MIX");
+    CHECK_STR(table.apply("EXPANDMD96.MIX"), "EXPANDMD96.MIX");
+    // Ambiguous matching archive families are not guessed.
+    auto ambiguous = discover_numbered_mix_renames({"EXPANDMO01.MIX", "EXPANDXY01.MIX"});
+    CHECK(ambiguous.empty());
+    // Inference is per profile input and does not leak into the next selection.
+    auto next_profile = discover_numbered_mix_renames({"EXPANDXY02.MIX"});
+    CHECK(next_profile.size() == 1 && next_profile[0].to == "EXPANDXY02.MIX");
+}
+
 void test_rename_hostile()
 {
     RenameTable table;
@@ -384,6 +403,7 @@ int main()
     test_rename_patterns();
     test_rename_chains_and_cycles();
     test_rename_precedence();
+    test_discover_numbered_mod_archives();
     test_rename_hostile();
     test_renames_ini_edges();
     test_sources();

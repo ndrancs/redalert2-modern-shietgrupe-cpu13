@@ -75,6 +75,11 @@ private:
 // `why`; the usable ones are still added. False only when the table is full.
 bool add_renames_ini(const std::string &ini_text, RenameTable &table, std::string *why = nullptr);
 
+// Infer standard `...MDnn.MIX` bootstrap names from a uniquely matching
+// `...XXnn.MIX` archive present in the selected mod directory. Ambiguous
+// alternatives are left unmapped and explicit mod.ini renames remain authoritative.
+std::vector<Rename> discover_numbered_mix_renames(const std::vector<std::string> &files);
+
 // ---------------------------------------------------------------------------
 // [Sources]  file=archive[,archive...]
 // ---------------------------------------------------------------------------

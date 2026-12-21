@@ -381,12 +381,27 @@ bool mod_ini_text(const std::string &mod_dir, std::string &text)
 
 bool mod_renames(const std::string &mod_dir, std::vector<std::pair<std::string, std::string>> &out)
 {
+    out.clear();
     std::string text;
-    if (!mod_ini_text(mod_dir, text)) return false;
     ra2port::modres::RenameTable table;
     std::string why;
-    ra2port::modres::add_renames_ini(text, table, &why);
+    if (mod_ini_text(mod_dir, text)) ra2port::modres::add_renames_ini(text, table, &why);
     if (!why.empty()) fprintf(stderr, "mods: %s: %s\n", mod_dir.c_str(), why.c_str());
+    std::vector<std::string> files;
+    if (DIR *d = opendir(mod_dir.c_str())) {
+        while (struct dirent *e = readdir(d)) {
+            if (e->d_name[0] == '.') continue;
+            struct stat st;
+            std::string path = mod_dir + "/" + e->d_name;
+            if (stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode)) files.push_back(e->d_name);
+        }
+        closedir(d);
+    }
+    for (ra2port::modres::Rename const &rename : ra2port::modres::discover_numbered_mix_renames(files)) {
+        if (!table.add(rename.from, rename.to, &why))
+            fprintf(stderr, "mods: %s: inferred archive alias %s=%s skipped: %s\n",
+                    mod_dir.c_str(), rename.from.c_str(), rename.to.c_str(), why.c_str());
+    }
     for (ra2port::modres::Rename const &rename : table.entries()) out.push_back({rename.from, rename.to});
     return !out.empty();
 }

@@ -219,6 +219,44 @@ bool add_renames_ini(const std::string &ini_text, RenameTable &table, std::strin
     return ok;
 }
 
+std::vector<Rename> discover_numbered_mix_renames(const std::vector<std::string> &files)
+{
+    auto upper = [](std::string value) {
+        for (char &c : value) c = (char)std::toupper((unsigned char)c);
+        return value;
+    };
+    std::vector<std::string> names;
+    names.reserve(files.size());
+    for (std::string const &file : files) {
+        if (file.find_first_of("/\\") == std::string::npos) names.push_back(upper(file));
+    }
+    std::vector<Rename> result;
+    for (std::string const &name : names) {
+        if (name.size() < 10 || name.substr(name.size() - 4) != ".MIX") continue;
+        size_t marker = name.size() - 8;
+        if (!std::isdigit((unsigned char)name[marker + 2]) ||
+            !std::isdigit((unsigned char)name[marker + 3])) continue;
+        std::string prefix = name.substr(0, marker);
+        std::string suffix = name.substr(marker + 2);
+        std::string candidate;
+        size_t matches = 0;
+        for (std::string const &other : names) {
+            if (other.size() != name.size() || other.compare(0, prefix.size(), prefix) != 0 ||
+                other.compare(marker + 2, suffix.size(), suffix) != 0 ||
+                other.compare(marker, 2, "MD") == 0) continue;
+            candidate = other;
+            ++matches;
+        }
+        if (matches == 1) {
+            std::string expected = prefix + "MD" + suffix;
+            bool has_expected = false;
+            for (std::string const &other : names) if (other == expected) has_expected = true;
+            if (!has_expected) result.push_back({expected, candidate});
+        }
+    }
+    return result;
+}
+
 // ---------------------------------------------------------------------------
 // [Sources]
 // ---------------------------------------------------------------------------
