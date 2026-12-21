@@ -8,7 +8,7 @@
  },
  "inputs": {
   "phobos_tree": true,
-  "phobos": "E:\\RA2DEC-android-port\\.reference\\Phobos",
+  "phobos": ".reference\\Phobos",
   "inventory": "phobos\\hooks.json",
   "features": "phobos\\feature-status.json",
   "hook_status": "phobos\\hook-status.json",
