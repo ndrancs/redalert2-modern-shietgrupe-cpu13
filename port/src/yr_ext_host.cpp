@@ -1941,6 +1941,16 @@ void yr_ext_house_factory_clear(void *house, int category, void *factory)
     if (yr_ext::empty(found->second)) house_parallel().erase(found);
 }
 
+void yr_ext_house_factory_destroyed(void *factory)
+{
+    if (!factory) return;
+    for (auto found = house_parallel().begin(); found != house_parallel().end();) {
+        yr_ext::clear_factory(found->second, factory);
+        if (yr_ext::empty(found->second)) found = house_parallel().erase(found);
+        else ++found;
+    }
+}
+
 void yr_ext_ini_store(void *type_key, char const *key, char const *value)
 {
     if (!ext_enabled() || !type_key || !key) return;

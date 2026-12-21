@@ -1032,6 +1032,17 @@ int main(int argc, char **argv)
         CHECK(yr_ext_house_factory_claim(house, 1, other) == 1);
         yr_ext_house_factory_clear(house, 1, other);
         yr_ext_house_factory_clear(house, 2, other);
+        void *other_house = (void *)90;
+        CHECK(yr_ext_house_factory_claim(house, 1, factory) == 1);
+        CHECK(yr_ext_house_factory_claim(house, 2, factory) == 1);
+        CHECK(yr_ext_house_factory_claim(other_house, 3, factory) == 1);
+        yr_ext_house_factory_destroyed(factory);
+        CHECK(yr_ext_house_factory_claim(house, 1, other) == 1);
+        CHECK(yr_ext_house_factory_claim(house, 2, other) == 1);
+        CHECK(yr_ext_house_factory_claim(other_house, 3, other) == 1);
+        yr_ext_house_factory_clear(house, 1, other);
+        yr_ext_house_factory_clear(house, 2, other);
+        yr_ext_house_factory_clear(other_house, 3, other);
     }
 
     // The generic INI table: stored by key, typed on read, erased on empty.
