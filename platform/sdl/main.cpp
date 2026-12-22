@@ -854,7 +854,7 @@ int main(int argc, char **argv)
             // After a swap (lane Y9): the window the previous engine used, not a second one.
             window = (SDL_Window *)engine->window;
 #endif
-            if (!window) window = SDL_CreateWindow(app::kTitle, 800, 600, SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+            if (!window) window = SDL_CreateWindow(app::title(), 800, 600, SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
             app_window = window;
             if (!window) fprintf(stderr, "app: window: %s\n", SDL_GetError());
             ra2_sdl_host_use_window(window);
