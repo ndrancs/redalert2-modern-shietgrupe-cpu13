@@ -30,6 +30,10 @@ def main():
     assert prelude.index("#define _LIBCPP_HAS_NO_WIDE_CHARACTERS") < prelude.index("#include <stddef.h>")
     yr_prelude = (ROOT / "yr/sdk/yr_prelude.h").read_text(encoding="utf-8")
     assert yr_prelude.index("#include <wchar.h>") < yr_prelude.index("#define __INTRINSIC_DEFINED__interlockedbittestandset64")
+    crt = (ROOT / "yr/sdk/yr_crt.h").read_text(encoding="utf-8")
+    assert "#define ra2_wcsdup ra2__wcsdup" in crt
+    fixups = (ROOT / "yr/fixups.json").read_text(encoding="utf-8")
+    assert "Wstring_Narrow(name.get()).c_str()" in fixups
 
     print("yr sdk rewrites: all checks passed")
 

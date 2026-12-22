@@ -344,6 +344,12 @@
    "why": "Darwin's headers define BIG_ENDIAN (4321) on every machine (machine/endian.h, with LITTLE_ENDIAN and BYTE_ORDER); the packet union's byte order is chosen by the machine's actual order, little-endian on arm64 as on x86. Without this the base64 decoder swapped bytes and the encryption keys (Init_Keys) decoded to nothing."
   },
   {
+   "file": "src/netshare.cpp",
+   "old": "sprintf(buffer, \"O%d%s\", DAT_008316A4, Wstring_Narrow(name.get()));",
+   "new": "sprintf(buffer, \"O%d%s\", DAT_008316A4, Wstring_Narrow(name.get()).c_str());",
+   "why": "Wstring_Narrow returns the non-trivial Wstring wrapper. The printf format needs its char buffer, so pass c_str() explicitly rather than sending the wrapper through a variadic ABI."
+  },
+  {
    "file": "src/init.cpp",
    "append": "init_native.inc",
    "why": "Allocate_Surfaces (0x00533FD0) is unmatched in the YR tree; a native draft from the RA2 tree's and gamemd.exe's code (lane Y2)."

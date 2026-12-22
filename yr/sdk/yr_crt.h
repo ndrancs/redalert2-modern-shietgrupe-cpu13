@@ -115,6 +115,7 @@ int swprintf_s(unsigned short *dst, size_t cap, const unsigned short *fmt, ...);
 // The wide forms the port spells with the underscore.
 #define ra2_wcsicmp ra2__wcsicmp
 #define ra2_wcsnicmp ra2__wcsnicmp
+#define ra2_wcsdup ra2__wcsdup
 #define ra2_wcsupr ra2__wcsupr
 #define ra2_wcslwr ra2__wcslwr
 #define O_BINARY 0
