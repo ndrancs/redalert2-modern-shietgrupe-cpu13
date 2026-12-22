@@ -39,6 +39,10 @@ void set_pinch(bool on);
 // The hold's time (Enhancements > Long press time; 400 ms by default): a finger held still this
 // long is a hold (the selection box after a drag, a right click when released, a cameo's right click).
 void set_hold_ms(int ms);
+// Movement threshold in game pixels (launcher: 6, 10 or 16).
+void set_slop(int pixels);
+// Scale for map panning (launcher: 50, 100, 150 or 200 percent).
+void set_pan_speed(int percent);
 void set_window_point(float wx, float wy);
 
 // The game picture's size in game pixels and the sidebar's left edge (no sidebar: <= 0).

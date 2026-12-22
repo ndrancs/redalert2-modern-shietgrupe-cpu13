@@ -34,6 +34,8 @@ bool ra2_host_is_fullscreen();
 bool ra2_host_touch();
 bool ra2_host_touch_controls();
 void ra2_host_set_touch_hold(int ms);
+void ra2_host_set_touch_slop(int pixels);
+void ra2_host_set_touch_pan_speed(int percent);
 void ra2_host_set_touch_oneshot(bool on);
 
 // The host's fullscreen shortcut (host.cpp): Alt+Return on Windows, the Command key's on the Mac.
@@ -101,8 +103,13 @@ const std::vector<Row> &rows()
         // yr/glue/yr_enhancements.cpp). Long press time: the touch hold (platform/sdl/touch.cpp).
         {"tapclear", "Clear selection after order", "After a tap orders the selection (move, attack, enter), it is unselected.",
          {"off", "on"}, {"Off", "On"}, true},
-        {"holdtime", "Long press time", "How long a finger is held for the selection box, a right click or a cameo's.",
-         {"400", "300", "250", "200"}, {"400 ms", "300 ms", "250 ms", "200 ms"}, true},
+        {"holdms", "Long press time", "How long a finger is held for the selection box, a right click or a cameo's.",
+         {"400", "300", "250", "200", "350", "450", "600"},
+         {"400 ms", "300 ms", "250 ms", "200 ms", "350 ms", "450 ms", "600 ms"}, true},
+        {"touchslop", "Gesture sensitivity", "How far a finger moves before it is a swipe or drag.",
+         {"10", "6", "16"}, {"Normal", "High", "Low"}, true},
+        {"camspeed", "Camera speed", "How far the map moves with a finger swipe.",
+         {"100", "50", "150", "200"}, {"100%", "50%", "150%", "200%"}, true},
         // One-shot orders (PR 11 review): the toolbar's Fire, Move and A-Move turn off after one touch on the
         // map (platform/sdl/host.cpp release_modes). Off by default (the owner, 2026-12-19: every row's default is
         // the original behaviour) and in the Original preset, so they stay on until tapped again, as the original
@@ -134,9 +141,10 @@ const std::map<std::string, std::string> &preset_values(bool enhanced)
     static const std::map<std::string, std::string> original = {{"vsync", "off"}, {"scaling", "sharp"}, {"uisize", "1"}, {"mapzoom", "1"},
                                                                          {"menufill", "off"}, {"queuefive", "off"},
                                                                          {"controls", "classic"}, {"tapagain", "off"}, {"doubletap", "off"},
-                                                                         {"doubletapms", "500"}, {"hdvehicles", "off"},
+                                                                         {"doubletapms", "500"}, {"holdms", "400"},
+                                                                         {"touchslop", "10"}, {"camspeed", "100"}, {"hdvehicles", "off"},
                                                                          {"zoomgestures", "off"},
-                                                                         {"tapclear", "off"}, {"holdtime", "400"}, {"oneshot", "off"},
+                                                                         {"tapclear", "off"}, {"oneshot", "off"},
                                                                          {"bugfixes", "off"}};
     static const std::map<std::string, std::string> better = {{"vsync", "on"}, {"scaling", "smooth"}, {"menufill", "backdrop"},
                                                                        {"queuefive", "on"}, {"hdvehicles", "2"}, {"bugfixes", "on"}};
@@ -215,7 +223,9 @@ void apply()
     ra2_host_set_picture_scaling(scaling == "nearest" ? 1 : scaling == "smooth" ? 2 : 0);
     ra2_host_set_vsync(current["vsync"] == "on");
     ra2_host_set_menu_fill(current["menufill"] == "backdrop" ? 1 : current["menufill"] == "fit" ? 2 : 0);
-    ra2_host_set_touch_hold(atoi(current["holdtime"].c_str()));
+    ra2_host_set_touch_hold(atoi(current["holdms"].c_str()));
+    ra2_host_set_touch_slop(atoi(current["touchslop"].c_str()));
+    ra2_host_set_touch_pan_speed(atoi(current["camspeed"].c_str()));
     ra2_host_set_touch_oneshot(current["oneshot"] == "on");
 }
 
@@ -226,7 +236,13 @@ void load()
     for (const Row &r : rows()) current[r.key] = default_value(r);
     if (store_get)
         for (const Row &r : rows())
-            if (r.preset) set_value(current, r.key, store_get((std::string("enh_") + r.key).c_str()));
+            if (r.preset) {
+                std::string value = store_get((std::string("enh_") + r.key).c_str());
+                // Read the pre-launcher setting name once; the next save uses enh_holdms.
+                if (value.empty() && std::string(r.key) == "holdms")
+                    value = store_get("enh_holdtime");
+                set_value(current, r.key, value);
+            }
     if (const char *env = getenv("RA2_NATIVE_ENHANCEMENTS")) {    // tests: one run, not saved
         std::string s = env;
         size_t at = 0;
@@ -243,8 +259,9 @@ void load()
     fprintf(stderr, "enhancements: vsync %s, scaling %s, interface %sx, map zoom %sx, menu fill %s, queue five %s, controls %s, hd vehicles %s\n",
             current["vsync"].c_str(), current["scaling"].c_str(), current["uisize"].c_str(), current["mapzoom"].c_str(),
             current["menufill"].c_str(), current["queuefive"].c_str(), current["controls"].c_str(), current["hdvehicles"].c_str());
-    fprintf(stderr, "enhancements: touch settings: one-shot orders %s, clear selection after order %s, long press %s ms\n",
-            current["oneshot"].c_str(), current["tapclear"].c_str(), current["holdtime"].c_str());
+    fprintf(stderr, "enhancements: touch settings: one-shot orders %s, clear selection after order %s, long press %s ms, gesture sensitivity %s px, camera speed %s%%\n",
+            current["oneshot"].c_str(), current["tapclear"].c_str(), current["holdms"].c_str(),
+            current["touchslop"].c_str(), current["camspeed"].c_str());
     fprintf(stderr, "enhancements: bug fixes %s\n", current["bugfixes"].c_str());
 }
 
@@ -255,8 +272,8 @@ bool automatic(const Row &r) { return std::string(r.key) == "fullscreen" && ra2_
 bool touch_only(const Row &r)
 {
     std::string key = r.key;
-    return key == "tapclear" || key == "holdtime" || key == "oneshot" ||
-           key == "tapagain" || key == "doubletap" || key == "doubletapms";
+    return key == "tapclear" || key == "holdms" || key == "touchslop" || key == "camspeed" ||
+           key == "oneshot" || key == "tapagain" || key == "doubletap" || key == "doubletapms";
 }
 // The rows the page shows, in order (the page's row i is shown()[i]; the Mod row follows them).
 const std::vector<const Row *> &shown()
@@ -864,8 +881,9 @@ static void ra2_enh_accept_page(void)
             current["vsync"].c_str(), current["scaling"].c_str(), current["uisize"].c_str(), current["mapzoom"].c_str(),
             current["menufill"].c_str(), current["queuefive"].c_str(), current["controls"].c_str(), full ? "on" : "off");
     // Its own prefix: tests read the last line starting "enhancements: accepted" (yr/tests/yr_controls.py).
-    fprintf(stderr, "enhancements: touch settings: accepted one-shot orders %s, clear selection after order %s, long press %s ms\n",
-            current["oneshot"].c_str(), current["tapclear"].c_str(), current["holdtime"].c_str());
+    fprintf(stderr, "enhancements: touch settings: accepted one-shot orders %s, clear selection after order %s, long press %s ms, gesture sensitivity %s px, camera speed %s%%\n",
+            current["oneshot"].c_str(), current["tapclear"].c_str(), current["holdms"].c_str(),
+            current["touchslop"].c_str(), current["camspeed"].c_str());
     if (mod_row() && mods_host.apply) {
         std::vector<modsettings::Mod> edited;
         for (const modsettings::Mod &m : mods_edit) if (!m.modes.empty()) edited.push_back(m);

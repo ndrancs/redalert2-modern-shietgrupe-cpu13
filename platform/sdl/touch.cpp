@@ -23,7 +23,8 @@ constexpr uint64_t kSecondMs = 500;
 constexpr uint64_t kTwoLiftMs = 1000;
 constexpr float kTwoSlop = 40.0f;
 constexpr float kDoubleTapRadius = 15.0f;
-constexpr float kSlop = 10.0f;           // movement (game pixels) that makes a touch a swipe or a drag
+float slop = 10.0f;                      // movement (game pixels) that makes a touch a swipe or a drag
+float pan_speed = 1.0f;                  // launcher camera speed, applied to one and two finger pans
 constexpr float kWheelStep = 40.0f;      // finger movement per wheel notch over the sidebar
 // Edge scrolling is the mouse's: a touch never leaves the pointer within this many
 // pixels of the picture's edge, where the game would scroll the map on its own.
@@ -162,6 +163,22 @@ void set_hold_ms(int ms)
     if (v != hold_ms) fprintf(stderr, "touch: long press time %llu ms\n", (unsigned long long)v);
     hold_ms = v;
 }
+void set_slop(int pixels)
+{
+    if (pixels != 6 && pixels != 10 && pixels != 16) {
+        fprintf(stderr, "touch: unsupported gesture sensitivity %d px; using 10 px\n", pixels);
+        pixels = 10;
+    }
+    slop = (float)pixels;
+}
+void set_pan_speed(int percent)
+{
+    if (percent != 50 && percent != 100 && percent != 150 && percent != 200) {
+        fprintf(stderr, "touch: unsupported camera speed %d%%; using 100%%\n", percent);
+        percent = 100;
+    }
+    pan_speed = (float)percent / 100.0f;
+}
 void set_window_point(float wx, float wy)
 {
     next_wx = wx;
@@ -250,7 +267,7 @@ void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out)
         return;
     }
     // A second finger soon after the first began a pan (Scout1281; user report: the
-    // two-finger tap kept panning the map): the first finger moved past kSlop before the
+    // two-finger tap kept panning the map): the first finger moved past the configured slop before the
     // second landed. Within kSecondMs and kTwoSlop it is a two-finger tap candidate after
     // all: the pan so far is undone.
     if (state == State::pan && !second_down && ms - down_ms < kSecondMs && hypotf(last_x - x0, last_y - y0) <= kTwoSlop) {
@@ -314,7 +331,7 @@ void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
         float *ly = id == first_id ? &last_y : id == second_id ? &y2_last : nullptr;
         if (!lx) return;
         float share = fingers >= 2 ? 0.5f : 1.0f;
-        float dx = (x - *lx) * share, dy = (y - *ly) * share;
+        float dx = (x - *lx) * share * pan_speed, dy = (y - *ly) * share * pan_speed;
         *lx = x;
         *ly = y;
         if (!over_sidebar(x0)) {
@@ -328,7 +345,7 @@ void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
     float dx = x - last_x, dy = y - last_y;
     switch (state) {
     case State::pending:
-        if (hypotf(x - x0, y - y0) <= kSlop) return;
+        if (hypotf(x - x0, y - y0) <= slop) return;
         state = over_sidebar(x0) ? State::wheel : State::pan;
         dx = x - x0;
         dy = y - y0;
@@ -339,9 +356,9 @@ void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
             // The map follows the finger: the view moves the other way.
             float px = x, py = y;
             edge(px, py);
-            out.pan(-dx, -dy, px, py);
-            pan_x -= dx;
-            pan_y -= dy;
+            out.pan(-dx * pan_speed, -dy * pan_speed, px, py);
+            pan_x -= dx * pan_speed;
+            pan_y -= dy * pan_speed;
             break;
         }
         [[fallthrough]];
@@ -357,7 +374,7 @@ void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
         break;
     }
     case State::armed:
-        if (hypotf(x - x0, y - y0) <= kSlop) return;
+        if (hypotf(x - x0, y - y0) <= slop) return;
         if (hold_contradicted(ms, "move")) {
             // A swipe, as it would have been without the hold.
             state = over_sidebar(x0) ? State::wheel : State::pan;
@@ -366,9 +383,9 @@ void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
             if (state == State::pan) {
                 float px = x, py = y;
                 edge(px, py);
-                out.pan(-dx, -dy, px, py);
-                pan_x -= dx;
-                pan_y -= dy;
+                out.pan(-dx * pan_speed, -dy * pan_speed, px, py);
+                pan_x -= dx * pan_speed;
+                pan_y -= dy * pan_speed;
             }
             break;
         }

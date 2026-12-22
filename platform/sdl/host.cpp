@@ -3817,6 +3817,8 @@ bool ra2_host_touch() { return (touch_ui && !touch_auto) || SDL_HasScreenKeyboar
 bool ra2_host_touch_controls() { return touch_ui || SDL_HasScreenKeyboardSupport(); }
 // Enhancements > Long press time (enhancements.cpp apply): the touch gestures' hold (touch.cpp).
 void ra2_host_set_touch_hold(int ms) { touch::set_hold_ms(ms); }
+void ra2_host_set_touch_slop(int pixels) { touch::set_slop(pixels); }
+void ra2_host_set_touch_pan_speed(int percent) { touch::set_pan_speed(percent); }
 // Enhancements > One-shot orders (enhancements.cpp apply): Fire, Move and A-Move off after one touch
 // on the map (release_modes); Add stays on either way.
 void ra2_host_set_touch_oneshot(bool on)
