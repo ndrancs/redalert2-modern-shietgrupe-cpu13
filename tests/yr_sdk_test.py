@@ -12,13 +12,14 @@ spec.loader.exec_module(yr_sdk)
 
 def main():
     comutil = "  unsigned __LONG32 m_RefCount;\n  _variant_t(__LONG32 lSrc);\n  _variant_t(int iSrc);\n"
-    rewritten = yr_sdk.rewrite(comutil, "comutil.h")
+    yr_sdk.KEEP_ALL_LONG = True  # Windows hosts keep LLP64's 32-bit long.
+    rewritten = yr_sdk.rewrite(comutil, "comutil.h", android=True)
     assert "  unsigned long m_RefCount;" in rewritten
-    assert "#if !defined(__ANDROID__)\n  _variant_t(long lSrc);\n#endif" in rewritten
+    assert "  _variant_t(long lSrc);" in rewritten
     assert "  _variant_t(int iSrc);" in rewritten
 
     exception = "  unsigned long __cdecl _exception_code(void);\n"
-    rewritten = yr_sdk.rewrite(exception, "excpt.h")
+    rewritten = yr_sdk.rewrite(exception, "excpt.h", android=True)
     assert "#if !defined(__ANDROID__)\n  RA2_ULONG __cdecl _exception_code(void);\n#endif" in rewritten
 
     print("yr sdk rewrites: all checks passed")

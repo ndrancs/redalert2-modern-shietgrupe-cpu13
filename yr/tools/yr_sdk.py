@@ -140,7 +140,7 @@ HOST_LIST_HEAD = ('# The llvm-mingw 20261020 headers the x86_64 Windows build le
 KEEP_ALL_LONG = False   # the Windows build (--host-headers): LLP64's long is VC6's (yr_prelude.h)
 
 
-def rewrite(text, name=''):
+def rewrite(text, name='', android=False):
     for rx, rep in TOKENS:
         text = rx.sub(rep, text)
     text = PREPEND.get(name, '') + text
@@ -152,17 +152,11 @@ def rewrite(text, name=''):
         # Win64 headers withdraw the Win32 window-data names (DWL_USER, GWL_USERDATA, ...): the YR
         # tree uses them and the port rewrites send those calls to pointer-sized storage.
         text = re.sub(r'^[ \t]*#[ \t]*undef[ \t]+(?:DWL|GWL)_\w+[ \t]*$', '', text, flags=re.M)
-    # Android is LP64, while the Windows headers model 32-bit LONG as __LONG32.
-    # On this target __LONG32 aliases int, so comutil's distinct int and LONG32
-    # overloads become duplicate declarations. Keep the native int overloads.
-    if name == 'comutil.h':
-        text = re.sub(r'^(?=[^\n]*__LONG32)(?=[^\n]*\()([^\n]*)$',
-                      r'#if !defined(__ANDROID__)\n\1\n#endif', text, flags=re.M)
     if name == 'excpt.h':
         # Clang already provides this builtin with its correct Android signature.
         text = re.sub(r'^(?=[^\n]*_exception_code\s*\()([^\n]*)$',
                       r'#if !defined(__ANDROID__)\n\1\n#endif', text, flags=re.M)
-    if KEEP_ALL_LONG:
+    if KEEP_ALL_LONG and not android:
         return text
     if name in KEEP_LONG:
         # its __LONG32 overloads are unsigned int on LP64, the same as the int ones beside them
@@ -183,6 +177,7 @@ def main():
                          "of those headers (yr/data/host_c_headers.txt), on a host without the macOS SDK")
     ap.add_argument('--write-host-list', default='',
                     help='write the list of the toolchain headers --host-headers (a folder) has, and stop')
+    ap.add_argument('--android', action='store_true', help='rewrite Win32 headers for the Android LP64 Clang host')
     a = ap.parse_args()
     src, out = Path(a.mingw), Path(a.out)
     host = Path(a.host_headers) if a.host_headers else None
@@ -207,7 +202,7 @@ def main():
         if host is not None and left_out(f.relative_to(src)):
             continue
         target = out / f.relative_to(src)
-        text = rewrite(f.read_text(encoding='latin-1'), f.relative_to(src).as_posix())
+        text = rewrite(f.read_text(encoding='latin-1'), f.relative_to(src).as_posix(), a.android)
         target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists() or target.read_text(encoding='latin-1') != text:
             target.write_text(text, encoding='latin-1')

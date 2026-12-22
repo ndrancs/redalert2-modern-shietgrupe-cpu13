@@ -36,7 +36,11 @@ endif()
 # rewritten Win32 headers are searched ahead of them (-isystem) and leave out every header the Mac's
 # SDK has (the C library's: the toolchain's own are used, as the Mac uses its SDK's).
 set(ra2_yr_sdk_args "")
-if(WIN32 AND CMAKE_HOST_APPLE)
+if(CMAKE_SYSTEM_NAME STREQUAL "Android")
+  # Android is LP64 like macOS/Linux, but it also needs the Android Clang
+  # builtin/header compatibility rewrite (not Windows' LLP64 host widths).
+  list(APPEND ra2_yr_sdk_args --android)
+elseif(WIN32 AND CMAKE_HOST_APPLE)
   execute_process(COMMAND xcrun --sdk macosx --show-sdk-path OUTPUT_VARIABLE ra2_yr_mac_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
   if(NOT IS_DIRECTORY "${ra2_yr_mac_sdk}/usr/include")
     message(FATAL_ERROR "RA2_NATIVE_YR (Windows): the macOS SDK (xcrun --sdk macosx) names the C library headers to leave out")
