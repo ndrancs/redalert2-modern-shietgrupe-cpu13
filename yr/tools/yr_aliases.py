@@ -64,10 +64,10 @@ def demangle(names):
     if ELF:
         # The Linux build (lane L2): the host's c++filt reads the ELF spelling (no leading underscore). A plain name
         # comes back in the Mach-O spelling, as the Mac's c++filt leaves it, for the underscore drop in main().
-    # Linux names are first moved into the Mach-O spelling by PREFIX='_'.
-    # Android keeps clang's ELF spelling directly, which already starts with
-    # the Itanium `_Z` prefix and must not lose that first byte.
-    elf = [n[len(PREFIX):] if PREFIX else n for n in names]
+        # Linux names are first moved into the Mach-O spelling by PREFIX='_'.
+        # Android keeps clang's ELF spelling directly, which already starts with
+        # the Itanium `_Z` prefix and must not lose that first byte.
+        elf = [n[len(PREFIX):] if PREFIX else n for n in names]
         out = subprocess.run([host_tools.tool('c++filt')], input='\n'.join(elf), capture_output=True, text=True).stdout.split('\n')
         return {n: (d if e.startswith('_Z') else n) for n, e, d in zip(names, elf, out)}
     out = subprocess.run([host_tools.tool('c++filt')], input='\n'.join(names), capture_output=True, text=True).stdout.split('\n')

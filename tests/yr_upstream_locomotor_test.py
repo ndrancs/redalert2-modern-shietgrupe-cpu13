@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Prevent native glue from duplicating definitions now in pinned YR source."""
 import json
+import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,6 +52,8 @@ def main():
     assert "elseif(ANDROID)" in yr_cmake and '"--sysroot=${CMAKE_SYSROOT}"' in yr_cmake
     yr_data = (ROOT / "yr/tools/yr_data.py").read_text(encoding="utf-8")
     yr_aliases = (ROOT / "yr/tools/yr_aliases.py").read_text(encoding="utf-8")
+    ast.parse(yr_data, filename="yr/tools/yr_data.py")
+    ast.parse(yr_aliases, filename="yr/tools/yr_aliases.py")
     assert "'android'), default='apple'" in yr_data
     assert "android_system_exports(a.sysroot, a.api" in yr_data
     assert "'android'), default='apple'" in yr_aliases
