@@ -117,6 +117,10 @@ endif()
 file(GLOB RA2_PORT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/port/src/*.cpp")
 if(RA2_LINUX)
   list(FILTER RA2_PORT_SOURCES EXCLUDE REGEX "/os_apple\\.cpp$")   # lane L1: os_linux.cpp is Linux's
+elseif(ANDROID)
+  # Android defines __linux__ for compatibility, but uses bionic's os_android.cpp.
+  # Keep Linux-only glibc symbol-version shims out of Android objects.
+  list(FILTER RA2_PORT_SOURCES EXCLUDE REGEX "/os_linux\\.cpp$")
 endif()
 add_library(ra2_port STATIC ${RA2_PORT_SOURCES})
 target_include_directories(ra2_port PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/port/include")

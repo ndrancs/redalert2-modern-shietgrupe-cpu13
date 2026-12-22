@@ -74,6 +74,10 @@ def main():
     assert '--redefine-sym "__dso_handle=__dso_handle_${engine}_begin"' in combined_cmake
     assert 'add_library(ra2yr-one SHARED' in combined_cmake
     assert 'target_link_options(ra2yr-one PRIVATE "LINKER:--allow-multiple-definition" "LINKER:--no-dependent-libraries")' in combined_cmake
+    assert 'target_link_libraries(ra2yr-one PRIVATE z log android m)' in combined_cmake
+    cmake_root = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert 'elseif(ANDROID)\n  # Android defines __linux__ for compatibility' in cmake_root
+    assert 'list(FILTER RA2_PORT_SOURCES EXCLUDE REGEX "/os_linux\\\\.cpp$")' in cmake_root
     assert 'COMPILE_OPTIONS "--embed-dir=' not in combined_cmake
     fonts = (ROOT / "platform/sdl/launcher_fonts.c").read_text(encoding="utf-8")
     assert '#include "launcher_fonts_data.inc"' in fonts

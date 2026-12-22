@@ -373,6 +373,10 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
   target_compile_definitions(ra2yr-one PRIVATE RA2_NATIVE_ONE_EXECUTABLE=1)
   ra2_thin_host_launcher(ra2yr-one)
   target_link_libraries(ra2yr-one PRIVATE SDL3::SDL3 ${ra2_host_frameworks})
+  if(ANDROID)
+    # The final one-image link does not inherit dependencies from engine OBJECT libraries.
+    target_link_libraries(ra2yr-one PRIVATE z log android m)
+  endif()
   if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     # The iOS app (build-ios.command, the default since lane Y9): it replaces the Red Alert 2 app,
     # with its bundle id and name (owner ruling 2026-11-16), so the player's Red Alert 2 saves,
