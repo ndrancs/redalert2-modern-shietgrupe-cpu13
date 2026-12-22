@@ -261,7 +261,8 @@ endif()
 # after copying the game's pristine __data/__bss back (a fresh start without a fresh image).
 if(RA2_NATIVE_ONE_EXECUTABLE)
   add_library(ra2_one_port_objs OBJECT ${RA2_PORT_SOURCES})
-  target_include_directories(ra2_one_port_objs PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/port/include")
+  target_include_directories(ra2_one_port_objs PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/port/include"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/yr/glue")
   target_compile_options(ra2_one_port_objs PRIVATE -Wall -Wno-unused-parameter -Wno-unused-function)
   target_link_libraries(ra2_one_port_objs PRIVATE SDL3::SDL3)
   set(ra2_one_engine_objects "")

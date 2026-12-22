@@ -57,6 +57,9 @@ def main():
     assert "'android'), default='apple'" in yr_data
     assert "android_system_exports(a.sysroot, a.api" in yr_data
     assert "'android'), default='apple'" in yr_aliases
+    combined_cmake = (ROOT / "yr/combined.cmake").read_text(encoding="utf-8")
+    one_port = combined_cmake.split("add_library(ra2_one_port_objs OBJECT", 1)[1].split("  target_compile_options", 1)[0]
+    assert '"${CMAKE_CURRENT_SOURCE_DIR}/yr/glue"' in one_port
 
     ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
     ownrdraw_glue = (ROOT / "yr/glue/ownrdraw_native.inc").read_text(encoding="latin-1")
