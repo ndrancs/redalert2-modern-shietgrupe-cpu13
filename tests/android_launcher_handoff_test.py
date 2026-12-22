@@ -23,6 +23,7 @@ assert 'setenv("RA2_NATIVE_PROGRESS_LOG", "1", 1);' in native
 assert 'constexpr char kLauncherEventName[] = "D6E7FC97-64F9-4d28-B52C-754EDF721C6F";' in main
 assert 'constexpr char kLauncherExpectedMessage[] = "UIDATA,3DDATA,MAPS";' in main
 assert 'CreateMutexA(nullptr, 0, kLauncherMutexName);' in main
+assert 'CreateMutexA(nullptr, 0, kLauncherProcessMutexName);' in main
 assert 'CreateEventA(nullptr, 0, 0, kLauncherEventName);' in main
 assert 'ra2port::set_launcher(kLauncherEventName, kLauncherExpectedMessage);' in main
 assert 'inline ra2build::Game host_game()' in app_mode

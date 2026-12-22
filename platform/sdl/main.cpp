@@ -48,6 +48,8 @@ struct HINSTANCE__;
 // Host-owned launcher protocol strings. The address-labelled engine globals for these values
 // are storage slots in the reconstructed data image, zero until loaded and later native pointers.
 constexpr char kLauncherMutexName[] = "48BC11BD-C4D7-466b-8A31-C6ABBAD47B3E";
+// WinMain also probes the launcher-process mutex before it accepts the 0xBEEF mapping response.
+constexpr char kLauncherProcessMutexName[] = "01AF9993-3492-11d3-8F6F-0060089C05B1";
 constexpr char kLauncherEventName[] = "D6E7FC97-64F9-4d28-B52C-754EDF721C6F";
 constexpr char kLauncherExpectedMessage[] = "UIDATA,3DDATA,MAPS";
 extern "C" void *CreateMutexA(void *security, int owned, const char *name);
@@ -1134,6 +1136,7 @@ int main(int argc, char **argv)
         // event before starting GAME.EXE, which checks the first (0x004918F0)
         // and signals the second (0x00491930). Same names (data/startup_winmain.cpp).
         CreateMutexA(nullptr, 0, kLauncherMutexName);
+        CreateMutexA(nullptr, 0, kLauncherProcessMutexName);
         CreateEventA(nullptr, 0, 0, kLauncherEventName);
         // ...and answered the event with its message (0xBEEF), the text
         // Validate_Launcher 0x00491A10 expects (ra2port::set_launcher).
