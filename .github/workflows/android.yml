@@ -301,6 +301,16 @@ jobs:
           grep -q 'public static final boolean RA2_ARES = false;' "$bc"
           grep -q 'public static final String RA2_BUILD_MODE = "phobos";' "$bc"
           echo "the launcher descriptor matches the standard native capabilities"
+      - name: Verify APK package API and ABI
+        run: |
+          set -euo pipefail
+          apk=$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
+          badging=$("$aapt" dump badging "$apk")
+          printf '%s\n' "$badging" | grep -q "package: name='io.github.ra2native.RA2'"
+          printf '%s\n' "$badging" | grep -q "sdkVersion:'24'"
+          printf '%s\n' "$badging" | grep -q "native-code: 'arm64-v8a'"
+          echo "APK targets Android 7.0+ (including Android 10+) and arm64-v8a"
       - name: Upload the Gradle log
         if: always() && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next')
         uses: actions/upload-artifact@v4

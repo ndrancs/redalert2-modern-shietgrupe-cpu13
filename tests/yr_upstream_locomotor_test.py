@@ -87,6 +87,8 @@ def main():
     assemble_apk = workflow.index("name: assembleDebug", restore_key)
     assert "secrets.ANDROID_DEBUG_KEYSTORE_B64" in workflow[restore_key:assemble_apk]
     assert "base64 --decode > android/app/debug.keystore" in workflow[restore_key:assemble_apk]
+    assert "name: Verify APK package API and ABI" in workflow
+    assert "sdkVersion:'24'" in workflow and "native-code: 'arm64-v8a'" in workflow
     assert 'COMPILE_OPTIONS "--embed-dir=' not in combined_cmake
     fonts = (ROOT / "platform/sdl/launcher_fonts.c").read_text(encoding="utf-8")
     assert '#include "launcher_fonts_data.inc"' in fonts
