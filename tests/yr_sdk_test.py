@@ -11,8 +11,9 @@ spec.loader.exec_module(yr_sdk)
 
 
 def main():
-    comutil = "  _variant_t(__LONG32 lSrc);\n  _variant_t(int iSrc);\n"
+    comutil = "  unsigned __LONG32 m_RefCount;\n  _variant_t(__LONG32 lSrc);\n  _variant_t(int iSrc);\n"
     rewritten = yr_sdk.rewrite(comutil, "comutil.h")
+    assert "  unsigned long m_RefCount;" in rewritten
     assert "#if !defined(__ANDROID__)\n  _variant_t(long lSrc);\n#endif" in rewritten
     assert "  _variant_t(int iSrc);" in rewritten
 

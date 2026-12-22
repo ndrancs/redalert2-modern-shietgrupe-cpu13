@@ -189,6 +189,19 @@ void test_renames_are_scoped_to_selected_mod()
     remove_tree(root);
 }
 
+void test_extension_requirements_match_exact_tokens()
+{
+    std::string root = fresh_dir("mod-requirements");
+    CHECK(!root.empty());
+    write_file(root + "/mod.ini", "[Mod]\nRequires=cares, phobos\n");
+    CHECK(!mods::needs_ares(root)); // substring lookalikes are unknown names, not Ares
+    write_file(root + "/mod.ini", "[Mod]\nRequires=phobos, ARES, base\n");
+    CHECK(mods::needs_ares(root));
+    write_file(root + "/mod.ini", "[Mod]\nRequires=base\nAres=yes\n");
+    CHECK(mods::needs_ares(root));
+    remove_tree(root);
+}
+
 void test_map_pack_import_is_bounded_and_repeatable()
 {
     std::string root = fresh_dir("map-pack");
@@ -204,6 +217,7 @@ void test_map_pack_import_is_bounded_and_repeatable()
     linked.add("Nested/Gamma.yrm", "archive gamma");
     write_file(root + "/LinkedPack.zip", linked.finish());
 
+    CHECK(mkdir((root + "/Loose").c_str(), 0755) == 0);
     write_file(root + "/Loose/Beta.mpr", "loose beta");
     CHECK(symlink(outside.c_str(), (root + "/Linked").c_str()) == 0);
     // A dangling marker symlink must not cause marker creation outside the pack.
@@ -231,6 +245,7 @@ int main()
     test_traversal_leaves_nothing();
     test_never_replaces_a_link();
     test_renames_are_scoped_to_selected_mod();
+    test_extension_requirements_match_exact_tokens();
     test_map_pack_import_is_bounded_and_repeatable();
     if (failures) {
         std::fprintf(stderr, "mod import: %d check(s) failed\n", failures);

@@ -637,7 +637,16 @@ bool needs_ares(const std::string &mod_dir)
     for (const auto &kv : ini_pairs(mod_dir, "Mod", false)) {
         std::string v = kv.second;
         for (char &c : v) c = (char)tolower((unsigned char)c);
-        if (!strcasecmp(kv.first.c_str(), "Requires") && v.find("ares") != std::string::npos) return true;
+        if (!strcasecmp(kv.first.c_str(), "Requires")) {
+            size_t at = 0;
+            while (at <= v.size()) {
+                size_t end = v.find(',', at);
+                if (end == std::string::npos) end = v.size();
+                std::string requirement = trim(v.substr(at, end - at));
+                if (requirement == "ares") return true;
+                at = end + 1;
+            }
+        }
         if (!strcasecmp(kv.first.c_str(), "Ares") && yes(kv.second)) return true;
     }
     return false;

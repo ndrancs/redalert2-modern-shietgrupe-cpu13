@@ -156,7 +156,7 @@ def rewrite(text, name=''):
     # On this target __LONG32 aliases int, so comutil's distinct int and LONG32
     # overloads become duplicate declarations. Keep the native int overloads.
     if name == 'comutil.h':
-        text = re.sub(r'^(?=[^\n]*__LONG32)([^\n]*)$',
+        text = re.sub(r'^(?=[^\n]*__LONG32)(?=[^\n]*\()([^\n]*)$',
                       r'#if !defined(__ANDROID__)\n\1\n#endif', text, flags=re.M)
     if name == 'excpt.h':
         # Clang already provides this builtin with its correct Android signature.
