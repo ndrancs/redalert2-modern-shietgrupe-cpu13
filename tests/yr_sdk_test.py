@@ -26,6 +26,9 @@ def main():
     assert "struct timespec" not in timeb
     assert "NDK sys/time.h owns timespec" in timeb
 
+    prelude = (ROOT / "port/include/ra2port/prelude.hpp").read_text(encoding="utf-8")
+    assert prelude.index("#define _LIBCPP_HAS_NO_WIDE_CHARACTERS") < prelude.index("#include <stddef.h>")
+
     print("yr sdk rewrites: all checks passed")
 
 
