@@ -1299,9 +1299,9 @@
   },
   {
    "file": "src/sidebar.cpp",
-   "old": "// FUNCTION: GAMEMD 0x006A70E0\n",
-   "new": "int Yr_Sidebar_X(int view_right);   // NATIVE (lane N18): glue/yr_map_zoom.cpp\nint Yr_Sidebar_Bottom(int view_bottom);   // NATIVE (lane N18): glue/yr_map_zoom.cpp\n// FUNCTION: GAMEMD 0x006A70E0\n",
-   "why": "Native addition (lane N18, Map zoom and Zoom gestures, Red Alert 2's lanes C4/C16 carried to Yuri's Revenge; not original behaviour): declarations for the sidebar's sites below."
+   "old": "// FUNCTION: GAMEMD 0x006A5130\n",
+   "new": "int Yr_Sidebar_X(int view_right);   // NATIVE (lane N18): glue/yr_map_zoom.cpp\nint Yr_Sidebar_Bottom(int view_bottom);   // NATIVE (lane N18): glue/yr_map_zoom.cpp\n// FUNCTION: GAMEMD 0x006A5130\n",
+   "why": "Native additions (lanes N18/N19): these declarations must precede both layout routines that use Yr_Sidebar_X and Yr_Sidebar_Bottom."
   },
   {
    "file": "src/tactical.cpp",
@@ -1870,7 +1870,7 @@
   {
    "file": "src/sidebar.cpp",
    "old": "\tif (!SidebarShape) {\n\t\tSidebarShape = (ShapeSet const *)FileSystem::LoadFile(\"SIDEGDI1.SHP\", false);\n\t\tSidebarMiddleShape = (ShapeSet const *)FileSystem::LoadFile(\"SIDEGDI2.SHP\", false);\n\t\tSidebarBottomShape = (ShapeSet const *)FileSystem::LoadFile(\"SIDEGDI3.SHP\", false);\n\t}",
-   "new": "\tif (!DAT_00B0B468) {\n\t\tDAT_00B0B468 = (void *)FileSystem::LoadFile(\"SIDEGDI1.SHP\", false);\n\t\tDAT_00B0B46C = (void *)FileSystem::LoadFile(\"SIDEGDI2.SHP\", false);\n\t\tDAT_00B0B470 = (void *)FileSystem::LoadFile(\"SIDEGDI3.SHP\", false);\n\t}",
+   "new": "\textern void * DAT_00B0B468;\n\textern void * DAT_00B0B46C;\n\textern void * DAT_00B0B470;\n\tif (!DAT_00B0B468) {\n\t\tDAT_00B0B468 = (void *)FileSystem::LoadFile(\"SIDEGDI1.SHP\", false);\n\t\tDAT_00B0B46C = (void *)FileSystem::LoadFile(\"SIDEGDI2.SHP\", false);\n\t\tDAT_00B0B470 = (void *)FileSystem::LoadFile(\"SIDEGDI3.SHP\", false);\n\t}",
    "why": "gamemd.exe 0x006ABD47 tests and fills 0x00B0B468/6C/70 (the SIDE1/2/3 pointers One_Time and the drawer use), not three static members; the decomp reconstructed them as SidebarClass statics. The casts are needed because FileSystem::LoadFile returns void const * while the DAT_ declarations are void *."
   },
   {

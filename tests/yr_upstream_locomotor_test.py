@@ -51,6 +51,13 @@ def main():
     assert "FUN_0072B380());" in progress_fixup["new"]
     assert "(intptr_t)FUN_0072B380" not in progress_fixup["new"]
 
+    sidebar_fixups = [row for row in fixups["fixups"] if row.get("file") == "src/sidebar.cpp"]
+    assert any(row.get("old") == "// FUNCTION: GAMEMD 0x006A5130\n" and
+               "int Yr_Sidebar_X(int view_right);" in row.get("new", "") for row in sidebar_fixups)
+    cache_fixup = next(row for row in sidebar_fixups if "DAT_00B0B468" in row.get("new", ""))
+    for symbol in ("DAT_00B0B468", "DAT_00B0B46C", "DAT_00B0B470"):
+        assert "extern void * " + symbol in cache_fixup["new"]
+
     print("YR locomotor upstream integration: all checks passed")
 
 
