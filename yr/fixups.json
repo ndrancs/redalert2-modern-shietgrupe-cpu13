@@ -311,11 +311,6 @@
    "why": "LBSaveSelections (0x005E5F10, the network lists' kept selections) is unmatched in the YR tree; a native draft from gamemd.exe's code (lane YW, LAN). Lane N6: also the Choose Map dialog procedure (0x005E6920, the tree's FUN_005E6920, declared and never defined: Choose Map in a skirmish was a link-closure trap), text adopted from a later ra2-decomp."
   },
   {
-   "file": "src/wsproto.cpp",
-   "append": "wsproto_native.inc",
-   "why": "WinsockInterfaceClass::Build_Packet_CRC / Passes_CRC_Check: gamemd.exe's virtuals are matched in wsproto.cpp as free functions of the packet; the members (called by wspudp.cpp, wspipx.cpp) call them (lane YW, LAN)."
-  },
-  {
    "file": "src/startup.cpp",
    "old": "\t_controlfp(_RC_CHOP, MCW_RC);\n",
    "new": "\t_controlfp(0x300, 0x300);   /* NATIVE: _RC_CHOP, MCW_RC (MSVC float.h values) */\n",

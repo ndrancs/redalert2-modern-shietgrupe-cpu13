@@ -37,6 +37,11 @@ def main():
     assert "vt_entry_60(void)" not in multiplayer_glue
     assert "vt_entry_64(void)" not in multiplayer_glue
 
+    wsproto_source = (ROOT / "vendor/ra2-decomp/src/wsproto.cpp").read_text(encoding="latin-1")
+    assert "void WinsockInterfaceClass::Build_Packet_CRC(WinsockBufferType *packet)" in wsproto_source
+    assert "bool WinsockInterfaceClass::Passes_CRC_Check(WinsockBufferType *packet)" in wsproto_source
+    assert "wsproto_native.inc" not in appends
+
     ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
     ownrdraw_glue = (ROOT / "yr/glue/ownrdraw_native.inc").read_text(encoding="latin-1")
     for symbol in ("DAT_007F5BEC", "DAT_007F5BE4"):
