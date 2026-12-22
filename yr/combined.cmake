@@ -71,7 +71,6 @@ set(ra2_launcher_sources "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_text.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_art.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_fonts.c")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_fonts.c" PROPERTIES
-  COMPILE_OPTIONS "--embed-dir=${ra2_launcher_assets}"
   OBJECT_DEPENDS "${ra2_launcher_assets}/Oxanium-Bold.ttf;${ra2_launcher_assets}/Oxanium-SemiBold.ttf;${ra2_launcher_assets}/IBMPlexSans-Regular.ttf;${ra2_launcher_assets}/IBMPlexMono-Regular.ttf")
 function(ra2_thin_host_launcher target)
   target_sources(${target} PRIVATE ${ra2_launcher_sources})

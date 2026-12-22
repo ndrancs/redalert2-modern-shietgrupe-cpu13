@@ -8,16 +8,16 @@
 #endif
 
 const unsigned char ra2_launcher_font_oxanium_bold[] = {
-#embed "Oxanium-Bold.ttf"
+#embed <Oxanium-Bold.ttf>
 };
 const unsigned char ra2_launcher_font_oxanium_semibold[] = {
-#embed "Oxanium-SemiBold.ttf"
+#embed <Oxanium-SemiBold.ttf>
 };
 const unsigned char ra2_launcher_font_plex_sans[] = {
-#embed "IBMPlexSans-Regular.ttf"
+#embed <IBMPlexSans-Regular.ttf>
 };
 const unsigned char ra2_launcher_font_plex_mono[] = {
-#embed "IBMPlexMono-Regular.ttf"
+#embed <IBMPlexMono-Regular.ttf>
 };
 const unsigned int ra2_launcher_font_oxanium_bold_size = sizeof ra2_launcher_font_oxanium_bold;
 const unsigned int ra2_launcher_font_oxanium_semibold_size = sizeof ra2_launcher_font_oxanium_semibold;
