@@ -549,7 +549,11 @@ char *host_path(const char *game_path, char *out, size_t n)
             // Below a missing folder the rest keeps the game's spelling (Scout1247: it was
             // dropped, and a write into a folder the installation lacks lost its file name).
             std::string real = part;
+            if (getenv("RA2_NATIVE_PROGRESS_LOG"))
+                fprintf(stderr, "host_path: component path=%s parent=%s component=%s\n", p.c_str(), result.c_str(), part.c_str());
             Lookup found = last_lookup == 3 ? NO_DIR : lookup(result, part, &real);
+            if (getenv("RA2_NATIVE_PROGRESS_LOG"))
+                fprintf(stderr, "host_path: resolved parent=%s component=%s found=%d real=%s\n", result.c_str(), part.c_str(), (int)found, real.c_str());
             if (found != FOUND) last_lookup = (found == NO_DIR || slash != std::string::npos) ? 3 : 2;
             result += "/" + real;
         }
