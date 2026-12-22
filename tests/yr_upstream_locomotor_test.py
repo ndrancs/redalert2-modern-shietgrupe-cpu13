@@ -73,6 +73,7 @@ def main():
     assert '"${CMAKE_OBJCOPY}" --redefine-sym "ra2_engine_main=ra2_engine_main_${engine}"' in combined_cmake
     assert '--redefine-sym "__dso_handle=__dso_handle_${engine}_begin"' in combined_cmake
     assert 'add_library(ra2yr-one SHARED' in combined_cmake
+    assert 'target_link_options(ra2yr-one PRIVATE "LINKER:--allow-multiple-definition" "LINKER:--no-dependent-libraries")' in combined_cmake
     assert 'COMPILE_OPTIONS "--embed-dir=' not in combined_cmake
     fonts = (ROOT / "platform/sdl/launcher_fonts.c").read_text(encoding="utf-8")
     assert '#include "launcher_fonts_data.inc"' in fonts

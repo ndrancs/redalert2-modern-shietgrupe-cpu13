@@ -365,7 +365,8 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     # ELF image, with each engine's C++ finalizers keyed by its private DSO handle.
     add_library(ra2yr-one SHARED "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
     set_target_properties(ra2yr-one PROPERTIES OUTPUT_NAME main)
-    target_link_options(ra2yr-one PRIVATE "LINKER:--allow-multiple-definition")
+    # Ignore Windows-only #pragma comment(lib, ...) directives retained in upstream engine objects.
+    target_link_options(ra2yr-one PRIVATE "LINKER:--allow-multiple-definition" "LINKER:--no-dependent-libraries")
   else()
     add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
   endif()
