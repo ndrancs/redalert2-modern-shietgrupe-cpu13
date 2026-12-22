@@ -150,6 +150,7 @@ target_link_libraries(yr_host_objs PRIVATE SDL3::SDL3 ra2_port)
 target_compile_definitions(yr_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1)
 
 # How the link tools read the objects (lane Y13: COFF on Windows, read in the Mach-O spelling).
+set(ra2_yr_alias_arg --alias-list)
 if(WIN32)
   set(ra2_yr_obj_args --target windows "--nm=${CMAKE_NM}")
   set(ra2_yr_sys_args --target windows "--nm=${CMAKE_NM}" "--sysroot=${RA2_LLVM_MINGW}/x86_64-w64-mingw32")
@@ -168,6 +169,12 @@ elseif(ANDROID)
   # default Apple arguments made the generator invoke xcrun on Linux runners.
   set(ra2_yr_obj_args --target android "--nm=${CMAKE_NM}")
   set(ra2_yr_sys_args --target android "--nm=${CMAKE_NM}" "--sysroot=${CMAKE_SYSROOT}" "--api=${CMAKE_SYSTEM_VERSION}")
+  set(ra2_yr_alias_arg --alias-defsym)
+  function(ra2_yr_android_link target alias_defsym)
+    target_link_options(${target} PRIVATE -Wl,--allow-multiple-definition "-Wl,@${alias_defsym}")
+    target_link_libraries(${target} PRIVATE z log android m)
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${alias_defsym}")
+  endfunction()
 else()
   set(ra2_yr_obj_args "")
   set(ra2_yr_sys_args "--sdk=${CMAKE_OSX_SYSROOT}" --frameworks ${ra2_closure_frameworks})
@@ -217,7 +224,7 @@ add_custom_command(
           --inputs "${RA2_NATIVE_YR_GEN}/closure_inputs.txt" --host $<TARGET_OBJECTS:yr_host_objs>
           --out "${RA2_NATIVE_YR_GEN}/link_closure.c" --system-libs ${RA2_NATIVE_CLOSURE_SYSTEM_LIBS}
           ${ra2_yr_sys_args} --data-from 0x7E1000
-          --aliases "${RA2_NATIVE_YR_GEN}/aliases.tsv" --alias-list "${RA2_NATIVE_YR_GEN}/alias_list.txt"
+          --aliases "${RA2_NATIVE_YR_GEN}/aliases.tsv" ${ra2_yr_alias_arg} "${RA2_NATIVE_YR_GEN}/alias_list.txt"
   DEPENDS yr_units_objs yr_data_obj ra2_port yr_host_objs ${RA2_NATIVE_CLOSURE_SYSTEM_DEPS} "${CMAKE_CURRENT_SOURCE_DIR}/tools/link_closure.py"
           $<TARGET_FILE:ra2_port> $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
   COMMAND_EXPAND_LISTS VERBATIM)
@@ -307,6 +314,15 @@ if(ra2_yr_linux)
   add_custom_command(TARGET yr-native PRE_LINK
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
             --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt" --only /yr_units_objs.dir/
+    VERBATIM)
+elseif(ANDROID)
+  # Android uses LLD's ELF --defsym response file from link_closure.py, not
+  # ld64's -alias_list option. Keep duplicate-definition and initializer
+  # behavior aligned with the Linux ELF engine path.
+  ra2_yr_android_link(yr-native "${RA2_NATIVE_YR_GEN}/alias_list.txt")
+  add_custom_command(TARGET yr-native PRE_LINK
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
+            --inputs "${RA2_NATIVE_YR_GEN}/link_inputs.txt" --section yr_init_array --only /yr_units_objs.dir/
     VERBATIM)
 else()
 target_link_options(yr-native PRIVATE "LINKER:-alias_list,${RA2_NATIVE_YR_GEN}/alias_list.txt")

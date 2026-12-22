@@ -50,6 +50,9 @@ def main():
     assert 'list(FILTER ra2_yr_glue EXCLUDE REGEX "/yr_msbink\\\\.cpp$")' in yr_cmake
     assert "class MSTextLayout" not in (ROOT / "vendor/ra2-decomp/include/msanim.h").read_text(encoding="latin-1")
     assert "elseif(ANDROID)" in yr_cmake and '"--sysroot=${CMAKE_SYSROOT}"' in yr_cmake
+    assert "set(ra2_yr_alias_arg --alias-defsym)" in yr_cmake
+    assert "function(ra2_yr_android_link target alias_defsym)" in yr_cmake
+    assert "--section yr_init_array --only /yr_units_objs.dir/" in yr_cmake
     yr_data = (ROOT / "yr/tools/yr_data.py").read_text(encoding="utf-8")
     yr_aliases = (ROOT / "yr/tools/yr_aliases.py").read_text(encoding="utf-8")
     ast.parse(yr_data, filename="yr/tools/yr_data.py")
@@ -60,6 +63,8 @@ def main():
     combined_cmake = (ROOT / "yr/combined.cmake").read_text(encoding="utf-8")
     one_port = combined_cmake.split("add_library(ra2_one_port_objs OBJECT", 1)[1].split("  target_compile_options", 1)[0]
     assert '"${CMAKE_CURRENT_SOURCE_DIR}/yr/glue"' in one_port
+    assert 'ra2_yr_android_link(ra2-engine "${RB_GEN}/alias_defsym.txt")' in combined_cmake
+    assert 'ra2_yr_android_link(yr-engine "${RA2_NATIVE_YR_GEN}/alias_list.txt")' in combined_cmake
 
     ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
     ownrdraw_glue = (ROOT / "yr/glue/ownrdraw_native.inc").read_text(encoding="latin-1")
