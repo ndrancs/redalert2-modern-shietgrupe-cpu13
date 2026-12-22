@@ -60,7 +60,7 @@
 #include <fcntl.h>
 #include <link.h>
 #include <sys/mman.h>
-#else
+#elif defined(__APPLE__)
 #if !RA2_NATIVE_ONE_EXECUTABLE
 #include <copyfile.h>
 #endif
@@ -117,13 +117,13 @@ std::string settings_path()
 #ifdef _WIN32
     const char *appdata = getenv("APPDATA");     // host_win.cpp settings_dir: %APPDATA%\RA2Native
     return std::string(appdata ? appdata : ".") + "\\RA2Native\\settings";
-#elif defined(__linux__)
+#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE
     // host_linux.cpp settings_dir: $XDG_CONFIG_HOME/RA2Native (an absolute one), else ~/.config/RA2Native.
     const char *config = getenv("XDG_CONFIG_HOME");
     if (config && *config == '/') return std::string(config) + "/RA2Native/settings";
     const char *home = getenv("HOME");
     return std::string(home && *home ? home : ".") + "/.config/RA2Native/settings";
-#else
+#elif !RA2_NATIVE_ONE_EXECUTABLE
     const char *home = getenv("HOME");
     return std::string(home ? home : "") + "/Library/Application Support/RA2Native/settings";
 #endif
