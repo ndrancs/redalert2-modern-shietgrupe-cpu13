@@ -11,28 +11,6 @@
 // Is_Same_Cell_Zone at 5d9f1c00.)
 // ---------------------------------------------------------------------------------------------
 
-// TibSun map.cpp's file-level helpers the functions below use.
-int LastAdjacentZone;
-
-FacingType BridgeSideFacings[BRIDGE_COUNT] = {
-	FACING_N,
-	FACING_N,
-	FACING_NONE,
-	FACING_E,
-	FACING_E,
-	FACING_NONE,
-	FACING_N,
-	FACING_N,
-	FACING_N,
-	FACING_N,
-	FACING_N,
-	FACING_E,
-	FACING_E,
-	FACING_E,
-	FACING_E,
-	FACING_E
-};
-
 // (MapClass::Is_Same_Cell_Zone, TibSun's text, retired by lane P90: matched upstream at 5d9f1c00.)
 
 void MapClass::Place_Down(Cell const & cell, ObjectClass * object)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Prevent native locomotor glue from duplicating definitions now in pinned YR source."""
+"""Prevent native glue from duplicating definitions now in pinned YR source."""
 import json
 from pathlib import Path
 
@@ -22,6 +22,13 @@ def main():
                    "ShipLocomotionClass::TrackControl", "ShipLocomotionClass::Draw_Matrix",
                    "ShipLocomotionClass::While_Moving"):
         assert symbol in ship, symbol
+
+    map_source = (ROOT / "vendor/ra2-decomp/src/map.cpp").read_text(encoding="latin-1")
+    map_glue = (ROOT / "yr/glue/map_zones_native.inc").read_text(encoding="latin-1")
+    assert "FacingType BridgeSideFacings[]" in map_source
+    assert "int LastAdjacentZone;" in map_source
+    assert "BridgeSideFacings[BRIDGE_COUNT]" not in map_glue
+    assert "int LastAdjacentZone;" not in map_glue
 
     print("YR locomotor upstream integration: all checks passed")
 
