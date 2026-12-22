@@ -240,6 +240,8 @@ bool launched_as_app()
     return GetConsoleWindow() == nullptr;
 #elif RA2_NATIVE_ONE_EXECUTABLE && defined(__APPLE__) && TARGET_OS_IPHONE
     return true;
+#elif defined(__ANDROID__)
+    return true;
 #elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE
     return false;   // no app bundle to tell by on Linux: --launcher or RA2_NATIVE_LAUNCHER=1 shows the launcher
 #else
@@ -319,7 +321,7 @@ void finalize_engine(Engine const &e)
     typedef BOOL (WINAPI *DllEntry)(HINSTANCE, DWORD, LPVOID);
     ((DllEntry)(void *)(base + rva))((HINSTANCE)e.handle, DLL_PROCESS_DETACH, nullptr);
 }
-#elif defined(__linux__)
+#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE
 // The engine's shared object copied into <out> (an open, empty file): plain reads and writes.
 bool copy_engine(std::string const &from, int out)
 {
