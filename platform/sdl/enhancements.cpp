@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <chrono>
 #include <strings.h>
+#include "ra2port/controls_rules.hpp"
 #include "mod_settings.hpp"
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
@@ -85,7 +86,15 @@ const std::vector<Row> &rows()
         // (link/native_modern_controls.cpp). Only local input decisions change: the orders are
         // the original's events. The Enhanced preset leaves it alone (a change of habit, not a look).
         {"controls", "Controls", "Modern: left click selects, right click orders, right drag scrolls.",
-         {"classic", "modern"}, {"Classic", "Modern"}, true},
+         {"classic", "modern", "mobile", "hybrid"}, {"Classic", "Modern", "Mobile", "Hybrid"}, true},
+        // Android launcher profiles use the same persisted enhancement keys. These settings feed
+        // the shared RA2/YR native input glue (controls_native.inc / yr_enhancements.cpp).
+        {"tapagain", "Tap again to deploy", "A second tap on a selected unit deploys or undeploys it.",
+         {"off", "on"}, {"Off", "On"}, true},
+        {"doubletap", "Double-tap type select", "A double tap selects your units of that type (never in Mobile).",
+         {"off", "on"}, {"Off", "On"}, true},
+        {"doubletapms", "Double-tap time", "The longest gap between two taps still taken as a double tap.",
+         {"300", "500", "700"}, {"300 ms", "500 ms", "700 ms"}, true},
         // Touch only (issue 15, a tester on the iPhone Duo): shown on a touch host (touch_only), each off by
         // default and in the Original preset. Clear selection after order: a tap that orders the selection
         // leaves nothing selected, so the next tap selects afresh (ra2/glue/controls_native.inc,
@@ -124,7 +133,8 @@ const std::map<std::string, std::string> &preset_values(bool enhanced)
 {
     static const std::map<std::string, std::string> original = {{"vsync", "off"}, {"scaling", "sharp"}, {"uisize", "1"}, {"mapzoom", "1"},
                                                                          {"menufill", "off"}, {"queuefive", "off"},
-                                                                         {"controls", "classic"}, {"hdvehicles", "off"},
+                                                                         {"controls", "classic"}, {"tapagain", "off"}, {"doubletap", "off"},
+                                                                         {"doubletapms", "500"}, {"hdvehicles", "off"},
                                                                          {"zoomgestures", "off"},
                                                                          {"tapclear", "off"}, {"holdtime", "400"}, {"oneshot", "off"},
                                                                          {"bugfixes", "off"}};
@@ -245,7 +255,8 @@ bool automatic(const Row &r) { return std::string(r.key) == "fullscreen" && ra2_
 bool touch_only(const Row &r)
 {
     std::string key = r.key;
-    return key == "tapclear" || key == "holdtime" || key == "oneshot";
+    return key == "tapclear" || key == "holdtime" || key == "oneshot" ||
+           key == "tapagain" || key == "doubletap" || key == "doubletapms";
 }
 // The rows the page shows, in order (the page's row i is shown()[i]; the Mod row follows them).
 const std::vector<const Row *> &shown()
@@ -999,7 +1010,30 @@ int ra2_enh_queue_five(void)
 int ra2_enh_modern_controls(void)
 {
     load();
-    return current["controls"] == "modern";
+    return ra2port::controls::uses_modern_mouse(ra2port::controls::parse_scheme(current["controls"]));
+}
+// Scheme consumed by the shared RA2 and YR touch input glue: 0 Classic, 1 Modern,
+// 2 Mobile, 3 Hybrid. Mobile launcher selections must survive settings validation.
+int ra2_enh_controls_mode(void)
+{
+    load();
+    return static_cast<int>(ra2port::controls::parse_scheme(current["controls"]));
+}
+int ra2_enh_tap_again(void)
+{
+    load();
+    return current["tapagain"] == "on";
+}
+int ra2_enh_double_tap(void)
+{
+    load();
+    return current["doubletap"] == "on";
+}
+int ra2_enh_double_tap_ms(void)
+{
+    load();
+    const int value = atoi(current["doubletapms"].c_str());
+    return value == 300 || value == 700 ? value : 500;
 }
 // Clear selection after order (issue 15; touch only): the map's left release asks at each touch tap
 // (ra2/glue/controls_native.inc, yr/glue/yr_enhancements.cpp). Off by default and in the Original preset.

@@ -3,11 +3,28 @@
 // Revenge glue and unit-tested on a host (tests/controls_rules_test.cpp).
 #pragma once
 
+#include <string>
+
 namespace ra2port {
 namespace controls {
 
 // The Enhancements "Control scheme" values, in their stored order.
 enum class Scheme { Classic = 0, Modern = 1, Mobile = 2, Hybrid = 3 };
+
+// Parse the launcher's persisted control profile. Unknown values are masked to
+// Classic so a stale or malformed setting cannot enable an unintended scheme.
+inline Scheme parse_scheme(const std::string &value)
+{
+    if (value == "modern") return Scheme::Modern;
+    if (value == "mobile") return Scheme::Mobile;
+    if (value == "hybrid") return Scheme::Hybrid;
+    return Scheme::Classic;
+}
+
+inline bool uses_modern_mouse(Scheme scheme)
+{
+    return scheme == Scheme::Modern || scheme == Scheme::Hybrid;
+}
 
 // What a second tap on an already selected object means.
 enum class SecondTap {

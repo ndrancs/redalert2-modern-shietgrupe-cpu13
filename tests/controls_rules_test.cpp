@@ -9,6 +9,8 @@
 using ra2port::controls::Scheme;
 using ra2port::controls::SecondTap;
 using ra2port::controls::second_tap;
+using ra2port::controls::parse_scheme;
+using ra2port::controls::uses_modern_mouse;
 
 static int failures = 0;
 #define CHECK(condition)                                                                 \
@@ -21,6 +23,18 @@ static int failures = 0;
 
 int main()
 {
+    // Launcher values are the native scheme values; unrecognized input safely
+    // falls back to Classic. Hybrid keeps Modern mouse semantics on pointer input.
+    CHECK(parse_scheme("classic") == Scheme::Classic);
+    CHECK(parse_scheme("modern") == Scheme::Modern);
+    CHECK(parse_scheme("mobile") == Scheme::Mobile);
+    CHECK(parse_scheme("hybrid") == Scheme::Hybrid);
+    CHECK(parse_scheme("invalid") == Scheme::Classic);
+    CHECK(!uses_modern_mouse(Scheme::Classic));
+    CHECK(uses_modern_mouse(Scheme::Modern));
+    CHECK(!uses_modern_mouse(Scheme::Mobile));
+    CHECK(uses_modern_mouse(Scheme::Hybrid));
+
     // Classic and Modern keep their own mouse paths.
     for (bool again : {false, true})
         for (bool twice : {false, true})
