@@ -294,6 +294,12 @@
    "why": "The same shared accessor in the threat estimate (PLANTOMODS M1)."
   },
   {
+   "file": "src/queue.cpp",
+   "old": "// FUNCTION: GAMEMD 0x00650A90\nvoid __fastcall Fill_Sync_State(int index)",
+   "new": "extern unsigned char DAT_00B04880;\n\n// FUNCTION: GAMEMD 0x00650A90\nvoid __fastcall Fill_Sync_State(int index)",
+   "why": "Queue::Fill_Sync_State reads the original one-byte sync flag whose storage is catalogued at 0x00B04880 in yr/data/globals.tsv. The recovered unit omitted its declaration, so expose the existing external byte without introducing another storage object or changing its layout."
+  },
+  {
    "file": "src/netshare.cpp",
    "append": "netshare_native.inc",
    "why": "LBSaveSelections (0x005E5F10, the network lists' kept selections) is unmatched in the YR tree; a native draft from gamemd.exe's code (lane YW, LAN). Lane N6: also the Choose Map dialog procedure (0x005E6920, the tree's FUN_005E6920, declared and never defined: Choose Map in a skirmish was a link-closure trap), text adopted from a later ra2-decomp."
