@@ -543,6 +543,10 @@ char *host_path(const char *game_path, char *out, size_t n)
     std::string result = base;
     size_t start = 0;
     while (start <= p.size()) {
+        if (getenv("RA2_NATIVE_PROGRESS_LOG")) {
+            fprintf(stderr, "host_path: split input=%s size=%zu start=%zu\n", p.c_str(), p.size(), start);
+            fflush(stderr);
+        }
         size_t slash = p.find('/', start);
         std::string part = p.substr(start, slash == std::string::npos ? std::string::npos : slash - start);
         if (!part.empty() && part != ".") {
