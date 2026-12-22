@@ -7,8 +7,19 @@
 #define PASTE(e, w, s) e##_##w##_##s
 #define NAME(e, w, s) PASTE(e, w, s)
 #define MARK(what) NAME(ENGINE, what, SIDE)
+#define DSO_PASTE(e, s) __dso_handle_##e##_##s
+#define DSO_NAME(e, s) DSO_PASTE(e, s)
 
+#if defined(__ANDROID__)
+// The two engine objects are linked into one ELF image. Keep static destructor
+// registrations separate so the host can finalize just the engine that ended.
+__attribute__((used, visibility("hidden"))) void *DSO_NAME(ENGINE, SIDE) = &DSO_NAME(ENGINE, SIDE);
+__attribute__((used, aligned(16))) int MARK(data) = 1;
+__attribute__((used, aligned(16), section(".bss"))) int MARK(bss);
+__attribute__((used, aligned(16), section(".bss"))) int MARK(common);
+#else
 __attribute__((used, aligned(16))) int MARK(data) = 1;                                  // __DATA,__data
 __attribute__((used, aligned(16), section("__DATA,__bss"))) int MARK(bss);              // __DATA,__bss
 __attribute__((used, aligned(16), section("__DATA,__common"))) int MARK(common);        // __DATA,__common (ld -r's zero fill)
+#endif
 __attribute__((used, noinline)) void MARK(text)(void) { __asm__ volatile(""); }         // __TEXT,__text

@@ -67,6 +67,17 @@ def main():
     assert '"${CMAKE_CURRENT_SOURCE_DIR}/yr/glue"' in one_port
     assert 'ra2_yr_android_link(ra2-engine "${RB_GEN}/alias_defsym.txt")' in combined_cmake
     assert 'ra2_yr_android_link(yr-engine "${RA2_NATIVE_YR_GEN}/alias_list.txt")' in combined_cmake
+    assert 'set(ra2_one_alias_ra2 "${RB_GEN}/alias_defsym.txt")' in combined_cmake
+    assert '"--target=${ra2_one_android_target}" "--sysroot=${CMAKE_SYSROOT}"' in combined_cmake
+    assert '"-Wl,@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"' in combined_cmake
+    assert '"-Wl,--defsym=__dso_handle=__dso_handle_${engine}_begin"' in combined_cmake
+    assert 'add_library(ra2yr-one SHARED' in combined_cmake
+    marker = (ROOT / "yr/combined/engine_marker.c").read_text(encoding="utf-8")
+    assert 'DSO_NAME(ENGINE, SIDE)' in marker and 'section(".bss")' in marker
+    one_game = (ROOT / "yr/combined/one_game.cpp").read_text(encoding="utf-8")
+    assert 'defined(__linux__) && !defined(__ANDROID__)' in one_game
+    assert 'extern void *__start_ra2e_init[], *__stop_ra2e_init[];' in one_game
+    assert '__cxa_finalize(game == RA2_ENGINE_YR ? &__dso_handle_yr_begin : &__dso_handle_ra2_begin)' in one_game
 
     ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
     ownrdraw_glue = (ROOT / "yr/glue/ownrdraw_native.inc").read_text(encoding="latin-1")

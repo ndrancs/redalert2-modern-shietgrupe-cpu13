@@ -44,7 +44,7 @@
 // table and static destructors), and its image stays mapped, never called again. ra2yr-one (the
 // iOS form) is not built on Linux: glibc has no __cxa_finalize_ranges to end one game's handlers
 // inside one image.
-#if RA2_NATIVE_ONE_EXECUTABLE && defined(__linux__)
+#if RA2_NATIVE_ONE_EXECUTABLE && defined(__linux__) && !defined(__ANDROID__)
 #error "ra2yr-one is not built on Linux (yr/combined.cmake): the engines are shared objects there"
 #endif
 #ifdef _WIN32
@@ -82,7 +82,7 @@
 
 #include "../../platform/sdl/engine_api.h"
 #include "../../platform/sdl/launcher.hpp"
-#if RA2_NATIVE_ONE_EXECUTABLE
+#if RA2_NATIVE_ONE_EXECUTABLE && defined(__APPLE__)
 #include <mach-o/getsect.h>
 #include <mach-o/ldsyms.h>
 #endif
@@ -93,6 +93,9 @@ extern "C" {
 struct __cxa_range_t { const void *addr; size_t length; };
 void __cxa_finalize_ranges(const struct __cxa_range_t ranges[], unsigned int count);
 }
+#endif
+#if RA2_NATIVE_ONE_EXECUTABLE && defined(__ANDROID__)
+extern "C" void __cxa_finalize(void *dso_handle);
 #endif
 
 namespace {
@@ -498,6 +501,11 @@ int ra2_engine_main_ra2(int, char **, struct ra2_engine_host *);
 int ra2_engine_main_yr(int, char **, struct ra2_engine_host *);
 extern int ra2_data_begin, ra2_data_end, ra2_bss_begin, ra2_bss_end, ra2_common_begin, ra2_common_end;
 extern int yr_data_begin, yr_data_end, yr_bss_begin, yr_bss_end, yr_common_begin, yr_common_end;
+#if defined(__ANDROID__)
+extern void *__dso_handle_ra2_begin, *__dso_handle_yr_begin;
+extern void *__start_ra2e_init[], *__stop_ra2e_init[];
+extern void *__start_yre_init[], *__stop_yre_init[];
+#endif
 void ra2_text_begin(void); void ra2_text_end(void);
 void yr_text_begin(void); void yr_text_end(void);
 }
@@ -527,9 +535,15 @@ void start_linked(int game)
         if (!l.started) s->pristine.assign(s->begin, s->end);
         else memcpy(s->begin, s->pristine.data(), s->pristine.size());
     }
-    unsigned long size = 0;
-    uint8_t *start = getsectiondata(&_mh_execute_header, "__DATA", l.init_section, &size);
     typedef void (*Initialiser)(void);
+#if defined(__ANDROID__)
+    Initialiser *start = game == RA2_ENGINE_YR ? __start_yre_init : __start_ra2e_init;
+    Initialiser *end = game == RA2_ENGINE_YR ? __stop_yre_init : __stop_ra2e_init;
+    size_t size = end >= start ? (size_t)(end - start) * sizeof(Initialiser) : 0;
+#else
+    unsigned long size = 0;
+    Initialiser *start = (Initialiser *)getsectiondata(&_mh_execute_header, "__DATA", l.init_section, &size);
+#endif
     for (unsigned long i = 0; i < size / sizeof(Initialiser); ++i) ((Initialiser *)start)[i]();
     fprintf(stderr, "one-game: %s engine %s: data %zu + bss %zu + common %zu bytes, %lu initialisers\n", game_key(game),
             l.started ? "reset" : "first start", l.data.pristine.size(), l.bss.pristine.size(), l.common.pristine.size(),
@@ -538,10 +552,14 @@ void start_linked(int game)
 }
 void finalize_linked(int game)
 {
+#if defined(__ANDROID__)
+    __cxa_finalize(game == RA2_ENGINE_YR ? &__dso_handle_yr_begin : &__dso_handle_ra2_begin);
+#else
     Linked const &l = linked[game];
     uintptr_t a = (uintptr_t)l.text_begin, b = (uintptr_t)l.text_end;
     __cxa_range_t range = {(const void *)(a < b ? a : b), (size_t)(a < b ? b - a : a - b) + 16};
     __cxa_finalize_ranges(&range, 1);
+#endif
 }
 #endif
 }  // namespace

@@ -291,12 +291,20 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
   set(ra2_one_inputs_yr $<TARGET_OBJECTS:yr_one_marker_begin> $<TARGET_OBJECTS:yr_engine_host_objs>
       $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj> $<TARGET_OBJECTS:yr_one_closure>
       $<TARGET_OBJECTS:ra2_one_port_objs> $<TARGET_OBJECTS:yr_one_marker_end>)
-  set(ra2_one_alias_ra2 "${ra2_engine_ra2_alias_list}")
-  set(ra2_one_alias_yr "${RA2_NATIVE_YR_GEN}/alias_list.txt")
+  if(ANDROID)
+    # The generated Android alias files are LLD response files containing ELF --defsym
+    # entries. The parallel alias_list.txt files are Mach-O -alias_list inputs.
+    set(ra2_one_alias_ra2 "${RB_GEN}/alias_defsym.txt")
+    set(ra2_one_alias_yr "${RA2_NATIVE_YR_GEN}/alias_list.txt")
+  else()
+    set(ra2_one_alias_ra2 "${ra2_engine_ra2_alias_list}")
+    set(ra2_one_alias_yr "${RA2_NATIVE_YR_GEN}/alias_list.txt")
+  endif()
   set(ra2_one_after_ra2 ra2-native)
   set(ra2_one_after_yr yr-native)
   set(ra2_one_r_target "")
   if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(ra2_one_r_target -arch arm64)
     if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
       set(ra2_one_r_target "--target=arm64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}-simulator")
     else()
@@ -304,18 +312,36 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     endif()
     execute_process(COMMAND xcrun --sdk "${CMAKE_OSX_SYSROOT}" --show-sdk-path OUTPUT_VARIABLE ra2_one_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
     list(APPEND ra2_one_r_target -isysroot "${ra2_one_sdk}")
+  elseif(ANDROID)
+    # Custom link commands do not inherit CMake's implicit Android target/sysroot
+    # flags. Match the ABI/API used by the NDK objects for this relocatable link.
+    set(ra2_one_android_target "${CMAKE_CXX_COMPILER_TARGET}")
+    if(NOT ra2_one_android_target)
+      set(ra2_one_android_target "${CMAKE_ANDROID_ARCH_TRIPLE}${CMAKE_SYSTEM_VERSION}")
+    endif()
+    set(ra2_one_r_target "--target=${ra2_one_android_target}" "--sysroot=${CMAKE_SYSROOT}")
   endif()
   foreach(engine ra2 yr)
     set(out "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.o")
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
          CONTENT "$<JOIN:${ra2_one_inputs_${engine}},\n>\n")
+    if(ANDROID)
+      set(ra2_one_r_link_args
+          "-Wl,@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
+          "-Wl,@${ra2_one_alias_${engine}}"
+          "-Wl,--allow-multiple-definition"
+          "-Wl,--defsym=ra2_engine_main=ra2_engine_main_${engine}"
+          "-Wl,--defsym=__dso_handle=__dso_handle_${engine}_begin")
+    else()
+      set(ra2_one_r_link_args
+          "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
+          "-Wl,-alias_list,${ra2_one_alias_${engine}}"
+          "-Wl,-alias,_ra2_engine_main,_ra2_engine_main_${engine}"
+          "-Wl,-exported_symbol,_ra2_engine_main_${engine}"
+          "-Wl,-exported_symbol,_${engine}_*_begin" "-Wl,-exported_symbol,_${engine}_*_end")
+    endif()
     add_custom_command(OUTPUT "${out}"
-      COMMAND "${CMAKE_CXX_COMPILER}" -arch arm64 ${ra2_one_r_target} -r -nostdlib -o "${out}"
-              "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
-              "-Wl,-alias_list,${ra2_one_alias_${engine}}"
-              "-Wl,-alias,_ra2_engine_main,_ra2_engine_main_${engine}"
-              "-Wl,-exported_symbol,_ra2_engine_main_${engine}"
-              "-Wl,-exported_symbol,_${engine}_*_begin" "-Wl,-exported_symbol,_${engine}_*_end"
+      COMMAND "${CMAKE_CXX_COMPILER}" ${ra2_one_r_target} ${ra2_one_r_link_args} -r -nostdlib -o "${out}"
       COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
               --object "${out}" --section "__${engine}e_init"
       DEPENDS ${ra2_one_inputs_${engine}} "${ra2_one_alias_${engine}}" ${ra2_one_after_${engine}}
@@ -325,7 +351,15 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     list(APPEND ra2_one_engine_objects "${out}")
   endforeach()
   set_source_files_properties(${ra2_one_engine_objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
-  add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
+  if(ANDROID)
+    # SDLActivity loads a shared JNI entry library. The combined engine is one
+    # ELF image, with each engine's C++ finalizers keyed by its private DSO handle.
+    add_library(ra2yr-one SHARED "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
+    set_target_properties(ra2yr-one PROPERTIES OUTPUT_NAME main)
+    target_link_options(ra2yr-one PRIVATE "LINKER:--allow-multiple-definition")
+  else()
+    add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
+  endif()
   target_compile_definitions(ra2yr-one PRIVATE RA2_NATIVE_ONE_EXECUTABLE=1)
   ra2_thin_host_launcher(ra2yr-one)
   target_link_libraries(ra2yr-one PRIVATE SDL3::SDL3 ${ra2_host_frameworks})
