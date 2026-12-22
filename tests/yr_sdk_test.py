@@ -28,6 +28,8 @@ def main():
 
     prelude = (ROOT / "port/include/ra2port/prelude.hpp").read_text(encoding="utf-8")
     assert prelude.index("#define _LIBCPP_HAS_NO_WIDE_CHARACTERS") < prelude.index("#include <stddef.h>")
+    yr_prelude = (ROOT / "yr/sdk/yr_prelude.h").read_text(encoding="utf-8")
+    assert yr_prelude.index("#include <wchar.h>") < yr_prelude.index("#define __INTRINSIC_DEFINED__interlockedbittestandset64")
 
     print("yr sdk rewrites: all checks passed")
 
