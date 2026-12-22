@@ -1301,7 +1301,7 @@ public class LauncherActivity extends Activity {
         collect();
         save();
         Intent intent = new Intent(this, RA2Activity.class);
-        intent.putExtra(RA2Activity.EXTRA_ANDROID_LAUNCHER_HANDOFF, true);
+        intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, values.get("game"));
         // The engine resolves the effective layers from the same settings at start
         // (mod_catalog.hpp's resolve_selection, PLANTOMODS M0.2): it reads the mod
         // choice and ext_phobos/ext_ares itself and configures each layer explicitly,

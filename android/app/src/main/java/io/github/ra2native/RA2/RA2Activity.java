@@ -36,7 +36,7 @@ import java.io.OutputStream;
  * replaced by the native import after the staged files validate.
  */
 public class RA2Activity extends SDLActivity {
-    static final String EXTRA_ANDROID_LAUNCHER_HANDOFF = "ra2_android_launcher_handoff";
+    static final String EXTRA_ANDROID_GAME = "ra2_android_game";
     private static final String TAG = "RA2Import";
     private static final int REQUEST_TREE = 0x5241;   // 'RA'
     private static RA2Activity instance;
@@ -79,27 +79,25 @@ public class RA2Activity extends SDLActivity {
     }
 
     @Override
+    protected String[] getArguments() {
+        Intent intent = getIntent();
+        String game = intent != null ? intent.getStringExtra(EXTRA_ANDROID_GAME) : null;
+        if ("ra2".equals(game) || "yr".equals(game)) {
+            String[] arguments = new String[] {"--game=" + game};
+            SessionLog.i(this, "Android launcher handoff: SDL arguments " + java.util.Arrays.toString(arguments));
+            return arguments;
+        }
+        return super.getArguments();
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applyAndroidLauncherHandoff(this, getIntent());
         applyTestEnvironment(getIntent());
         super.onCreate(savedInstanceState);
         instance = this;
         SessionLog.i(this, "game activity: onCreate (the native libraries are loaded)");
         // After a crash: offer to export the last session's log and crash records.
         Diagnostics.promptIfCrashed(this);
-    }
-
-    /** Play has already collected the Android launcher's game and mod choices in settings. */
-    private static void applyAndroidLauncherHandoff(RA2Activity activity, Intent intent) {
-        if (intent == null || !intent.getBooleanExtra(EXTRA_ANDROID_LAUNCHER_HANDOFF, false)) return;
-        try {
-            // The native one-game host also has a desktop/iOS launcher. Android has its own
-            // profile-aware launcher, so Play must go straight to the saved game selection.
-            android.system.Os.setenv("RA2_NATIVE_LAUNCHER", "0", true);
-            SessionLog.i(activity, "Android launcher handoff: bypassing native game chooser");
-        } catch (Exception e) {
-            Log.e(TAG, "cannot configure the native launcher handoff", e);
-        }
     }
 
     /**

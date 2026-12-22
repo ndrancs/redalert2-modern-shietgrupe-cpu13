@@ -8,10 +8,11 @@ launcher = (ROOT / 'android/app/src/main/java/io/github/ra2native/RA2/LauncherAc
 activity = (ROOT / 'android/app/src/main/java/io/github/ra2native/RA2/RA2Activity.java').read_text(encoding='utf-8')
 native = (ROOT / 'yr/combined/one_game.cpp').read_text(encoding='utf-8')
 
-assert 'intent.putExtra(RA2Activity.EXTRA_ANDROID_LAUNCHER_HANDOFF, true);' in launcher
-assert 'EXTRA_ANDROID_LAUNCHER_HANDOFF = "ra2_android_launcher_handoff"' in activity
-on_create = activity[activity.index('protected void onCreate(Bundle savedInstanceState)'):]
-assert on_create.index('applyAndroidLauncherHandoff(this, getIntent());') < on_create.index('super.onCreate(savedInstanceState);')
-assert 'Os.setenv("RA2_NATIVE_LAUNCHER", "0", true);' in activity
+assert 'intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, values.get("game"));' in launcher
+assert 'EXTRA_ANDROID_GAME = "ra2_android_game"' in activity
+assert 'String[] arguments = new String[] {"--game=" + game};' in activity
+assert 'return super.getArguments();' in activity
 assert 'launcher_env && !strcmp(launcher_env, "0")' in native
+assert 'if (!strcmp(argv[i], "--game=ra2")) game = RA2_ENGINE_RA2;' in native
+assert 'else if (!strcmp(argv[i], "--game=yr")) game = RA2_ENGINE_YR;' in native
 print('android_launcher_handoff_test: ok')
