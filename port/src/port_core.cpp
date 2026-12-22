@@ -508,8 +508,15 @@ int host_path_missing() { return last_lookup; }
 
 char *host_path(const char *game_path, char *out, size_t n)
 {
+    static unsigned trace_count = 0;
+    const bool trace_path = __atomic_add_fetch(&trace_count, 1, __ATOMIC_RELAXED) <= 24;
+    if (trace_path) {
+        fprintf(stderr, "host_path: enter arg=%p output=%p capacity=%zu\n", (const void *)game_path, (void *)out, n);
+        fflush(stderr);
+    }
     last_lookup = 0;
     std::string p = game_path ? game_path : "";
+    if (trace_path) fprintf(stderr, "host_path: copied input=%s size=%zu\n", p.c_str(), p.size());
     for (auto &c : p) if (c == '\\') c = '/';
     // The mod may name its files differently ([Renames], e.g. Mental Omega's
     // EXPANDMD##.MIX as EXPANDMO##.MIX): the read goes to the mapped name.
@@ -543,7 +550,7 @@ char *host_path(const char *game_path, char *out, size_t n)
     std::string result = base;
     size_t start = 0;
     while (start <= p.size()) {
-        if (getenv("RA2_NATIVE_PROGRESS_LOG")) {
+        if (trace_path) {
             fprintf(stderr, "host_path: split input=%s size=%zu start=%zu\n", p.c_str(), p.size(), start);
             fflush(stderr);
         }
@@ -553,10 +560,10 @@ char *host_path(const char *game_path, char *out, size_t n)
             // Below a missing folder the rest keeps the game's spelling (Scout1247: it was
             // dropped, and a write into a folder the installation lacks lost its file name).
             std::string real = part;
-            if (getenv("RA2_NATIVE_PROGRESS_LOG"))
+            if (trace_path)
                 fprintf(stderr, "host_path: component path=%s parent=%s component=%s\n", p.c_str(), result.c_str(), part.c_str());
             Lookup found = last_lookup == 3 ? NO_DIR : lookup(result, part, &real);
-            if (getenv("RA2_NATIVE_PROGRESS_LOG"))
+            if (trace_path)
                 fprintf(stderr, "host_path: resolved parent=%s component=%s found=%d real=%s\n", result.c_str(), part.c_str(), (int)found, real.c_str());
             if (found != FOUND) last_lookup = (found == NO_DIR || slash != std::string::npos) ? 3 : 2;
             result += "/" + real;
