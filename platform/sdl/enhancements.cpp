@@ -493,20 +493,20 @@ const char *mod_help(const std::string &folder)
     } else {
         text = m->description;
         if (text.empty()) text = "Game files from Mods/" + m->folder + "; saves kept per mod.";
+        if (m->needs_ares) text += " Needs Ares; it is loaded for partial testing, and Ares-dependent behavior may fail.";
     }
     text += restart_note();
     return text.c_str();
 }
-// The page's line under the rows on the Mod settings page: an Add's result, else what a change does and the mods not
-// offered because they need Ares.
+// The page's line under the rows on the Mod settings page: an Add's result, else what a change does and the Ares test
+// warning.
 const char *mods_page_hint()
 {
     static std::string text;
     if (!mods_notice.empty()) return mods_notice.c_str();
-    // The mods left out first, with a shorter rest: the line holds about 70 characters.
-    if (int n = mods_found.ares_left_out) {
-        text = std::to_string(n) + (n == 1 ? " mod needs Ares and is" : " mods need Ares and are") + " not offered." +
-               (mods_host.restarts ? " A new mod: the game restarts." : " A new mod: from the next start.");
+    if (int n = mods_found.ares_missing) {
+        text = std::to_string(n) + (n == 1 ? " mod needs Ares." : " mods need Ares.") +
+               " Loaded for testing; Ares features may fail.";
         return text.c_str();
     }
     text = mods_host.restarts ? "A new mod or map packs: the game restarts. A game mode: the next game."

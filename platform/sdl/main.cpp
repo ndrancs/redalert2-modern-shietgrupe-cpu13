@@ -315,9 +315,9 @@ static std::string find_mod(const char *mod, const char *data, const char *kind 
     return std::string();
 }
 
-// A mod made for Ares (Yuri's Revenge's engine extension, which this app doesn't include): it breaks without it, so it
-// is not added, listed or run. Ares mods are Yuri's Revenge mods (mods::game), so Red Alert 2 is left as it was.
-static bool needs_missing_ares(const std::string &found)
+// Missing Ares is a compatibility warning, not a launch gate. Ares-derived code is absent from this build, so some
+// parts of such a mod may fail, but loading its permitted files lets users test the behavior we do support.
+static bool mod_needs_ares(const std::string &found)
 {
 #ifdef RA2_NATIVE_YR
     return !found.empty() && mods::needs_ares(found);
@@ -423,11 +423,8 @@ modsettings::Lists mods_load()
             fprintf(stderr, "mods: %s not listed (a %s mod)\n", name.c_str(), other == 'y' ? "Yuri's Revenge" : "Red Alert 2");
             continue;
         }
-        if (needs_missing_ares(found)) {
-            fprintf(stderr, "mods: %s not listed (needs Ares, not in this app)\n", name.c_str());
-            ++lists.ares_left_out;
-            continue;
-        }
+        e.needs_ares = mod_needs_ares(found);
+        if (e.needs_ares) ++lists.ares_missing;
         if (!found.empty()) {
             mods::manifest(found, &e.title, &e.description);
 #ifdef RA2_NATIVE_YR
@@ -543,15 +540,7 @@ void place_added(const std::string &staged, std::string name, const char *kind)
     int maps = 0, game_files = 0;
     count_kinds(staged, 0, &maps, &game_files);
     bool pack = kind ? !strcmp(kind, "MapPacks") : maps > 0 && game_files == 0;
-    // A mod that needs Ares, not in this app: not kept (only what this Add unpacked or copied goes), and said on the page.
-    // Either game's Add: a mod for Ares is a Yuri's Revenge mod, which no game here can run, so it is never kept.
-    if (!pack && mods::needs_ares(staged)) {
-        fprintf(stderr, "mods: %s needs Ares, not in this app: not added\n", name.c_str());
-        gamefiles::remove_tree(staged);
-        ra2_enhancements_mods_notice(name + " needs Ares, which this app doesn't include: not added.");
-        ra2_enhancements_mods_changed();
-        return;
-    }
+    bool needs_ares = !pack && mods::needs_ares(staged);
     std::string dir = mod_roots(nullptr).back() + (pack ? "/MapPacks" : "/Mods");
     app::make_dirs(dir);
     std::string to = dir + "/" + name;
@@ -563,7 +552,12 @@ void place_added(const std::string &staged, std::string name, const char *kind)
     }
     if (pack) mods::gather_map_pack(to);
     fprintf(stderr, "mods: added %s %s (%d map files, %d game files)\n", pack ? "map pack" : "mod", to.c_str(), maps, game_files);
-    ra2_enhancements_mods_notice("");
+    if (needs_ares) {
+        fprintf(stderr, "mods: %s needs Ares; added for partial-compatibility testing\n", name.c_str());
+        ra2_enhancements_mods_notice(name + " needs Ares. Added for testing; Ares-dependent behavior may fail.");
+    } else {
+        ra2_enhancements_mods_notice("");
+    }
     ra2_enhancements_mods_changed();
 }
 // A folder or archive put into Mods or MapPacks (kind; null: by what it holds): Add once a path is picked, and tests
@@ -935,15 +929,14 @@ int main(int argc, char **argv)
         }
         if (mod && *mod) {
             mod_found = find_mod(mod, data);
-            // A mod made for Ares breaks without it: this app starts with no mod (the setting is kept).
-            if (needs_missing_ares(mod_found)) {
-                fprintf(stderr, "mod: %s needs Ares, which this app doesn't include: not loaded; starting with no mod\n", mod);
-                mod_found.clear();
-            } else if (mod_found.empty()) {
+            // Keep Ares-dependent mods selected so users can test the portions supported by this build.
+            if (mod_found.empty()) {
                 fprintf(stderr, "mod: %s not found (a folder, or Mods/%s in the app's folder or the game folder); none used\n", mod, mod);
             } else {
                 size_t slash = mod_found.find_last_of('/');
                 mod_name = slash == std::string::npos ? mod_found : mod_found.substr(slash + 1);
+                if (mod_needs_ares(mod_found))
+                    fprintf(stderr, "mod: %s needs Ares; loading for partial-compatibility testing, Ares-dependent behavior may fail\n", mod_name.c_str());
                 use_mod(mod_found);
                 fprintf(stderr, "mod: %s from %s\n", mod_name.c_str(), mod_found.c_str());
                 running_mod = mod_name;
@@ -1076,11 +1069,11 @@ int main(int argc, char **argv)
         // A mod (lane C16): a folder given as it is, else Mods/<name> beside the app's settings
         // (the app) or in the installation (any case for the folder names).
         std::string found = find_mod(mod, data);
-        if (needs_missing_ares(found)) {     // a mod made for Ares breaks without it: not loaded
-            fprintf(stderr, "mod: %s needs Ares, which this app doesn't include: not loaded; starting with no mod\n", mod);
-        } else if (found.empty()) {
+        if (found.empty()) {
             fprintf(stderr, "mod: %s not found (a folder, or Mods/%s in the app's folder or the game folder); none used\n", mod, mod);
         } else {
+            if (mod_needs_ares(found))
+                fprintf(stderr, "mod: %s needs Ares; loading for partial-compatibility testing, Ares-dependent behavior may fail\n", mod);
             use_mod(found);
             fprintf(stderr, "mod: %s from %s\n", mod, found.c_str());
         }

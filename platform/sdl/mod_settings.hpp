@@ -22,6 +22,7 @@ struct Option {
 };
 struct Mod {
     std::string folder, title, description;
+    bool needs_ares = false;               // offered for partial-compatibility testing when Ares is absent
     std::vector<Mode> modes;                 // empty: no game modes
     std::vector<Option> options;
     std::string mode;                        // the mode chosen (a name in modes)
@@ -34,7 +35,7 @@ struct Lists {
     std::vector<Mod> mods;
     std::vector<Pack> packs;
     std::vector<std::string> packs_on;       // the folders of the packs on (saved)
-    int ares_left_out = 0;                   // mods not listed: they need Ares, which this app doesn't include
+    int ares_missing = 0;                    // listed for testing, though Ares-dependent behavior is unavailable
 };
 
 // The app's side. Null functions: not offered here.
