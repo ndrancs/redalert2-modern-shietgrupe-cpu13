@@ -130,7 +130,7 @@ target_compile_options(yr_units_objs PRIVATE ${ra2_yr_dialect_options}
   # copy per unit): zero-filled storage cannot carry the weak definitions weaken_duplicates.py
   # gives the repeats, so it goes in __DATA, where ld64 keeps the first.
   -fno-zero-initialized-in-bss)
-target_compile_definitions(yr_units_objs PRIVATE WIN32 _WIN32 __GNUC__=4 __GNUC_MINOR__=2 RA2_NATIVE_YR=1)
+target_compile_definitions(yr_units_objs PRIVATE WIN32 _WIN32 __GNUC__=4 __GNUC_MINOR__=2 RA2_NATIVE_YR=1 RA2_CAP_PHOBOS=1)
 if(WIN32)
   target_compile_options(yr_units_objs BEFORE PRIVATE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk/yr_win_first.h")
 endif()
@@ -147,7 +147,7 @@ target_include_directories(yr_units_objs BEFORE PRIVATE ${RA2_NATIVE_YR_ANDROID_
 # The host (platform/sdl), compiled again for this game.
 add_library(yr_host_objs OBJECT ${ra2_host_sources})
 target_link_libraries(yr_host_objs PRIVATE SDL3::SDL3 ra2_port)
-target_compile_definitions(yr_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1)
+target_compile_definitions(yr_host_objs PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1 RA2_CAP_PHOBOS=1)
 
 # How the link tools read the objects (lane Y13: COFF on Windows, read in the Mach-O spelling).
 set(ra2_yr_alias_arg --alias-list)
