@@ -117,7 +117,8 @@ def main():
                              'llvm-mingw-20261020-ucrt-macos-universal folder, or extract it under toolchains/)')
         subprocess.run([sys.executable, '-B', str(ROOT / 'yr/tools/yr_sdk.py'), '--mingw', str(mingw[0]),
                         '--out', str(gen / 'mingw')]
-                       + (['--host-headers', a.host_headers] if a.host_headers else []),
+                       + (['--host-headers', a.host_headers] if a.host_headers else [])
+                       + (['--android'] if a.target == 'android' else []),
                        check=True, stdout=sys.stderr)
     if a.target == 'windows' and not (gen / 'mingw-i686/windows.h').exists():
         # The original-layout dumps' i686 side (ra2_original_layouts.py) reads the headers as the Mac build rewrites them

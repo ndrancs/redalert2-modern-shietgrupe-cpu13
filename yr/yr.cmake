@@ -40,6 +40,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Android")
   # Android is LP64 like macOS/Linux, but it also needs the Android Clang
   # builtin/header compatibility rewrite (not Windows' LLP64 host widths).
   list(APPEND ra2_yr_sdk_args --android)
+  # libc++ disables its wide-character wrappers under -fno-wchar, but the
+  # imported Win32 headers reach <cwchar>/<cwctype>. Use the NDK C headers via
+  # the same thin forwarding shims used by ra2_probe for its Android target.
+  set(RA2_NATIVE_YR_ANDROID_SHIM "${RA2_NATIVE_YR_GEN}/shim")
+  file(MAKE_DIRECTORY "${RA2_NATIVE_YR_ANDROID_SHIM}")
+  file(WRITE "${RA2_NATIVE_YR_ANDROID_SHIM}/wchar.h"
+    "// generated: forward to the NDK C library while wchar is disabled in libc++\n#ifndef RA2_YR_SHIM_WCHAR_H\n#define RA2_YR_SHIM_WCHAR_H\n#define _LIBCPP_WCHAR_H 1\n#include \"${CMAKE_SYSROOT}/usr/include/wchar.h\"\n#endif\n")
+  file(WRITE "${RA2_NATIVE_YR_ANDROID_SHIM}/wctype.h"
+    "// generated: forward to the NDK C library while wchar is disabled in libc++\n#ifndef RA2_YR_SHIM_WCTYPE_H\n#define RA2_YR_SHIM_WCTYPE_H\n#define _LIBCPP_WCTYPE_H 1\n#include \"${CMAKE_SYSROOT}/usr/include/wctype.h\"\n#endif\n")
 elseif(WIN32 AND CMAKE_HOST_APPLE)
   execute_process(COMMAND xcrun --sdk macosx --show-sdk-path OUTPUT_VARIABLE ra2_yr_mac_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
   if(NOT IS_DIRECTORY "${ra2_yr_mac_sdk}/usr/include")
@@ -126,7 +135,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR WIN32)
   # them, Assert_Failure was one more trap).
   target_compile_definitions(yr_units_objs PRIVATE NDEBUG)
 endif()
-target_include_directories(yr_units_objs BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk"
+target_include_directories(yr_units_objs BEFORE PRIVATE ${RA2_NATIVE_YR_ANDROID_SHIM} "${CMAKE_CURRENT_SOURCE_DIR}/yr/sdk"
   "${RA2_NATIVE_YR_GEN}/hdr" "${RA2_NATIVE_YR_GEN}/hdr/vqalib" ${ra2_yr_glue_dir})
 
 # The host (platform/sdl), compiled again for this game.
