@@ -102,6 +102,7 @@ def python_stage(args):
             json.loads((ROOT / name).read_text(encoding='utf-8'))
     with tempfile.TemporaryDirectory() as tmp:
         run([sys.executable, '-B', 'yr/tools/yr_units.py', '--out', tmp])
+    run([sys.executable, '-B', 'tests/yr_fixup_checker_test.py'])
     ares = args.ares_fixups or os.environ.get('ARES_FIXUPS')
     if ares and Path(ares).exists():
         run([sys.executable, '-B', 'yr/tools/check_fixup_overlap.py', ares])

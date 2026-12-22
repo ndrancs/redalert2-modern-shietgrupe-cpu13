@@ -5,7 +5,7 @@ name: android
 
 on:
   push:
-    branches: [android-port, 'wave/**']
+    branches: [android-port, android-upstream-next, 'wave/**']
     # A docs-only change builds nothing (PLAN2.md P0: no wasted APK runs).
     paths-ignore: ['**/*.md', 'docs/**']
   pull_request:

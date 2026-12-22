@@ -1323,3 +1323,9 @@ host_tested, 15 unsupported, 2,037 remaining, 0 gameplay_validated.
 - Current working batch makes missing extension requirements advisory for same-game mods so they can be launched for compatibility testing. The launcher labels them `TEST: MISSING ...`, preserves the selected mod, and the native log warns unsupported behavior may fail. Invalid/unknown and wrong-game `Game=` checks remain launch blockers. This is a test path, not a support claim.
 - Added an in-game bottom-right resize grip to the existing movable command rail, with 60–150% whole-rail sizing, saved position/scale, and matching launcher-editor range. Added scale clamp/drag regression cases.
 - Verification before native Android CI: full host preflight passed; Python preflight with Ares fixup overlap guard passed; Java launcher catalog and diagnostics tests passed. Full Android compile and APK validation for this uncommitted batch are still pending.
+
+## Upstream YR anchor migration batch
+
+- Reanchored zoomed tactical geometry and sidebar positioning to upstream's `TacticalRect` fields. Removed callback fixups already implemented directly in upstream via `MovieHandle::Waiting()`.
+- Revalidated audio structure substitutions against upstream's updated `AudioAttribs` and `AudioServiceInfo`: preserved native-width per-device/per-channel state and corrected the source anchors. Full YR generation now emits 674 headers and 467 units with zero unmatched fixups.
+- `python3 -B tools/preflight.py --python --ares-fixups E:\RA2DEC\.reference\ra2yr-ares\fixups.json` and `python3 -B tools/preflight.py --host` pass. Ares overlap remains 24 rows / 17 shared seams. This is mapping/generation and host evidence; an Android build and runtime verification are still pending.
