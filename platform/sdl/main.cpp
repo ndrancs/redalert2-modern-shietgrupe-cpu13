@@ -1098,6 +1098,12 @@ int main(int argc, char **argv)
         if (!dirs.empty()) ra2port::set_pack_dirs(dirs);
     }
 #ifdef RA2_NATIVE_GAME
+    // These launch strings live in game data ranges which load_original_data replaces with
+    // native pointer slots. Keep host-owned copies before the data handoff so WinMain's launcher
+    // handshake does not receive the pointer bytes as if they were C strings.
+    const std::string launch_mutex_name_kept(launch_mutex_name_007d515c);
+    const std::string launcher_event_kept(launcher_event_007d51f0);
+    const std::string launcher_message_kept(launcher_expected_message_007d52b8);
     {
         // Every static initialiser has run when main is reached.
         int units = 0;
@@ -1131,11 +1137,11 @@ int main(int argc, char **argv)
         // The native game is its own launcher: RA2.EXE created this mutex and
         // event before starting GAME.EXE, which checks the first (0x004918F0)
         // and signals the second (0x00491930). Same names (data/startup_winmain.cpp).
-        CreateMutexA(nullptr, 0, launch_mutex_name_007d515c);
-        CreateEventA(nullptr, 0, 0, launcher_event_007d51f0);
+        CreateMutexA(nullptr, 0, launch_mutex_name_kept.c_str());
+        CreateEventA(nullptr, 0, 0, launcher_event_kept.c_str());
         // ...and answered the event with its message (0xBEEF), the text
         // Validate_Launcher 0x00491A10 expects (ra2port::set_launcher).
-        ra2port::set_launcher(launcher_event_007d51f0, launcher_expected_message_007d52b8);
+        ra2port::set_launcher(launcher_event_kept.c_str(), launcher_message_kept.c_str());
         ra2port::progress("main");
         ra2port::progress("winmain");
         int code = WinMain((HINSTANCE__ *)(uintptr_t)0x400000, nullptr, command_line, 1);
