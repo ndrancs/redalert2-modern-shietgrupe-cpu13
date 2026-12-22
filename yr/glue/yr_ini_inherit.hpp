@@ -6,11 +6,24 @@
 #pragma once
 
 #include <string>
+#include <cctype>
 #include <vector>
 
 #include "yr_ext.hpp"
 
 namespace yr_ext {
+
+namespace ini_inherit_detail {
+inline bool equal_name(std::string const &left, std::string const &right)
+{
+    if (left.size() != right.size()) return false;
+    for (size_t i = 0; i < left.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(left[i])) !=
+            std::tolower(static_cast<unsigned char>(right[i]))) return false;
+    }
+    return true;
+}
+}  // namespace ini_inherit_detail
 
 class IniView : public IniSource {
 public:
@@ -30,9 +43,10 @@ public:
         std::vector<std::string> all;
         for (std::string const &at : chain(section))
             for (std::string const &key : base_.entries(at)) {
-                if (key == "$Inherits") continue;
+                if (ini_inherit_detail::equal_name(key, "$Inherits")) continue;
                 bool seen = false;
-                for (std::string const &had : all) if (had == key) seen = true;
+                for (std::string const &had : all)
+                    if (ini_inherit_detail::equal_name(had, key)) seen = true;
                 if (!seen) all.push_back(key);
             }
         return all;
@@ -44,7 +58,8 @@ public:
         std::string at = section;
         while (!at.empty()) {
             bool seen = false;
-            for (std::string const &had : list) if (had == at) seen = true;
+            for (std::string const &had : list)
+                if (ini_inherit_detail::equal_name(had, at)) seen = true;
             if (seen) break;
             list.push_back(at);
             at = base_.read(at, "$Inherits");

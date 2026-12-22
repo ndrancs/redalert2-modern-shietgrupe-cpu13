@@ -92,6 +92,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ra2_yr_appends}
   "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/yr_coff.py" "${CMAKE_CURRENT_SOURCE_DIR}/tools/coff_asm_labels.py")
 include("${RA2_NATIVE_YR_GEN}/units.cmake")
 file(GLOB ra2_yr_glue CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/yr/glue/*.cpp")
+# This compatibility shim targeted the removed MSTextLayout interface from the
+# previous engine tree. The synchronized engine exposes BinkHandle directly and
+# has no MSTextLayout declaration or callers, so compiling the stale shim is an
+# error and would reintroduce an obsolete ABI seam.
+list(FILTER ra2_yr_glue EXCLUDE REGEX "/yr_msbink\\.cpp$")
 set(ra2_yr_headers "SHELL:-idirafter ${RA2_NATIVE_YR_GEN}/mingw")
 if(WIN32 OR ra2_yr_linux)
   # COFF spellings of the Mach-O assembler labels in the units and the glue (cmake/windows.cmake); the ELF spelling is

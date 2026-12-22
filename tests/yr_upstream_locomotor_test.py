@@ -42,6 +42,13 @@ def main():
     assert "bool WinsockInterfaceClass::Passes_CRC_Check(WinsockBufferType *packet)" in wsproto_source
     assert "wsproto_native.inc" not in appends
 
+    # The old engine had an MSTextLayout type; this pinned tree exposes
+    # BinkHandle directly. Keep the obsolete compatibility file out of the
+    # globbed native objects instead of accepting an undeclared ABI shim.
+    yr_cmake = (ROOT / "yr/yr.cmake").read_text(encoding="utf-8")
+    assert 'list(FILTER ra2_yr_glue EXCLUDE REGEX "/yr_msbink\\\\.cpp$")' in yr_cmake
+    assert "class MSTextLayout" not in (ROOT / "vendor/ra2-decomp/include/msanim.h").read_text(encoding="latin-1")
+
     ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
     ownrdraw_glue = (ROOT / "yr/glue/ownrdraw_native.inc").read_text(encoding="latin-1")
     for symbol in ("DAT_007F5BEC", "DAT_007F5BE4"):
