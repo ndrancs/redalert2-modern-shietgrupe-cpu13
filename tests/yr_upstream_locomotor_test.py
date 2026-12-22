@@ -30,6 +30,13 @@ def main():
     assert "BridgeSideFacings[BRIDGE_COUNT]" not in map_glue
     assert "int LastAdjacentZone;" not in map_glue
 
+    multiplayer_source = (ROOT / "vendor/ra2-decomp/src/multiplayer.cpp").read_text(encoding="latin-1")
+    multiplayer_glue = (ROOT / "yr/glue/mpgamemode_native.inc").read_text(encoding="latin-1")
+    assert "return new Mode(title, tooltip, inifile, mapfilter, aiallowed, modeindex);" in multiplayer_source
+    assert "multiplayer_native.inc" not in appends
+    assert "vt_entry_60(void)" not in multiplayer_glue
+    assert "vt_entry_64(void)" not in multiplayer_glue
+
     print("YR locomotor upstream integration: all checks passed")
 
 

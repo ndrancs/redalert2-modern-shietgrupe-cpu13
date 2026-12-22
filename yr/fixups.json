@@ -584,11 +584,6 @@
    "why": "MultiplayerGameMode's base virtuals (gamemd.exe vtable 0x007EED60), which the tree defines only for MultiplayerBattle (the same code at the same addresses); lane YW."
   },
   {
-   "file": "src/multiplayer.cpp",
-   "append": "multiplayer_native.inc",
-   "why": "The game-mode initialisers' Allocate members (gamemd.exe's vtable slots hold the tree's __stdcall Allocate_MP* functions) call those functions (lane Y3)."
-  },
-  {
    "file": "src/ownrdraw.cpp",
    "append": "ownrdraw_native.inc",
    "why": "UI::StandardWndProc (0x00622B50) and the other unmatched owner-draw functions the menus reach; native drafts from gamemd.exe's code and the RA2 tree's counterparts (lane Y3)."
