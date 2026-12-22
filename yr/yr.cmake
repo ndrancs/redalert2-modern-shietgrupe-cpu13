@@ -229,8 +229,17 @@ add_custom_command(
   DEPENDS yr_units_objs yr_data_obj ra2_port yr_host_objs ${RA2_NATIVE_CLOSURE_SYSTEM_DEPS} "${CMAKE_CURRENT_SOURCE_DIR}/tools/link_closure.py"
           $<TARGET_FILE:ra2_port> $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
   COMMAND_EXPAND_LISTS VERBATIM)
-add_executable(yr-native $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
-               "${RA2_NATIVE_YR_GEN}/link_closure.c")
+if(ANDROID)
+  # Like ra2-native, YR is hosted by SDL's Android activity and has no process
+  # entry point of its own. Keep this shared target as the ordering/defer step
+  # for the YR engine objects used by yr-engine.
+  add_library(yr-native SHARED $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
+              "${RA2_NATIVE_YR_GEN}/link_closure.c")
+  set_target_properties(yr-native PROPERTIES OUTPUT_NAME yr)
+else()
+  add_executable(yr-native $<TARGET_OBJECTS:yr_host_objs> $<TARGET_OBJECTS:yr_units_objs> $<TARGET_OBJECTS:yr_data_obj>
+                 "${RA2_NATIVE_YR_GEN}/link_closure.c")
+endif()
 target_link_libraries(yr-native PRIVATE SDL3::SDL3 ra2_port ${ra2_host_frameworks})
 target_compile_definitions(yr-native PRIVATE RA2_NATIVE_GAME=1 RA2_NATIVE_YR=1)
 if(WIN32)

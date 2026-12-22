@@ -54,6 +54,7 @@ def main():
     assert "function(ra2_yr_android_link target alias_defsym)" in yr_cmake
     assert "-Wl,--no-dependent-libraries" in yr_cmake
     assert "--section yr_init_array --only /yr_units_objs.dir/" in yr_cmake
+    assert "add_library(yr-native SHARED" in yr_cmake and "set_target_properties(yr-native PROPERTIES OUTPUT_NAME yr)" in yr_cmake
     yr_data = (ROOT / "yr/tools/yr_data.py").read_text(encoding="utf-8")
     yr_aliases = (ROOT / "yr/tools/yr_aliases.py").read_text(encoding="utf-8")
     ast.parse(yr_data, filename="yr/tools/yr_data.py")
