@@ -45,6 +45,18 @@ import host_tools  # noqa: E402
 
 NM = 'nm'
 PREFIX = ''          # '_' on Windows: COFF names are read in the Mach-O spelling
+ELF = False
+
+
+def nm_name(name):
+    """Canonical symbol spelling for the selected target's object format.
+
+    Linux-host objects can carry a glibc version suffix on undefined symbols
+    (for example sqrtf@GLIBC_2.2.5). Android resolves the same public C symbol
+    from its unversioned NDK stubs, so retaining that suffix creates a fake
+    trap definition which LLD cannot satisfy.
+    """
+    return name.split('@', 1)[0] if ELF else name
 
 
 def nm_symbols(paths):
@@ -55,9 +67,9 @@ def nm_symbols(paths):
         for line in out.splitlines():
             parts = line.split()
             if len(parts) == 2 and parts[0] == 'U':
-                undefined.add(PREFIX + parts[1])
+                undefined.add(PREFIX + nm_name(parts[1]))
             elif len(parts) == 3 and parts[1] not in ('U',):
-                defined.add(PREFIX + parts[2])
+                defined.add(PREFIX + nm_name(parts[2]))
     return defined, undefined
 
 
@@ -217,9 +229,6 @@ def catalog_data_names():
 DATA_FROM = 0x79A000   # the first address past the code: RA2's .rdata (yr-native: --data-from 0x7E1000)
 # ELF object names (the Android build) carry no leading underscore: Mach-O and COFF
 # spellings do, and every name here was read in that spelling (sym[1:]).
-ELF = False
-
-
 def logical_name(sym):
     """The undecorated name of an input symbol (`_Z...` for C++ on ELF)."""
     return sym if ELF else sym[1:]
