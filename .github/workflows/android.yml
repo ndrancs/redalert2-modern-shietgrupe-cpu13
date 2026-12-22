@@ -246,6 +246,15 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}-apk
           restore-keys: ccache-combined-${{ env.NDK_VERSION }}-
+      - name: Restore protected debug signing key
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_DEBUG_KEYSTORE_B64" || { echo "ANDROID_DEBUG_KEYSTORE_B64 is not configured"; exit 1; }
+          umask 077
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 --decode > android/app/debug.keystore
+          test -s android/app/debug.keystore
       - name: assembleDebug
         run: |
           set -euo pipefail

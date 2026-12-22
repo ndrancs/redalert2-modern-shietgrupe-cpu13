@@ -82,6 +82,11 @@ def main():
     cmake_root = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
     assert 'elseif(ANDROID)\n  # Android defines __linux__ for compatibility' in cmake_root
     assert 'list(FILTER RA2_PORT_SOURCES EXCLUDE REGEX "/os_linux\\\\.cpp$")' in cmake_root
+    workflow = (ROOT / ".github/workflows/android.yml").read_text(encoding="utf-8")
+    restore_key = workflow.index("name: Restore protected debug signing key")
+    assemble_apk = workflow.index("name: assembleDebug", restore_key)
+    assert "secrets.ANDROID_DEBUG_KEYSTORE_B64" in workflow[restore_key:assemble_apk]
+    assert "base64 --decode > android/app/debug.keystore" in workflow[restore_key:assemble_apk]
     assert 'COMPILE_OPTIONS "--embed-dir=' not in combined_cmake
     fonts = (ROOT / "platform/sdl/launcher_fonts.c").read_text(encoding="utf-8")
     assert '#include "launcher_fonts_data.inc"' in fonts
