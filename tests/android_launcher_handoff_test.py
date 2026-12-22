@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 launcher = (ROOT / 'android/app/src/main/java/io/github/ra2native/RA2/LauncherActivity.java').read_text(encoding='utf-8')
 activity = (ROOT / 'android/app/src/main/java/io/github/ra2native/RA2/RA2Activity.java').read_text(encoding='utf-8')
 native = (ROOT / 'yr/combined/one_game.cpp').read_text(encoding='utf-8')
+app_mode = (ROOT / 'platform/sdl/app_mode.hpp').read_text(encoding='utf-8')
+android_host = (ROOT / 'platform/android/host_android.cpp').read_text(encoding='utf-8')
 
 assert 'intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, values.get("game"));' in launcher
 assert 'EXTRA_ANDROID_GAME = "ra2_android_game"' in activity
@@ -15,4 +17,6 @@ assert 'return super.getArguments();' in activity
 assert 'launcher_env && !strcmp(launcher_env, "0")' in native
 assert 'if (!strcmp(argv[i], "--game=ra2")) game = RA2_ENGINE_RA2;' in native
 assert 'else if (!strcmp(argv[i], "--game=yr")) game = RA2_ENGINE_YR;' in native
+assert 'if (!hostos::import_picks_directly()) {' in app_mode
+assert 'bool import_picks_directly() { return true; }' in android_host
 print('android_launcher_handoff_test: ok')

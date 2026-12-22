@@ -472,8 +472,13 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
                       "installed (it holds ra2.mix and game.exe), for example on a Mac shared in Files or copied to "
                       "On My iPhone.\n\nThe app copies the game's data files (about 1 GB) into its own storage and never "
                       "changes the folder.";
-        int b = ask(kTitle, note + prompt + kDisclaimer, {"Choose Folder…", "Not Now"});
-        if (b != 0) return false;
+        // Android's SDL message box has no useful buttons here. Its SAF folder
+        // picker is the prompt, so go straight to it. Desktop and Apple retain
+        // the explanatory confirmation before opening their picker.
+        if (!hostos::import_picks_directly()) {
+            int b = ask(kTitle, note + prompt + kDisclaimer, {"Choose Folder…", "Not Now"});
+            if (b != 0) return false;
+        }
         ImportPick pick;
         std::string answer;
         if (scripted_answer(answer)) import_picked(&pick, answer.c_str());
