@@ -387,6 +387,22 @@ constexpr bool kImportBothGames = false;
 
 std::string game_data_dir() { return support_dir() + "/GameData"; }
 
+// Android's existing in-place install records the user's game directory here.
+// Keep using it across upstream engine updates so an already-configured phone
+// does not fall back to the first-run import screen.
+std::string in_place_path() { return support_dir() + "/in_place"; }
+std::string read_in_place()
+{
+    std::string out;
+    if (FILE *f = fopen(in_place_path().c_str(), "r")) {
+        char line[PATH_MAX] = {};
+        if (fgets(line, sizeof line, f)) out = line;
+        fclose(f);
+    }
+    while (!out.empty() && (out.back() == '\n' || out.back() == '\r')) out.pop_back();
+    return out;
+}
+
 // The imported files are complete (for this game, or the given one): "" or why not.
 std::string imported_problem(std::string const &dir, ra2build::Game game = kHostGame)
 {
@@ -431,6 +447,19 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
 {
     recover_import();
     std::string dir = game_data_dir();
+    // Android's game files are read from the user's selected folder in place.
+    // Prefer that existing selection before testing the optional imported copy.
+    std::string in_place = read_in_place();
+    if (!force && !in_place.empty()) {
+        std::string problem = imported_problem(in_place);
+        if (problem.empty()) {
+            fprintf(stderr, "app: game folder in place %s\n", in_place.c_str());
+            data_dir = in_place;
+            game_exe = in_place + "/" + ra2build::exe_name(kHostGame);
+            return true;
+        }
+        fprintf(stderr, "app: the folder read in place is not usable (%s): %s\n", in_place.c_str(), problem.c_str());
+    }
     const char *scripted = getenv("RA2_NATIVE_IMPORT");
     if (scripted && *scripted && (force || !imported_problem(dir).empty())) {
         // A relative folder is in the app's Documents (a device test copies the files

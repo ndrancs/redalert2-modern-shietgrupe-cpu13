@@ -19,4 +19,9 @@ assert 'if (!strcmp(argv[i], "--game=ra2")) game = RA2_ENGINE_RA2;' in native
 assert 'else if (!strcmp(argv[i], "--game=yr")) game = RA2_ENGINE_YR;' in native
 assert 'if (!hostos::import_picks_directly()) {' in app_mode
 assert 'bool import_picks_directly() { return true; }' in android_host
+assert 'std::string in_place_path() { return support_dir() + "/in_place"; }' in app_mode
+assert 'std::string in_place = read_in_place();' in app_mode
+setup_imported = app_mode.split('bool setup_imported(', 1)[1]
+assert setup_imported.index('std::string in_place = read_in_place();') < setup_imported.index('std::string problem = force ?')
+assert 'data_dir = in_place;' in setup_imported
 print('android_launcher_handoff_test: ok')
