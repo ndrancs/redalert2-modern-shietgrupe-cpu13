@@ -708,6 +708,11 @@ int main(int argc, char **argv)
         // app_mode.hpp is shared by the two engine object sets in the one-executable build.
         // Give the folded helper functions the dispatcher's authoritative game before setup.
         setenv("RA2_NATIVE_ACTIVE_GAME", game == RA2_ENGINE_YR ? "yr" : "ra2", 1);
+#if defined(__ANDROID__)
+        // Persist the bounded startup milestones in the Android native log. This identifies an
+        // early WinMain exit without relying on logcat-only output that SDL redirects elsewhere.
+        setenv("RA2_NATIVE_PROGRESS_LOG", "1", 1);
+#endif
         host.window = window;
         host.skip_intro = first ? 0 : 1;
         host.toggle_label = game == RA2_ENGINE_YR ? "Play Red Alert 2" : "Play Yuri's Revenge";

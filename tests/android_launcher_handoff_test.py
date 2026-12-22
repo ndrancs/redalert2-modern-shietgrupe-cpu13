@@ -19,6 +19,7 @@ assert 'launcher_env && !strcmp(launcher_env, "0")' in native
 assert 'if (!strcmp(argv[i], "--game=ra2")) game = RA2_ENGINE_RA2;' in native
 assert 'else if (!strcmp(argv[i], "--game=yr")) game = RA2_ENGINE_YR;' in native
 assert 'setenv("RA2_NATIVE_ACTIVE_GAME", game == RA2_ENGINE_YR ? "yr" : "ra2", 1);' in native
+assert 'setenv("RA2_NATIVE_PROGRESS_LOG", "1", 1);' in native
 assert 'inline ra2build::Game host_game()' in app_mode
 assert 'getenv("RA2_NATIVE_ACTIVE_GAME")' in app_mode
 assert 'game_exe = in_place + "/" + ra2build::exe_name(host_game());' in app_mode
