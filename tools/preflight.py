@@ -110,6 +110,8 @@ def python_stage(args):
         run([sys.executable, '-B', 'tests/yr_upstream_locomotor_test.py'])
     if (ROOT / 'tests/mod_ares_testing_policy_test.py').exists():
         run([sys.executable, '-B', 'tests/mod_ares_testing_policy_test.py'])
+    if (ROOT / 'tests/one_game_android_settings_test.py').exists():
+        run([sys.executable, '-B', 'tests/one_game_android_settings_test.py'])
     if (ROOT / 'tests/launcher_fonts_embed_test.py').exists():
         run([sys.executable, '-B', 'tests/launcher_fonts_embed_test.py'])
     ares = args.ares_fixups or os.environ.get('ARES_FIXUPS')

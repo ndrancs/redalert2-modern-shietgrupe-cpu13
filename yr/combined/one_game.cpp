@@ -81,6 +81,7 @@
 #include <vector>
 
 #include "../../platform/sdl/engine_api.h"
+#include "../../platform/sdl/host_os.hpp"
 #include "../../platform/sdl/launcher.hpp"
 #if RA2_NATIVE_ONE_EXECUTABLE && defined(__APPLE__)
 #include <mach-o/getsect.h>
@@ -114,6 +115,11 @@ std::string settings_path()
 {
     const char *s = getenv("RA2_NATIVE_SETTINGS");
     if (s && *s) return s;
+#ifdef __ANDROID__
+    // Android is a one-executable build. Use the same app-owned user root as the launcher and
+    // Android host instead of falling through the desktop-only branches below.
+    return hostos::settings_dir() + "/settings";
+#endif
 #ifdef _WIN32
     const char *appdata = getenv("APPDATA");     // host_win.cpp settings_dir: %APPDATA%\RA2Native
     return std::string(appdata ? appdata : ".") + "\\RA2Native\\settings";
