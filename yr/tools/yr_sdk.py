@@ -141,6 +141,11 @@ KEEP_ALL_LONG = False   # the Windows build (--host-headers): LLP64's long is VC
 
 
 def rewrite(text, name='', android=False):
+    # Bionic has no sys/timeb.h. The MinGW fallback declares its own
+    # timespec/itimerspec types, colliding with the NDK's POSIX declarations.
+    # The reconstructed RA2/YR trees do not call _ftime or _timeb.
+    if android and name == 'sys/timeb.h':
+        return '/* NDK sys/time.h owns timespec and itimerspec on Android. */\n'
     for rx, rep in TOKENS:
         text = rx.sub(rep, text)
     text = PREPEND.get(name, '') + text

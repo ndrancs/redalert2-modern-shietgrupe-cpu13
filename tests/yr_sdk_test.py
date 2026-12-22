@@ -22,6 +22,10 @@ def main():
     rewritten = yr_sdk.rewrite(exception, "excpt.h", android=True)
     assert "#if !defined(__ANDROID__)\n  RA2_ULONG __cdecl _exception_code(void);\n#endif" in rewritten
 
+    timeb = yr_sdk.rewrite("struct timespec { long tv_sec; };\n", "sys/timeb.h", android=True)
+    assert "struct timespec" not in timeb
+    assert "NDK sys/time.h owns timespec" in timeb
+
     print("yr sdk rewrites: all checks passed")
 
 
