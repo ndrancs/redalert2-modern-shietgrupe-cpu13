@@ -46,6 +46,12 @@
 #endif
 #ifdef _WIN32
 #include <wchar.h>
+// Keep windows.h out of this translation unit (its global Win32 aliases clash
+// with the port's own declarations). These three Kernel32 APIs are enough to
+// unlink a staging-tree reparse point without enumerating its target.
+extern "C" __declspec(dllimport) unsigned long __stdcall GetFileAttributesW(const wchar_t *);
+extern "C" __declspec(dllimport) int __stdcall DeleteFileW(const wchar_t *);
+extern "C" __declspec(dllimport) int __stdcall RemoveDirectoryW(const wchar_t *);
 #endif
 
 namespace {
@@ -93,8 +99,6 @@ bool is_dir(const std::string &p)
     return _wstat64(wide(p).c_str(), &st) == 0 && (st.st_mode & _S_IFMT) == _S_IFDIR;
 }
 bool new_dir(const std::string &p) { return _wmkdir(wide(p).c_str()) == 0; }
-void remove_file(const std::string &p) { _wremove(wide(p).c_str()); }
-void remove_dir(const std::string &p) { _wrmdir(wide(p).c_str()); }
 bool move_to(const std::string &from, const std::string &to) { return _wrename(wide(from).c_str(), wide(to).c_str()) == 0; }
 // A folder's names (without "." and ".."); empty when it cannot be read.
 std::vector<std::string> list_dir(const std::string &p)
@@ -297,11 +301,25 @@ void remove_tree(const std::string &path)
     (void)remove_entry_at(parent, name.c_str());
     close(parent);
 #else
-    for (const std::string &name : list_dir(path)) {
-        std::string p = path + "/" + name;
-        if (is_dir(p)) remove_tree(p); else remove_file(p);
+    constexpr unsigned long invalid_attributes = 0xFFFFFFFFUL;
+    constexpr unsigned long directory_attribute = 0x10UL;
+    constexpr unsigned long reparse_attribute = 0x400UL;
+    std::wstring wpath = wide(path);
+    unsigned long attributes = GetFileAttributesW(wpath.c_str());
+    if (attributes == invalid_attributes) return;
+    if (attributes & reparse_attribute) {
+        // Junctions and directory symlinks must be unlinked as entries. Never
+        // descend through them, even when the target is outside the mod root.
+        if (attributes & directory_attribute) (void)RemoveDirectoryW(wpath.c_str());
+        else (void)DeleteFileW(wpath.c_str());
+        return;
     }
-    remove_dir(path);
+    if (!(attributes & directory_attribute)) {
+        (void)DeleteFileW(wpath.c_str());
+        return;
+    }
+    for (const std::string &name : list_dir(path)) remove_tree(path + "/" + name);
+    (void)RemoveDirectoryW(wpath.c_str());
 #endif
 }
 
