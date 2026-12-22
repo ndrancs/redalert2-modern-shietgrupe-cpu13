@@ -32,6 +32,10 @@
 using namespace ra2port;
 
 namespace {
+bool startup_trace() { return getenv("RA2_NATIVE_PROGRESS_LOG") != nullptr; }
+}
+
+namespace {
 
 const DWORD ERROR_FILE_NOT_FOUND = 2, ERROR_PATH_NOT_FOUND = 3, ERROR_ACCESS_DENIED = 5,
             ERROR_INVALID_HANDLE = 6, ERROR_NO_MORE_FILES = 18, ERROR_CALL_NOT_IMPLEMENTED = 120,
@@ -729,6 +733,7 @@ void *MapViewOfFileEx(HANDLE mapping, DWORD access, DWORD high, DWORD low, uintp
 {
     (void)access; (void)high; (void)size; (void)base;
     if (Mapping *m = (Mapping *)handle_get(mapping, H_MAPPING)) {
+        if (startup_trace()) fprintf(stderr, "launcher handoff: MapViewOfFileEx offset=%u size=%zu text=%s\n", low, (size_t)size, m->text.c_str());
         return low < m->text.size() + 1 ? (void *)(m->text.c_str() + low) : nullptr;
     }
     unimplemented("MapViewOfFileEx");
@@ -868,6 +873,7 @@ HANDLE CreateEventA(void *security, BOOL manual, BOOL initial, const char *name)
     e->signaled = initial;
     HANDLE h = handle_new(e);
     if (name) { std::lock_guard<std::mutex> g(names_lock()); named().push_back({name, h}); }
+    if (startup_trace()) fprintf(stderr, "launcher handoff: CreateEventA %s manual=%d initial=%d -> %p\n", name ? name : "(null)", manual, initial, h);
     set_last_error(0);
     return h;
 }
@@ -879,6 +885,7 @@ HANDLE OpenMutexA(DWORD access, BOOL inherit, const char *name)
     (void)access; (void)inherit;
     HANDLE h = find_named(name);
     if (!h) set_last_error(ERROR_FILE_NOT_FOUND);
+    if (startup_trace()) fprintf(stderr, "launcher handoff: OpenMutexA %s -> %s\n", name ? name : "(null)", h ? "found" : "missing");
     return h;
 }
 
@@ -887,6 +894,7 @@ HANDLE OpenEventA(DWORD access, BOOL inherit, const char *name)
     (void)access; (void)inherit;
     HANDLE h = find_named(name);
     if (!h) set_last_error(ERROR_FILE_NOT_FOUND);
+    if (startup_trace()) fprintf(stderr, "launcher handoff: OpenEventA %s -> %s\n", name ? name : "(null)", h ? "found" : "missing");
     return h;
 }
 
@@ -901,6 +909,7 @@ void set_launcher(const char *event_name, const char *message)
 {
     launcher_event_name = event_name ? event_name : "";
     launcher_text = message ? message : "";
+    if (getenv("RA2_NATIVE_PROGRESS_LOG")) fprintf(stderr, "launcher handoff: armed event=%s text=%s\n", launcher_event_name.c_str(), launcher_text.c_str());
 }
 }  // namespace ra2port
 }
@@ -908,6 +917,7 @@ void set_launcher(const char *event_name, const char *message)
 BOOL SetEvent(HANDLE handle)
 {
     Event *e = (Event *)handle_get(handle, H_EVENT);
+    if (startup_trace()) fprintf(stderr, "launcher handoff: SetEvent handle=%p valid=%d\n", handle, e != nullptr);
     if (!e) return 0;
     {
         std::lock_guard<std::mutex> g(e->m);
@@ -920,6 +930,7 @@ BOOL SetEvent(HANDLE handle)
         Mapping *m = new Mapping;
         m->kind = H_MAPPING;
         m->text = launcher_text;
+        if (startup_trace()) fprintf(stderr, "launcher handoff: posting response %s\n", m->text.c_str());
         post_message(nullptr, 0xBEEF, 0, (LPARAM)handle_new(m));
     }
     return 1;
@@ -956,7 +967,12 @@ BOOL ReleaseMutex(HANDLE handle)
     return 1;
 }
 
-DWORD WaitForSingleObject(HANDLE handle, DWORD ms) { return wait_one(handle, ms); }
+DWORD WaitForSingleObject(HANDLE handle, DWORD ms)
+{
+    DWORD result = wait_one(handle, ms);
+    if (startup_trace()) fprintf(stderr, "launcher handoff: WaitForSingleObject handle=%p ms=%u -> %u\n", handle, ms, result);
+    return result;
+}
 
 DWORD WaitForMultipleObjects(DWORD count, const HANDLE *handles, BOOL all, DWORD ms)
 {
