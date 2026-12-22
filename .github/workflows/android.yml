@@ -140,10 +140,10 @@ jobs:
           cmake --build build/android --target ra2-native -j 4 2>&1 | tee -a build-log.txt
           exit ${PIPESTATUS[0]}
 
-      # Restore on every branch, save only after a successful android-port
-      # compile. Saving before compilation produced empty cache snapshots.
+      # Restore on every branch, save only after a successful integration build.
+      # Saving before compilation produced empty cache snapshots.
       - name: Save ccache
-        if: github.ref == 'refs/heads/android-port' && steps.ccache.outputs.cache-hit != 'true'
+        if: (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next') && steps.ccache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/ccache
@@ -179,7 +179,7 @@ jobs:
   # The APK around the native library: SDL3's activity (from the SDL source tree) and libmain.so.
   apk:
     needs: arm64
-    if: github.ref == 'refs/heads/android-port'
+    if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -293,7 +293,7 @@ jobs:
           grep -q 'public static final String RA2_BUILD_MODE = "phobos";' "$bc"
           echo "the launcher descriptor matches the standard native capabilities"
       - name: Upload the Gradle log
-        if: always() && github.ref == 'refs/heads/android-port'
+        if: always() && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next')
         uses: actions/upload-artifact@v4
         with:
           name: android-gradle-log
@@ -303,6 +303,7 @@ jobs:
       # never to a public artifact. The token is in this step's environment only,
       # and the delivery is claimed only after the asset is read back and hashed.
       - name: Upload the APK to the private repository
+        if: github.ref == 'refs/heads/android-port'
         env:
           GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
         run: |
@@ -348,13 +349,41 @@ jobs:
             exit 1
           fi
           echo "APK delivered privately: $name ($actual)"
+      - name: Stage the Phobos-only integration APK
+        if: github.ref == 'refs/heads/android-upstream-next'
+        run: |
+          set -euo pipefail
+          apk=$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk"
+          bc=$(find android/app/build/generated/source/buildConfig -name BuildConfig.java | head -1)
+          mode=$(sed -n 's/.*RA2_BUILD_MODE = "\([^"]*\)".*/\1/p' "$bc")
+          test "$mode" = phobos
+          name="RA2Native-phobos-${GITHUB_SHA:0:12}.apk"
+          cp "$apk" "$RUNNER_TEMP/$name"
+          {
+            echo "commit $GITHUB_SHA"
+            echo "configuration $mode"
+            echo "run $GITHUB_RUN_ID"
+            echo "apk $name"
+            echo "sha256 $(sha256sum "$RUNNER_TEMP/$name" | cut -d' ' -f1)"
+          } > "$RUNNER_TEMP/$name.manifest.txt"
+      - name: Upload the Phobos-only integration APK artifact
+        if: github.ref == 'refs/heads/android-upstream-next'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA2Native-phobos-candidate-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/RA2Native-phobos-*.apk
+            ${{ runner.temp }}/RA2Native-phobos-*.manifest.txt
+          if-no-files-found: error
+          retention-days: 30
       # The exact unstripped library of the APK's build: the addresses in a device log are
       # symbolicated with it (llvm-addr2line / llvm-symbolizer, same code layout as the APK's).
       - name: List the native libraries
         if: always()
         run: find android/app/.cxx android/app/build/intermediates/cxx -name '*.so' -exec ls -l {} + 2>/dev/null || true
       - name: Upload the unstripped native libraries
-        if: always() && github.ref == 'refs/heads/android-port'
+        if: always() && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next')
         uses: actions/upload-artifact@v4
         with:
           name: RA2Native-debug-unstripped

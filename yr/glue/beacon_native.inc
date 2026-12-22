@@ -12,6 +12,10 @@
 #include "rules.h"
 #include "audevent.h"
 
+namespace Drawing {
+Rect __fastcall Intersect(Rect const &a, Rect const &b, int *x, int *y);
+}
+
 // Drawing::Intersect (gamemd.exe's clip of a draw rectangle to bounds; the callers pass null offsets): the
 // tree's own template Intersect (rect.h, TibSun's text) with the same arguments.
 Rect __fastcall Drawing::Intersect(Rect const & a, Rect const & b, int * x, int * y)

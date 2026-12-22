@@ -237,6 +237,25 @@ void test_map_pack_import_is_bounded_and_repeatable()
     remove_tree(root);
 }
 
+void test_failed_map_archive_can_be_retried()
+{
+    std::string root = fresh_dir("map-retry");
+    CHECK(!root.empty());
+    std::string archive = root + "/Campaign.zip";
+    std::string marker = root + "/.unpacked-Campaign.zip";
+    write_file(archive, "not a zip");
+    CHECK(mods::gather_map_pack(root) == 0);
+    CHECK(!exists(marker));
+
+    zipfixture::ZipBuilder maps;
+    maps.add("Nested/Recovery.map", "recovered map");
+    write_file(archive, maps.finish());
+    CHECK(mods::gather_map_pack(root) == 1);
+    CHECK(read_file(root + "/Recovery.map") == "recovered map");
+    CHECK(exists(marker));
+    remove_tree(root);
+}
+
 }  // namespace
 
 int main()
@@ -247,6 +266,7 @@ int main()
     test_renames_are_scoped_to_selected_mod();
     test_extension_requirements_match_exact_tokens();
     test_map_pack_import_is_bounded_and_repeatable();
+    test_failed_map_archive_can_be_retried();
     if (failures) {
         std::fprintf(stderr, "mod import: %d check(s) failed\n", failures);
         return 1;

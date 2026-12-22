@@ -566,8 +566,10 @@ int gather_map_pack(const std::string &pack_dir)
         }
         remove_tree(temp);
         fprintf(stderr, "map pack: %s: %s (%d map files)\n", a.c_str(), ok ? "unpacked" : "not an archive read here", n);
-        int marker_fd = open(marker.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
-        if (marker_fd >= 0) close(marker_fd);
+        if (ok) {
+            int marker_fd = open(marker.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+            if (marker_fd >= 0) close(marker_fd);
+        }
         moved += n;
     }
     moved += lift_maps(pack_dir, pack_dir, 0);
