@@ -168,6 +168,12 @@
    "why": "A TStringID object passed to a debug print's %s: VC6 pushed the object's bytes and the format read the first four as its value as a pointer (the name's first characters); the debug text names the overlay instead."
   },
   {
+   "file": "src/wpaudio/audplay.cpp",
+   "old": "channel->frameData = as->out->Block.Data;",
+   "new": "channel->frameData = (char *)as->out->Block.Data;",
+   "why": "AudioChannel exposes the byte buffer as char* while the YR block storage is unsigned char*. The explicit object-pointer conversion preserves the same byte address for playback and is required by clang's stricter pointer-type diagnostics."
+  },
+  {
    "file": "src/scenario.cpp",
    "old": ", ElapsedTimer);",
    "new": ", *(int const *)&ElapsedTimer);",

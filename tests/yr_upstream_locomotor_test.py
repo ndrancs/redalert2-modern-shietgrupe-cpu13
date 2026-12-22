@@ -67,6 +67,9 @@ def main():
     uicmnds_glue = (ROOT / "yr/glue/uicmnds_native.inc").read_text(encoding="latin-1")
     assert "namespace Unsorted { extern int MuteSWLaunches; }" in uicmnds_glue
 
+    audio_fixup = next(row for row in fixups["fixups"] if row.get("file") == "src/wpaudio/audplay.cpp")
+    assert "(char *)as->out->Block.Data" in audio_fixup["new"]
+
     print("YR locomotor upstream integration: all checks passed")
 
 
