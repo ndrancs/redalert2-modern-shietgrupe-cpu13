@@ -77,7 +77,8 @@ def main():
     assert 'DSO_NAME(ENGINE, SIDE)' in marker and 'section(".bss")' in marker and 'section(".ra2_common")' in marker
     one_game = (ROOT / "yr/combined/one_game.cpp").read_text(encoding="utf-8")
     assert 'defined(__linux__) && !defined(__ANDROID__)' in one_game
-    assert 'extern void *__start_ra2e_init[], *__stop_ra2e_init[];' in one_game
+    assert '#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE' in one_game
+    assert 'extern void (*__start_ra2e_init[])(void), (*__stop_ra2e_init[])(void);' in one_game
     assert '__cxa_finalize(game == RA2_ENGINE_YR ? &__dso_handle_yr_begin : &__dso_handle_ra2_begin)' in one_game
 
     ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
