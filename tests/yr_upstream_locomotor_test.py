@@ -44,6 +44,13 @@ def main():
         assert "extern const int " + symbol in ownrdraw_glue
         assert "extern int " + symbol + ";" not in ownrdraw_glue
 
+    scenario = (ROOT / "vendor/ra2-decomp/src/scenario.cpp").read_text(encoding="latin-1")
+    assert "ConvertClass * __fastcall FUN_0072B380(void);" in scenario
+    progress_fixup = next(row for row in fixups["fixups"]
+                          if row.get("file") == "src/scenario.cpp" and "Set_Graphic_Data(\"SPLDBR.SHP\"" in row.get("old", ""))
+    assert "FUN_0072B380());" in progress_fixup["new"]
+    assert "(intptr_t)FUN_0072B380" not in progress_fixup["new"]
+
     print("YR locomotor upstream integration: all checks passed")
 
 
