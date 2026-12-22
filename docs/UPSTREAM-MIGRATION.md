@@ -25,13 +25,16 @@ the branch's ancestry.
 
 The 298 integrated-tree differences break down into 9 paths where the fork
 retains native glue deleted by v0.1.10-preview, 24 shared paths with fork
-changes, and 265 fork-only paths. The 9 retained files
-(`beacon_native.inc`, `drive_native.inc`, `mainopt_native.inc`,
-`map_zones_native.inc`, `mpgamemode_native.inc`, `multiplayer_native.inc`,
-`ship_native.inc`, `uicmnds_native.inc`, and `wsproto_native.inc`) remain
-referenced by native fixup append rows or platform wiring, so removing them
-would drop existing behavior. The 24 shared paths are where merge compatibility
-needs review; their presence alone does not prove both patches survived.
+changes, and 265 fork-only paths. Seven retained glue files remain referenced
+by native fixup append rows or platform wiring: `beacon_native.inc`,
+`mainopt_native.inc`, `map_zones_native.inc`, `mpgamemode_native.inc`,
+`multiplayer_native.inc`, `uicmnds_native.inc`, and `wsproto_native.inc`.
+`drive_native.inc` and `ship_native.inc` remain in the source tree but were
+removed from the active YR append list after the pinned engine update restored
+their locomotor methods and data tables in `drive.cpp` and `ship.cpp`. Their old
+append rows produced duplicate definitions in Android builds. The 24 shared
+paths are where merge compatibility needs review; their presence alone does
+not prove both patches survived.
 
 The engine snapshot migration is present: `vendor/ra2-decomp/PIN` in the
 preview and integrated branch names the same Meastes pin

@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Prevent native locomotor glue from duplicating definitions now in pinned YR source."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    fixups = json.loads((ROOT / "yr/fixups.json").read_text(encoding="utf-8"))
+    appends = {row.get("append") for row in fixups["fixups"] if row.get("append")}
+    assert "drive_native.inc" not in appends
+    assert "ship_native.inc" not in appends
+
+    drive = (ROOT / "vendor/ra2-decomp/src/drive.cpp").read_text(encoding="latin-1")
+    ship = (ROOT / "vendor/ra2-decomp/src/ship.cpp").read_text(encoding="latin-1")
+    for symbol in ("DriveLocomotionClass::Track1", "DriveLocomotionClass::RawTracks",
+                   "DriveLocomotionClass::TrackControl", "DriveLocomotionClass::While_Moving"):
+        assert symbol in drive, symbol
+    for symbol in ("ShipLocomotionClass::Track1", "ShipLocomotionClass::RawTracks",
+                   "ShipLocomotionClass::TrackControl", "ShipLocomotionClass::Draw_Matrix",
+                   "ShipLocomotionClass::While_Moving"):
+        assert symbol in ship, symbol
+
+    print("YR locomotor upstream integration: all checks passed")
+
+
+if __name__ == "__main__":
+    main()

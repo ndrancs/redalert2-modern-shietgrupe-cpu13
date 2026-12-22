@@ -105,6 +105,8 @@ def python_stage(args):
     run([sys.executable, '-B', 'tests/yr_fixup_checker_test.py'])
     if (ROOT / 'tests/yr_sdk_test.py').exists():
         run([sys.executable, '-B', 'tests/yr_sdk_test.py'])
+    if (ROOT / 'tests/yr_upstream_locomotor_test.py').exists():
+        run([sys.executable, '-B', 'tests/yr_upstream_locomotor_test.py'])
     ares = args.ares_fixups or os.environ.get('ARES_FIXUPS')
     if ares and Path(ares).exists():
         run([sys.executable, '-B', 'yr/tools/check_fixup_overlap.py', ares])

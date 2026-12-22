@@ -820,11 +820,6 @@
    "why": "RLE_Blit and Buffer_To_Surface_With_Z keep the depth and alpha buffer positions (addresses from Get_Buffer_Offset) in ints; pointer-width natively (lane Y3)."
   },
   {
-   "file": "src/drive.cpp",
-   "append": "drive_native.inc",
-   "why": "DriveLocomotionClass functions unmatched in the YR tree; TibSun's text as native drafts (lane Y3)."
-  },
-  {
    "file": "src/voc.cpp",
    "old": "DAT_00B1D3A4 = MemoryPoolCreate(200, 60);",
    "new": "DAT_00B1D3A4 = MemoryPoolCreate(200, sizeof(SoundNode));   // NATIVE: 60 is VC6's sizeof(SoundNode)",
@@ -1183,11 +1178,6 @@
    "old": "Progress.Set_Graphic_Data(\"SPLDBR.SHP\", NULL, FUN_0072B380());",
    "new": "Progress.Set_Graphic_Data(\"SPLDBR.SHP\", NULL, (intptr_t)FUN_0072B380());",
    "why": "Native: ProgressScreenClass::Set_Graphic_Data's third argument and Field74 carry the load bar's drawer (Start_Scenario passes FUN_0072B380()'s ConvertClass pointer; Draw_Bar draws through it); as int they cut the pointer to 32 bits and the campaign's load bar faulted in Draw_Shape (lane Y12). Pointer-wide here; gamemd.exe's 32-bit ints are the same width as its pointers."
-  },
-  {
-   "file": "src/ship.cpp",
-   "append": "ship_native.inc",
-   "why": "ShipLocomotionClass::Draw_Matrix and While_Moving (and its track tables) are unmatched in the YR tree; gamemd.exe's ship locomotor is a clone of the drive locomotor, so the drive drafts' text under the ship's name (lane Y12)."
   },
   {
    "file": "src/netdlg2.cpp",
