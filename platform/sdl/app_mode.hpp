@@ -157,16 +157,28 @@ constexpr ra2build::Game kHostGame = ra2build::Game::yr;
 #else
 constexpr ra2build::Game kHostGame = ra2build::Game::ra2;
 #endif
+// In the combined Android executable, the linker folds identical app-mode helpers from both
+// engine object sets. Resolve the selected game at runtime so a YR dispatch cannot inherit the
+// RA2 helper's compile-time default.
+inline ra2build::Game host_game()
+{
+#ifdef RA2_NATIVE_ENGINE
+    const char *active = getenv("RA2_NATIVE_ACTIVE_GAME");
+    if (active && !strcmp(active, "yr")) return ra2build::Game::yr;
+    if (active && !strcmp(active, "ra2")) return ra2build::Game::ra2;
+#endif
+    return kHostGame;
+}
 // The MIX files a base Red Alert 2 installation has: the missing ones, or "" (game_files.hpp).
-std::string missing_mix(std::string const &dir, ra2build::Game game = kHostGame) { return gamefiles::missing_mix(dir, game); }
+std::string missing_mix(std::string const &dir, ra2build::Game game = host_game()) { return gamefiles::missing_mix(dir, game); }
 
 // The settings key of a game.exe chosen elsewhere: one per game, since the combined app's two
 // engines share the settings file (lane Y5).
-constexpr const char *kExeKey = kHostGame == ra2build::Game::yr ? "yr_game_exe" : "game_exe";
+inline const char *exe_key() { return host_game() == ra2build::Game::yr ? "yr_game_exe" : "game_exe"; }
 using gamefiles::Exe;
 // Why the last checked game.exe was refused (ra2build::classify; game_files.hpp).
 using gamefiles::exe_reason;
-Exe check_exe(std::string const &path, std::string &digest, long long &size, ra2build::Game game = kHostGame)
+Exe check_exe(std::string const &path, std::string &digest, long long &size, ra2build::Game game = host_game())
 {
     return gamefiles::check_exe(path, digest, size, game);
 }
@@ -278,7 +290,7 @@ std::string pick_exe(std::string const &start)
     return path;
 }
 
-const char *const kTitle = kHostGame == ra2build::Game::yr ? "Yuri's Revenge" : "Red Alert 2";
+inline const char *title() { return host_game() == ra2build::Game::yr ? "Yuri's Revenge" : "Red Alert 2"; }
 // The disclaimer on the first-launch prompts (lane P98; the release README and docs/PLAYING.md carry the same words).
 const char *const kDisclaimer =
     "\n\nRA2 is an unofficial native port, not affiliated with or endorsed by Electronic Arts. \"Command & Conquer\" and "
@@ -298,7 +310,7 @@ bool setup(Settings &settings, bool force, std::string &data_dir, std::string &g
         if (!force && is_dir(dir) && note.empty())
             note = dir + "\nno longer looks like a Red Alert 2 folder (missing " + missing_mix(dir) + ").\n\n";
         force = false;
-        int b = ask(kTitle, note + "Choose the folder where Red Alert 2 is installed (it holds ra2.mix and game.exe).\n\n"
+    int b = ask(title(), note + "Choose the folder where Red Alert 2 is installed (it holds ra2.mix and game.exe).\n\n"
                     "The game reads its files from there and never changes them; settings and saved games are "
                     "kept " + std::string(kOwnFiles) + "." + kDisclaimer, {"Choose Folder…", "Quit"});
         if (b != 0) return false;
@@ -322,17 +334,17 @@ bool setup(Settings &settings, bool force, std::string &data_dir, std::string &g
     // game.exe: the one chosen before, else the folder's own, else ask.
     std::string digest;
     long long size = 0;
-    std::string exe = settings.get(kExeKey);
+    std::string exe = settings.get(exe_key());
     if (!exe.empty() && check_exe(exe, digest, size) == Exe::supported) {
         game_exe = exe;
         settings.save();
         return true;
     }
-    std::string installed = find_file(dir, ra2build::exe_name(kHostGame));
+    std::string installed = find_file(dir, ra2build::exe_name(host_game()));
     Exe state = check_exe(installed, digest, size);
     if (state == Exe::supported) {
         game_exe = installed;
-        settings.values.erase(kExeKey);
+        settings.values.erase(exe_key());
         settings.save();
         return true;
     }
@@ -349,21 +361,21 @@ bool setup(Settings &settings, bool force, std::string &data_dir, std::string &g
         ? "There is no game.exe in\n" + dir + "\n\n"
         : "The game.exe in this folder is a build of Red Alert 2 the native game cannot read (" + sizes + ", SHA-256 " +
               digest.substr(0, 16) + "…: " + exe_reason() + ").\n\n" +
-              ra2build::refusal_advice(kHostGame, digest) + "\n\n";
+              ra2build::refusal_advice(host_game(), digest) + "\n\n";
     std::string supported = std::string("The native game reads its tables and dialogs from ") +
-                            ra2build::supported_builds_text(kHostGame) +
+                            ra2build::supported_builds_text(host_game()) +
                             ". Any other build is refused: its data may sit at other addresses, and reading it there "
                             "would give wrong tables.\n\nIf you have a supported game.exe elsewhere (for example a "
                             "backup), choose it. Otherwise the game cannot start.";
     for (;;) {
-        int b = ask(kTitle, why + supported, {"Choose game.exe…", "Quit"}, true);
+        int b = ask(title(), why + supported, {"Choose game.exe…", "Quit"}, true);
         if (b != 0) return false;
         std::string chosen = pick_exe(dir);
         if (chosen.empty()) return false;
         Exe c = check_exe(chosen, digest, size);
         if (c == Exe::supported) {
             game_exe = chosen;
-            settings.values[kExeKey] = chosen;
+            settings.values[exe_key()] = chosen;
             settings.save();
             return true;
         }
@@ -371,7 +383,7 @@ bool setup(Settings &settings, bool force, std::string &data_dir, std::string &g
         why = c == Exe::missing ? chosen + "\ncannot be read.\n\n"
                                 : chosen + "\nis not a supported game.exe either (" + sizes + ", SHA-256 " +
                                       digest.substr(0, 16) + "…: " + exe_reason() + ").\n\n" +
-                                      ra2build::refusal_advice(kHostGame, digest) + "\n\n";
+                                      ra2build::refusal_advice(host_game(), digest) + "\n\n";
     }
 }
 
@@ -404,7 +416,7 @@ std::string read_in_place()
 }
 
 // The imported files are complete (for this game, or the given one): "" or why not.
-std::string imported_problem(std::string const &dir, ra2build::Game game = kHostGame)
+std::string imported_problem(std::string const &dir, ra2build::Game game = host_game())
 {
     return gamefiles::imported_problem(dir, game);
 }
@@ -414,7 +426,7 @@ std::string imported_problem(std::string const &dir, ra2build::Game game = kHost
 bool other_game_ready()
 {
     if (!hostos::imports_game_files()) return false;
-    return imported_problem(game_data_dir(), kHostGame == ra2build::Game::yr ? ra2build::Game::ra2 : ra2build::Game::yr).empty();
+    return imported_problem(game_data_dir(), host_game() == ra2build::Game::yr ? ra2build::Game::ra2 : ra2build::Game::yr).empty();
 }
 
 // A start after an import that stopped between its two renames: the previous files put back.
@@ -424,7 +436,7 @@ void recover_import() { gamefiles::recover_import(game_data_dir()); }
 // (the previous files are kept then).
 std::string import_game_files(std::string source)
 {
-    return gamefiles::import_game_files(source, support_dir(), game_data_dir(), kHostGame, kImportBothGames,
+    return gamefiles::import_game_files(source, support_dir(), game_data_dir(), host_game(), kImportBothGames,
                                         hostos::exclude_from_backup);
 }
 
@@ -451,11 +463,11 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
     // Prefer that existing selection before testing the optional imported copy.
     std::string in_place = read_in_place();
     if (!force && !in_place.empty()) {
-        std::string problem = imported_problem(in_place);
+        std::string problem = imported_problem(in_place, host_game());
         if (problem.empty()) {
             fprintf(stderr, "app: game folder in place %s\n", in_place.c_str());
             data_dir = in_place;
-            game_exe = in_place + "/" + ra2build::exe_name(kHostGame);
+            game_exe = in_place + "/" + ra2build::exe_name(host_game());
             return true;
         }
         fprintf(stderr, "app: the folder read in place is not usable (%s): %s\n", in_place.c_str(), problem.c_str());
@@ -480,7 +492,7 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
 #ifdef RA2_NATIVE_ENGINE
         // The one-game app (lane Y9): Yuri's Revenge's files added to the Red Alert 2 files the
         // app has (the Red Alert 2 app's import carried over), or both games' in one pick.
-        if (kHostGame == ra2build::Game::yr && imported_problem(dir, ra2build::Game::ra2).empty())
+        if (host_game() == ra2build::Game::yr && imported_problem(dir, ra2build::Game::ra2).empty())
             prompt = "Yuri's Revenge needs its own files once. Your Red Alert 2 files are already imported: choose "
                      "the folder where Yuri's Revenge is installed (it holds ra2md.mix and gamemd.exe), for example on "
                      "a Mac shared in Files or copied to On My iPhone.\n\nThe app adds Yuri's Revenge's data files "
@@ -492,7 +504,7 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
                      "copies the games' data files (about 1 GB for each game) into its own storage and never changes "
                      "the folder.";
 #endif
-        if (prompt.empty()) prompt = kHostGame == ra2build::Game::yr
+        if (prompt.empty()) prompt = host_game() == ra2build::Game::yr
                     ? "Yuri's Revenge needs your game files once. Choose the folder where Red Alert 2 and Yuri's Revenge "
                       "are installed (it holds ra2md.mix and gamemd.exe), for example on a Mac shared in Files or copied to "
                       "On My iPhone.\n\nThe app copies the game's data files (about 2 GB) into its own storage and never "
@@ -505,7 +517,7 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
         // picker is the prompt, so go straight to it. Desktop and Apple retain
         // the explanatory confirmation before opening their picker.
         if (!hostos::import_picks_directly()) {
-            int b = ask(kTitle, note + prompt + kDisclaimer, {"Choose Folder…", "Not Now"});
+            int b = ask(title(), note + prompt + kDisclaimer, {"Choose Folder…", "Not Now"});
             if (b != 0) return false;
         }
         ImportPick pick;
@@ -521,7 +533,7 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
         note = problem.empty() ? "" : "The import did not work: " + problem + ".\n\n";
     }
     data_dir = dir;
-    game_exe = dir + "/" + ra2build::exe_name(kHostGame);
+    game_exe = dir + "/" + ra2build::exe_name(host_game());
     return true;
 }
 
@@ -567,7 +579,7 @@ void set_ini_resolution(std::string const &write_dir, std::string const &data_di
 {
     bool hires = (w != 640 && w != 800 && w != 1024) || h > 768;
     // Yuri's Revenge's settings file is RA2MD.INI (lane Y7).
-    bool yr = kHostGame == ra2build::Game::yr;
+    bool yr = host_game() == ra2build::Game::yr;
     std::string path = write_dir + (yr ? "/RA2MD.INI" : "/RA2.INI");
     std::vector<std::string> lines;
     FILE *f = fopen(path.c_str(), "r");

@@ -705,6 +705,9 @@ int main(int argc, char **argv)
         ra2_engine_host host = {};
         host.version = RA2_ENGINE_API_VERSION;
         host.game = game;
+        // app_mode.hpp is shared by the two engine object sets in the one-executable build.
+        // Give the folded helper functions the dispatcher's authoritative game before setup.
+        setenv("RA2_NATIVE_ACTIVE_GAME", game == RA2_ENGINE_YR ? "yr" : "ra2", 1);
         host.window = window;
         host.skip_intro = first ? 0 : 1;
         host.toggle_label = game == RA2_ENGINE_YR ? "Play Red Alert 2" : "Play Yuri's Revenge";
