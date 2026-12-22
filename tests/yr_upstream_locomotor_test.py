@@ -75,7 +75,8 @@ def main():
     assert 'add_library(ra2yr-one SHARED' in combined_cmake
     assert 'COMPILE_OPTIONS "--embed-dir=' not in combined_cmake
     fonts = (ROOT / "platform/sdl/launcher_fonts.c").read_text(encoding="utf-8")
-    assert fonts.count("#embed <") == 4
+    assert '#include "launcher_fonts_data.inc"' in fonts
+    assert "embed_launcher_fonts.py" in combined_cmake
     marker = (ROOT / "yr/combined/engine_marker.c").read_text(encoding="utf-8")
     assert 'DSO_NAME(ENGINE, SIDE)' in marker and 'section(".bss")' in marker and 'section(".ra2_common")' in marker
     one_game = (ROOT / "yr/combined/one_game.cpp").read_text(encoding="utf-8")

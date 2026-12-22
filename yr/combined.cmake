@@ -67,14 +67,24 @@ foreach(line IN LISTS ra2_launcher_asset_lines)
     message(FATAL_ERROR "${asset} is not the pinned file (SHA-256 ${got}, expected ${asset_sha}; vendor/launcher-assets/PIN)")
   endif()
 endforeach()
+set(ra2_launcher_fonts_data "${CMAKE_CURRENT_BINARY_DIR}/launcher_fonts_data.inc")
+add_custom_command(OUTPUT "${ra2_launcher_fonts_data}"
+  COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_launcher_fonts.py"
+          --assets "${ra2_launcher_assets}" --output "${ra2_launcher_fonts_data}"
+  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_launcher_fonts.py"
+          "${ra2_launcher_assets}/Oxanium-Bold.ttf" "${ra2_launcher_assets}/Oxanium-SemiBold.ttf"
+          "${ra2_launcher_assets}/IBMPlexSans-Regular.ttf" "${ra2_launcher_assets}/IBMPlexMono-Regular.ttf"
+  COMMENT "Embedding the pinned launcher font assets"
+  VERBATIM)
 set(ra2_launcher_sources "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_text.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_art.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_fonts.c")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/launcher_fonts.c" PROPERTIES
-  OBJECT_DEPENDS "${ra2_launcher_assets}/Oxanium-Bold.ttf;${ra2_launcher_assets}/Oxanium-SemiBold.ttf;${ra2_launcher_assets}/IBMPlexSans-Regular.ttf;${ra2_launcher_assets}/IBMPlexMono-Regular.ttf")
+  OBJECT_DEPENDS "${ra2_launcher_fonts_data}")
 function(ra2_thin_host_launcher target)
   target_sources(${target} PRIVATE ${ra2_launcher_sources})
   target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/port/include" "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl")
+  target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
   # stb_truetype.h for launcher_text.cpp alone (a -isystem folder holding nothing else of ours).
   target_include_directories(${target} SYSTEM PRIVATE "${ra2_launcher_assets}")
 endfunction()
