@@ -1838,6 +1838,12 @@
    "why": "clang: TechnoClass::IronCurtain (0x0070E2B0) is int and ends after the ForceShielded if/else with no return. The original is xor eax,eax followed by ret 0xC at 0x70E2F1 and 0x70E2FD, so eax is exactly 0 on both paths; return(0) reproduces it. BuildingClass::IronCurtain and FootClass::IronCurtain propagate it and their callers (taction.cpp:1997, super.cpp:758/790) discard it."
   },
   {
+   "file": "src/uicmnds.cpp",
+   "old": "static void __fastcall Select_Combatant(TechnoClass * techno, int arg)",
+   "new": "static void __fastcall Select_Combatant(TechnoClass * techno, intptr_t arg)",
+   "why": "Select_Combatant is passed to For_Each, whose recovered callback context is pointer-sized on the native build. Match that adapter signature while preserving the same integer arg values used by Is_Selectable_Combatant."
+  },
+  {
    "file": "src/unit.cpp",
    "old": "\t\t\tcase RTTI_UNIT:\n\t\t\t\tif (object->IsDisguised()) {\n\t\t\t\t\tDisguise = object->GetDisguise(true);\n\t\t\t\t\tDisguisedAsHouse = object->GetDisguiseHouse(true);\n\t\t\t\t\tTechnoClass::DisguiseAs(target);\n\t\t\t\t}\n\t\t\t\tbreak;\n\t\t}\n\t}\n}",
    "new": "\t\t\tcase RTTI_UNIT:\n\t\t\t\tif (object->IsDisguised()) {\n\t\t\t\t\tDisguise = object->GetDisguise(true);\n\t\t\t\t\tDisguisedAsHouse = object->GetDisguiseHouse(true);\n\t\t\t\t\tTechnoClass::DisguiseAs(target);\n\t\t\t\t}\n\t\t\t\tbreak;\n\t\t}\n\t}\n\treturn(0);\n}",
@@ -2525,7 +2531,7 @@
   {
    "file": "src/unit.cpp",
    "old": "\t\t\t\tif (Fetch_Stage() >= Rule->HarvesterDumpRate * TICKS_PER_MINUTE) {",
-   "new": "\t\t\t\tif (Animation.Fetch_Stage() >= YR_Ext_Harvester_Dump_Rate(this, Rule->HarvesterDumpRate) * TICKS_PER_MINUTE) {",
+   "new": "\t\t\t\tif (Fetch_Stage() >= YR_Ext_Harvester_Dump_Rate(this, Rule->HarvesterDumpRate) * TICKS_PER_MINUTE) {",
    "why": "HarvesterDumpRate (Phobos UnitClass_Harvesting_HarvesterDumpRate): the unit type overrides the rules dump rate for the unload animation stage. No Ares row is on this line."
   },
   {
@@ -2549,19 +2555,19 @@
   {
    "file": "src/unit.cpp",
    "old": "\n\t\t\tSet_Rate(Rule->HarvesterLoadRate * 3);",
-   "new": "\n\t\t\tAnimation.Set_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate) * 3);",
+   "new": "\n\t\t\tSet_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate) * 3);",
    "why": "HarvesterLoadRate (Phobos UnitClass_Harvesting_HarvesterLoadRate): the unit type overrides the rules load rate. No Ares row is on this line."
   },
   {
    "file": "src/unit.cpp",
    "old": "\n\t\t\tSet_Rate(Rule->HarvesterLoadRate);",
-   "new": "\n\t\t\tAnimation.Set_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate));",
+   "new": "\n\t\t\tSet_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate));",
    "why": "HarvesterLoadRate (Phobos UnitClass_Harvesting_HarvesterLoadRate): the unit type overrides the rules load rate. No Ares row is on this line."
   },
   {
    "file": "src/unit.cpp",
    "old": "\n\t\t\t\tSet_Rate(Rule->HarvesterLoadRate);",
-   "new": "\n\t\t\t\tAnimation.Set_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate));",
+   "new": "\n\t\t\t\tSet_Rate(YR_Ext_Harvester_Load_Rate(this, Rule->HarvesterLoadRate));",
    "why": "HarvesterLoadRate (Phobos UnitClass_Harvest_HarvesterLoadRate): the unit type overrides the rules load rate. No Ares row is on this line."
   },
   {

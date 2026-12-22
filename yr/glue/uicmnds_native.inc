@@ -16,6 +16,7 @@
 // matched helpers they inline (FUN_007331B0, FUN_00733640/FUN_00733930, FUN_007336A0/FUN_00733990).
 // gamemd.exe's last states DAT_00845560/DAT_00845564 (initialised -1) are this file's storage: no
 // other unit reads them.
+namespace Unsorted { extern int MuteSWLaunches; }
 static int HealthNavLast_00845560 = -1;
 static int VeterancyNavLast_00845564 = -1;
 

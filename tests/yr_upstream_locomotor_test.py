@@ -58,6 +58,15 @@ def main():
     for symbol in ("DAT_00B0B468", "DAT_00B0B46C", "DAT_00B0B470"):
         assert "extern void * " + symbol in cache_fixup["new"]
 
+    unit_fixups = [row for row in fixups["fixups"] if row.get("file") == "src/unit.cpp"]
+    harvester_fixups = [row for row in unit_fixups if "YR_Ext_Harvester_" in row.get("new", "")]
+    assert harvester_fixups and all("Animation." not in row["new"] for row in harvester_fixups)
+    uicmnds_fixup = next(row for row in fixups["fixups"]
+                         if row.get("file") == "src/uicmnds.cpp" and "Select_Combatant" in row.get("old", ""))
+    assert "intptr_t arg" in uicmnds_fixup["new"]
+    uicmnds_glue = (ROOT / "yr/glue/uicmnds_native.inc").read_text(encoding="latin-1")
+    assert "namespace Unsorted { extern int MuteSWLaunches; }" in uicmnds_glue
+
     print("YR locomotor upstream integration: all checks passed")
 
 
