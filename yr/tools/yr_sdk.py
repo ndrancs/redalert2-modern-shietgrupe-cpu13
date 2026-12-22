@@ -152,6 +152,16 @@ def rewrite(text, name=''):
         # Win64 headers withdraw the Win32 window-data names (DWL_USER, GWL_USERDATA, ...): the YR
         # tree uses them and the port rewrites send those calls to pointer-sized storage.
         text = re.sub(r'^[ \t]*#[ \t]*undef[ \t]+(?:DWL|GWL)_\w+[ \t]*$', '', text, flags=re.M)
+    # Android is LP64, while the Windows headers model 32-bit LONG as __LONG32.
+    # On this target __LONG32 aliases int, so comutil's distinct int and LONG32
+    # overloads become duplicate declarations. Keep the native int overloads.
+    if name == 'comutil.h':
+        text = re.sub(r'^(?=[^\n]*__LONG32)([^\n]*)$',
+                      r'#if !defined(__ANDROID__)\n\1\n#endif', text, flags=re.M)
+    if name == 'excpt.h':
+        # Clang already provides this builtin with its correct Android signature.
+        text = re.sub(r'^(?=[^\n]*_exception_code\s*\()([^\n]*)$',
+                      r'#if !defined(__ANDROID__)\n\1\n#endif', text, flags=re.M)
     if KEEP_ALL_LONG:
         return text
     if name in KEEP_LONG:

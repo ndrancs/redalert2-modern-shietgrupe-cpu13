@@ -189,6 +189,40 @@ void test_renames_are_scoped_to_selected_mod()
     remove_tree(root);
 }
 
+void test_map_pack_import_is_bounded_and_repeatable()
+{
+    std::string root = fresh_dir("map-pack");
+    CHECK(!root.empty());
+    std::string outside = root + "-outside";
+    CHECK(mkdir(outside.c_str(), 0755) == 0);
+    write_file(outside + "/Escape.map", "outside");
+
+    zipfixture::ZipBuilder maps;
+    maps.add("Nested/Alpha.map", "archive alpha");
+    write_file(root + "/Campaign.zip", maps.finish());
+    zipfixture::ZipBuilder linked;
+    linked.add("Nested/Gamma.yrm", "archive gamma");
+    write_file(root + "/LinkedPack.zip", linked.finish());
+
+    write_file(root + "/Loose/Beta.mpr", "loose beta");
+    CHECK(symlink(outside.c_str(), (root + "/Linked").c_str()) == 0);
+    // A dangling marker symlink must not cause marker creation outside the pack.
+    CHECK(symlink((outside + "/marker-created-outside").c_str(),
+                  (root + "/.unpacked-LinkedPack.zip").c_str()) == 0);
+
+    CHECK(mods::gather_map_pack(root) == 2);
+    CHECK(read_file(root + "/Alpha.map") == "archive alpha");
+    CHECK(read_file(root + "/Beta.mpr") == "loose beta");
+    CHECK(!exists(root + "/Gamma.yrm")); // an existing marker link suppresses extraction
+    CHECK(exists(root + "/.unpacked-Campaign.zip"));
+    CHECK(!exists(outside + "/marker-created-outside"));
+    CHECK(read_file(outside + "/Escape.map") == "outside");
+    CHECK(mods::gather_map_pack(root) == 0); // archive markers suppress repeat extraction
+
+    remove_tree(outside);
+    remove_tree(root);
+}
+
 }  // namespace
 
 int main()
@@ -197,6 +231,7 @@ int main()
     test_traversal_leaves_nothing();
     test_never_replaces_a_link();
     test_renames_are_scoped_to_selected_mod();
+    test_map_pack_import_is_bounded_and_repeatable();
     if (failures) {
         std::fprintf(stderr, "mod import: %d check(s) failed\n", failures);
         return 1;

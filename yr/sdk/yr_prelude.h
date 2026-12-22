@@ -20,7 +20,7 @@
 // Android's LP64 Clang builtin signatures use long for these 64-bit bit-test
 // intrinsics, while llvm-mingw's x86 declarations use long long. The YR tree
 // does not call these x86-only intrinsics on arm64, so keep their declarations
-out of the generated Win32 header just as the Linux dialect does.
+// out of the generated Win32 header just as the Linux dialect does.
 #define __INTRINSIC_DEFINED__interlockedbittestandset64
 #define __INTRINSIC_DEFINED__interlockedbittestandreset64
 #define __INTRINSIC_DEFINED__InterlockedAnd64

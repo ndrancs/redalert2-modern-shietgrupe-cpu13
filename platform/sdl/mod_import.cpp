@@ -474,7 +474,7 @@ int import_zips(const std::string &mods_dir)
     return imported;
 }
 
-#ifdef __APPLE__
+#ifndef _WIN32
 namespace {
 bool map_file(const char *name)
 {
@@ -492,11 +492,13 @@ int lift_maps(const std::string &dir, const std::string &top, int depth)
         while (struct dirent *e = readdir(d)) {
             if (e->d_name[0] == '.') continue;
             std::string p = dir + "/" + e->d_name;
-            if (is_dir(p)) { subs.push_back(p); continue; }
+            struct stat st;
+            if (lstat(p.c_str(), &st) != 0) continue;
+            if (S_ISDIR(st.st_mode)) { subs.push_back(p); continue; }
+            if (!S_ISREG(st.st_mode)) continue;
             if (dir == top || !map_file(e->d_name)) continue;
             std::string to = top + "/" + e->d_name;
-            struct stat st;
-            if (stat(to.c_str(), &st) == 0) continue;
+            if (lstat(to.c_str(), &st) == 0) continue;
             if (rename(p.c_str(), to.c_str()) == 0) ++moved;
         }
         closedir(d);
@@ -510,13 +512,15 @@ int lift_maps(const std::string &dir, const std::string &top, int depth)
 int gather_map_pack(const std::string &pack_dir)
 {
     int moved = 0;
-#ifdef __APPLE__
+#ifndef _WIN32
     // A .zip or .rar (archive_name), or a self-extracting .exe that is a zip (read, never run), inside the pack.
     std::vector<std::string> archives;
     if (DIR *d = opendir(pack_dir.c_str())) {
         while (struct dirent *e = readdir(d)) {
             size_t len = strlen(e->d_name);
             if (e->d_name[0] == '.' || len < 5) continue;
+            struct stat st;
+            if (lstat((pack_dir + "/" + e->d_name).c_str(), &st) != 0 || !S_ISREG(st.st_mode)) continue;
             if (archive_name(e->d_name) || !strcasecmp(e->d_name + len - 4, ".exe")) archives.push_back(e->d_name);
         }
         closedir(d);
@@ -524,7 +528,7 @@ int gather_map_pack(const std::string &pack_dir)
     for (const std::string &a : archives) {
         std::string marker = pack_dir + "/.unpacked-" + a;
         struct stat st;
-        if (stat(marker.c_str(), &st) == 0) continue;
+        if (lstat(marker.c_str(), &st) == 0 || errno != ENOENT) continue;
         std::string temp = pack_dir + "/.archive-" + a;
         remove_tree(temp);
         bool exe = !strcasecmp(a.c_str() + a.size() - 4, ".exe");
@@ -536,7 +540,7 @@ int gather_map_pack(const std::string &pack_dir)
                 while (struct dirent *e = readdir(d)) {
                     if (e->d_name[0] == '.' || !map_file(e->d_name)) continue;
                     std::string to = pack_dir + "/" + e->d_name;
-                    if (stat(to.c_str(), &st) == 0) continue;
+                    if (lstat(to.c_str(), &st) == 0) continue;
                     if (rename((temp + "/" + e->d_name).c_str(), to.c_str()) == 0) ++n;
                 }
                 closedir(d);
@@ -544,7 +548,8 @@ int gather_map_pack(const std::string &pack_dir)
         }
         remove_tree(temp);
         fprintf(stderr, "map pack: %s: %s (%d map files)\n", a.c_str(), ok ? "unpacked" : "not an archive read here", n);
-        if (FILE *m = fopen(marker.c_str(), "w")) fclose(m);
+        int marker_fd = open(marker.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+        if (marker_fd >= 0) close(marker_fd);
         moved += n;
     }
     moved += lift_maps(pack_dir, pack_dir, 0);
