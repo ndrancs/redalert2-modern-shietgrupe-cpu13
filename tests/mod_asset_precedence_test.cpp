@@ -254,6 +254,7 @@ bool build_tree(Tree &t)
     // The mod: same-name loose files and a same-name bootstrap MIX, a
     // differently-cased folder, a folder the installation lacks.
     write_file(t.mod + "/rules.ini", "mod rules");
+    write_file(t.mod + "/RA2MD.INI", "mod defaults");
     write_file(t.mod + "/only-mod.ini", "mod only");
     write_file(t.mod + "/maps/b.map", "mod b");
     write_file(t.mod + "/maps/Shared.MAP", "mod shared");           // the spelling the mod wins with
@@ -266,6 +267,7 @@ bool build_tree(Tree &t)
     // The write folder: a twin of an installation file, a twin of the mod's
     // MIX, files the other layers lack, and a folder twin.
     write_file(t.write + "/rules.ini", "write rules");
+    write_file(t.write + "/ra2md.ini", "player settings");
     write_file(t.write + "/art.ini", "write art");                  // lower case twin of install ART.INI
     write_file(t.write + "/saved/game.sav", "write save");
     write_file(t.write + "/maps/c.map", "write c");
@@ -287,6 +289,9 @@ void test_read_precedence(const Tree &t)
     // All three layers have it: the mod's file is read.
     CHECK_PATH(host("rules.ini"), t.mod + "/rules.ini");
     CHECK(read_file(host("rules.ini")) == "mod rules");
+    // Per-game settings written by the player remain in the write overlay.
+    CHECK_PATH(host("RA2MD.INI"), t.write + "/ra2md.ini");
+    CHECK(read_file(host("RA2MD.INI")) == "player settings");
     // The write folder beats the installation (the installation spells it ART.INI).
     CHECK_PATH(host("art.ini"), t.write + "/art.ini");
     CHECK(read_file(host("art.ini")) == "write art");

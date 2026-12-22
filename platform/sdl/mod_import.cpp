@@ -25,6 +25,11 @@
 #include <sys/stat.h>
 #include <string>
 #include <vector>
+#ifndef _WIN32
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 // Where a Mods folder's archives are unpacked: everywhere the host runs. zlib is the system's on the Mac,
 // iOS and Linux (lane L7), vendor/zlib on Windows (CMakeLists.txt ra2_zlib_sources).
 #if defined(__APPLE__) || defined(__linux__) || defined(_WIN32)
@@ -38,9 +43,6 @@
 #ifdef __APPLE__
 #include <xlocale.h>   // newlocale and uselocale (glibc has them in locale.h)
 #endif
-#endif
-#if defined(__linux__)
-#include <unistd.h>   // rmdir (the Mac's headers bring it in)
 #endif
 #ifdef _WIN32
 #include <wchar.h>
@@ -113,8 +115,6 @@ bool is_dir(const std::string &p)
     return stat(p.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
 bool new_dir(const std::string &p) { return mkdir(p.c_str(), 0755) == 0; }
-void remove_file(const std::string &p) { remove(p.c_str()); }
-void remove_dir(const std::string &p) { rmdir(p.c_str()); }
 bool move_to(const std::string &from, const std::string &to) { return rename(from.c_str(), to.c_str()) == 0; }
 std::vector<std::string> list_dir(const std::string &p)
 {
@@ -258,13 +258,51 @@ bool unzip(const std::string &zip, const std::string &folder)
 }
 #endif
 
+#ifndef _WIN32
+// Remove entries relative to pinned directory descriptors. `stat` plus a
+// string-based recursive walk follows symlinks, and even an lstat-only check
+// leaves a swap window before opendir. O_NOFOLLOW/openat/unlinkat keep every
+// recursion inside the directory entry that was inspected.
+bool remove_entry_at(int parent, const char *name)
+{
+    struct stat st;
+    if (fstatat(parent, name, &st, AT_SYMLINK_NOFOLLOW) != 0) return errno == ENOENT;
+    if (!S_ISDIR(st.st_mode)) return unlinkat(parent, name, 0) == 0;
+
+    int child = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (child < 0) return false;
+    DIR *dir = fdopendir(dup(child));
+    if (!dir) { close(child); return false; }
+    bool ok = true;
+    while (struct dirent *entry = readdir(dir)) {
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")) continue;
+        if (!remove_entry_at(child, entry->d_name)) ok = false;
+    }
+    closedir(dir);
+    close(child);
+    if (!ok) return false;
+    return unlinkat(parent, name, AT_REMOVEDIR) == 0 || errno == ENOENT;
+}
+#endif
+
 void remove_tree(const std::string &path)
 {
+#ifndef _WIN32
+    size_t slash = path.find_last_of('/');
+    std::string parent_path = slash == std::string::npos ? "." : slash == 0 ? "/" : path.substr(0, slash);
+    std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+    if (name.empty() || name == "." || name == "..") return;
+    int parent = open(parent_path.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (parent < 0) return;
+    (void)remove_entry_at(parent, name.c_str());
+    close(parent);
+#else
     for (const std::string &name : list_dir(path)) {
         std::string p = path + "/" + name;
         if (is_dir(p)) remove_tree(p); else remove_file(p);
     }
     remove_dir(path);
+#endif
 }
 
 #ifdef RA2_HAVE_LIBARCHIVE

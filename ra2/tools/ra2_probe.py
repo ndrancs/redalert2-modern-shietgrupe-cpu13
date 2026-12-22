@@ -116,7 +116,7 @@ def main():
             raise SystemExit('ra2_probe: no llvm-mingw toolchain (set RA2_LLVM_MINGW to the extracted '
                              'llvm-mingw-20261020-ucrt-macos-universal folder, or extract it under toolchains/)')
         subprocess.run([sys.executable, '-B', str(ROOT / 'yr/tools/yr_sdk.py'), '--mingw', str(mingw[0]),
-                        '--out', str(gen / 'mingw'), '--target', a.target]
+                        '--out', str(gen / 'mingw')]
                        + (['--host-headers', a.host_headers] if a.host_headers else []),
                        check=True, stdout=sys.stderr)
     if a.target == 'windows' and not (gen / 'mingw-i686/windows.h').exists():

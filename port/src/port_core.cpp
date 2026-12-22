@@ -70,30 +70,7 @@ std::string &mod_root() { static std::string d; return d; }
 // the installation, in the order given. A pack is loose map files (.map, .mpr, .yrm, .mmx, .yro and their
 // previews) the game finds by listing its folder (FindFirstFileA merges the layers' listings).
 std::vector<std::string> &pack_roots() { static std::vector<std::string> d; return d; }
-std::vector<std::pair<std::string, std::string>> &mod_renames() { static std::vector<std::pair<std::string, std::string>> d; return d; }
 // name renamed by the mod's [Renames] (set_mod_renames), or as it is.
-std::string renamed(const std::string &name)
-{
-    for (const auto &r : mod_renames()) {
-        const std::string &pat = r.first;
-        if (pat.size() != name.size()) continue;
-        bool match = true;
-        for (size_t i = 0; i < pat.size() && match; ++i)
-            match = pat[i] == '#' ? isdigit((unsigned char)name[i]) != 0 : tolower((unsigned char)pat[i]) == tolower((unsigned char)name[i]);
-        if (!match) continue;
-        std::string out = r.second;
-        // Each '#' of the replacement takes the name's digit at the same place in the pattern.
-        size_t from = 0;
-        for (char &c : out) {
-            if (c != '#') continue;
-            from = pat.find('#', from);
-            if (from == std::string::npos) break;
-            c = name[from++];
-        }
-        return out;
-    }
-    return name;
-}
 // The read layers in order: the mod, the map packs, the write overlay, the installation (empty ones skipped).
 std::vector<const std::string *> read_roots()
 {
@@ -359,7 +336,6 @@ std::vector<std::string> layer_dirs(const std::string &host_dir)
 void set_mod_dir(const char *dir) { mod_root() = dir ? dir : ""; }
 void set_pack_dirs(const std::vector<std::string> &dirs) { pack_roots() = dirs; }
 bool mod_renames_empty() { return mod_renames().empty(); }
-std::vector<std::pair<std::string, std::string>> &mod_sources() { static std::vector<std::pair<std::string, std::string>> d; return d; }
 bool &mod_skip_startup() { static bool skip = false; return skip; }
 void set_mod_skip_startup(bool skip)
 {
@@ -368,8 +344,13 @@ void set_mod_skip_startup(bool skip)
 }
 void set_mod_sources(const std::vector<std::pair<std::string, std::string>> &sources)
 {
-    mod_sources() = sources;
-    for (const auto &s : sources) fprintf(stderr, "mod: file %s taken from %s\n", s.first.c_str(), s.second.c_str());
+    mod_sources() = modres::SourceTable{};
+    for (const auto &s : sources) {
+        std::string why;
+        if (!mod_sources().add(s.first, s.second, &why))
+            fprintf(stderr, "mod: source %s=%s not used: %s\n", s.first.c_str(), s.second.c_str(), why.c_str());
+        else fprintf(stderr, "mod: file %s taken from %s\n", s.first.c_str(), s.second.c_str());
+    }
 }
 // The first use of each rename and archive choice goes to the log (tests check a mod's mod.ini took effect).
 void note_once(const char *what, const std::string &name, const std::string &to)
@@ -382,7 +363,7 @@ void note_once(const char *what, const std::string &name, const std::string &to)
 }
 std::string renamed_file(const std::string &name)
 {
-    std::string to = renamed(name);
+    std::string to = mod_renames().apply(name);
     if (to != name) note_once("opened as", name, to);
     return to;
 }
@@ -599,7 +580,12 @@ char *host_path(const char *game_path, char *out, size_t n)
                     // the game saves the player's choices to the write folder) is read back from there
                     // when it is newer than the mod's: else the settings never came back (the side
                     // chosen, the colour). A mod updated since keeps its own.
-                    if (layer == &mod_root() && !write_root().empty()) {
+                    // Only the two per-game player settings files need this
+                    // write-through exception. Treating every mod file as a
+                    // settings file lets stale write-overlay content shadow
+                    // mod rules, art, maps, and archives.
+                    bool player_settings = lower_rel == "/ra2.ini" || lower_rel == "/ra2md.ini";
+                    if (layer == &mod_root() && player_settings && !write_root().empty()) {
                         std::string w = overlay_path(result);
                         bool wfound = false;
                         if (w.size() > write_root().size()) {
@@ -936,12 +922,12 @@ extern "C" const char *ra2port_mod_file_source(const char *name)
     if (!name) return nullptr;
     const char *base = name;
     for (const char *p = name; *p; ++p) if (*p == '/' || *p == '\\') base = p + 1;
-    for (const auto &s : ra2port::mod_sources())
-        if (!strcasecmp(s.first.c_str(), base)) {
-            ra2port::note_once("looked up first in", base, s.second);
-            return s.second.c_str();
-        }
-    return nullptr;
+    const std::vector<std::string> archives = ra2port::mod_sources().archives(base);
+    if (archives.empty()) return nullptr;
+    static thread_local std::string selected;
+    selected = archives.front();
+    ra2port::note_once("looked up first in", base, selected);
+    return selected.c_str();
 }
 
 // Whether the mod's launcher skips the start-up movies and screen (set_mod_skip_startup).

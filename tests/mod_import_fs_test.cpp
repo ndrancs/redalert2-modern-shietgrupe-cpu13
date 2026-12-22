@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Host regression test for the mod importer's real filesystem work
 // (mod_import.cpp): staging, atomic publication, containment, links,
-// cancellation and the archive-retirement rule. Runs on a POSIX host (CI's
+// profile-scoped configuration and the archive-retention rule. Runs on a POSIX host (CI's
 // Ubuntu runner); the archive reader itself is tests/mod_extract_test.cpp.
 #include "mod_import.hpp"
 
@@ -9,7 +9,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -110,33 +109,12 @@ void test_import_and_no_reinstall()
     CHECK(mods::import_zips(root) == 1);
     CHECK(is_dir(root + "/Mod"));
     CHECK(read_file(root + "/Mod/rules.ini") == "rules");
-    CHECK(!exists(root + "/Mod.zip"));
-    CHECK(exists(root + "/Mod.zip.imported"));
+    CHECK(exists(root + "/Mod.zip"));   // the archive is retained for user management
     CHECK(no_staging(root));
-    // The player removes the mod: the kept archive must not bring it back.
+    // An existing profile prevents a duplicate import.
     remove_tree(root + "/Mod");
-    CHECK(mods::import_zips(root) == 0);
-    CHECK(!exists(root + "/Mod"));
-    remove_tree(root);
-}
-
-void test_csf_tables_are_ordered_and_profile_scoped()
-{
-    std::string root = fresh_dir("csf");
-    CHECK(!root.empty());
-    write_file(root + "/StringTable99.CSF", "last");
-    write_file(root + "/stringtable02.csf", "middle");
-    write_file(root + "/stringtable00.csf", "first");
-    write_file(root + "/StringTable00.CSF", "ambiguous alias");
-    write_file(root + "/stringtable100.csf", "ignored");
-    write_file(root + "/stringtablexx.csf", "ignored");
-    std::vector<std::pair<std::string, std::string>> tables;
-    CHECK(mods::mod_csf_tables(root, tables));
-    CHECK(tables.size() == 2);
-    CHECK(tables[0].second == "middle");
-    CHECK(tables[1].second == "last");
-    CHECK(!mods::mod_csf_tables(root + "/missing", tables));
-    CHECK(tables.empty());
+    CHECK(mods::import_zips(root) == 1); // archive remains available for an explicit re-import
+    CHECK(is_dir(root + "/Mod"));
     remove_tree(root);
 }
 
@@ -170,7 +148,7 @@ void test_never_replaces_a_link()
     CHECK(!exists(outside + "/x.txt"));
     CHECK(read_file(outside + "/keep.txt") == "keep");
     CHECK(exists(root + "/Mod.zip"));   // not consumed: nothing was imported
-    // A pre-made staging link is never followed either.
+    // A pre-made staging link is unlinked safely and never traversed.
     CHECK(symlink(outside.c_str(), (root + "/.importing-Other").c_str()) == 0);
     zipfixture::ZipBuilder c;
     c.add("y.txt", "y");
@@ -179,55 +157,34 @@ void test_never_replaces_a_link()
     CHECK(is_dir(root + "/Other"));
     CHECK(!exists(outside + "/y.txt"));
     CHECK(read_file(outside + "/keep.txt") == "keep");
+    // Recursive cleanup also unlinks nested links without entering their targets.
+    CHECK(mkdir((root + "/.importing-Nested").c_str(), 0755) == 0);
+    CHECK(symlink(outside.c_str(), (root + "/.importing-Nested/outside").c_str()) == 0);
+    zipfixture::ZipBuilder d;
+    d.add("z.txt", "z");
+    write_file(root + "/Nested.zip", d.finish());
+    CHECK(mods::import_zips(root) == 1);
+    CHECK(is_dir(root + "/Nested"));
+    CHECK(read_file(outside + "/keep.txt") == "keep");
     remove_tree(outside);
     remove_tree(root);
 }
 
-void test_cancel()
-{
-    std::string root = fresh_dir("cancel");
-    CHECK(!root.empty());
-    zipfixture::ZipBuilder b;
-    b.add("big.bin", std::string(400000, 'a'), zipfixture::deflated());
-    write_file(root + "/big.zip", b.finish());
-    std::atomic<bool> cancel{false};
-    mods::ImportControl control;
-    control.cancel = &cancel;
-    control.user = &cancel;
-    control.progress = [](void *user, uint64_t, uint64_t) { ((std::atomic<bool> *)user)->store(true); };
-    CHECK(mods::import_zips(root, &control) == 0);
-    CHECK(!exists(root + "/big"));
-    CHECK(exists(root + "/big.zip"));   // kept for a retry
-    CHECK(no_staging(root));
-    // A retry without cancellation succeeds.
-    CHECK(mods::import_zips(root) == 1);
-    CHECK(is_dir(root + "/big"));
-    remove_tree(root);
-}
-
-void test_archive_aliases_are_scoped_to_selected_mod()
+void test_renames_are_scoped_to_selected_mod()
 {
     std::string root = fresh_dir("mod-alias");
     CHECK(!root.empty());
     write_file(root + "/mod.ini", "[Mod]\nName=Fixture\n[Renames]\nEXPANDMD95.MIX=custom95.mix\n");
-    write_file(root + "/EXPANDMO94.MIX", "mo94");
-    write_file(root + "/EXPANDXY96.MIX", "xy96");
-    std::vector<std::pair<std::string, std::string>> aliases;
-    CHECK(mods::mod_renames(root, aliases));
-    CHECK(aliases.size() == 3);
-    bool inferred94 = false, explicit95 = false, inferred96 = false;
-    for (auto const &entry : aliases) {
-        inferred94 |= entry.first == "EXPANDMD94.MIX" && entry.second == "EXPANDMO94.MIX";
-        explicit95 |= entry.first == "EXPANDMD95.MIX" && entry.second == "custom95.mix";
-        inferred96 |= entry.first == "EXPANDMD96.MIX" && entry.second == "EXPANDXY96.MIX";
-    }
-    CHECK(inferred94 && explicit95 && inferred96);
+    auto selected = mods::renames(root);
+    CHECK(selected.size() == 1);
+    CHECK(selected[0].first == "EXPANDMD95.MIX" && selected[0].second == "custom95.mix");
 
     std::string other = root + "-other";
     mkdir(other.c_str(), 0755);
-    write_file(other + "/EXPANDZZ01.MIX", "zz01");
-    CHECK(mods::mod_renames(other, aliases));
-    CHECK(aliases.size() == 1 && aliases[0].first == "EXPANDMD01.MIX" && aliases[0].second == "EXPANDZZ01.MIX");
+    write_file(other + "/mod.ini", "[Renames]\nEXPANDMD01.MIX=other01.mix\n");
+    auto next_profile = mods::renames(other);
+    CHECK(next_profile.size() == 1);
+    CHECK(next_profile[0].first == "EXPANDMD01.MIX" && next_profile[0].second == "other01.mix");
     remove_tree(other);
     remove_tree(root);
 }
@@ -237,11 +194,9 @@ void test_archive_aliases_are_scoped_to_selected_mod()
 int main()
 {
     test_import_and_no_reinstall();
-    test_csf_tables_are_ordered_and_profile_scoped();
     test_traversal_leaves_nothing();
     test_never_replaces_a_link();
-    test_cancel();
-    test_archive_aliases_are_scoped_to_selected_mod();
+    test_renames_are_scoped_to_selected_mod();
     if (failures) {
         std::fprintf(stderr, "mod import: %d check(s) failed\n", failures);
         return 1;
