@@ -52,6 +52,7 @@ def main():
     assert "elseif(ANDROID)" in yr_cmake and '"--sysroot=${CMAKE_SYSROOT}"' in yr_cmake
     assert "set(ra2_yr_alias_arg --alias-defsym)" in yr_cmake
     assert "function(ra2_yr_android_link target alias_defsym)" in yr_cmake
+    assert "-Wl,--no-dependent-libraries" in yr_cmake
     assert "--section yr_init_array --only /yr_units_objs.dir/" in yr_cmake
     yr_data = (ROOT / "yr/tools/yr_data.py").read_text(encoding="utf-8")
     yr_aliases = (ROOT / "yr/tools/yr_aliases.py").read_text(encoding="utf-8")
