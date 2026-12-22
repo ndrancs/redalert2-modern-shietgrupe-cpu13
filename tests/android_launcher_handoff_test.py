@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 launcher = (ROOT / 'android/app/src/main/java/io/github/ra2native/RA2/LauncherActivity.java').read_text(encoding='utf-8')
 activity = (ROOT / 'android/app/src/main/java/io/github/ra2native/RA2/RA2Activity.java').read_text(encoding='utf-8')
 native = (ROOT / 'yr/combined/one_game.cpp').read_text(encoding='utf-8')
+main = (ROOT / 'platform/sdl/main.cpp').read_text(encoding='utf-8')
 app_mode = (ROOT / 'platform/sdl/app_mode.hpp').read_text(encoding='utf-8')
 android_host = (ROOT / 'platform/android/host_android.cpp').read_text(encoding='utf-8')
 
@@ -24,4 +25,6 @@ assert 'std::string in_place = read_in_place();' in app_mode
 setup_imported = app_mode.split('bool setup_imported(', 1)[1]
 assert setup_imported.index('std::string in_place = read_in_place();') < setup_imported.index('std::string problem = force ?')
 assert 'data_dir = in_place;' in setup_imported
+resolution = main.split('The optional interface-size adjustment', 1)[1].split('fprintf(stderr, "app: usable', 1)[0]
+assert '#if !defined(__ANDROID__)' in resolution and 'ra2_enh_sidebar_height(gh)' in resolution
 print('android_launcher_handoff_test: ok')
