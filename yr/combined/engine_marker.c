@@ -16,7 +16,7 @@
 __attribute__((used, visibility("hidden"))) void *DSO_NAME(ENGINE, SIDE) = &DSO_NAME(ENGINE, SIDE);
 __attribute__((used, aligned(16))) int MARK(data) = 1;
 __attribute__((used, aligned(16), section(".bss"))) int MARK(bss);
-__attribute__((used, aligned(16), section(".bss"))) int MARK(common);
+__attribute__((used, aligned(16), section(".ra2_common"))) int MARK(common);
 #else
 __attribute__((used, aligned(16))) int MARK(data) = 1;                                  // __DATA,__data
 __attribute__((used, aligned(16), section("__DATA,__bss"))) int MARK(bss);              // __DATA,__bss

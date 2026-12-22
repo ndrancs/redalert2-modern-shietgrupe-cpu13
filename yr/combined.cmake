@@ -329,9 +329,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       set(ra2_one_r_link_args
           "-Wl,@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
           "-Wl,@${ra2_one_alias_${engine}}"
-          "-Wl,--allow-multiple-definition"
-          "-Wl,--defsym=ra2_engine_main=ra2_engine_main_${engine}"
-          "-Wl,--defsym=__dso_handle=__dso_handle_${engine}_begin")
+          "-Wl,--allow-multiple-definition")
     else()
       set(ra2_one_r_link_args
           "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
@@ -342,6 +340,8 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     endif()
     add_custom_command(OUTPUT "${out}"
       COMMAND "${CMAKE_CXX_COMPILER}" ${ra2_one_r_target} ${ra2_one_r_link_args} -r -nostdlib -o "${out}"
+      COMMAND "${CMAKE_OBJCOPY}" --redefine-sym "ra2_engine_main=ra2_engine_main_${engine}"
+              --redefine-sym "__dso_handle=__dso_handle_${engine}_begin" "${out}"
       COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
               --object "${out}" --section "__${engine}e_init"
       DEPENDS ${ra2_one_inputs_${engine}} "${ra2_one_alias_${engine}}" ${ra2_one_after_${engine}}

@@ -70,10 +70,11 @@ def main():
     assert 'set(ra2_one_alias_ra2 "${RB_GEN}/alias_defsym.txt")' in combined_cmake
     assert '"--target=${ra2_one_android_target}" "--sysroot=${CMAKE_SYSROOT}"' in combined_cmake
     assert '"-Wl,@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"' in combined_cmake
-    assert '"-Wl,--defsym=__dso_handle=__dso_handle_${engine}_begin"' in combined_cmake
+    assert '"${CMAKE_OBJCOPY}" --redefine-sym "ra2_engine_main=ra2_engine_main_${engine}"' in combined_cmake
+    assert '--redefine-sym "__dso_handle=__dso_handle_${engine}_begin"' in combined_cmake
     assert 'add_library(ra2yr-one SHARED' in combined_cmake
     marker = (ROOT / "yr/combined/engine_marker.c").read_text(encoding="utf-8")
-    assert 'DSO_NAME(ENGINE, SIDE)' in marker and 'section(".bss")' in marker
+    assert 'DSO_NAME(ENGINE, SIDE)' in marker and 'section(".bss")' in marker and 'section(".ra2_common")' in marker
     one_game = (ROOT / "yr/combined/one_game.cpp").read_text(encoding="utf-8")
     assert 'defined(__linux__) && !defined(__ANDROID__)' in one_game
     assert 'extern void *__start_ra2e_init[], *__stop_ra2e_init[];' in one_game
