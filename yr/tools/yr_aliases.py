@@ -64,7 +64,10 @@ def demangle(names):
     if ELF:
         # The Linux build (lane L2): the host's c++filt reads the ELF spelling (no leading underscore). A plain name
         # comes back in the Mach-O spelling, as the Mac's c++filt leaves it, for the underscore drop in main().
-        elf = [n[1:] for n in names]
+    # Linux names are first moved into the Mach-O spelling by PREFIX='_'.
+    # Android keeps clang's ELF spelling directly, which already starts with
+    # the Itanium `_Z` prefix and must not lose that first byte.
+    elf = [n[len(PREFIX):] if PREFIX else n for n in names]
         out = subprocess.run([host_tools.tool('c++filt')], input='\n'.join(elf), capture_output=True, text=True).stdout.split('\n')
         return {n: (d if e.startswith('_Z') else n) for n, e, d in zip(names, elf, out)}
     out = subprocess.run([host_tools.tool('c++filt')], input='\n'.join(names), capture_output=True, text=True).stdout.split('\n')
@@ -108,7 +111,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--inputs', type=Path, required=True)
     ap.add_argument('--out', type=Path, required=True)
-    ap.add_argument('--target', choices=('apple', 'windows', 'linux'), default='apple')
+    ap.add_argument('--target', choices=('apple', 'windows', 'linux', 'android'), default='apple')
     ap.add_argument('--nm', default='nm', help="nm for the objects (Windows: the toolchain's llvm-nm)")
     a = ap.parse_args()
     global NM, PREFIX, ELF
@@ -117,6 +120,8 @@ def main():
         PREFIX = '_'
     elif a.target == 'linux':
         PREFIX, ELF = '_', True
+    elif a.target == 'android':
+        ELF = True
     paths = [l.strip() for l in a.inputs.read_text().splitlines() if l.strip()]
     defined, undefined = nm(paths)
     dem_undefined = demangle(sorted(undefined))
@@ -174,7 +179,7 @@ def main():
     by_csv = []
     for sym in sorted(undefined - bound):
         dem = dem_undefined[sym]
-        if not sym.startswith('__Z') or '(' not in dem:
+        if not sym.startswith(PREFIX + '_Z') or '(' not in dem:
             continue
         addresses = named.get(dem.split('(')[0], set())
         if len(addresses) != 1:

@@ -48,6 +48,12 @@ def main():
     yr_cmake = (ROOT / "yr/yr.cmake").read_text(encoding="utf-8")
     assert 'list(FILTER ra2_yr_glue EXCLUDE REGEX "/yr_msbink\\\\.cpp$")' in yr_cmake
     assert "class MSTextLayout" not in (ROOT / "vendor/ra2-decomp/include/msanim.h").read_text(encoding="latin-1")
+    assert "elseif(ANDROID)" in yr_cmake and '"--sysroot=${CMAKE_SYSROOT}"' in yr_cmake
+    yr_data = (ROOT / "yr/tools/yr_data.py").read_text(encoding="utf-8")
+    yr_aliases = (ROOT / "yr/tools/yr_aliases.py").read_text(encoding="utf-8")
+    assert "'android'), default='apple'" in yr_data
+    assert "android_system_exports(a.sysroot, a.api" in yr_data
+    assert "'android'), default='apple'" in yr_aliases
 
     ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
     ownrdraw_glue = (ROOT / "yr/glue/ownrdraw_native.inc").read_text(encoding="latin-1")

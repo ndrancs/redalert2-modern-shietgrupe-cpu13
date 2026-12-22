@@ -163,6 +163,11 @@ elseif(ra2_yr_linux)
   if(NOT RA2_NATIVE_CLOSURE_SYSTEM_LIBS)
     set(RA2_NATIVE_CLOSURE_SYSTEM_LIBS "$<TARGET_FILE:SDL3::SDL3>")
   endif()
+elseif(ANDROID)
+  # Android's YR data closure uses NDK ELF stubs. Falling through to the
+  # default Apple arguments made the generator invoke xcrun on Linux runners.
+  set(ra2_yr_obj_args --target android "--nm=${CMAKE_NM}")
+  set(ra2_yr_sys_args --target android "--nm=${CMAKE_NM}" "--sysroot=${CMAKE_SYSROOT}" "--api=${CMAKE_SYSTEM_VERSION}")
 else()
   set(ra2_yr_obj_args "")
   set(ra2_yr_sys_args "--sdk=${CMAKE_OSX_SYSROOT}" --frameworks ${ra2_closure_frameworks})
