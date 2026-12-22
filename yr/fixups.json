@@ -312,7 +312,7 @@
   {
    "file": "src/startup.cpp",
    "old": "\t\t\t__try {\n\t\t\t\tDebugString(\"Main_Game\\n\");\n\t\t\t\tMain_Game(argc, argv);\n\t\t\t} __except(Exception_Handler(GetExceptionCode(), GetExceptionInformation())) {}\n",
-   "new": "\t\t\t{   /* NATIVE: no SEH frame on this target; the port's fault handler reports a crash */\n\t\t\t\tFUN_004068E0(\"Main_Game\\n\");\n\t\t\t\tMain_Game(argc, argv);\n\t\t\t}\n",
+   "new": "\t\t\t{   /* NATIVE: no SEH frame on this target; the port's fault handler reports a crash */\n\t\t\t\tDebugString(\"Main_Game\\n\");\n\t\t\t\tMain_Game(argc, argv);\n\t\t\t}\n",
    "why": "P64: clang has no __try/__except for arm64 Mach-O; as the port's WinMain draft did, Main_Game runs without the x86 exception frame (the port's own fault handler reports and ends)."
   },
   {
@@ -1653,8 +1653,14 @@
   {
    "file": "src/init.cpp",
    "old": "if (!CCFileClass::Is_There_Search_Drives()) {",
-   "new": "\tif (!CCFileClass::Is_There_Search_Drives() && !CD::Is_Override_Swap()) {   /* NATIVE: -CD. (lane P64) */\n\t\tFUN_004068E0(\"Calling Force_CD_Available\\n\");",
+   "new": "\tif (!CCFileClass::Is_There_Search_Drives() && !CD::Is_Override_Swap()) {   /* NATIVE: -CD. (lane P64) */\n\t\tDebugString(\"Calling Force_CD_Available\\n\");",
    "why": "P64: upstream matches Init_Game (0x0052BA60) with Init_CDROM_Access inline, which retired the port's draft. The native host passes -CD. (user decision 2026-11-08: no CD check); natively \".\" adds no search drive, so the original would ask for the disk. With -CD given (CD::Override_Swap), the -CD branch runs, as the retired draft did; --cd-check (no -CD) keeps the original check."
+  },
+  {
+   "file": "src/int.cpp",
+   "old": "bignum bignum::Remainder;",
+   "new": "template<> bignum bignum::Remainder;",
+   "why": "Clang requires an explicit template-specialization marker for the recovered static Remainder object, whose bignum declaration is a specialization. The Windows compiler accepted the omitted marker."
   },
   {
    "file": "src/egos.cpp",
