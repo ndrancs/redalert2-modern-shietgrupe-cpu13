@@ -22,6 +22,7 @@
 #include "ra2port/parse_bool.hpp"
 #include "yr_ext.hpp"
 #include "yr_ext_ini_file.hpp"
+#include "yr_ini_inherit.hpp"
 #include "yr_ext_map.hpp"
 #include "yr_ext_registry.hpp"
 #include "yr_ext_save.hpp"
@@ -81,6 +82,27 @@ private:
     yr_ext::IniSource const *overlay_;
 };
 
+// Apply section inheritance only in the extension configuration layer. The
+// engine still reads its own rules normally, while every registered extension
+// uses the same profile-resolved rules/overlay source.
+class InheritedEngineIniSource : public yr_ext::IniSource {
+public:
+    InheritedEngineIniSource(yr_ext_read_fn read, yr_ext_entries_fn entries, void *context,
+                             yr_ext::IniSource const *overlay)
+        : base_(read, entries, context, overlay) {}
+    std::string read(std::string const &section, std::string const &key) const override
+    {
+        return yr_ext::IniView(base_).read(section, key);
+    }
+    std::vector<std::string> entries(std::string const &section) const override
+    {
+        return yr_ext::IniView(base_).entries(section);
+    }
+
+private:
+    EngineIniSource base_;
+};
+
 // The layer's state for this run (PLANTOMODS M0.2): an explicit configuration
 // from the host wins; until one is made (test runs) the legacy
 // RA2_NATIVE_EXTENSIONS variable is parsed strictly and an unknown value is
@@ -127,9 +149,9 @@ yr_ext::IniFile &overlay()
     static yr_ext::IniFile file;
     return file;
 }
-std::unique_ptr<EngineIniSource> &rules_source()
+std::unique_ptr<InheritedEngineIniSource> &rules_source()
 {
-    static std::unique_ptr<EngineIniSource> source;
+    static std::unique_ptr<InheritedEngineIniSource> source;
     return source;
 }
 
@@ -627,8 +649,8 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     if (char const *path = std::getenv("RA2_NATIVE_EXT_INI")) {
         if (!overlay().load(path)) std::fprintf(stderr, "ext: cannot read %s\n", path);
     }
-    rules_source() = std::make_unique<EngineIniSource>(read, entries, context,
-                                                      overlay().empty() ? nullptr : &overlay());
+    rules_source() = std::make_unique<InheritedEngineIniSource>(read, entries, context,
+                                                               overlay().empty() ? nullptr : &overlay());
     yr_ext::IniSource const &ini = *rules_source();
     build_limit_group_content_default_ref() = yr_ext::parse_bool(
         ini.read("General", "BuildLimitGroup.ContentIfAnyMatch"), false);

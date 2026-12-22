@@ -31,6 +31,8 @@
 #include <unistd.h>
 #include <vector>
 
+extern "C" bool ra2port_mod_source(const char *file, int index, const char **archive);
+
 // The resolver is compiled from port_core.cpp; on a plain Linux host the port
 // has no os_<platform>.cpp, and progress_count lives in run_progress.cpp (which
 // pulls in the run harness). This test supplies only those two symbols.
@@ -452,6 +454,22 @@ void test_renames(const Tree &t)
     ra2port::set_mod_dir(t.mod.c_str());
 }
 
+void test_source_preferences()
+{
+    ra2port::set_mod_sources({{"score.bik", "custom.mix"},
+                              {"score.bik", "second.mix"}});
+    const char *archive = nullptr;
+    CHECK(ra2port_mod_source("SCORE.BIK", 0, &archive));
+    CHECK(archive && std::string(archive) == "custom.mix");
+    CHECK(ra2port_mod_source("score.bik", 0, &archive));
+    CHECK(archive && std::string(archive) == "custom.mix");
+    CHECK(ra2port_mod_source("score.bik", 1, &archive));
+    CHECK(archive && std::string(archive) == "second.mix");
+    CHECK(!ra2port_mod_source("score.bik", 2, &archive));
+    CHECK(!ra2port_mod_source("unlisted.bik", 0, &archive));
+    ra2port::set_mod_sources(std::vector<std::pair<std::string, std::string>>{});
+}
+
 int main()
 {
     Tree t;
@@ -467,6 +485,7 @@ int main()
     test_merged_listing(t);
     test_write_overlay(t);
     test_renames(t);
+    test_source_preferences();
     remove_tree(t.root);
     if (failures) {
         std::fprintf(stderr, "mod asset precedence: %d check(s) failed\n", failures);

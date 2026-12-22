@@ -3,7 +3,7 @@
 // this header supplies the same two calls from the NDK's unwinder (_Unwind_Backtrace links at every API level).
 // Frames are raw addresses: resolve them with llvm-symbolizer/addr2line against the unstripped .so.
 #pragma once
-#if defined(__ANDROID__)
+#if defined(__ANDROID__) || defined(ANDROID)
 #include <stdint.h>
 #include <stdio.h>
 #include <unwind.h>

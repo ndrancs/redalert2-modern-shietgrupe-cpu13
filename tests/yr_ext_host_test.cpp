@@ -853,7 +853,8 @@ int main(int argc, char **argv)
     put("HouseWH", "Crit.Chance", "100%");
     put("HouseWH", "Crit.ExtraDamage", "50");
     put("HouseWH", "Crit.Affects", "infantry,units");
-    put("INITHP", "InitialStrength", "150");
+    put("InitStrengthParent", "InitialStrength", "180");
+    put("INITHP", "$Inherits", "InitStrengthParent");
 
     put("PARA", "Trajectory", "Parabola");
     put("PARA", "Trajectory.Speed", "50");
@@ -1094,7 +1095,7 @@ int main(int argc, char **argv)
         CHECK(yr_ext_warhead_crit_affects(&house_wh_key, 1) == 1);       // units
         CHECK(yr_ext_warhead_crit_affects(&house_wh_key, 2) == 0);       // buildings excluded
         CHECK(yr_ext_warhead_crit_affects(&house_wh_key, 3) == 0);       // aircraft excluded
-        CHECK(yr_ext_type_initial_strength(&init_hp_type_key) == 150);
+        CHECK(yr_ext_type_initial_strength(&init_hp_type_key) == 180);
     }
 
     // AnimType XDrawOffset / Crater.DestroyTiberium cache: a named value is
