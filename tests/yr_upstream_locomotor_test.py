@@ -37,6 +37,13 @@ def main():
     assert "vt_entry_60(void)" not in multiplayer_glue
     assert "vt_entry_64(void)" not in multiplayer_glue
 
+    ownrdraw_source = (ROOT / "vendor/ra2-decomp/src/ownrdraw.cpp").read_text(encoding="latin-1")
+    ownrdraw_glue = (ROOT / "yr/glue/ownrdraw_native.inc").read_text(encoding="latin-1")
+    for symbol in ("DAT_007F5BEC", "DAT_007F5BE4"):
+        assert "extern const int " + symbol in ownrdraw_source
+        assert "extern const int " + symbol in ownrdraw_glue
+        assert "extern int " + symbol + ";" not in ownrdraw_glue
+
     print("YR locomotor upstream integration: all checks passed")
 
 
