@@ -20,10 +20,11 @@ assert 'if (!strcmp(argv[i], "--game=ra2")) game = RA2_ENGINE_RA2;' in native
 assert 'else if (!strcmp(argv[i], "--game=yr")) game = RA2_ENGINE_YR;' in native
 assert 'setenv("RA2_NATIVE_ACTIVE_GAME", game == RA2_ENGINE_YR ? "yr" : "ra2", 1);' in native
 assert 'setenv("RA2_NATIVE_PROGRESS_LOG", "1", 1);' in native
-launcher_name_copies = main.index('const std::string launcher_event_kept(launcher_event_007d51f0);')
-assert launcher_name_copies < main.index('ra2port::load_original_data(ra2_original_globals, ra2_original_storage);')
-assert 'CreateEventA(nullptr, 0, 0, launcher_event_kept.c_str());' in main
-assert 'ra2port::set_launcher(launcher_event_kept.c_str(), launcher_message_kept.c_str());' in main
+assert 'constexpr char kLauncherEventName[] = "D6E7FC97-64F9-4d28-B52C-754EDF721C6F";' in main
+assert 'constexpr char kLauncherExpectedMessage[] = "UIDATA,3DDATA,MAPS";' in main
+assert 'CreateMutexA(nullptr, 0, kLauncherMutexName);' in main
+assert 'CreateEventA(nullptr, 0, 0, kLauncherEventName);' in main
+assert 'ra2port::set_launcher(kLauncherEventName, kLauncherExpectedMessage);' in main
 assert 'inline ra2build::Game host_game()' in app_mode
 assert 'getenv("RA2_NATIVE_ACTIVE_GAME")' in app_mode
 assert 'game_exe = in_place + "/" + ra2build::exe_name(host_game());' in app_mode

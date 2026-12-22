@@ -45,9 +45,11 @@
 // The recovered entry point (0x0068E280). Not yet in the tree: with
 // RA2_NATIVE_LINK_CLOSURE it resolves to a trap that names it.
 struct HINSTANCE__;
-extern "C" char const launch_mutex_name_007d515c[];
-extern char const launcher_event_007d51f0[];
-extern char const launcher_expected_message_007d52b8[];   // 0x007D52B8 (game.exe data, loaded at run time)
+// Host-owned launcher protocol strings. The address-labelled engine globals for these values
+// are storage slots in the reconstructed data image, zero until loaded and later native pointers.
+constexpr char kLauncherMutexName[] = "48BC11BD-C4D7-466b-8A31-C6ABBAD47B3E";
+constexpr char kLauncherEventName[] = "D6E7FC97-64F9-4d28-B52C-754EDF721C6F";
+constexpr char kLauncherExpectedMessage[] = "UIDATA,3DDATA,MAPS";
 extern "C" void *CreateMutexA(void *security, int owned, const char *name);
 extern "C" void *CreateEventA(void *security, int manual, int initial, const char *name);
 // C linkage, as the original's entry and the draft declare it.
@@ -1098,12 +1100,6 @@ int main(int argc, char **argv)
         if (!dirs.empty()) ra2port::set_pack_dirs(dirs);
     }
 #ifdef RA2_NATIVE_GAME
-    // These launch strings live in game data ranges which load_original_data replaces with
-    // native pointer slots. Keep host-owned copies before the data handoff so WinMain's launcher
-    // handshake does not receive the pointer bytes as if they were C strings.
-    const std::string launch_mutex_name_kept(launch_mutex_name_007d515c);
-    const std::string launcher_event_kept(launcher_event_007d51f0);
-    const std::string launcher_message_kept(launcher_expected_message_007d52b8);
     {
         // Every static initialiser has run when main is reached.
         int units = 0;
@@ -1137,11 +1133,11 @@ int main(int argc, char **argv)
         // The native game is its own launcher: RA2.EXE created this mutex and
         // event before starting GAME.EXE, which checks the first (0x004918F0)
         // and signals the second (0x00491930). Same names (data/startup_winmain.cpp).
-        CreateMutexA(nullptr, 0, launch_mutex_name_kept.c_str());
-        CreateEventA(nullptr, 0, 0, launcher_event_kept.c_str());
+        CreateMutexA(nullptr, 0, kLauncherMutexName);
+        CreateEventA(nullptr, 0, 0, kLauncherEventName);
         // ...and answered the event with its message (0xBEEF), the text
         // Validate_Launcher 0x00491A10 expects (ra2port::set_launcher).
-        ra2port::set_launcher(launcher_event_kept.c_str(), launcher_message_kept.c_str());
+        ra2port::set_launcher(kLauncherEventName, kLauncherExpectedMessage);
         ra2port::progress("main");
         ra2port::progress("winmain");
         int code = WinMain((HINSTANCE__ *)(uintptr_t)0x400000, nullptr, command_line, 1);
