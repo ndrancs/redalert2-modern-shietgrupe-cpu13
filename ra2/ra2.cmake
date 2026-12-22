@@ -299,7 +299,7 @@ elseif(ANDROID)
   # The arm64 Android build (NDK clang, ELF objects): SDL3 and the NDK's platform libraries. ELF allows repeated
   # definitions (the units define the same header constants). The aliases (original address names -> native names)
   # are LLD --defsym options from link_closure.py's response file, the ELF equivalent of ld64 -alias_list and the
-  # COFF -alternatename directives; the initialiser deferral is defer_initializers.py --objcopy (ra2_init_array).
+  # COFF -alternatename directives; the initialiser deferral moves each ELF init array to ra2_init_array.
   target_link_libraries(ra2-native PRIVATE SDL3::SDL3 ra2_port z log android m)
   target_link_options(ra2-native PRIVATE -Wl,--allow-multiple-definition "-Wl,@${RB_GEN}/alias_defsym.txt")
 else()
@@ -308,10 +308,10 @@ else()
 endif()
 set_property(TARGET ra2-native APPEND PROPERTY LINK_DEPENDS "${RB_GEN}/alias_list.txt" "${RB_GEN}/alias_defsym.txt")
 if(ANDROID)
-  # ELF: the units' .init_array renamed (defer_initializers.py --objcopy), run by rb_host_glue.cpp after the data.
+  # ELF: the units' .init_array is rewritten as ordinary data by defer_initializers.py and run by rb_host_glue.cpp after the data.
   add_custom_command(TARGET ra2-native PRE_LINK
     COMMAND "${RB_PYTHON3}" -B "${RB_ROOT}/yr/tools/defer_initializers.py" --inputs "${RB_GEN}/link_order.txt"
-            --section ra2_init_array --only /rb_units_objs.dir/ --objcopy "${CMAKE_OBJCOPY}"
+            --section ra2_init_array --only /rb_units_objs.dir/
     VERBATIM)
 else()
   # Mach-O/COFF object rewriting (weak definitions, initialiser pointers).

@@ -884,7 +884,13 @@
    "file": "hdr/globals.h",
    "old": "extern int LParam;",
    "new": "extern intptr_t LParam;",
-   "why": "The radio's default parameter (Transmit_Message(message, LParam, to)) is passed by reference as the parameter above; pointer-sized natively, defined in yr/glue/yr_globals.cpp (zero, as in gamemd.exe's .bss)."
+   "why": "The radio's default parameter (Transmit_Message(message, LParam, to)) is passed by reference as the parameter above; pointer-sized natively. The storage definition in src/globals.cpp is widened by the matching fixup below."
+  },
+  {
+   "file": "src/globals.cpp",
+   "old": "int LParam;",
+   "new": "intptr_t LParam;",
+   "why": "Match the pointer-sized declaration in globals.h. On 64-bit Android the radio message parameter may carry an object pointer, so retaining the recovered 32-bit int definition truncates values and also creates a conflicting declaration."
   },
   {
    "file": "src/conquer.cpp",
