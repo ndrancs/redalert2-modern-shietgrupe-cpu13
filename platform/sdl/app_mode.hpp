@@ -21,7 +21,7 @@
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
-#include <execinfo.h>
+#include "ra2port/backtrace_port.hpp"
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>

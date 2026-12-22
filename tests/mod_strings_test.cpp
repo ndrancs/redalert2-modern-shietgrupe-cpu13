@@ -97,6 +97,14 @@ int main()
     CHECK(ra2port_mod_string_utf16("TXT_A", csf_wide, 32) == 8);
     CHECK(csf_wide[0] == 'i' && csf_wide[7] == 's');
     CHECK(ra2port_mod_string_utf16("TXT_B", csf_wide, 32) == 8);
+    // Switching profiles clears both the previous CSF layers and INI overlay.
+    generation = ra2port_mod_string_generation();
+    ra2port::set_mod_strings("[Strings]\nPROFILE_TWO=isolated\n");
+    CHECK(ra2port_mod_string_generation() != generation);
+    CHECK(ra2port_mod_string_utf16("PROFILE_TWO", csf_wide, 32) == 8);
+    CHECK(csf_wide[0] == 'i' && csf_wide[7] == 'd');
+    CHECK(ra2port_mod_string_utf16("TXT_C", csf_wide, 32) == -1);
+    CHECK(ra2port_mod_string_utf16("TXT_B", csf_wide, 32) == -1);
     generation = ra2port_mod_string_generation();
     std::string utf8_ini = "[Strings]\nTXT_UTF8=A";
     utf8_ini += "\xC3\xA9\xF0\x9F\x98\x80\n";

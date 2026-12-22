@@ -16,6 +16,25 @@
 #include <stdarg.h>
 #include <sys/types.h>
 #include <time.h>
+#if defined(__ANDROID__) || defined(ANDROID)
+// Android's LP64 Clang builtin signatures use long for these 64-bit bit-test
+// intrinsics, while llvm-mingw's x86 declarations use long long. The YR tree
+// does not call these x86-only intrinsics on arm64, so keep their declarations
+out of the generated Win32 header just as the Linux dialect does.
+#define __INTRINSIC_DEFINED__interlockedbittestandset64
+#define __INTRINSIC_DEFINED__interlockedbittestandreset64
+#define __INTRINSIC_DEFINED__InterlockedAnd64
+#define __INTRINSIC_DEFINED__InterlockedOr64
+#define __INTRINSIC_DEFINED__InterlockedXor64
+#define __INTRINSIC_DEFINED__InterlockedIncrement64
+#define __INTRINSIC_DEFINED__InterlockedDecrement64
+#define __INTRINSIC_DEFINED__InterlockedExchange64
+#define __INTRINSIC_DEFINED__InterlockedExchangeAdd64
+#define __INTRINSIC_DEFINED__bittest64
+#define __INTRINSIC_DEFINED__bittestandcomplement64
+#define __INTRINSIC_DEFINED__bittestandreset64
+#define __INTRINSIC_DEFINED__bittestandset64
+#endif
 // The C runtime types are the host's (mingw's corecrt.h skips each one it finds defined).
 #define _SIZE_T_DEFINED
 #define _SSIZE_T_DEFINED

@@ -467,6 +467,10 @@ void test_source_preferences()
     CHECK(archive && std::string(archive) == "second.mix");
     CHECK(!ra2port_mod_source("score.bik", 2, &archive));
     CHECK(!ra2port_mod_source("unlisted.bik", 0, &archive));
+    ra2port::set_mod_sources({{"next.bik", "next-profile.mix"}});
+    CHECK(!ra2port_mod_source("score.bik", 0, &archive));
+    CHECK(ra2port_mod_source("next.bik", 0, &archive));
+    CHECK(archive && std::string(archive) == "next-profile.mix");
     ra2port::set_mod_sources(std::vector<std::pair<std::string, std::string>>{});
 }
 
