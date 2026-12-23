@@ -31,6 +31,24 @@ bool has(Config const &config, char const *id, bool *visible = nullptr)
 }
 
 // The first-run rail: every catalog shortcut once, shown, in catalog order.
+void test_groups()
+{
+    char id[8];
+    for (int n = 1; n <= 10; ++n) {
+        std::snprintf(id, sizeof id, "c%d", n);
+        CHECK(group_number(id) == n);
+        CHECK(find(id) != nullptr);
+    }
+    CHECK(group_number(nullptr) == 0);
+    CHECK(group_number("c0") == 0);
+    CHECK(group_number("c11") == 0);
+    CHECK(group_number("c1extra") == 0);
+    CHECK(group_number("fire") == 0);
+    CHECK(group_action(0) == GroupAction::tap);
+    CHECK(group_action(1999) == GroupAction::tap);
+    CHECK(group_action(2000) == GroupAction::hold);
+}
+
 void test_defaults()
 {
     Config config = defaults();
@@ -99,15 +117,17 @@ void test_clamped()
     CHECK(parse("zoom=10").zoom == 50);
     CHECK(parse("opacity=999").opacity == 255);
     CHECK(parse("zoom=137").zoom == 137);
-    // The whole rail can be resized from compact to comfortably large.
-    CHECK(parse("scale=10").scale == 60);
-    CHECK(parse("scale=200").scale == 150);
+    // The whole rail can be resized from a quarter to two and a half times its footprint.
+    CHECK(parse("scale=10").scale == 25);
+    CHECK(parse("scale=200").scale == 200);
+    CHECK(parse("scale=999").scale == 250);
     CHECK(parse("scale=85").scale == 85);
     CHECK(defaults().scale == 100);
-    CHECK(resized_scale(100, 20, 20) == 120);
+    CHECK(resized_scale(80, 20, 20) == 100);
     CHECK(resized_scale(100, -20, -20) == 80);
-    CHECK(resized_scale(145, 20, 20) == 150);
-    CHECK(resized_scale(65, -20, -20) == 60);
+    CHECK(resized_scale(95, 20, 20) == 115);
+    CHECK(resized_scale(30, -20, -20) == 25);
+    CHECK(resized_scale(240, 20, 20) == 250);
 }
 
 // The place, the collapsed state and the colour are read back.
@@ -127,6 +147,7 @@ void test_fields()
 
 int main()
 {
+    test_groups();
     test_defaults();
     test_roundtrip();
     test_empty_is_defaults();

@@ -58,3 +58,56 @@ extern "C" int ra2_native_command_bar_buttons(int * rects, int max)
 	}
 	return n;
 }
+
+// The mobile rail uses the same group commands as the game's keyboard:
+//   a tap:  an empty group takes the selection, else select it, else centre;
+//   a hold: adds the selection to the group, or clears the group.
+#include "_tactica.h"
+#include "tactical.h"
+#include "techno.h"
+#include "house.h"
+#include "session.h"
+
+void __fastcall Group_Assign(int group);
+void __fastcall Group_Clear(int group);
+void __fastcall Group_Reselect(int group);
+void __fastcall Group_Select(int group);
+int __fastcall Group_Count(int group);
+bool __fastcall Group_Is_All_Selected(int group);
+
+static bool ra2_group_owned(TechnoClass * techno)
+{
+    return techno && techno->House &&
+           (Session.Type == GAME_NORMAL ? techno->House->IsPlayerControl : techno->House->Is_Player_Control());
+}
+
+// The selection joins the group; its present members stay (Group_Assign would
+// drop them).
+static void ra2_group_add(int group)
+{
+    for (int i = 0; i < Technos.Count(); ++i) {
+        TechnoClass * techno = Technos[i];
+        if (techno && !techno->IsInLimbo && techno->IsSelected && ra2_group_owned(techno))
+            techno->Group = group - 1;
+    }
+}
+
+extern "C" int ra2_native_control_group(int group, int action)
+{
+    if (group < 1 || group > 10 || !TacticalMap || IgnoreInput) return 0;
+    if (action == 1) {
+        if (Group_Is_All_Selected(group))
+            ra2_group_add(group);
+        else
+            Group_Clear(group);
+        return 1;
+    }
+    if (Group_Count(group) == 0) {
+        Group_Assign(group);
+    } else if (Group_Is_All_Selected(group)) {
+        Group_Reselect(group);
+    } else {
+        Group_Select(group);
+    }
+    return 1;
+}

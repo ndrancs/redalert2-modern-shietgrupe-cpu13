@@ -302,3 +302,54 @@ extern "C" int ra2_native_command(const char * name)
 	}
 	return 0;
 }
+
+#include "techno.h"
+#include "house.h"
+
+// Mobile C1-C10 use the same group commands as the YR keyboard (init.cpp's
+// CreateTeam/SelectTeam/CenterTeam and tab.cpp's team command):
+//   a tap:  an empty group takes the selection, else select it, else centre;
+//   a hold: adds the selection to the group, or clears the group.
+void __fastcall Group_Assign(int group);
+void __fastcall Group_Clear(int group);
+void __fastcall Group_Reselect(int group);
+void __fastcall FUN_007311C0(int group);  // YR's group select command
+int __fastcall FUN_00730A10(int group);    // the group's member count
+bool __fastcall Group_Is_All_Selected(int group);
+
+static bool yr_group_owned(TechnoClass * techno)
+{
+    return techno && techno->House &&
+           (Session.Type == GAME_NORMAL ? techno->House->IsPlayerControl : techno->House->Is_Player_Control());
+}
+
+// The selection joins the group; its present members stay (Group_Assign would
+// drop them).
+static void yr_group_add(int group)
+{
+    for (int i = 0; i < Technos.Count(); ++i) {
+        TechnoClass * techno = Technos[i];
+        if (techno && !techno->IsInLimbo && techno->IsSelected && yr_group_owned(techno))
+            techno->Group = group - 1;
+    }
+}
+
+extern "C" int ra2_native_control_group(int group, int action)
+{
+    if (group < 1 || group > 10 || !TacticalMap || IgnoreInput) return 0;
+    if (action == 1) {
+        if (Group_Is_All_Selected(group))
+            yr_group_add(group);
+        else
+            Group_Clear(group);
+        return 1;
+    }
+    if (FUN_00730A10(group) == 0) {
+        Group_Assign(group);
+    } else if (Group_Is_All_Selected(group)) {
+        Group_Reselect(group);
+    } else {
+        FUN_007311C0(group);
+    }
+    return 1;
+}

@@ -13,10 +13,13 @@
 #include <string>
 #include <vector>
 #include <atomic>
+#include <filesystem>
+#include <system_error>
 
 #include "ra2port/win32_port.hpp"
 #include "host_os.hpp"
 #include "touch.hpp"
+#include "command_rail.hpp"
 
 namespace ra2port { void set_key_state(int vk, bool down); }
 void ra2_enhancements_start();   // platform/sdl/enhancements.cpp
@@ -903,6 +906,280 @@ hostos::Rect keys_rect()
     }
     return hostos::Rect{usable.x + margin, usable.y + margin, left >= wide + 2 * margin ? wide : bar, bar};
 }
+// The SKEYS command rail (PLAN1 U4): the shortcuts of command_rail::Config, drawn over the
+// picture in screen space (a battlefield zoom never touches it), hit-tested before the
+// battlefield gestures, and kept in the one settings file ("enh_rail", the launcher's key).
+command_rail::Config rail;
+bool rail_loaded = false;
+std::filesystem::file_time_type rail_settings_stamp{};   // when enh_rail was last read
+int rail_scroll = 0;
+float rail_scroll_rest = 0;
+enum class RailGrab { none, grip, body, resize };
+RailGrab rail_grab = RailGrab::none;
+uint64_t rail_finger = 0;
+int rail_tile = -1;
+float rail_down_x = 0, rail_down_y = 0, rail_last_y = 0, rail_origin_x = 0, rail_origin_y = 0;
+int rail_origin_scale = 100;
+bool rail_moved = false;
+Uint64 rail_down_ms = 0;          // a group tap assigns; a hold recalls
+void press_toggle(int i);
+void press_key(SDL_Keycode key, SDL_Scancode code, const char *name);
+void hold_modifier(int vk, bool on);
+void set_attack_move(bool on);
+void set_modifier_toggle(int i, bool on);
+void rail_tapped(int index);
+int rail_at(float wx, float wy);
+void rail_save();
+void draw_rail(float density);
+constexpr int kRailGripHit = -2, kRailBodyHit = -3, kRailResizeHit = -4;
+// ---- the SKEYS command rail ------------------------------------------------
+// The rail's settings are the launcher's: the same "enh_rail" line of the one
+// settings file (read and rewritten here for the rail's own drag place and collapsed
+// state; the launcher edits the rest).
+std::string settings_file_path()
+{
+    // RA2_NATIVE_SETTINGS: another settings file (tests of the first run), as app_mode's.
+    const char *s = getenv("RA2_NATIVE_SETTINGS");
+    return s && *s ? s : hostos::settings_dir() + "/settings";
+}
+std::string settings_get(char const *key)
+{
+    FILE *f = fopen(settings_file_path().c_str(), "r");
+    if (!f) return "";
+    std::string prefix = std::string(key) + "=", value, line(4096, '\0');
+    while (fgets(&line[0], (int)line.size(), f)) {
+        std::string s(&line[0]);
+        while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
+        if (s.compare(0, prefix.size(), prefix) == 0) value = s.substr(prefix.size());
+    }
+    fclose(f);
+    return value;
+}
+void settings_put(char const *key, std::string const &value)
+{
+    std::string path = settings_file_path(), prefix = std::string(key) + "=";
+    std::vector<std::string> lines;
+    if (FILE *f = fopen(path.c_str(), "r")) {
+        std::string line(4096, '\0');
+        while (fgets(&line[0], (int)line.size(), f)) {
+            std::string s(&line[0]);
+            while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
+            lines.push_back(s);
+        }
+        fclose(f);
+    }
+    bool replaced = false;
+    for (std::string &l : lines)
+        if (l.compare(0, prefix.size(), prefix) == 0) { l = prefix + value; replaced = true; break; }
+    if (!replaced) lines.push_back(prefix + value);
+    if (FILE *f = fopen(path.c_str(), "w")) {
+        for (std::string const &l : lines) fprintf(f, "%s\n", l.c_str());
+        fclose(f);
+    }
+}
+void rail_load()
+{
+    if (rail_loaded) return;
+    rail_loaded = true;
+    std::error_code rail_stamp_error;
+    rail_settings_stamp = std::filesystem::last_write_time(settings_file_path(), rail_stamp_error);
+    std::string saved = settings_get("enh_rail");
+    rail = command_rail::parse(saved);
+    // One-time migration from the old launcher size row. Once the rail has its
+    // own saved config, its in-game resize value is authoritative.
+    if (saved.empty()) {
+        int scale = atoi(settings_get("railscale").c_str());
+        if (scale == 70 || scale == 85 || scale == 100) rail.scale = scale;
+    }
+    fprintf(stderr, "host: command rail %d shortcuts (zoom %d, scale %d, at %d,%d%s)\n", (int)rail.items.size(), rail.zoom,
+            rail.scale, rail.x, rail.y, rail.collapsed ? ", collapsed" : "");
+}
+void rail_save()
+{
+    settings_put("enh_rail", command_rail::serialize(rail));
+    std::error_code error;
+    rail_settings_stamp = std::filesystem::last_write_time(settings_file_path(), error);
+}
+
+// The launcher's SKEYS editor writes the same enh_rail line while the game may be
+// running: re-read it when the file changes, unless a drag is in progress (then
+// the rail itself is the writer).
+void rail_reload_if_changed()
+{
+    if (!rail_loaded || rail_grab != RailGrab::none) return;
+    std::error_code error;
+    auto stamp = std::filesystem::last_write_time(settings_file_path(), error);
+    if (error || stamp == rail_settings_stamp) return;
+    rail_loaded = false;
+    rail_load();
+}
+
+constexpr double kRailWidth = 78;   // window points at a 100% rail scale (the reference's)
+constexpr double kRailGrip = 20;
+constexpr int kRailRowsMax = 10;    // about ten shortcuts at normal zoom
+// The overlay is drawn in the game's own units: it follows the picture's scale
+// (the Mac's window is the 800x600 picture, scale 1). The device density alone
+// was too much on a phone (the rail covered most of the screen).
+double rail_ui() { return units_per_point(); }
+// The rail's own footprint scale (25-250%, command_rail::Config::scale) multiplies the
+// width, the grip and the tiles; the tile zoom multiplies only the tiles.
+double rail_scale() { return rail.scale / 100.0; }
+double rail_width() { return kRailWidth * rail_ui() * rail_scale(); }
+double rail_grip() { return kRailGrip * rail_ui() * rail_scale(); }
+// 30 points: ten tiles and the grip fit the POCO's 375-point landscape height (PLAN1 U4);
+// a smaller viewport shows fewer rows, never a rail taller than the screen.
+double rail_tile_height() { return 30.0 * rail_ui() * rail.zoom / 100.0 * rail_scale(); }
+int rail_rows()
+{
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
+    int rows = (int)((usable.h - rail_grip() - 4) / (tile + gap));
+    if (rows > kRailRowsMax) rows = kRailRowsMax;
+    if (rows < 1) rows = 1;
+    return rows;
+}
+std::vector<int> rail_visible()
+{
+    std::vector<int> list;
+    for (size_t i = 0; i < rail.items.size(); ++i)
+        if (rail.items[i].visible) list.push_back((int)i);
+    return list;
+}
+hostos::Rect rail_rect()
+{
+    rail_reload_if_changed();
+    rail_load();
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
+    int rows = (int)rail_visible().size();
+    if (rows > rail_rows()) rows = rail_rows();
+    double width = rail_width(), grip = rail_grip();
+    double height = rail.collapsed ? grip : grip + 4 + rows * (tile + gap);
+    double x = rail.x >= 0 ? rail.x : usable.x + 6;
+    double y = rail.y >= 0 ? rail.y : usable.y + 6;
+    if (x + width > usable.x + usable.w) x = usable.x + usable.w - width;
+    if (y + height > usable.y + usable.h) y = usable.y + usable.h - height;
+    if (x < usable.x) x = usable.x;
+    if (y < usable.y) y = usable.y;
+    return hostos::Rect{x, y, width, height};
+}
+// What the rail has at a window point: a shortcut's index (among the shown ones), the
+// grip (kRailGripHit), empty rail (kRailBodyHit) or nothing (-1).
+int rail_at(float wx, float wy)
+{
+    hostos::Rect r = rail_rect();
+    if (wx < r.x || wx >= r.x + r.w || wy < r.y || wy >= r.y + r.h) return -1;
+    if (wx >= r.x + r.w - 24 * rail_ui() && wy >= r.y + r.h - 24 * rail_ui()) return kRailResizeHit;
+    if (wy < r.y + rail_grip()) return kRailGripHit;
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
+    int row = (int)((wy - (r.y + rail_grip() + 4)) / (tile + gap));
+    int index = rail_scroll + row;
+    if (row < 0 || index >= (int)rail_visible().size()) return kRailBodyHit;
+    return index;
+}
+// Dispatch the game's group commands directly. This keeps C10 distinct from a
+// keyboard digit and avoids modifier/key-release timing and user key bindings.
+extern "C" __attribute__((weak)) int ra2_native_control_group(int, int) { return 0; }
+void rail_group_release(int index, Uint64 held_ms)
+{
+    std::vector<int> shown = rail_visible();
+    if (index < 0 || index >= (int)shown.size()) return;
+    int group = command_rail::group_number(rail.items[shown[index]].id);
+    if (!group) return;
+    bool hold = command_rail::group_action(held_ms) == command_rail::GroupAction::hold;
+    int handled = ra2_native_control_group(group, hold ? 1 : 0);
+    fprintf(stderr, "host: C%d %s %s\n", group, hold ? "hold" : "tap",
+            handled ? "sent" : "ignored");
+}
+void rail_tapped(int index)
+{
+    std::vector<int> shown = rail_visible();
+    if (index < 0 || index >= (int)shown.size()) return;
+    char const *id = rail.items[shown[index]].id;
+    fprintf(stderr, "host: rail %s tapped\n", id);
+    if (!strcmp(id, "fire")) press_toggle(kFireToggle);
+    else if (!strcmp(id, "move")) press_toggle(1);
+    else if (!strcmp(id, "add")) press_toggle(kAddToggle);
+    else if (!strcmp(id, "amove")) press_toggle(kAttackMove);
+    else if (!strcmp(id, "deploy")) press_key(SDLK_D, SDL_SCANCODE_D, "D (Deploy)");
+    else if (!strcmp(id, "guard")) press_toggle(kGuardItem);
+    else if (!strcmp(id, "keys")) press_toggle(kKeysToggle);
+    else if (!strcmp(id, "esc")) press_toggle(kEscItem);
+
+}
+void draw_rail(float density)
+{
+    hostos::Rect r = rail_rect();
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_FRect box = {(float)(r.x * density), (float)(r.y * density), (float)(r.w * density), (float)(r.h * density)};
+    SDL_SetRenderDrawColor(renderer, 16, 21, 18, (Uint8)rail.opacity);   // the player's opacity
+    SDL_RenderFillRect(renderer, &box);
+    SDL_SetRenderDrawColor(renderer, 0x38, 0x48, 0x3F, (Uint8)rail.opacity);
+    SDL_RenderRect(renderer, &box);
+// The top grip moves the rail and toggles collapse on tap.
+    {
+        float scale = density;
+        SDL_SetRenderScale(renderer, scale, scale);
+        SDL_RenderDebugText(renderer, (float)((r.x + 6) * density / scale), (float)((r.y + 5) * density / scale),
+                            rail.collapsed ? "RAIL +" : "RAIL -");
+        SDL_SetRenderScale(renderer, 1, 1);
+    }
+    unsigned char cr = (rail.color >> 16) & 0xFF, cg = (rail.color >> 8) & 0xFF, cb = rail.color & 0xFF;
+    // Bottom-right resize handle, including while collapsed. The 18-point touch target
+    // stays large enough at the minimum rail scale.
+    SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
+    for (int line = 0; line < 3; ++line) {
+        float inset = (float)(5 + line * 4);
+        SDL_RenderLine(renderer, (float)((r.x + r.w - inset) * density), (float)((r.y + r.h - 2) * density),
+                       (float)((r.x + r.w - 2) * density), (float)((r.y + r.h - inset) * density));
+    }
+    if (rail.collapsed) { SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE); return; }
+    std::vector<int> shown = rail_visible();
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
+    for (int row = 0; row < rail_rows(); ++row) {
+        int index = rail_scroll + row;
+        if (index >= (int)shown.size()) break;
+        command_rail::Shortcut const *s = command_rail::find(rail.items[shown[index]].id);
+        if (!s) continue;
+        double ty = r.y + rail_grip() + 4 + row * (tile + gap);
+        SDL_FRect t = {(float)((r.x + 4) * density), (float)(ty * density),
+                       (float)((r.w - 8) * density), (float)(tile * density)};
+        bool on = false;
+        for (int i = 0; i < kToggleCount; ++i)
+            if (!strcmp(toggles[i].label, s->label)) on = toggles[i].on;
+        if (on) {
+            SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
+            SDL_RenderFillRect(renderer, &t);
+        } else {
+            SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
+            SDL_RenderRect(renderer, &t);
+        }
+        // The label follows the tile: zoom and the rail's own footprint scale.
+        float text_scale = density * (0.75f + 0.25f * rail.zoom / 100.0f) * (float)rail_scale() * (float)rail_ui();
+        SDL_SetRenderScale(renderer, text_scale, text_scale);
+        SDL_RenderDebugText(renderer, (float)((r.x + 8) * density / text_scale),
+                            (float)((ty + tile / 2 - 4) * density / text_scale), s->label);
+        SDL_SetRenderScale(renderer, 1, 1);
+    }
+    // A small scrollbar when the shortcuts do not all fit: the thumb shows where the
+    // view is in the list (the body drag scrolls it).
+    int total = (int)shown.size(), rows = rail_rows();
+    if (total > rows) {
+        double track_y = r.y + rail_grip() + 4;
+        double track_h = rows * (tile + gap) - gap;
+        double thumb_h = track_h * rows / total;
+        if (thumb_h < 12) thumb_h = 12;
+        int max_scroll = total - rows;
+        double thumb_y = track_y + (track_h - thumb_h) * (max_scroll > 0 ? (double)rail_scroll / max_scroll : 0);
+        SDL_SetRenderDrawColor(renderer, 0x38, 0x48, 0x3F, (Uint8)(rail.opacity * 3 / 4));
+        SDL_FRect track = {(float)((r.x + r.w - 3) * density), (float)(track_y * density),
+                           (float)(2 * density), (float)(track_h * density)};
+        SDL_RenderFillRect(renderer, &track);
+        SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
+        SDL_FRect thumb = {(float)((r.x + r.w - 4) * density), (float)(thumb_y * density),
+                           (float)(4 * density), (float)(thumb_h * density)};
+        SDL_RenderFillRect(renderer, &thumb);
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
 // The toggles' places in window points (the Mac's drawn controls, tests): a column at the
 // usable part's left edge in play; the floating Skip button at its top right, Keys at its top
 // left (keys_rect; never shown with the toolbar).
@@ -1770,6 +2047,8 @@ void show_controls()
         set_attack_move(false);
         for (int i = kFireToggle; i <= kAddToggle; ++i) set_modifier_toggle(i, false);
     }
+    // Entering play re-reads the rail settings (the launcher may have edited them).
+    if (want == Controls::play) { rail_loaded = false; rail_scroll = 0; rail_scroll_rest = 0; }
     // The keyboard asked for (Keys) belongs to the screen it was asked on.
     keys_screen_changed();
     controls = want;
@@ -1910,6 +2189,84 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
         if (toggle_finger && f.fingerID == toggle_finger) {
             if (type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED) toggle_finger = 0;
             return;
+        }
+        // The command rail: top grip moves/collapses, bottom-right grip resizes,
+        // body scrolls, and tile taps dispatch commands.
+        if (controls == Controls::play) {
+            if (type == SDL_EVENT_FINGER_DOWN && rail_grab == RailGrab::none) {
+                int hit = rail_at(wx, wy);
+                if (hit != -1) {
+                    rail_grab = hit == kRailGripHit ? RailGrab::grip
+                               : hit == kRailResizeHit ? RailGrab::resize : RailGrab::body;
+                    rail_finger = f.fingerID;
+                    rail_tile = hit >= 0 ? hit : -1;
+                    rail_down_x = wx;
+                    rail_down_y = rail_last_y = wy;
+                    rail_down_ms = SDL_GetTicks();
+                    hostos::Rect r = rail_rect();
+                    rail_origin_x = r.x;
+                    rail_origin_y = r.y;
+                    rail_origin_scale = rail.scale;
+                    rail_moved = false;
+                    return;
+                }
+            }
+            if (rail_grab != RailGrab::none && f.fingerID == rail_finger) {
+                if (type == SDL_EVENT_FINGER_MOTION) {
+                    float dy = wy - rail_last_y;
+                    rail_last_y = wy;
+                    if (fabs(wx - rail_down_x) > 8 || fabs(wy - rail_down_y) > 8) rail_moved = true;
+                    if (rail_grab == RailGrab::grip) {
+                        rail.x = (int)(rail_origin_x + (wx - rail_down_x));
+                        rail.y = (int)(rail_origin_y + (wy - rail_down_y));
+                    } else if (rail_grab == RailGrab::resize) {
+                        rail.scale = command_rail::resized_scale(rail_origin_scale,
+                                (int)(wx - rail_down_x), (int)(wy - rail_down_y));
+                    } else {
+                        // The list follows the finger: dragging up shows the later
+                        // shortcuts (the old direction was inverted).
+                        rail_scroll_rest -= dy;
+                        double step = rail_tile_height() + 4;
+                        while (rail_scroll_rest >= step) { ++rail_scroll; rail_scroll_rest -= step; }
+                        while (rail_scroll_rest <= -step) { --rail_scroll; rail_scroll_rest += step; }
+                        int max_scroll = (int)rail_visible().size() - rail_rows();
+                        if (max_scroll < 0) max_scroll = 0;
+                        if (rail_scroll > max_scroll) rail_scroll = max_scroll;
+                        if (rail_scroll < 0) rail_scroll = 0;
+                    }
+                } else if (type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED) {
+                    if (rail_grab == RailGrab::grip) {
+                        if (!rail_moved && type == SDL_EVENT_FINGER_UP) {
+                            rail.collapsed = !rail.collapsed;
+                            if (rail.collapsed) {
+                                // A hidden tile's modifier is released (PLAN1 U4).
+                                set_attack_move(false);
+                                for (int i = kFireToggle; i <= kAddToggle; ++i) set_modifier_toggle(i, false);
+                            }
+                        }
+                        // Store the place the rail is really shown at (the drawn rect clamps it).
+                        hostos::Rect placed = rail_rect();
+                        rail.x = (int)placed.x;
+                        rail.y = (int)placed.y;
+                        rail_save();
+                    } else if (rail_grab == RailGrab::resize) {
+                        hostos::Rect placed = rail_rect();
+                        rail.x = (int)placed.x;
+                        rail.y = (int)placed.y;
+                        rail_save();
+                    } else if (!rail_moved && rail_tile >= 0 && type == SDL_EVENT_FINGER_UP) {
+                        std::vector<int> shown = rail_visible();
+                        if (rail_tile < (int)shown.size() &&
+                            command_rail::group_number(rail.items[shown[rail_tile]].id)) {
+                            rail_group_release(rail_tile, SDL_GetTicks() - rail_down_ms);
+                        } else {
+                            rail_tapped(rail_tile);
+                        }
+                    }
+                    rail_grab = RailGrab::none;
+                }
+                return;
+            }
         }
         window_to_game(wx, wy, &gx, &gy);
     }
@@ -2364,6 +2721,7 @@ void draw_overlay(float density)
         SDL_SetRenderScale(renderer, 1, 1);
         return;
     }
+    if (controls == Controls::play) draw_rail(density);
     if (!touch_ui || system_toolbar) return;
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     int first = 0, count = shown_buttons(&first);

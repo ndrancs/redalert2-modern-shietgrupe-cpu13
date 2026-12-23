@@ -34,7 +34,7 @@ struct Item {
 struct Config {
     std::vector<Item> items;    // in the player's order
     int zoom = 100;            // percent: the tile height and text, never the width
-    int scale = 100;           // percent: the whole rail's footprint (width, grip, tiles), 60-150
+    int scale = 100;           // percent: the whole rail's footprint (width, grip, tiles), 25-250
     unsigned color = 0xFFA8DF79; // the tiles' colour (ARGB)
     unsigned opacity = 200;    // 0-255, the tiles' fill
     int x = -1, y = -1;         // the rail's top-left in window points; -1: the default place
@@ -45,13 +45,20 @@ struct Config {
 // plus the standard control-group number keys).
 std::vector<Shortcut> const &catalog();
 Shortcut const *find(char const *id);
+// C1-C10 use the game's group numbers 1-10. Other shortcuts return 0.
+int group_number(char const *id);
+// A short tap uses the group: assign when it is empty, select, then centre.
+// A hold of two seconds adds the selection to it, or clears it.
+enum class GroupAction { tap, hold };
+GroupAction group_action(unsigned long long held_ms);
+
 // The first-run configuration: the existing toolbar's actions and the ten control groups.
 Config defaults();
 // Parse the "enh_rail" settings value ("" or garbage gives the defaults; unknown ids are
 // dropped, an id missing from an older saved value is appended visible).
 Config parse(std::string const &value);
 std::string serialize(Config const &config);
-// Clamp tile zoom (50-200), rail footprint (60-150), and opacity (0-255).
+// Clamp tile zoom (50-200), rail footprint (25-250), and opacity (0-255).
 void clamp(Config &config);
 // Dragging the bottom-right grip resizes along its diagonal. Each point of
 // average horizontal/vertical motion changes the footprint by one percent.
