@@ -1044,6 +1044,25 @@ void draw_rail(float density)
                             (float)((ty + tile / 2 - 4) * density / text_scale), s->label);
         SDL_SetRenderScale(renderer, 1, 1);
     }
+    // A small scrollbar when the shortcuts do not all fit: the thumb shows where the
+    // view is in the list (the body drag scrolls it).
+    int total = (int)shown.size(), rows = rail_rows();
+    if (total > rows) {
+        double track_y = r.y + rail_grip() + 4;
+        double track_h = rows * (tile + gap) - gap;
+        double thumb_h = track_h * rows / total;
+        if (thumb_h < 12) thumb_h = 12;
+        int max_scroll = total - rows;
+        double thumb_y = track_y + (track_h - thumb_h) * (max_scroll > 0 ? (double)rail_scroll / max_scroll : 0);
+        SDL_SetRenderDrawColor(renderer, 0x38, 0x48, 0x3F, (Uint8)(rail.opacity * 3 / 4));
+        SDL_FRect track = {(float)((r.x + r.w - 3) * density), (float)(track_y * density),
+                           (float)(2 * density), (float)(track_h * density)};
+        SDL_RenderFillRect(renderer, &track);
+        SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
+        SDL_FRect thumb = {(float)((r.x + r.w - 4) * density), (float)(thumb_y * density),
+                           (float)(4 * density), (float)(thumb_h * density)};
+        SDL_RenderFillRect(renderer, &thumb);
+    }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 // The toggles' places in window points (the Mac's drawn controls, tests): a column at the
@@ -1978,7 +1997,9 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                         rail.scale = command_rail::resized_scale(rail_origin_scale,
                                 (int)(wx - rail_down_x), (int)(wy - rail_down_y));
                     } else {
-                        rail_scroll_rest += dy;
+                        // The list follows the finger: dragging up shows the later
+                        // shortcuts (the old direction was inverted).
+                        rail_scroll_rest -= dy;
                         double step = rail_tile_height() + 4;
                         while (rail_scroll_rest >= step) { ++rail_scroll; rail_scroll_rest -= step; }
                         while (rail_scroll_rest <= -step) { --rail_scroll; rail_scroll_rest += step; }
