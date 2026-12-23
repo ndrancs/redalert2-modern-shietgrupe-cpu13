@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <atomic>
+#include <filesystem>
 
 #include "ra2port/win32_port.hpp"
 #include "host_os.hpp"
@@ -198,6 +199,7 @@ constexpr int kToggleCount = 8, kFireToggle = 0, kAddToggle = 2, kAttackMove = 3
 // battlefield gestures, and kept in the one settings file ("enh_rail", the launcher's key).
 command_rail::Config rail;
 bool rail_loaded = false;
+std::filesystem::file_time_type rail_settings_stamp{};   // when enh_rail was last read
 int rail_scroll = 0;
 float rail_scroll_rest = 0;
 enum class RailGrab { none, grip, body, resize };
@@ -860,6 +862,8 @@ void rail_load()
 {
     if (rail_loaded) return;
     rail_loaded = true;
+    std::error_code rail_stamp_error;
+    rail_settings_stamp = std::filesystem::last_write_time(settings_file_path(), rail_stamp_error);
     std::string saved = settings_get("enh_rail");
     rail = command_rail::parse(saved);
     // One-time migration from the old launcher size row. Once the rail has its
@@ -871,22 +875,51 @@ void rail_load()
     fprintf(stderr, "host: command rail %d shortcuts (zoom %d, scale %d, at %d,%d%s)\n", (int)rail.items.size(), rail.zoom,
             rail.scale, rail.x, rail.y, rail.collapsed ? ", collapsed" : "");
 }
-void rail_save() { settings_put("enh_rail", command_rail::serialize(rail)); }
+void rail_save()
+{
+    settings_put("enh_rail", command_rail::serialize(rail));
+    std::error_code error;
+    rail_settings_stamp = std::filesystem::last_write_time(settings_file_path(), error);
+}
+
+// The launcher's SKEYS editor writes the same enh_rail line while the game may be
+// running: re-read it when the file changes, unless a drag is in progress (then
+// the rail itself is the writer).
+void rail_reload_if_changed()
+{
+    if (!rail_loaded || rail_grab != RailGrab::none) return;
+    std::error_code error;
+    auto stamp = std::filesystem::last_write_time(settings_file_path(), error);
+    if (error || stamp == rail_settings_stamp) return;
+    rail_loaded = false;
+    rail_load();
+}
 
 constexpr double kRailWidth = 78;   // window points at a 100% rail scale (the reference's)
 constexpr double kRailGrip = 20;
 constexpr int kRailRowsMax = 10;    // about ten shortcuts at normal zoom
+// The overlay is drawn in points. On Apple a point is a point (the draw scale is the
+// pixel density, 2x on a retina screen); on Android SDL's window "points" are the
+// window's pixels while the device density (dp) is the display scale, so the rail
+// would be drawn ~3x too small on a phone. The extra factor is display/pixel.
+double rail_ui()
+{
+    if (!window) return 1.0;
+    float display = SDL_GetWindowDisplayScale(window);
+    float pixel = pixel_density();
+    return (display > 0 && pixel > 0) ? display / pixel : 1.0;
+}
 // The rail's own footprint scale (60-150%, command_rail::Config::scale) multiplies the
 // width, the grip and the tiles; the tile zoom multiplies only the tiles.
 double rail_scale() { return rail.scale / 100.0; }
-double rail_width() { return kRailWidth * rail_scale(); }
-double rail_grip() { return kRailGrip * rail_scale(); }
+double rail_width() { return kRailWidth * rail_ui() * rail_scale(); }
+double rail_grip() { return kRailGrip * rail_ui() * rail_scale(); }
 // 30 points: ten tiles and the grip fit the POCO's 375-point landscape height (PLAN1 U4);
 // a smaller viewport shows fewer rows, never a rail taller than the screen.
-double rail_tile_height() { return 30.0 * rail.zoom / 100.0 * rail_scale(); }
+double rail_tile_height() { return 30.0 * rail_ui() * rail.zoom / 100.0 * rail_scale(); }
 int rail_rows()
 {
-    double tile = rail_tile_height(), gap = 4;
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
     int rows = (int)((safe_area.h - rail_grip() - 4) / (tile + gap));
     if (rows > kRailRowsMax) rows = kRailRowsMax;
     if (rows < 1) rows = 1;
@@ -901,8 +934,9 @@ std::vector<int> rail_visible()
 }
 hostos::Rect rail_rect()
 {
+    rail_reload_if_changed();
     rail_load();
-    double tile = rail_tile_height(), gap = 4;
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
     int rows = (int)rail_visible().size();
     if (rows > rail_rows()) rows = rail_rows();
     double width = rail_width(), grip = rail_grip();
@@ -921,9 +955,9 @@ int rail_at(float wx, float wy)
 {
     hostos::Rect r = rail_rect();
     if (wx < r.x || wx >= r.x + r.w || wy < r.y || wy >= r.y + r.h) return -1;
-    if (wx >= r.x + r.w - 18 && wy >= r.y + r.h - 18) return kRailResizeHit;
+    if (wx >= r.x + r.w - 24 * rail_ui() && wy >= r.y + r.h - 24 * rail_ui()) return kRailResizeHit;
     if (wy < r.y + rail_grip()) return kRailGripHit;
-    double tile = rail_tile_height(), gap = 4;
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
     int row = (int)((wy - (r.y + rail_grip() + 4)) / (tile + gap));
     int index = rail_scroll + row;
     if (row < 0 || index >= (int)rail_visible().size()) return kRailBodyHit;
@@ -1010,7 +1044,7 @@ void draw_rail(float density)
     }
     if (rail.collapsed) { SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE); return; }
     std::vector<int> shown = rail_visible();
-    double tile = rail_tile_height(), gap = 4;
+    double tile = rail_tile_height(), gap = 4 * rail_ui();
     for (int row = 0; row < rail_rows(); ++row) {
         int index = rail_scroll + row;
         if (index >= (int)shown.size()) break;
@@ -1030,7 +1064,7 @@ void draw_rail(float density)
             SDL_RenderRect(renderer, &t);
         }
         // The label follows the tile: zoom and the rail's own footprint scale.
-        float text_scale = density * (0.75f + 0.25f * rail.zoom / 100.0f) * (float)rail_scale();
+        float text_scale = density * (0.75f + 0.25f * rail.zoom / 100.0f) * (float)rail_scale() * (float)rail_ui();
         SDL_SetRenderScale(renderer, text_scale, text_scale);
         SDL_RenderDebugText(renderer, (float)((r.x + 8) * density / text_scale),
                             (float)((ty + tile / 2 - 4) * density / text_scale), s->label);
