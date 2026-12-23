@@ -229,8 +229,12 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       # the ELF form of ld64's -exported_symbol list. The host then sees one definition
       # of each port symbol per engine object.
       set(ra2_one_localize_flags "")
+      # The launcher's JNI entry points are resolved by name from Java, so they must
+      # stay global through the localization (the JVM cannot see a local symbol, and
+      # the APK strip then removes it: the folder import crash in the B13 logs).
       foreach(sym ra2_engine_main_${engine} ${engine}_text_begin ${engine}_text_end ${engine}_data_begin
-                  ${engine}_data_end ${engine}_bss_begin ${engine}_bss_end ${engine}_common_begin ${engine}_common_end)
+                  ${engine}_data_end ${engine}_bss_begin ${engine}_bss_end ${engine}_common_begin ${engine}_common_end
+                  Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen)
         list(APPEND ra2_one_localize_flags "--keep-global-symbol=${sym}")
       endforeach()
       set(ra2_one_export_flags "")
@@ -281,12 +285,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     add_library(ra2yr-one SHARED "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
     # The APK's entry library: SDLActivity loads "main", and both games are inside it.
     set_target_properties(ra2yr-one PROPERTIES OUTPUT_NAME main)
-    # RA2Activity's native methods are resolved by name from Java, so nothing in the
-    # link refers to them; section GC then drops them and the JVM aborts the call with
-    # UnsatisfiedLinkError (the folder import crash in the B13 diagnostics). Keep the
-    # only one the launcher calls.
-    target_link_options(ra2yr-one PRIVATE -Wl,-z,nostart-stop-gc
-      -Wl,--undefined=Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen)
+    target_link_options(ra2yr-one PRIVATE -Wl,-z,nostart-stop-gc)
     target_link_libraries(ra2yr-one PRIVATE SDL3::SDL3 ra2_port z log android m)
   else()
     add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
