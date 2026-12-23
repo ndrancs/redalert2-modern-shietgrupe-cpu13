@@ -1002,6 +1002,14 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- Android folder-import crash (the B13 device diagnostics: UnsatisfiedLinkError
+  for RA2Activity.nativeFolderChosen): ef8324f. The combined engine's
+  localization pass (llvm-objcopy -G) made the JNI entry point local, so the APK
+  strip removed it from libmain.so (the library SDLActivity loads); libra2.so
+  had it but Java never loads that. Kept global in the yr engine object only
+  (both engines carry the host, so both would be a duplicate symbol), with an
+  llvm-nm guard in the apk job. Run 51296086987 green; a device run is the
+  final confirmation.
 - AttackMove.IgnoreWeaponCheck at TechnoTypeClass::CanAttackMove (class D,
   function-head hook): e55c6cc. With the [General] flag on, a type without a
   primary weapon may still attack-move (PreventAttackMove still decides).
