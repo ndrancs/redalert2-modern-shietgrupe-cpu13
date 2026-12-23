@@ -44,10 +44,9 @@ void test_groups()
     CHECK(group_number("c11") == 0);
     CHECK(group_number("c1extra") == 0);
     CHECK(group_number("fire") == 0);
-    CHECK(group_action(0) == GroupAction::assign);
-    CHECK(group_action(499) == GroupAction::assign);
-    CHECK(group_action(500) == GroupAction::recall);
-    CHECK(group_action(2000) == GroupAction::recall);
+    CHECK(group_action(0) == GroupAction::tap);
+    CHECK(group_action(1999) == GroupAction::tap);
+    CHECK(group_action(2000) == GroupAction::hold);
 }
 
 void test_defaults()

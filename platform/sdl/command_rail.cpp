@@ -62,7 +62,7 @@ int group_number(char const *id)
 
 GroupAction group_action(unsigned long long held_ms)
 {
-    return held_ms >= 500 ? GroupAction::recall : GroupAction::assign;
+    return held_ms >= 2000 ? GroupAction::hold : GroupAction::tap;
 }
 
 std::vector<Shortcut> const &catalog()

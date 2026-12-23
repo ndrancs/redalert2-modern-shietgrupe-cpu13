@@ -969,9 +969,9 @@ void rail_group_release(int index, Uint64 held_ms)
     if (index < 0 || index >= (int)shown.size()) return;
     int group = command_rail::group_number(rail.items[shown[index]].id);
     if (!group) return;
-    bool assign = command_rail::group_action(held_ms) == command_rail::GroupAction::assign;
-    int handled = ra2_native_control_group(group, assign ? 1 : 0);
-    fprintf(stderr, "host: C%d %s %s\n", group, assign ? "assign" : "recall",
+    bool hold = command_rail::group_action(held_ms) == command_rail::GroupAction::hold;
+    int handled = ra2_native_control_group(group, hold ? 1 : 0);
+    fprintf(stderr, "host: C%d %s %s\n", group, hold ? "hold" : "tap",
             handled ? "sent" : "ignored");
 }
 void rail_tapped(int index)
