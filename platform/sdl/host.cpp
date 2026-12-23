@@ -1029,7 +1029,8 @@ void draw_rail(float density)
             SDL_SetRenderDrawColor(renderer, cr, cg, cb, (Uint8)rail.opacity);
             SDL_RenderRect(renderer, &t);
         }
-        float text_scale = density * (0.75f + 0.25f * rail.zoom / 100.0f);
+        // The label follows the tile: zoom and the rail's own footprint scale.
+        float text_scale = density * (0.75f + 0.25f * rail.zoom / 100.0f) * (float)rail_scale();
         SDL_SetRenderScale(renderer, text_scale, text_scale);
         SDL_RenderDebugText(renderer, (float)((r.x + 8) * density / text_scale),
                             (float)((ty + tile / 2 - 4) * density / text_scale), s->label);

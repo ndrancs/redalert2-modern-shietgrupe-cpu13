@@ -35,6 +35,20 @@ LOCK = threading.Lock()
 ANDROID = False   # --target android: the arm64 NDK build (no -arch, -fsigned-char)
 
 
+def make_link(link, target):
+    """A directory link for the layout dump: a symlink, or a Windows junction
+    (a junction needs no developer mode and no elevation)."""
+    if link.is_symlink() or link.exists():
+        return
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        if sys.platform != 'win32':
+            raise
+        subprocess.run(['cmd', '/c', 'mklink', '/J', str(link), str(target)],
+                       check=True, capture_output=True)
+
+
 def i686_support(gen, cache):
     """ol.yr_i686_support with the rebuild gen's rewritten mingw headers (the YR sdk is shared)."""
     d = cache / 'i686'
@@ -46,10 +60,9 @@ def i686_support(gen, cache):
         if (gen / 'mingw-i686').is_dir():
             # The Windows build (lane P13): the i686 side reads the Mac-style rewrite (ra2_probe.py --target windows).
             link.mkdir(exist_ok=True)
-            if not (link / 'mingw').is_symlink():
-                (link / 'mingw').symlink_to(gen / 'mingw-i686')
-        elif not link.is_symlink():
-            link.symlink_to(gen)
+            make_link(link / 'mingw', gen / 'mingw-i686')
+        else:
+            make_link(link, gen)
         return ol.yr_i686_support(fake, cache)
 
 
