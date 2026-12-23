@@ -53,7 +53,9 @@ def unbound_globals(text):
             | set(re.findall(r'\.set\s+([^\s,]+)', body))
         out += [name for name in re.findall(r'\.globl\s+(\S+)', body) if name not in defined]
         # A C++ name is _Z... in COFF: ZN... lost one underscore too many, __Z... kept the Mach-O one.
-        out += re.findall(r'(?<![\w.$])(?:Z[NL]?\d\w*|__Z\w+)', body)
+        # A name the block itself defines (name = ...) is in the COFF spelling already (the
+        # ELF-only alias blocks write _ZN... and define it).
+        out += [name for name in re.findall(r'(?<![\w.$])(?:Z[NL]?\d\w*|__Z\w+)', body) if name not in defined]
     return out
 
 

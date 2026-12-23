@@ -250,6 +250,11 @@ bool launched_as_app() { return true; }
 // Documents/Ra2Native when the app may write it (All-files access), else the
 // app-internal folder. (Saves, logs and mods keep upstream's USB-visible
 // Android/data layout.)
+static void make_dirs(std::string const &path)
+{
+    for (size_t i = 1; i <= path.size(); ++i)
+        if (i == path.size() || path[i] == '/') mkdir(path.substr(0, i).c_str(), 0755);
+}
 static std::string settings_root()
 {
     static std::string root;
