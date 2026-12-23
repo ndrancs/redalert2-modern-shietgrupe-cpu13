@@ -10,7 +10,7 @@
 if(NOT RA2_NATIVE_COMBINED)
   return()
 endif()
-if(ra2_yr_linux AND RA2_NATIVE_ONE_EXECUTABLE)
+if(ra2_yr_linux AND NOT ANDROID AND RA2_NATIVE_ONE_EXECUTABLE)
   # x86_64 Linux (lane L8): the engines are shared objects (the Mac's bundles); ra2yr-one, the iOS form, would need an
   # ELF `ld -r` that hides each engine's names and a way to end one game's exit handlers inside one image (glibc has no
   # __cxa_finalize_ranges).

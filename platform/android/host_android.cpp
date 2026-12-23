@@ -267,8 +267,11 @@ static std::string settings_root()
         size_t at = base.find("/Android/");
         if (at != std::string::npos) shared = base.substr(0, at) + "/Documents/Ra2Native";
     }
-    if (!shared.empty() && make_dirs(shared) && access(shared.c_str(), W_OK | X_OK) == 0) root = shared;
-    else root = internal;
+    if (!shared.empty()) {
+        make_dirs(shared);
+        if (access(shared.c_str(), W_OK | X_OK) == 0) root = shared;
+    }
+    if (root.empty()) root = internal;
     return root;
 }
 std::string settings_dir() { return settings_root(); }
