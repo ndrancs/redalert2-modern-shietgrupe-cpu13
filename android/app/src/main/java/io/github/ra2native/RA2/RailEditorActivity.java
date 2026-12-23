@@ -153,8 +153,8 @@ public class RailEditorActivity extends Activity {
         }
         if (zoom < 50) zoom = 50;
         if (zoom > 200) zoom = 200;
-        if (scale < 60) scale = 60;
-        if (scale > 150) scale = 150;
+        if (scale < 25) scale = 25;
+        if (scale > 100) scale = 100;
         if (opacity < 0) opacity = 0;
         if (opacity > 255) opacity = 255;
     }
@@ -268,11 +268,11 @@ public class RailEditorActivity extends Activity {
         scaleHead.addView(scaleValue);
         zoomBox.addView(scaleHead);
         SeekBar scaleBar = new SeekBar(this);
-        scaleBar.setMax(90);
-        scaleBar.setProgress(scale - 60);
+        scaleBar.setMax(75);
+        scaleBar.setProgress(scale - 25);
         scaleBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                scale = 60 + progress;
+                scale = 25 + progress;
                 refresh();
             }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -338,7 +338,7 @@ public class RailEditorActivity extends Activity {
             y = -1;
             collapsed = false;
             zoomBar.setProgress(zoom - 50);
-            scaleBar.setProgress(scale - 60);
+            scaleBar.setProgress(scale - 25);
             opacityBar.setProgress(opacity);
             refresh();
         });

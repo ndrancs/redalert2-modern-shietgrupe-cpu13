@@ -898,18 +898,16 @@ void rail_reload_if_changed()
 constexpr double kRailWidth = 78;   // window points at a 100% rail scale (the reference's)
 constexpr double kRailGrip = 20;
 constexpr int kRailRowsMax = 10;    // about ten shortcuts at normal zoom
-// The overlay is drawn in points. On Apple a point is a point (the draw scale is the
-// pixel density, 2x on a retina screen); on Android SDL's window "points" are the
-// window's pixels while the device density (dp) is the display scale, so the rail
-// would be drawn ~3x too small on a phone. The extra factor is display/pixel.
+// The overlay is drawn in the game's own units: it follows the picture's scale
+// (the Mac's window is the 800x600 picture, scale 1). The device density alone
+// was too much on a phone (the rail covered most of the screen).
 double rail_ui()
 {
-    if (!window) return 1.0;
-    float display = SDL_GetWindowDisplayScale(window);
-    float pixel = pixel_density();
-    return (display > 0 && pixel > 0) ? display / pixel : 1.0;
+    if (pic_h <= 0 || picture.h <= 0) return 1.0;
+    double scale = (double)picture.h / pic_h;
+    return scale > 0 ? scale : 1.0;
 }
-// The rail's own footprint scale (60-150%, command_rail::Config::scale) multiplies the
+// The rail's own footprint scale (25-100%, command_rail::Config::scale) multiplies the
 // width, the grip and the tiles; the tile zoom multiplies only the tiles.
 double rail_scale() { return rail.scale / 100.0; }
 double rail_width() { return kRailWidth * rail_ui() * rail_scale(); }
