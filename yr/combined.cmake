@@ -229,12 +229,18 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       # the ELF form of ld64's -exported_symbol list. The host then sees one definition
       # of each port symbol per engine object.
       set(ra2_one_localize_flags "")
-      # The launcher's JNI entry points are resolved by name from Java, so they must
-      # stay global through the localization (the JVM cannot see a local symbol, and
-      # the APK strip then removes it: the folder import crash in the B13 logs).
+      # The launcher's JNI entry points are resolved by name from Java, so one copy
+      # must stay global through the localization (the JVM cannot see a local symbol,
+      # and the APK strip then removes it: the folder import crash in the B13 logs).
+      # Both engine objects carry the host, so only the yr one keeps it: two globals
+      # would be a duplicate symbol at the combined link.
+      set(ra2_one_jni_keep "")
+      if(engine STREQUAL "yr")
+        set(ra2_one_jni_keep Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen)
+      endif()
       foreach(sym ra2_engine_main_${engine} ${engine}_text_begin ${engine}_text_end ${engine}_data_begin
                   ${engine}_data_end ${engine}_bss_begin ${engine}_bss_end ${engine}_common_begin ${engine}_common_end
-                  Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen)
+                  ${ra2_one_jni_keep})
         list(APPEND ra2_one_localize_flags "--keep-global-symbol=${sym}")
       endforeach()
       set(ra2_one_export_flags "")
