@@ -281,6 +281,13 @@ jobs:
           strings "$lib" | grep -q "Yuri's Revenge"   # one_game.cpp's game_name, only in the combined host
           strings "$lib" | grep -q "Red Alert 2"
           echo "the packaged libmain.so carries both games"
+          # The JVM resolves RA2Activity's native methods by name; a symbol the
+          # linker dropped aborts the call with UnsatisfiedLinkError (the folder
+          # import crash in the B13 device diagnostics).
+          nm=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk" -path '*/bin/llvm-nm' | head -1)
+          echo "nm: $nm"
+          "$nm" -D --defined-only "$lib" | grep -q 'Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen'
+          echo "the packaged libmain.so exports the launcher's JNI entry point"
       # The launcher's capability fields must agree with the native build: the same
       # Gradle `extDir` input configures CMake and BuildConfig (PLANTOMODS M0.1).
       - name: Verify the launcher capability descriptor
