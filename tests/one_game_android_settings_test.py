@@ -12,5 +12,5 @@ assert 'if (s && *s) return s;' in body
 assert '#ifdef __ANDROID__' in body
 assert 'return hostos::settings_dir() + "/settings";' in body
 assert body.index('#ifdef __ANDROID__') < body.index('#ifdef _WIN32')
-assert '#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE' in body
+assert '#elif defined(__linux__)' in body   # (upstream unified it; Android returns above)
 print('one_game_android_settings_test: ok')

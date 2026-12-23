@@ -294,6 +294,9 @@ bool post_system_click(void *, double, double) { return false; }
 bool post_system_keys(void *, const char *) { return false; }
 
 bool imports_game_files() { return true; }
+// The message box before the picker shows no buttons on a phone (SDL's Android
+// dialog): the picker is the first screen.
+bool import_picks_directly() { return true; }
 
 // The Mod settings page's Add (lane A1, as iOS's Files picker): .zip and .rar archives, several at once.
 bool pick_mod_source(void *, void (*done)(void *, const char *), void *user)

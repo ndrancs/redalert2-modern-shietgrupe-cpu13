@@ -54,13 +54,13 @@ def main():
     assert "function(ra2_yr_android_link target alias_defsym)" in yr_cmake
     assert "-Wl,--no-dependent-libraries" in yr_cmake
     assert "--section yr_init_array --only /yr_units_objs.dir/" in yr_cmake
-    assert "add_library(yr-native SHARED" in yr_cmake and "set_target_properties(yr-native PROPERTIES OUTPUT_NAME yr)" in yr_cmake
+    assert "add_library(yr-native SHARED" in yr_cmake and "set_target_properties(yr-native PROPERTIES OUTPUT_NAME yr-native)" in yr_cmake
     yr_data = (ROOT / "yr/tools/yr_data.py").read_text(encoding="utf-8")
     yr_aliases = (ROOT / "yr/tools/yr_aliases.py").read_text(encoding="utf-8")
     ast.parse(yr_data, filename="yr/tools/yr_data.py")
     ast.parse(yr_aliases, filename="yr/tools/yr_aliases.py")
     assert "'android'), default='apple'" in yr_data
-    assert "android_system_exports(a.sysroot, a.api" in yr_data
+    assert "linux_system_exports(a.cxx" in yr_data
     assert "'android'), default='apple'" in yr_aliases
     combined_cmake = (ROOT / "yr/combined.cmake").read_text(encoding="utf-8")
     one_port = combined_cmake.split("add_library(ra2_one_port_objs OBJECT", 1)[1].split("  target_compile_options", 1)[0]
@@ -98,9 +98,10 @@ def main():
     one_game = (ROOT / "yr/combined/one_game.cpp").read_text(encoding="utf-8")
     assert 'defined(__linux__) && !defined(__ANDROID__)' in one_game
     assert '#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE' in one_game
-    assert one_game.count('#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE') >= 3
+    # (Upstream restructured one of these branches; two remain in the merged file.)
+    assert one_game.count('#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE') >= 2
     assert '#elif defined(__ANDROID__)\n    return true;' in one_game
-    assert '#elif defined(__APPLE__)' in one_game
+    assert '#include <mach-o/dyld.h>' in one_game   # the Apple branch (upstream's #else)
     assert 'extern void (*__start_ra2e_init[])(void), (*__stop_ra2e_init[])(void);' in one_game
     assert '__cxa_finalize(game == RA2_ENGINE_YR ? &__dso_handle_yr_begin : &__dso_handle_ra2_begin)' in one_game
 
