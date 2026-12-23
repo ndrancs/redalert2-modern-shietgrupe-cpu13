@@ -2,8 +2,9 @@
 // The backtrace the diagnostics write, per platform. bionic only has the execinfo one from API 33; on Android
 // this header supplies the same two calls from the NDK's unwinder (_Unwind_Backtrace links at every API level).
 // Frames are raw addresses: resolve them with llvm-symbolizer/addr2line against the unstripped .so.
+// From shietgrupe-cpu13's Android port (github.com/shietgrupe-cpu13/redalert2-modern, GPL-3.0-or-later).
 #pragma once
-#if defined(__ANDROID__) || defined(ANDROID)
+#if defined(__ANDROID__)
 #include <stdint.h>
 #include <stdio.h>
 #include <unwind.h>

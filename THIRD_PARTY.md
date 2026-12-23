@@ -116,9 +116,10 @@ run time as it reads `game.exe`.
 
 | Library | Version | Licence | Use |
 | --- | --- | --- | --- |
-| SDL3 | 3.4.2, built from source (iOS statically; Windows and the Mac as a library beside the app; the Linux release tarball as `libSDL3.so.0` beside the binaries); Homebrew's on the Mac with `RA2_MAC_SDL=system` | zlib | window, input, audio, texture upload |
+| SDL3 | 3.4.2, built from source (iOS statically; Windows and the Mac as a library beside the app; the Linux release tarball as `libSDL3.so.0` beside the binaries; the Android app as `libSDL3.so`, with SDL's own Java classes); Homebrew's on the Mac with `RA2_MAC_SDL=system` | zlib | window, input, audio, texture upload |
 | zlib | the system's (`-lz`, Mac and iOS) | zlib | `.zip` unpacking for mod import (platform/sdl/mod_import.cpp) |
 | libc++ and libc++abi (Linux release only) | the distribution's (`libc++-dev`, `libc++abi-dev`) | Apache-2.0 with LLVM exception | the C++ standard library, linked statically into `ra2yr-native`, `ra2-engine.so` and `yr-engine.so` of the release tarball (`RA2_LINUX_STATIC_LIBCXX=ON`) |
+| libc++ (Android) | the NDK's (30.0.16248370), `libc++_shared.so` | Apache-2.0 with LLVM exception | the C++ standard library, a library in the app |
 | llvm-mingw's runtime (Windows only) | 20261020 | libc++, libc++abi, libunwind and compiler-rt: Apache-2.0 with LLVM exception; mingw-w64 CRT start-up and winpthreads: ZPL, MIT and public domain | the C++ standard library, unwinder and C runtime start-up, linked statically into `RA2.exe` and the engine DLLs (`-static`) |
 
 The Mac app bundles the SDL3 library with its licence (`packaging/make_app.sh`); the iOS app links SDL3
@@ -160,7 +161,8 @@ licenses`; iOS: `RA2YR.app/licenses`; Windows: `RA2/licenses`), written by `pack
 `vendor/tibsun/LICENSE.md`, the launcher fonts' OFL texts, SDL3's licence, this file, a `SOURCE.txt` naming the exact commits (this repository's,
 and the vendored trees' from their `PIN` files) and the release `README.txt` (packaging/release/README.txt).
 `packaging/make_release_linux.sh` runs on Linux and writes `dist/RA2-linux-x64.tar.gz` with the same notices, plus
-`libSDL3.so.0` beside the three binaries.
+`libSDL3.so.0` beside the three binaries. `packaging/make_release_android.sh` writes `dist/RA2-android-arm64.apk`, with
+the same notices in the app's assets (`assets/licenses`) and the Android NDK's (`android-ndk-NOTICE.txt`).
 
 ## Build-time only
 

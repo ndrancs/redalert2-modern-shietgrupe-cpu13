@@ -36,31 +36,39 @@ if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
   set(CMAKE_OSX_ARCHITECTURES arm64)
 endif()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-# Lane L1: the native x86_64 Linux build (cmake/linux.cmake).
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# Lane L1: the native x86_64 Linux build (cmake/linux.cmake). Android (lane A1; the NDK's toolchain file, arm64-v8a) is
+# the same ELF build on bionic: RA2_LINUX and RA2_ANDROID are both on there.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
   set(RA2_LINUX ON)
-  # libc++ for every C++ object and the link (the port, the host, the glue and the units alike, so the C++ names they
-  # share have one ABI), as on the Mac and Windows: the units cannot take libstdc++ (ra2/tools/ra2_probe.py, lane L2).
-  add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-stdlib=libc++>")
-  add_link_options(-stdlib=libc++)
-  # The release tarball links libc++ and libc++abi statically (packaging/make_release_linux.sh), as the Windows build
-  # does: most desktops do not install the distribution's libc++ runtime. The archives are the ones clang's own
-  # driver would find; -nostdlib++ keeps it from adding the shared libc++ the archives already replace.
-  option(RA2_LINUX_STATIC_LIBCXX "Link libc++ and libc++abi statically (the release build)" OFF)
-  if(RA2_LINUX_STATIC_LIBCXX)
-    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -stdlib=libc++ -print-file-name=libc++.a
-                    OUTPUT_VARIABLE ra2_libcxx_a OUTPUT_STRIP_TRAILING_WHITESPACE)
-    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -stdlib=libc++ -print-file-name=libc++abi.a
-                    OUTPUT_VARIABLE ra2_libcxxabi_a OUTPUT_STRIP_TRAILING_WHITESPACE)
-    foreach(ra2_static_lib IN ITEMS "${ra2_libcxx_a}" "${ra2_libcxxabi_a}")
-      if(NOT IS_ABSOLUTE "${ra2_static_lib}" OR NOT EXISTS "${ra2_static_lib}")
-        message(FATAL_ERROR "RA2_LINUX_STATIC_LIBCXX: ${CMAKE_CXX_COMPILER} found no ${ra2_static_lib} (install libc++-dev and libc++abi-dev)")
-      endif()
-    endforeach()
-    add_link_options(-nostdlib++)
-    link_libraries("${ra2_libcxx_a}" "${ra2_libcxxabi_a}")
+  if(ANDROID)
+    # The NDK links libc++ already (ANDROID_STL=c++_shared): no -stdlib options.
+    set(RA2_ANDROID ON)
+  else()
+    # libc++ for every C++ object and the link (the port, the host, the glue and the units alike, so the C++ names they
+    # share have one ABI), as on the Mac and Windows: the units cannot take libstdc++ (ra2/tools/ra2_probe.py, lane L2).
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-stdlib=libc++>")
+    add_link_options(-stdlib=libc++)
+    # The release tarball links libc++ and libc++abi statically (packaging/make_release_linux.sh), as the Windows build
+    # does: most desktops do not install the distribution's libc++ runtime. The archives are the ones clang's own
+    # driver would find; -nostdlib++ keeps it from adding the shared libc++ the archives already replace.
+    option(RA2_LINUX_STATIC_LIBCXX "Link libc++ and libc++abi statically (the release build)" OFF)
+    if(RA2_LINUX_STATIC_LIBCXX)
+      execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -stdlib=libc++ -print-file-name=libc++.a
+                      OUTPUT_VARIABLE ra2_libcxx_a OUTPUT_STRIP_TRAILING_WHITESPACE)
+      execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -stdlib=libc++ -print-file-name=libc++abi.a
+                      OUTPUT_VARIABLE ra2_libcxxabi_a OUTPUT_STRIP_TRAILING_WHITESPACE)
+      foreach(ra2_static_lib IN ITEMS "${ra2_libcxx_a}" "${ra2_libcxxabi_a}")
+        if(NOT IS_ABSOLUTE "${ra2_static_lib}" OR NOT EXISTS "${ra2_static_lib}")
+          message(FATAL_ERROR "RA2_LINUX_STATIC_LIBCXX: ${CMAKE_CXX_COMPILER} found no ${ra2_static_lib} (install libc++-dev and libc++abi-dev)")
+        endif()
+      endforeach()
+      add_link_options(-nostdlib++)
+      link_libraries("${ra2_libcxx_a}" "${ra2_libcxxabi_a}")
+    endif()
+    set(RA2_ANDROID OFF)
   endif()
 else()
+  set(RA2_ANDROID OFF)
   set(RA2_LINUX OFF)
 endif()
 
@@ -123,6 +131,10 @@ elseif(ANDROID)
   list(FILTER RA2_PORT_SOURCES EXCLUDE REGEX "/os_linux\\.cpp$")
 endif()
 add_library(ra2_port STATIC ${RA2_PORT_SOURCES})
+if(RA2_ANDROID)
+  # Android (lane A3): host_android.cpp sends stderr to the system log (liblog) in every library that links the port.
+  target_link_libraries(ra2_port INTERFACE log)
+endif()
 target_include_directories(ra2_port PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/port/include")
 # The Android YR extension host includes the extension's pure registry interfaces.
 target_include_directories(ra2_port PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/yr/glue")
@@ -146,6 +158,8 @@ if(APPLE)
   set_source_files_properties(platform/sdl/host_apple.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 elseif(WIN32)
   list(APPEND ra2_host_sources platform/win/host_win.cpp)
+elseif(RA2_ANDROID)
+  list(APPEND ra2_host_sources platform/android/host_android.cpp)   # lane A1: the host's Android services
 elseif(RA2_LINUX)
   list(APPEND ra2_host_sources platform/linux/host_linux.cpp)   # lane L1: the host's Linux services
 elseif(ANDROID)
@@ -163,7 +177,9 @@ endif()
 if(APPLE OR RA2_LINUX OR WIN32)
   set(ra2_libarchive_config "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/libarchive")
   set(ra2_zlib_include "")
-  if(RA2_LINUX)
+  if(RA2_ANDROID)
+    set(ra2_libarchive_config "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/libarchive/android")
+  elseif(RA2_LINUX)
     set(ra2_libarchive_config "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/libarchive/linux")
   elseif(WIN32)
     set(ra2_libarchive_config "${CMAKE_CURRENT_SOURCE_DIR}/platform/sdl/libarchive/windows")
@@ -276,6 +292,11 @@ if(RA2_NATIVE_YR)
     target_compile_options(ra2_dialect BEFORE INTERFACE
       "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/platform/linux/dialect_linux.hpp>")
     target_compile_options(ra2_dialect INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:-fno-strict-return>")
+    if(RA2_ANDROID)
+      # Android (lane A1), as ra2_probe.py --target android: char signed as the game expects (unsigned on Linux arm64),
+      # char16_t and char32_t keywords for the NDK's libc++.
+      target_compile_options(ra2_dialect INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:-fsigned-char;-fms-compatibility-version=19>")
+    endif()
   endif()
   # The host's Apple frameworks and zlib, and what link_closure.py counts as system.
   if(WIN32)

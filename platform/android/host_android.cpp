@@ -1,28 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Android implementation of the host's operating-system services
-// (host_os.hpp). The Android counterpart of host_apple.mm: the only host file
-// with Android-only calls. Like the iOS side of host_apple.mm, Android is an
-// app that cannot read an arbitrary folder from one start to the next, so the
-// game files are imported into app storage (app_mode.hpp import_game_files);
-// the system folder picker that feeds it is the one piece still to be wired to
-// the Java activity (an SDL3 dialog or a small SAF bridge).
+// The host's Android services (host_os.hpp; lane A1): the counterpart of host_apple.mm's iOS side and
+// host_linux.cpp, and the only host file with Android calls. Android is, like iOS, an app that cannot read a
+// folder in place from one start to the next, so it imports the game files into its own storage
+// (app_mode.hpp setup_imported) from the system folder picker (android/app: RA2Activity.pickFolder copies
+// the chosen folder's game files into a staging folder, then calls nativeFolderChosen).
 //
-// Storage layout (each folder created by the caller):
-//   settings_dir:   <internal files>/RA2Native      (the settings file)
-//   game_write_dir: <internal files>/RA2Native/Game  (RA2.INI and saved games)
-//   log_dir:        <internal files>/RA2Native/Logs
-//   the imported game files live in app_mode.hpp game_data_dir():
-//   <settings_dir>/GameData.
+// Where things are (each created by the caller):
+//   settings_dir:   <internal files>/RA2Native            the settings file and GameData (the imported files)
+//   game_write_dir: <external app files>/Game            RA2.INI and saved games
+//   log_dir:        <external app files>/Logs
+//   Mods:           <external app files>/Mods             (main.cpp mod_roots: game_write_dir's parent)
+// The external app files folder (Android/data/<package>/files) is the one a computer sees over USB, as iOS's
+// Documents is the one the Files app shows: saves, logs and mods can be copied in and out. Neither needs a
+// storage permission.
+//
+// Parts from shietgrupe-cpu13's Android port (github.com/shietgrupe-cpu13/redalert2-modern, GPL-3.0-or-later):
+// the arm64 fault address and the folder picker's JNI bridge.
 #include "../sdl/host_os.hpp"
+#include "host_android.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_system.h>
 
+#include <android/log.h>
 #include <jni.h>
+#include <pthread.h>
 
+#include <dirent.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,97 +37,224 @@
 #include <sys/ucontext.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <atomic>
+#include <string>
+#include <vector>
+
+namespace {
+
+// The game's messages (stderr: every "host:", "touch:", "app:" line) into the system log, tag RA2 (lane A3: on
+// Android stderr goes nowhere; `adb logcat -s RA2` reads them). Once per process: the two-game app links this file
+// into its host and both engines, and the first copy loaded takes fd 2 for all of them (the environment marks it).
+void *pump_stderr(void *arg)
+{
+    int fd = (int)(intptr_t)arg;
+    char buf[2048];
+    size_t used = 0;
+    for (;;) {
+        ssize_t n = read(fd, buf + used, sizeof buf - 1 - used);
+        if (n <= 0) break;
+        used += (size_t)n;
+        size_t start = 0;
+        for (size_t i = 0; i < used; ++i) {
+            if (buf[i] != '\n') continue;
+            buf[i] = 0;
+            if (i > start) __android_log_write(ANDROID_LOG_INFO, "RA2", buf + start);
+            start = i + 1;
+        }
+        if (start == 0 && used == sizeof buf - 1) {   // a line longer than the buffer: out in pieces
+            buf[used] = 0;
+            __android_log_write(ANDROID_LOG_INFO, "RA2", buf);
+            used = 0;
+        } else {
+            memmove(buf, buf + start, used - start);
+            used -= start;
+        }
+    }
+    return nullptr;
+}
+__attribute__((constructor)) void stderr_to_logcat()
+{
+    if (getenv("RA2_STDERR_LOGCAT")) return;
+    setenv("RA2_STDERR_LOGCAT", "1", 1);
+    int p[2];
+    if (pipe(p) != 0) return;
+    setvbuf(stderr, nullptr, _IOLBF, 0);
+    dup2(p[1], 2);
+    close(p[1]);
+    pthread_t t;
+    if (pthread_create(&t, nullptr, pump_stderr, (void *)(intptr_t)p[0]) == 0) pthread_detach(t);
+}
+
+std::string or_cwd(const char *path) { return path && *path ? std::string(path) : std::string("."); }
+
+// SDL reports these once its Java side has started (always before the game's main runs).
+std::string internal_root() { return or_cwd(SDL_GetAndroidInternalStoragePath()) + "/RA2Native"; }
+std::string external_root()
+{
+    // The external app folder can be missing (no shared storage mounted): the internal one then.
+    const char *external = SDL_GetAndroidExternalStoragePath();
+    return external && *external ? std::string(external) : internal_root();
+}
+
+// The folder picker's callback, until RA2Activity reports the copy. The pick and its finisher travel through Java
+// as numbers (RA2Activity.pickFolder, nativeFolderChosen): the two-game app has this file in its host and in each
+// engine, and the JNI call lands in whichever copy the activity loaded (the host's), so the copy that started the
+// pick is the one that finishes it.
+struct PendingPick {
+    void (*done)(void *, const char *) = nullptr;
+    void *user = nullptr;
+    std::string path;
+};
+std::atomic<bool> pick_running{false};
+
+// On SDL's thread (SDL_RunOnMainThread, run by the event loop setup_imported keeps pumping): the callback
+// runs where the iOS picker's does.
+void SDLCALL finish_pick(void *data)
+{
+    PendingPick *pick = (PendingPick *)data;
+    pick_running = false;
+    if (pick->done) pick->done(pick->user, pick->path.c_str());
+    delete pick;
+}
+
+// RA2Activity's static methods (android/app/src/main/java/.../RA2Activity.java).
+jmethodID activity_method(JNIEnv *env, jclass *cls, const char *name, const char *signature)
+{
+    jobject activity = (jobject)SDL_GetAndroidActivity();
+    if (!env || !activity) return nullptr;
+    *cls = env->GetObjectClass(activity);
+    env->DeleteLocalRef(activity);
+    if (!*cls) return nullptr;
+    jmethodID m = env->GetStaticMethodID(*cls, name, signature);
+    if (!m) {
+        env->ExceptionClear();
+        env->DeleteLocalRef(*cls);
+        *cls = nullptr;
+    }
+    return m;
+}
+
+// A picker of RA2Activity's (pickFolder, pickModArchives): its answer comes back through nativeFolderChosen.
+bool start_pick(const char *method, std::string const &destination_path, void (*done)(void *, const char *), void *user)
+{
+    if (pick_running.exchange(true)) return false;
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jclass cls = nullptr;
+    jmethodID pick = activity_method(env, &cls, method, "(Ljava/lang/String;JJ)Z");
+    if (!pick) {
+        pick_running = false;
+        return false;
+    }
+    PendingPick *p = new PendingPick;
+    p->done = done;
+    p->user = user;
+    jstring destination = env->NewStringUTF(destination_path.c_str());
+    bool started = destination && env->CallStaticBooleanMethod(cls, pick, destination, (jlong)(intptr_t)p,
+                                                               (jlong)(intptr_t)&finish_pick);
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        started = false;
+    }
+    if (destination) env->DeleteLocalRef(destination);
+    env->DeleteLocalRef(cls);
+    if (!started) {
+        delete p;
+        pick_running = false;
+    }
+    return started;
+}
+
+// The Mod settings page's Add (hostos::pick_mod_source): the archive picker copies the chosen .zip and .rar files into
+// a staging folder of the app's own (not under Mods, so the game never reads it as a mod); each is then handed to the
+// page's callback in turn, as iOS's Files picker hands it one path, and the folder is emptied.
+struct ModSourcePick {
+    void (*done)(void *, const char *) = nullptr;
+    void *user = nullptr;
+};
+std::string mod_source_dir() { return internal_root() + "/ModSource"; }
+void clear_mod_source(std::string const &dir)
+{
+    if (DIR *d = opendir(dir.c_str())) {
+        while (dirent *e = readdir(d)) {
+            if (e->d_name[0] == '.' && (!e->d_name[1] || (e->d_name[1] == '.' && !e->d_name[2]))) continue;
+            unlink((dir + "/" + e->d_name).c_str());
+        }
+        closedir(d);
+    }
+    rmdir(dir.c_str());
+}
+void mod_source_picked(void *data, const char *path)
+{
+    ModSourcePick *m = (ModSourcePick *)data;
+    std::vector<std::string> archives;
+    if (path && *path) {
+        if (DIR *d = opendir(path)) {
+            while (dirent *e = readdir(d)) {
+                std::string name = e->d_name;
+                if (name.size() > 4 && name[0] != '.' && name.compare(name.size() - 5, 5, ".part") != 0) archives.push_back(name);
+            }
+            closedir(d);
+        }
+        std::sort(archives.begin(), archives.end());
+    }
+    if (archives.empty()) m->done(m->user, "");     // cancelled, or nothing could be copied
+    for (std::string const &name : archives) m->done(m->user, (std::string(path) + "/" + name).c_str());
+    clear_mod_source(mod_source_dir());
+    delete m;
+}
+
+}  // namespace
+
+namespace android_host {
+std::string mods_dir() { return external_root() + "/Mods"; }
+bool pick_mod_archives(void (*done)(void *, const char *), void *user)
+{
+    return start_pick("pickModArchives", mods_dir(), done, user);
+}
+}  // namespace android_host
+
+// RA2Activity.nativeFolderChosen (on the activity's copy thread): the staging folder the chosen folder's game
+// files were copied to, or null (cancelled, or the copy failed).
+extern "C" JNIEXPORT void JNICALL Java_io_github_ra2native_RA2Activity_nativeFolderChosen(JNIEnv *env, jclass,
+                                                                                            jstring path, jlong pick,
+                                                                                            jlong finisher)
+{
+    PendingPick *p = (PendingPick *)(intptr_t)pick;
+    if (!p || !finisher) return;
+    if (path) {
+        const char *utf = env->GetStringUTFChars(path, nullptr);
+        if (utf) {
+            p->path = utf;
+            env->ReleaseStringUTFChars(path, utf);
+        }
+    }
+    SDL_RunOnMainThread((SDL_MainThreadCallback)(intptr_t)finisher, p, false);
+}
+
 namespace hostos {
 
-bool fault_pc(void *context, uintptr_t *pc)
+std::string executable_path()
 {
-    if (!context) return false;
-#if defined(__aarch64__)
-    *pc = (uintptr_t)((ucontext_t *)context)->uc_mcontext.pc;
-    return true;
-#elif defined(__x86_64__)
-    *pc = (uintptr_t)((ucontext_t *)context)->uc_mcontext.gregs[REG_RIP];
-    return true;
-#else
-    return false;
-#endif
+    // The app's libmain.so (no executable of its own: the process is the system's app_process).
+    Dl_info info = {};
+    if (dladdr((const void *)&executable_path, &info) && info.dli_fname) return info.dli_fname;
+    return std::string();
 }
 
-// The arm64 sigcontext is the kernel's (asm/sigcontext.h): fault_address, x0..x30, sp,
-// pc, pstate - the same struct bionic's ucontext_t embeds, so the field offsets are the
-// compiler's, not hand-computed ones.
-bool fault_info(void *context, FaultInfo *out)
-{
-    if (!context || !out) return false;
-#if defined(__aarch64__)
-    const struct sigcontext &sc = ((ucontext_t *)context)->uc_mcontext;
-    out->fault_address = (uintptr_t)sc.fault_address;
-    out->pc = (uintptr_t)sc.pc;
-    out->sp = (uintptr_t)sc.sp;
-    out->pstate = (uint64_t)sc.pstate;
-    for (int i = 0; i < 31; ++i) out->regs[i] = (uint64_t)sc.regs[i];
-    out->lr = (uintptr_t)sc.regs[30];
-    out->fp = (uintptr_t)sc.regs[29];
-    out->registers = true;
-    out->general = true;
-    return true;
-#elif defined(__x86_64__)
-    const mcontext_t &mc = ((ucontext_t *)context)->uc_mcontext;
-    out->pc = (uintptr_t)mc.gregs[REG_RIP];
-    out->sp = (uintptr_t)mc.gregs[REG_RSP];
-    out->fp = (uintptr_t)mc.gregs[REG_RBP];
-    out->registers = true;
-    return true;
-#else
-    (void)out;
-    return false;
-#endif
-}
+bool launched_as_app() { return true; }
 
-// Android app-private storage: no permission is needed and it survives an
-// update (uninstalling removes it). SDL reports the paths once the app is
-// initialized; a missing path falls back to the process's working directory so
-// a headless test run still has somewhere to write.
-static std::string internal_dir()
-{
-    const char *p = SDL_GetAndroidInternalStoragePath();
-    return p && *p ? p : ".";
-}
-
-// mkdir -p (the port's folders: the settings, saves, mods and logs).
-static bool make_dirs(const std::string &path)
-{
-    for (size_t i = 1; i <= path.size(); ++i) {
-        if (i != path.size() && path[i] != '/') continue;
-        std::string part = path.substr(0, i);
-        if (mkdir(part.c_str(), 0755) != 0 && errno != EEXIST) return false;
-    }
-    return true;
-}
-
-static bool copy_small(const std::string &from, const std::string &to)
-{
-    FILE *in = fopen(from.c_str(), "rb");
-    if (!in) return false;
-    FILE *out = fopen(to.c_str(), "wb");
-    bool ok = out != nullptr;
-    char buf[4096];
-    size_t n;
-    while (ok && (n = fread(buf, 1, sizeof buf, in)) > 0) ok = fwrite(buf, 1, n, out) == n;
-    fclose(in);
-    if (out) fclose(out);
-    return ok;
-}
-
-// The user's data folder: Documents/Ra2Native on the shared storage when the app
-// may write it (All-files access), so settings, mods, configs and saves are the
-// user's own visible files; otherwise the app-private folder (the same layout).
-// SDL reports the external root once initialized.
-static std::string user_root()
+// The settings folder stays where the launcher and earlier builds keep it:
+// Documents/Ra2Native when the app may write it (All-files access), else the
+// app-internal folder. (Saves, logs and mods keep upstream's USB-visible
+// Android/data layout.)
+static std::string settings_root()
 {
     static std::string root;
     if (!root.empty()) return root;
-    std::string internal = internal_dir() + "/RA2Native";
+    std::string internal = internal_root();
     const char *external = SDL_GetAndroidExternalStoragePath();
     std::string shared;
     if (external && *external) {
@@ -128,47 +262,15 @@ static std::string user_root()
         size_t at = base.find("/Android/");
         if (at != std::string::npos) shared = base.substr(0, at) + "/Documents/Ra2Native";
     }
-    if (!shared.empty() && make_dirs(shared) && access(shared.c_str(), W_OK | X_OK) == 0) {
-        // Carry the small files of an earlier install over (the imported game files
-        // are large and stay where they are; this is the settings and the folder
-        // read in place).
-        make_dirs(internal);
-        for (const char *name : {"settings", "in_place"}) {
-            std::string from = internal + "/" + name, to = shared + "/" + name;
-            if (access(to.c_str(), F_OK) != 0 && access(from.c_str(), F_OK) == 0) copy_small(from, to);
-        }
-        root = shared;
-    } else {
-        root = internal;
-    }
+    if (!shared.empty() && make_dirs(shared) && access(shared.c_str(), W_OK | X_OK) == 0) root = shared;
+    else root = internal;
     return root;
 }
+std::string settings_dir() { return settings_root(); }
+std::string game_write_dir() { return external_root() + "/Game"; }
+std::string log_dir() { return external_root() + "/Logs"; }
 
-void exclude_from_backup(const char *path)
-{
-    // Android has no per-file backup exclusion call here; the app's
-    // android:allowBackup setting covers it.
-    (void)path;
-}
-
-std::string executable_path()
-{
-    char buf[PATH_MAX];
-    ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
-    if (n <= 0) return "";
-    buf[n] = 0;
-    return buf;
-}
-
-// Always started from the launcher (or adb am start), never from a terminal.
-bool launched_as_app() { return true; }
-
-std::string settings_dir() { return user_root(); }
-std::string game_write_dir() { return user_root() + "/Game"; }
-std::string log_dir() { return user_root() + "/Logs"; }
-
-// Android cannot exec another copy of the app as a crash dialog (the app is a
-// single activity); the report is shown at the next start, as on iOS.
+// One activity, no second process: the report is shown at the next start, as on iOS.
 bool start_crash_report(const char *, const char *) { return false; }
 bool crash_report_at_next_start() { return true; }
 bool relaunch(const char *, const std::vector<std::string> &) { return false; }
@@ -176,115 +278,86 @@ void wait_for_process(long) {}
 bool relaunch_supported() { return false; }
 void reveal_file(const char *) {}
 
-// No system event queue to post into (tests drive SDL events directly).
+bool fault_pc(void *context, uintptr_t *pc)
+{
+#if defined(__aarch64__)
+    if (!context) return false;
+    *pc = (uintptr_t)((const ucontext_t *)context)->uc_mcontext.pc;
+    return true;
+#else
+    (void)context; (void)pc;
+    return false;
+#endif
+}
+
 bool post_system_click(void *, double, double) { return false; }
 bool post_system_keys(void *, const char *) { return false; }
 
-// The game files are imported into the app (as on iOS): the system folder picker
-// (RA2Activity.java, ACTION_OPEN_DOCUMENT_TREE) copies the chosen tree into a
-// staging folder, and app_mode.hpp's import_game_files reads it and copies the
-// game's data files into GameData.
 bool imports_game_files() { return true; }
-// The message box before the picker shows no buttons on a phone (SDL's Android
-// dialog): the picker is the first screen.
-bool import_picks_directly() { return true; }
 
-namespace {
-struct ImportPick {
-    void (*done)(void *, const char *);
-    void *user;
-};
-ImportPick pending_pick;
-}  // namespace
-
-// RA2Activity.nativeFolderChosen (the copy finished, on its own thread): runs the pick's
-// callback with the staging folder (or "" for a cancel or a failed copy).
-extern "C" JNIEXPORT void JNICALL Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen(
-    JNIEnv *env, jclass, jstring path)
+// The Mod settings page's Add (lane A1, as iOS's Files picker): .zip and .rar archives, several at once.
+bool pick_mod_source(void *, void (*done)(void *, const char *), void *user)
 {
-    std::string chosen;
-    if (path) {
-        const char *utf = env->GetStringUTFChars(path, nullptr);
-        if (utf) {
-            chosen = utf;
-            env->ReleaseStringUTFChars(path, utf);
-        }
+    clear_mod_source(mod_source_dir());     // what an earlier pick left (the app stopped during the copy)
+    ModSourcePick *m = new ModSourcePick;
+    m->done = done;
+    m->user = user;
+    if (!start_pick("pickModArchives", mod_source_dir(), mod_source_picked, m)) {
+        delete m;
+        return false;
     }
-    ImportPick pick = pending_pick;
-    pending_pick = ImportPick{};
-    if (pick.done) pick.done(pick.user, chosen.c_str());
+    return true;
 }
+
+// No Apple Pencil on Android.
+void pencil_squeeze_watch(void *, void (*)(int, bool, double, double)) {}
 
 bool pick_import_folder(void *, void (*done)(void *, const char *), void *user)
 {
-    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
-    jobject activity = (jobject)SDL_GetAndroidActivity();
-    if (!env || !activity) return false;
-    jclass cls = env->GetObjectClass(activity);
-    if (!cls) return false;
-    jmethodID pick = env->GetStaticMethodID(cls, "pickFolder", "(Ljava/lang/String;)Z");
-    if (!pick) {
-        env->DeleteLocalRef(cls);
-        return false;
+    // Beside GameData, so the import moves the files instead of copying them twice (game_files.hpp).
+    return start_pick("pickFolder", settings_dir() + "/ImportSource", done, user);
+}
+
+// The window less the edges a phone hides (lane A3, the user's Mi 9 report: the rounded corners cut the touch controls
+// and Skip, the camera cut-out covered part of the picture): RA2Activity.screenInsets, the cut-out's safe insets and
+// the corners' radii at the sides, in the window's pixels (SDL's window coordinates on Android). The game's resolution
+// (main.cpp) and the picture (host.cpp update_layout) fit what is left; the bars are black. native_window is the
+// SDL_Window. RA2_NATIVE_SCREEN_EDGES=full: the whole window, as before.
+bool usable_rect(void *native_window, Rect *out)
+{
+    SDL_Window *window = (SDL_Window *)native_window;
+    int ww = 0, wh = 0;
+    if (!window || !SDL_GetWindowSize(window, &ww, &wh) || ww <= 0 || wh <= 0) return false;
+    int in[4] = {0, 0, 0, 0};
+    const char *edges = getenv("RA2_NATIVE_SCREEN_EDGES");
+    if (!(edges && !strcmp(edges, "full"))) {
+        JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+        jclass cls = nullptr;
+        jmethodID m = activity_method(env, &cls, "screenInsets", "()[I");
+        if (m) {
+            jintArray a = (jintArray)env->CallStaticObjectMethod(cls, m);
+            if (env->ExceptionCheck()) env->ExceptionClear();
+            else if (a && env->GetArrayLength(a) == 4) env->GetIntArrayRegion(a, 0, 4, (jint *)in);
+            if (a) env->DeleteLocalRef(a);
+            env->DeleteLocalRef(cls);
+        }
     }
-    std::string staging = settings_dir() + "/ImportSource";
-    jstring destination = env->NewStringUTF(staging.c_str());
-    pending_pick = ImportPick{done, user};
-    bool started = destination && env->CallStaticBooleanMethod(cls, pick, destination);
-    if (destination) env->DeleteLocalRef(destination);
-    env->DeleteLocalRef(cls);
-    if (!started) pending_pick = ImportPick{};
-    return started;
+    for (int &v : in) v = v < 0 ? 0 : v;
+    if (in[0] + in[2] >= ww / 2 || in[1] + in[3] >= wh / 2) in[0] = in[1] = in[2] = in[3] = 0;   // nonsense: the whole window
+    static int logged[6] = {-1, -1, -1, -1, -1, -1};
+    int now[6] = {in[0], in[1], in[2], in[3], ww, wh};
+    if (memcmp(now, logged, sizeof now)) {
+        memcpy(logged, now, sizeof now);
+        fprintf(stderr, "host: screen edges kept clear %d/%d/%d/%d pixels (left/top/right/bottom) of %dx%d: the cut-out and rounded corners\n",
+                in[0], in[1], in[2], in[3], ww, wh);
+    }
+    *out = Rect{(double)in[0], (double)in[1], (double)(ww - in[0] - in[2]), (double)(wh - in[1] - in[3])};
+    return true;
 }
-
-namespace {
-// RA2Activity.vibrate(int): the device's short haptic feedback.
-void vibrate_java(int milliseconds)
-{
-    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
-    jobject activity = (jobject)SDL_GetAndroidActivity();
-    if (!env || !activity) return;
-    jclass cls = env->GetObjectClass(activity);
-    if (!cls) return;
-    jmethodID method = env->GetStaticMethodID(cls, "vibrate", "(I)V");
-    if (method) env->CallStaticVoidMethod(cls, method, (jint)milliseconds);
-    if (env->ExceptionCheck()) env->ExceptionClear();
-    env->DeleteLocalRef(cls);
-}
-}  // namespace
-
-void vibrate(int milliseconds)
-{
-    if (milliseconds > 0) vibrate_java(milliseconds);
-}
-
-// The whole window is usable for now; display cutouts and the navigation bar
-// are handled by the SDL window and the immersive fullscreen mode.
-bool usable_rect(void *, Rect *) { return false; }
-
+// SDL pauses and resumes the audio device with the activity.
 void watch_audio_interruptions(void (*)(bool)) {}
 
-// One line for the log: the device's total and available memory.
-std::string device_report()
-{
-    FILE *f = fopen("/proc/meminfo", "r");
-    if (!f) return "";
-    char line[256];
-    std::string total, avail;
-    while (fgets(line, sizeof line, f)) {
-        if (!strncmp(line, "MemTotal:", 9)) total = line;
-        else if (!strncmp(line, "MemAvailable:", 13)) avail = line;
-    }
-    fclose(f);
-    for (std::string *s : {&total, &avail}) {
-        while (!s->empty() && (s->back() == '\n' || s->back() == ' ')) s->pop_back();
-    }
-    if (total.empty()) return "";
-    return "memory " + total + ", " + avail;
-}
-
-// The touch controls are drawn by the SDL host itself (platform/sdl/touch.cpp);
-// there is no system toolbar here.
+// The touch controls draw their own toolbar (host.cpp), as on Linux.
 bool toolbar_create(void *, ToolbarItem const *, int, void (*)(int)) { return false; }
 void toolbar_set(int, bool, const char *) {}
 void toolbar_place(Rect) {}
@@ -297,15 +370,42 @@ void keys_button_show(bool) {}
 void keys_button_set(bool) {}
 void keys_button_place(Rect) {}
 
-// The activity is in the foreground while the game runs; SDL reports the
-// lifecycle events the host handles.
-bool app_active() { return true; }
+void haptic(Haptic kind)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jclass cls = nullptr;
+    jmethodID m = activity_method(env, &cls, "haptic", "(I)V");
+    if (!m) return;
+    env->CallStaticVoidMethod(cls, m, (jint)(kind == Haptic::hold ? 0 : 1));
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+}
 
-// Android's lifecycle pause is handled through SDL's events; no background
-// task request is made here (the game does not keep simulating while paused).
+// SDL's lifecycle events are the report on Android.
+bool app_active() { return false; }
 bool background_task_begin(const char *) { return false; }
 void background_task_end() {}
 bool background_task_expired() { return false; }
 double background_time_remaining() { return -1; }
+
+// The device's memory for the log (/proc/meminfo).
+std::string device_report()
+{
+    FILE *f = fopen("/proc/meminfo", "r");
+    if (!f) return std::string();
+    char line[256];
+    std::string total, available;
+    while (fgets(line, sizeof line, f)) {
+        std::string *into = !strncmp(line, "MemTotal:", 9) ? &total : !strncmp(line, "MemAvailable:", 13) ? &available : nullptr;
+        if (!into) continue;
+        *into = line;
+        while (!into->empty() && (into->back() == '\n' || into->back() == ' ')) into->pop_back();
+    }
+    fclose(f);
+    return total.empty() ? std::string() : total + ", " + available;
+}
+
+// The imported files are excluded from Android's backup by the manifest's rules (android/app).
+void exclude_from_backup(const char *) {}
 
 }  // namespace hostos

@@ -2,8 +2,8 @@
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-RA2 runs Red Alert 2 and Yuri's Revenge natively on the Mac, on Windows and on iPhone/iPad, and (built from source)
-on Linux. On Linux, the Windows build also runs under Wine (section 7). RA2 includes no game data. It reads the
+RA2 runs Red Alert 2 and Yuri's Revenge natively on the Mac, on Windows, on Linux, on iPhone/iPad and on
+Android. On Linux, the Windows build also runs under Wine (section 7). RA2 includes no game data. It reads the
 files of a copy of the game you own. This guide covers getting a supported copy, pointing RA2 at it on each platform,
 and opening the downloads, which are not signed by Apple or Microsoft. The release is a **preview**: read the known
 issues at the end.
@@ -258,8 +258,27 @@ RA2 keeps its settings, saved games and log inside the Wine prefix (`~/.wine` un
 This was checked with Wine 11.23 and the Steam copy: RA2 started and reached the main menu. Playing a whole game
 under Wine on Linux, and Steam's Proton, have not been checked yet.
 
-## 8. Known issues in this preview
+## 8. Android
 
+**The Android version is new and maintained by contributors. The maintainer has not run it.** A contributor has played a
+few Yuri's Revenge skirmishes on one phone (Android 15) and started both games on an emulator. Reports from other devices
+help: https://github.com/meastes/redalert2-modern/issues.
+
+It needs a phone or tablet with a 64-bit ARM processor (arm64) and **Android 9 or later**.
+
+1. Download `RA2-android-arm64.apk` on the device and open it.
+2. Android asks you to allow installs from the app you opened it with (your browser or file manager). Allow it, then
+   install. Play Protect may also ask, because RA2 does not come from the Play Store.
+3. Copy your whole game folder (section 1) to the device, for example into **Download**, or put it on a USB drive.
+4. Start RA2, tap **Import Game Files...** and choose that folder. RA2 copies the files it needs into its own storage
+   and checks them: about 1 GB for each game. Leave about 3 GB free. You can delete your copy afterwards.
+
+Install a new version over the old one. Do not uninstall RA2 first: uninstalling deletes the imported files and your
+saved games. Mods come in through **Import Mods...** in the launcher (`.zip` or `.rar`).
+
+## 9. Known issues in this preview
+
+- **Android** is maintained by contributors and has had little testing (section 8).
 - **No internet play.** Westwood Online is gone, and its button is disabled. The packet router and NAT are not
   supported either.
 - **LAN play** works between several copies on one Mac in tests. Games between separate machines, and between the

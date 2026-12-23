@@ -23,3 +23,9 @@ __pycache__/
 
 # Local Android signing material
 /android/app/debug.keystore
+# The Android app's Gradle state and outputs (build.sh android)
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.kotlin/

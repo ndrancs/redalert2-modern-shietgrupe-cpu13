@@ -142,28 +142,48 @@ def windows_system_exports(sysroot, libs=()):
     return names
 
 
-def android_system_exports(sysroot, api='', libs=()):
-    """Names the Android link's libraries define: the NDK platform stubs (libc, libm, libdl, liblog, libandroid,
-    libz), libc++_shared, the compiler's builtins and the libraries given (the static SDL3)."""
-    base = Path(sysroot) / 'usr/lib/aarch64-linux-android'
-    # The API-level folder may be named differently from --api (or be absent): any existing one has the
-    # stub. The fallback takes the highest (symbols only grow with the API level), so a wrong --api
-    # cannot silently turn a real system symbol into a trap; if it is too new, the link says so.
-    def stub(name):
-        if api and (base / api / name).exists():
-            return base / api / name
-        dirs = sorted((p for p in base.glob('[0-9]*') if p.is_dir()), key=lambda p: int(p.name))
-        for d in reversed(dirs):
-            if (d / name).exists():
-                return d / name
-        return base / name
-    paths = []
-    for name in ('libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libz.so', 'libc++_shared.so'):
-        p = stub(name)
-        if p.exists():
-            paths.append(str(p))
-    paths += [l for l in libs if l]
-    paths += sorted(str(p) for p in Path(sysroot).parent.glob('lib/clang/*/lib/linux/libclang_rt.builtins-aarch64-android.a'))
+# The shared libraries the Linux game links (lane L3): clang++'s defaults on glibc,
+# glibc's split-off libraries (empty stubs since glibc 2.34, real on an older one),
+# libc++ and its ABI library (the build's -stdlib=libc++, lane L2) and zlib (the host's
+# mod import; the Mac's libz.tbd). SDL3 comes in --system-libs.
+LINUX_SHARED = ['libc.so.6', 'libm.so.6', 'libpthread.so.0', 'libdl.so.2', 'librt.so.1', 'ld-linux-x86-64.so.2',
+                'libstdc++.so.6', 'libc++.so.1', 'libc++abi.so.1', 'libgcc_s.so.1', 'libz.so.1']
+# The startup objects and the static part of glibc the driver adds around them (its
+# builtins library is asked for separately: libgcc.a, or compiler-rt's with --rtlib).
+LINUX_STATIC = ['Scrt1.o', 'crt1.o', 'crti.o', 'crtn.o', 'crtbeginS.o', 'crtendS.o', 'libc_nonshared.a']
+# Names lld (and the startup objects) provide; __start_X/__stop_X of any section are LINKER_PREFIXES.
+LINUX_LINKER_NAMES = {'_GLOBAL_OFFSET_TABLE_', '_DYNAMIC', '__dso_handle', '__ehdr_start', '__executable_start',
+                      '__bss_start', '_edata', 'edata', '_end', 'end', '_etext', 'etext', '__init_array_start',
+                      '__init_array_end', '__fini_array_start', '__fini_array_end', '__preinit_array_start',
+                      '__preinit_array_end', '__rela_iplt_start', '__rela_iplt_end', '_TLS_MODULE_BASE_'}
+
+
+# Android (lane A1): bionic's libraries and the NDK's (their stubs in the sysroot, for the API level the build
+# targets), libc++_shared (ANDROID_STL=c++_shared) and the libraries SDL links; the startup objects of a shared
+# library, the NDK's unwinder and its builtins.
+ANDROID_SHARED = ['libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libz.so', 'libc++_shared.so',
+                  'libOpenSLES.so', 'libaaudio.so', 'libGLESv1_CM.so', 'libGLESv2.so', 'libGLESv3.so', 'libEGL.so',
+                  'libvulkan.so', 'libjnigraphics.so']
+ANDROID_STATIC = ['crtbegin_so.o', 'crtend_so.o', 'libunwind.a']
+
+
+def linux_system_exports(cxx='clang++', libs=(), driver_args=(), android=False):
+    """Names the Linux link's libraries define: the dynamic exports (nm -D) of the
+    shared libraries CXX's driver links and of the shared libraries given, the
+    defined globals of its startup objects, builtins, sanitizer runtimes and the
+    static libraries given, and the names lld makes. driver_args: the build's own
+    target and sysroot (Android: the NDK's clang finds the sysroot's libraries with them)."""
+    def driver(*args):
+        return subprocess.run([cxx] + list(driver_args) + list(args), capture_output=True, text=True).stdout.strip()
+    shared = [driver('-print-file-name=' + l) for l in (ANDROID_SHARED if android else LINUX_SHARED)]
+    static = ([driver('-print-file-name=' + l) for l in (ANDROID_STATIC if android else LINUX_STATIC)] +
+              [driver('-print-libgcc-file-name')])
+    # A sanitizer build (-fsanitize=address/undefined) links the toolchain's static
+    # runtime: its entry points are not unrecovered code.
+    runtime = driver('-print-runtime-dir')
+    static += glob.glob(runtime + '/libclang_rt.asan*.a') + glob.glob(runtime + '/libclang_rt.ubsan*.a')
+    for lib in libs:
+        (shared if re.search(r'\.so(\.|$)', os.path.basename(lib)) else static).append(lib)
     names = set()
     for batch in host_tools.batches([NM, '-g', '--defined-only'], paths, 200):
         out = subprocess.run([NM, '-g', '--defined-only'] + batch, capture_output=True, text=True).stdout
@@ -370,8 +390,11 @@ def main():
     ap.add_argument('--data-from', type=lambda v: int(v, 0), default=0x79A000,
                     help="address-named symbols at or past this are data (yr-native: gamemd.exe's .rdata, 0x7E1000)")
     ap.add_argument('--nm', default='nm', help="nm for the objects (Windows: the toolchain's llvm-nm)")
-    ap.add_argument('--sysroot', default='', help='Windows: the mingw-w64 sysroot (<llvm-mingw>/x86_64-w64-mingw32); Android: the NDK sysroot')
-    ap.add_argument('--api', default='', help='Android: the API level of the NDK platform stubs (e.g. 24)')
+    ap.add_argument('--sysroot', default='', help='Windows: the mingw-w64 sysroot (<llvm-mingw>/x86_64-w64-mingw32)')
+    ap.add_argument('--cxx', default='clang++', help="Linux: the build's C++ compiler (its driver finds the system libraries)")
+    ap.add_argument('--android', action='store_true', help="with --target linux: Android's (bionic's and the NDK's) libraries")
+    ap.add_argument('--driver-arg', action='append', default=[],
+                    help="Linux: an argument --cxx needs to find the build's libraries (Android: --target=, --sysroot=)")
     args = ap.parse_args()
     global DATA_FROM
     DATA_FROM = args.data_from
@@ -386,8 +409,8 @@ def main():
     # to the defined name through ld64 -alias_list instead of a trap.
     if args.target == 'windows':
         system = windows_system_exports(args.sysroot, args.system_libs)
-    elif args.target == 'android':
-        system = android_system_exports(args.sysroot, args.api, args.system_libs)
+    elif args.target == 'linux':
+        system = linux_system_exports(args.cxx, [l for l in args.system_libs if l], args.driver_arg, args.android)
     else:
         system = system_exports(args.sdk, args.frameworks, [l for l in args.system_libs if l])
     missing, alias_list = missing_symbols(paths, args.aliases, system)

@@ -54,9 +54,13 @@ On a Mac with Apple silicon:
 | `./build.sh windows` / `yr-windows` | `build/windows/RA2Native.exe` / `YRNative.exe` (each self-contained) |
 | `./build.sh windows-one` | `build/windows-one/RA2/`: both games for Windows, `RA2.exe` (the folder is the app) |
 | `./build.sh linux` / `linux-one` | on an x86_64 Linux host: `build/linux/ra2-native` / `build/linux-one/ra2yr-native` with `ra2-engine.so` and `yr-engine.so` (needs libc++ and lld; packages and notes: `docs/linux-port-notes.md`; playing: `docs/PLAYING.md` section 7) |
+| `./build.sh android` | `build/android-one/RA2YR.apk`: both games for arm64 Android 9 and later (needs the Android SDK and NDK, a JDK and Gradle: `docs/ANDROID.md`) |
 | `./build.sh all` | mac, mac-one, ios simulator, windows, yr-windows and windows-one in turn |
 | `packaging/make_release.sh` | `dist/`: the binary release (Mac zip, Windows zip, unsigned iOS .ipa, notes, SHA-256 sums; players: `docs/PLAYING.md`) |
 | `packaging/make_release_linux.sh` | `dist/RA2-linux-x64.tar.gz` and its sums: `ra2yr-native` with both engine shared objects, the desktop installer and icon, README and the notices. Runs on Linux, and only packages what it built there (GLIBC floor asserted) |
+| `packaging/make_release_android.sh` | `dist/RA2-android-arm64.apk` and its sum, signed with the release key (kept outside the repository; the script refuses any other) |
+
+**Android is maintained and tested by contributors. The maintainer builds the release but has not run it.**
 
 **Linux (x86_64) is built and tested by contributors. The maintainer has not tested it.** It is built with clang,
 libc++ and lld, and `packaging/make_release_linux.sh` makes its release tarball (`dist/RA2-linux-x64.tar.gz`, which

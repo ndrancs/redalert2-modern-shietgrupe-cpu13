@@ -44,17 +44,30 @@ elseif(WIN32)
     set(rb_probe_target --target windows --host-headers "${RB_ROOT}/yr/data/host_c_headers.txt")
   endif()
   set(rb_layouts_target --target windows "--cxx=${CMAKE_CXX_COMPILER}")
-  set(rb_target_name windows)
-elseif(ANDROID)
-  # The arm64 Android build (NDK clang, ELF objects, arm64 is LP64 like the Mac): the NDK sysroot's C headers are what
-  # the probe leaves out of the rewritten Win32 ones, the link closes over the NDK's platform stubs and libc++_shared,
-  # and the units are compiled with -fsigned-char (char is unsigned on Android arm64; the game expects signed).
-  # nm must be llvm-nm: GNU nm reads only .symtab, and the NDK's stub libraries are stripped (no symbols), so every
-  # libc function would be taken for missing and trapped.
-  get_filename_component(rb_toolchain_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-  set(rb_nm "${CMAKE_NM}")
-  if(EXISTS "${rb_toolchain_bin}/llvm-nm")
-    set(rb_nm "${rb_toolchain_bin}/llvm-nm")
+elseif(RA2_LINUX)
+  # The x86_64 Linux build (lane L1; cmake/linux.cmake): ELF objects, named as COFF's (no leading underscore) and read
+  # in the Mach-O spelling by the link tools as on Windows (RB_TARGET=linux for the rebuild's own); the units with the
+  # Mac's LP64 flags; the libraries the compiler's driver links, zlib and SDL3 as system exports (link_closure.py).
+  set(RB_IOS OFF)
+  set(RB_SDL3 SDL3::SDL3)
+  set(rb_closure_sys --target linux "--nm=${CMAKE_NM}" "--cxx=${CMAKE_CXX_COMPILER}" ${RA2_LINUX_CLOSURE_ARGS}
+      --system-libs ${RA2_LINUX_SYSTEM_LIBS})
+  if(RA2_ANDROID)
+    set(rb_probe_target --target android)   # lane A1: the Linux build's flags with -fsigned-char
+  else()
+    set(rb_probe_target --target linux)
+  endif()
+  set(rb_layouts_target --target linux "--cxx=${CMAKE_CXX_COMPILER}")
+else()
+  set(RB_IOS OFF)
+  set(RB_SDL3 SDL3::SDL3)
+  if(TARGET SDL3-shared)
+    # SDL built from RA2_SDL_SOURCE (build.sh mac / mac-one, lane P98): the closure takes SDL's exports from that dylib,
+    # the one the app links and bundles, not from Homebrew's (issue #12: without Homebrew's sdl3 every SDL call was a trap).
+    set(rb_closure_sys --sdk= --frameworks Foundation AppKit --system-libs "$<TARGET_FILE:SDL3-shared>")
+    set(rb_closure_deps SDL3-shared)
+  else()
+    set(rb_closure_sys --sdk= --frameworks Foundation AppKit --system-libs)
   endif()
   # The stub API level: CMAKE_SYSTEM_VERSION is not the platform level under the NDK toolchain (it is 1
   # here); the compiler's target triple ends in the real one (aarch64-none-linux-android24).
@@ -187,21 +200,20 @@ add_custom_command(
           "${RB_DIR}/tools/ra2_aliases.py" "${RB_DIR}/data/aliases.tsv" "${RB_ROOT}/tools/link_closure.py"
   WORKING_DIRECTORY "${RB_GEN}" COMMAND_EXPAND_LISTS VERBATIM)
 
-if(ANDROID)
-  # The Gradle app's native entry: SDLActivity loads libmain.so and calls SDL_main, which SDL_main.h makes
-  # of main.cpp's main(). All the same objects as ra2-native elsewhere.
-  add_library(ra2-native SHARED ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
-              $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")
-  # The combined app puts both engines in ra2yr-one, which is the APK's libmain.so:
-  # the standalone Red Alert 2 library then has another name (not loaded).
+set(rb_game_objects ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
+    $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")
+if(RA2_ANDROID)
+  # Android (lane A1): SDL's Java activity loads the game as libmain.so (SDL linked into it, static) and calls its main
+  # (android/app: RA2Activity.getMainFunction).
+  add_library(ra2-native SHARED ${rb_game_objects})
+  # (The two-game app's libmain.so is its thin host, yr/combined.cmake: this one is then only the engine's step.)
   if(RA2_NATIVE_COMBINED)
-    set_target_properties(ra2-native PROPERTIES OUTPUT_NAME ra2)
+    set_target_properties(ra2-native PROPERTIES OUTPUT_NAME ra2-native)
   else()
     set_target_properties(ra2-native PROPERTIES OUTPUT_NAME main)
   endif()
 else()
-  add_executable(ra2-native ${rb_host_objs} $<TARGET_OBJECTS:rb_units_objs> $<TARGET_OBJECTS:rb_data_objs>
-                 $<TARGET_OBJECTS:rb_glue_objs> "${RB_GEN}/link_closure.c")
+  add_executable(ra2-native ${rb_game_objects})
 endif()
 set_source_files_properties("${RB_GEN}/link_closure.c" PROPERTIES COMPILE_OPTIONS "-O1")
 if(WIN32)

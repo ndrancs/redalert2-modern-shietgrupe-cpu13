@@ -2,8 +2,8 @@ RA2 (preview)
 =============
 
 RA2 is a native port of Red Alert 2 and Yuri's Revenge for the Mac (Apple silicon), Windows (64-bit), Linux
-(x86_64) and iPhone/iPad, built from the games' decompiled and rebuilt source. This is a PREVIEW: see "Known issues"
-below.
+(x86_64), iPhone/iPad and Android (arm64), built from the games' decompiled and rebuilt source. This is a PREVIEW:
+see "Known issues" below.
 
   RA2 is an unofficial, fan-made port. It is not affiliated with, endorsed by, or sponsored by Electronic Arts Inc.
   "Command & Conquer" and "Red Alert" are trademarks of Electronic Arts Inc.
@@ -26,6 +26,10 @@ Yuri's Revenge reads Red Alert 2's files from the same folder, so both games ins
 RA2/install-desktop.sh once to add a menu entry: it writes ~/.local/share/applications/ra2.desktop and the icon for
 wherever this folder is unpacked (run it again if the folder moves; --uninstall removes them). A menu launch asks for
 the game folder the first time. Keep ra2yr-native beside its two engine files and libSDL3.so.0.
+
+On Android, open RA2-android-arm64.apk on the phone or tablet (Android 9 or later, 64-bit ARM) and allow the install.
+The Android version is maintained by contributors and has had little testing: a few skirmishes on one phone, and an
+emulator. The maintainer has not run it.
 
 The player guide follows.
 

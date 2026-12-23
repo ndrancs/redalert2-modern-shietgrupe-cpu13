@@ -16,7 +16,10 @@ any game data, and runs the asset audits (header of the script). The player guid
 is `docs/PLAYING.md`. The Linux release is `make_release_linux.sh` (runs on Linux):
 `dist/RA2-linux-x64.tar.gz`, the combined `ra2yr-native` with its two engines and the bundled `libSDL3.so.0`, the
 desktop installer `install-desktop.sh`, an icon and the same notices, with the
-glibc floor and game-data checks the script's header lists.
+glibc floor and game-data checks the script's header lists. The Android release is
+`make_release_android.sh` (on the Mac, after `make_release.sh`, which empties `dist/`):
+`dist/RA2-android-arm64.apk`, signed with the release key named by
+`RA2_ANDROID_KEYSTORE` and `RA2_ANDROID_KEYSTORE_PASS`.
 
 ```
 cmake -S native -B build/native -G Ninja -DRA2_NATIVE_SUBSYSTEM=all -DRA2_NATIVE_LINK_CLOSURE=ON

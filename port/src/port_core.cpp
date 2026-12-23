@@ -7,7 +7,7 @@
 
 #include <ctype.h>
 #include <dirent.h>
-#include "ra2port/backtrace_port.hpp"
+#include "ra2port/backtrace_port.hpp"   // <execinfo.h>, or its Android stand-in
 #include <signal.h>
 #include <map>
 #include <mutex>

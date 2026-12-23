@@ -10,7 +10,7 @@
 
 #include <chrono>
 #include <condition_variable>
-#include "ra2port/backtrace_port.hpp"
+#include "ra2port/backtrace_port.hpp"   // <execinfo.h>, or its Android stand-in
 #include <map>
 #include <pthread.h>
 #include <mutex>

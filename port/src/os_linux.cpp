@@ -33,9 +33,12 @@ uint64_t thread_id() { return (uint64_t)syscall(SYS_gettid); }
 // calls the original sqrtf@GLIBC_2.2.5; sqrtf was safely re-versioned in 2.43 (the old symbol is
 // still shipped), and the value returned is the same correctly rounded square root.
 extern "C" {
+// Android (lane A1): bionic has no symbol versions; its sqrtf is linked as it is (no --wrap there).
+#if !defined(__ANDROID__)
 __asm__(".symver ra2_sqrtf_old,sqrtf@GLIBC_2.2.5");
 float ra2_sqrtf_old(float);
 float __wrap_sqrtf(float x) { return ra2_sqrtf_old(x); }
+#endif
 }
 
 // No portable way to ask another pthread for its kernel id: the pthread_t value is unique per process.
