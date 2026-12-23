@@ -154,7 +154,7 @@ public class RailEditorActivity extends Activity {
         if (zoom < 50) zoom = 50;
         if (zoom > 200) zoom = 200;
         if (scale < 25) scale = 25;
-        if (scale > 100) scale = 100;
+        if (scale > 250) scale = 250;
         if (opacity < 0) opacity = 0;
         if (opacity > 255) opacity = 255;
     }
@@ -268,7 +268,7 @@ public class RailEditorActivity extends Activity {
         scaleHead.addView(scaleValue);
         zoomBox.addView(scaleHead);
         SeekBar scaleBar = new SeekBar(this);
-        scaleBar.setMax(75);
+        scaleBar.setMax(225);
         scaleBar.setProgress(scale - 25);
         scaleBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {

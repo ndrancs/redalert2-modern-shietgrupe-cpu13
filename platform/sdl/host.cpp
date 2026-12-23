@@ -906,7 +906,7 @@ double rail_ui()
     double scale = (double)picture.h / pic_h;
     return scale > 0 ? scale : 1.0;
 }
-// The rail's own footprint scale (25-100%, command_rail::Config::scale) multiplies the
+// The rail's own footprint scale (25-250%, command_rail::Config::scale) multiplies the
 // width, the grip and the tiles; the tile zoom multiplies only the tiles.
 double rail_scale() { return rail.scale / 100.0; }
 double rail_width() { return kRailWidth * rail_ui() * rail_scale(); }

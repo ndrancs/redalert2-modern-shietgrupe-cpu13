@@ -88,7 +88,7 @@ Config defaults()
 void clamp(Config &config)
 {
     config.zoom = clamp_int(config.zoom, 50, 200);
-    config.scale = clamp_int(config.scale, 25, 100);
+    config.scale = clamp_int(config.scale, 25, 250);
     if (config.opacity > 255) config.opacity = 255;
 }
 

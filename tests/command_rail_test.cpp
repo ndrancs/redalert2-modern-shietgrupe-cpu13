@@ -117,15 +117,17 @@ void test_clamped()
     CHECK(parse("zoom=10").zoom == 50);
     CHECK(parse("opacity=999").opacity == 255);
     CHECK(parse("zoom=137").zoom == 137);
-    // The whole rail can be resized from a quarter to its full footprint.
+    // The whole rail can be resized from a quarter to two and a half times its footprint.
     CHECK(parse("scale=10").scale == 25);
-    CHECK(parse("scale=200").scale == 100);
+    CHECK(parse("scale=200").scale == 200);
+    CHECK(parse("scale=999").scale == 250);
     CHECK(parse("scale=85").scale == 85);
     CHECK(defaults().scale == 100);
     CHECK(resized_scale(80, 20, 20) == 100);
     CHECK(resized_scale(100, -20, -20) == 80);
-    CHECK(resized_scale(95, 20, 20) == 100);
+    CHECK(resized_scale(95, 20, 20) == 115);
     CHECK(resized_scale(30, -20, -20) == 25);
+    CHECK(resized_scale(240, 20, 20) == 250);
 }
 
 // The place, the collapsed state and the colour are read back.
