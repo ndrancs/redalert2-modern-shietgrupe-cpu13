@@ -77,7 +77,17 @@ Took upstream (newer):
 | Host syntax check of the ported `host.cpp` | clean (only a pre-existing g++/MSVC header quirk) |
 | CI `51388519165` (rail + groups port, before the upstream merge) | green (arm64, combined) |
 | `preflight --python` after the merge | `preflight: ok` |
-| CI `51393650840` (merge + preflight fixes) | configure failed: an orphaned Android block inside the Apple branch of `ra2/ra2.cmake` (a merge artifact); fixed in the next commit |
+| CI `51393650840` (merge + preflight fixes) | configure failed: an orphaned Android block inside the Apple branch of `ra2/ra2.cmake` (a merge artifact) |
+| CI `51394559918` (after `09db338`) | configure failed: `ra2_probe.py` kept a stale Android block after upstream unified the target flags (`NameError: target`) |
+| CI `51395862256` (after `8f48738`) | configure failed: `yr_coff` on the Android/ELF link (a name the block defines itself was flagged); the Android host used a missing `make_dirs` |
+| CI `51397606697` (after `d697605`) | in progress |
+
+## Merge artifacts fixed after the merge
+
+- `ra2/ra2.cmake`: an orphaned Android block inside the Apple branch -> CMake "flow control statements are not properly nested". Removed; the Android path is the `RA2_LINUX` branch. Nesting checked statically in all merged CMake files.
+- `ra2/tools/ra2_probe.py`: our old Android block survived upstream's unified `windows/linux/android` parameters and referenced an undefined `target`. Removed; `-ffp-contract=off` kept in the Android branch (aarch64 FMA would change the game's results and saves). Verified locally: `--print-flags --target android` exits 0.
+- `yr/tools/yr_coff.py`: the merge enabled the COFF-copy pass on the Android/ELF link, and its C++-name heuristic flagged an ELF-only alias block that defines the name itself (`_ZN... = Session + 776`). It now only flags names the block does not define. Verified locally: `yr_coff: 2 of 467 units with COFF labels`.
+- `platform/android/host_android.cpp`: `make_dirs` defined locally for the settings folder.
 
 ## Not verified yet
 
