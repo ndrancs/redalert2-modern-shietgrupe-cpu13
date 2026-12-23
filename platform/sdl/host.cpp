@@ -1660,6 +1660,22 @@ void keys_button_tapped() { toolbar_tapped(kKeysButton); }
 // Escape as the keyboard sends it (lane I: the toolbar's Esc and the Skip button over a
 // cutscene, which BinkClass::Play 0x00430430 ends on key 0x81B): a key press and release
 // through SDL's own key events, read at the next event pump like a real key.
+// A key sent by the touch controls is held for a couple of frames: the game may
+// read the key state when it handles the press, and a down+up inside one frame is
+// not a press a player could make (control groups, for one, ignored it).
+struct PendingKeyRelease { SDL_Event event; int frames; };
+std::vector<PendingKeyRelease> pending_key_releases;
+void drain_key_releases()
+{
+    for (size_t i = 0; i < pending_key_releases.size();) {
+        if (--pending_key_releases[i].frames <= 0) {
+            SDL_PushEvent(&pending_key_releases[i].event);
+            pending_key_releases.erase(pending_key_releases.begin() + (long)i);
+        } else {
+            ++i;
+        }
+    }
+}
 void press_key(SDL_Keycode key, SDL_Scancode code, const char *name)
 {
     fprintf(stderr, "host: %s pressed (touch control)\n", name);
@@ -1672,7 +1688,7 @@ void press_key(SDL_Keycode key, SDL_Scancode code, const char *name)
     SDL_PushEvent(&e);
     e.type = SDL_EVENT_KEY_UP;
     e.key.down = false;
-    SDL_PushEvent(&e);
+    pending_key_releases.push_back({e, 2});
 }
 void press_escape() { press_key(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, "Escape"); }
 // A modifier held for a toggle: down while any toggle that holds it is on.
@@ -2155,6 +2171,7 @@ void resume_unreported_foreground()
 
 void pump_events()
 {
+    drain_key_releases();
     PerfGuard perf(&stats_input_accum);
     post_nsevent_keys();
     release_held_buttons();
