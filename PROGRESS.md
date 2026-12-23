@@ -1002,6 +1002,13 @@ in the host step because mod_strings_test did not supply the Linux stubs
 port_core needs - fixed in ee770f7, mirroring mod_asset_precedence_test).
 
 Batch 2/3 receipts since the last session block:
+- C1-C10 on the command rail: b99533c (the fork's wave/c1-c10-tap-assign branch,
+  4b7b6b4, cherry-picked onto android-port). Group tiles no longer inject digit
+  keys: they call the game's group command natively (ra2_native_control_group in
+  the YR/RA2 glue), tap assigns, hold recalls, C10 is distinct, and the Ctrl/key
+  timing dependency is gone. Host rail test, preflight with the Ares fixups and
+  the yr_app_hooks glue object green; run 51352658661 green; installed on the
+  phone as RA2Native-phobos-b99533c1209f.apk.
 - Android folder-import crash (the B13 device diagnostics: UnsatisfiedLinkError
   for RA2Activity.nativeFolderChosen): ef8324f. The combined engine's
   localization pass (llvm-objcopy -G) made the JNI entry point local, so the APK
