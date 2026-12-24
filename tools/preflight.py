@@ -65,6 +65,7 @@ TESTS = [
     dict(name='yr_shield_test'),
     dict(name='yr_trajectory_test'),
     dict(name='yr_ini_inherit_test'),
+    dict(name='yr_mod_ini_helpers_test'),
     dict(name='yr_ext_map_test'),
     dict(name='yr_ext_save_test'),
     dict(name='yr_weapon_test'),

@@ -3,6 +3,9 @@
 // auto-detection, Ares/Phobos INI syntax (`+`, `[Child]:[Base]`, duplicate key
 // override), and recursive `[#include]` / `[$Include]` loading.
 // Every hook is gated on ra2port_mod_active() so vanilla RA2/YR is unchanged.
+// Uses pure C storage (no C++ STL headers) because yr_units_objs defines WIN32
+// under NDK libc++, which pulls in locale_win32.h if <vector>/<set>/<string>
+// are included.
 #include "always.h"
 #include "globals.h"
 #include "_mixfile.h"
@@ -15,14 +18,9 @@
 #include "yr_mod_ini_helpers.hpp"
 
 #include <dirent.h>
-#include <algorithm>
-#include <cctype>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <set>
-#include <string>
-#include <vector>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 extern "C" int ra2port_mod_active();
 extern "C" const char *ra2port_mod_root();
@@ -41,35 +39,57 @@ bool equals_ignore_case(const char *a, const char *b)
     return *a == '\0' && *b == '\0';
 }
 
-std::string lower_trim(const char *raw)
+void lower_trim_copy(const char *raw, char *out, size_t cap)
 {
-    if (!raw) return std::string();
-    std::string s(raw);
-    size_t first = s.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) return std::string();
-    size_t last = s.find_last_not_of(" \t\r\n");
-    s = s.substr(first, last - first + 1);
-    for (size_t i = 0; i < s.size(); ++i) s[i] = yr_mod_ini::to_lower_ascii(s[i]);
-    return s;
+    if (!out || cap == 0) return;
+    if (!raw) { out[0] = '\0'; return; }
+    yr_mod_ini::copy_trimmed(raw, raw + strlen(raw), out, cap);
+    for (size_t i = 0; out[i] != '\0'; ++i) {
+        out[i] = yr_mod_ini::to_lower_ascii(out[i]);
+    }
 }
 
-std::string trim_copy(const char *raw)
+struct ModMixEntry {
+    int num;
+    char name[64];
+};
+
+int compare_mix_entry(const void *pa, const void *pb)
 {
-    if (!raw) return std::string();
-    std::string s(raw);
-    size_t first = s.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) return std::string();
-    size_t last = s.find_last_not_of(" \t\r\n");
-    return s.substr(first, last - first + 1);
+    const ModMixEntry *a = static_cast<const ModMixEntry *>(pa);
+    const ModMixEntry *b = static_cast<const ModMixEntry *>(pb);
+    if (a->num != b->num) return (b->num - a->num);
+    return strcmp(a->name, b->name);
 }
 
-void collect_section_values(INIClass &ini, const char *section_name, std::vector<std::string> &out)
+bool contains_string(const char list[][256], int count, const char *needle)
+{
+    for (int i = 0; i < count; ++i) {
+        if (strcmp(list[i], needle) == 0) return true;
+    }
+    return false;
+}
+
+bool contains_suffix(const char list[][3], int count, const char suf[3])
+{
+    for (int i = 0; i < count; ++i) {
+        if (list[i][0] == suf[0] && list[i][1] == suf[1]) return true;
+    }
+    return false;
+}
+
+void collect_section_values(INIClass &ini, const char *section_name,
+                            char out[][256], int *count, int max_count)
 {
     INIClass::INISection *sec = ini.Find_Section(section_name);
     if (!sec) return;
     INIClass::INIEntry *entry = sec->EntryList.First();
-    while (entry && entry->Is_Valid()) {
-        if (entry->Value && *entry->Value) out.push_back(trim_copy(entry->Value));
+    while (entry && entry->Is_Valid() && *count < max_count) {
+        if (entry->Value && *entry->Value) {
+            yr_mod_ini::copy_trimmed(entry->Value, entry->Value + strlen(entry->Value),
+                                     out[*count], 256);
+            if (out[*count][0] != '\0') ++(*count);
+        }
         entry = entry->Next();
     }
 }
@@ -85,13 +105,12 @@ void Yr_Mod_Mount_Expansion_Mixes()
     DIR *dir = opendir(root);
     if (!dir) return;
 
-    struct MixEntry {
-        int num;
-        std::string name;
-    };
-    std::vector<MixEntry> mixes;
-    std::vector<std::string> extra_mixes;
-    std::set<std::string> suffixes;
+    ModMixEntry mixes[128];
+    int mix_count = 0;
+    char extra_mixes[16][64];
+    int extra_count = 0;
+    char suffixes[32][3];
+    int suffix_count = 0;
 
     while (struct dirent *ent = readdir(dir)) {
         const char *name = ent->d_name;
@@ -99,53 +118,69 @@ void Yr_Mod_Mount_Expansion_Mixes()
         char suffix[3] = {};
         int num = 0;
         if (yr_mod_ini::is_numbered_expansion_mix(name, suffix, &num)) {
-            mixes.push_back(MixEntry{num, name});
-            suffixes.insert(std::string(suffix));
+            if (mix_count < 128) {
+                mixes[mix_count].num = num;
+                strncpy(mixes[mix_count].name, name, sizeof(mixes[mix_count].name) - 1);
+                mixes[mix_count].name[sizeof(mixes[mix_count].name) - 1] = '\0';
+                ++mix_count;
+            }
+            if (!contains_suffix(suffixes, suffix_count, suffix) && suffix_count < 32) {
+                suffixes[suffix_count][0] = suffix[0];
+                suffixes[suffix_count][1] = suffix[1];
+                suffixes[suffix_count][2] = '\0';
+                ++suffix_count;
+            }
         } else if (equals_ignore_case(name, "ares.mix")) {
-            extra_mixes.push_back(std::string(name));
+            if (extra_count < 16) {
+                strncpy(extra_mixes[extra_count], name, sizeof(extra_mixes[extra_count]) - 1);
+                extra_mixes[extra_count][sizeof(extra_mixes[extra_count]) - 1] = '\0';
+                ++extra_count;
+            }
         } else if (yr_mod_ini::is_rules_suffix_ini(name, suffix)) {
-            suffixes.insert(std::string(suffix));
+            if (!contains_suffix(suffixes, suffix_count, suffix) && suffix_count < 32) {
+                suffixes[suffix_count][0] = suffix[0];
+                suffixes[suffix_count][1] = suffix[1];
+                suffixes[suffix_count][2] = '\0';
+                ++suffix_count;
+            }
         }
     }
     closedir(dir);
 
-    std::sort(mixes.begin(), mixes.end(), [](const MixEntry &a, const MixEntry &b) {
-        if (a.num != b.num) return a.num > b.num;
-        return a.name < b.name;
-    });
-    for (size_t i = 0; i < mixes.size(); ++i) {
-        MFCD *m = new MFCD(mixes[i].name.c_str(), &FastKey);
+    if (mix_count > 1) qsort(mixes, static_cast<size_t>(mix_count), sizeof(ModMixEntry), compare_mix_entry);
+    for (int i = 0; i < mix_count; ++i) {
+        MFCD *m = new MFCD(mixes[i].name, &FastKey);
         if (m) {
             ExpandMix.Add(m);
-            fprintf(stderr, "mod: mounted expansion archive %s\n", mixes[i].name.c_str());
+            fprintf(stderr, "mod: mounted expansion archive %s\n", mixes[i].name);
         }
     }
-    for (size_t i = 0; i < extra_mixes.size(); ++i) {
-        MFCD *m = new MFCD(extra_mixes[i].c_str(), &FastKey);
+    for (int i = 0; i < extra_count; ++i) {
+        MFCD *m = new MFCD(extra_mixes[i], &FastKey);
         if (m) {
             ExpandMix.Add(m);
-            fprintf(stderr, "mod: mounted extension archive %s\n", extra_mixes[i].c_str());
+            fprintf(stderr, "mod: mounted extension archive %s\n", extra_mixes[i]);
         }
     }
 
     static const char *const kStems[] = {"RULES", "ART", "AI", "SOUND", "EVA", "THEME", "MPMODES"};
-    for (std::set<std::string>::const_iterator it = suffixes.begin(); it != suffixes.end(); ++it) {
-        char up[3] = {
-            static_cast<char>(std::toupper(static_cast<unsigned char>((*it)[0]))),
-            static_cast<char>(std::toupper(static_cast<unsigned char>((*it)[1]))),
-            '\0'
-        };
+    for (int i = 0; i < suffix_count; ++i) {
+        char c1 = suffixes[i][0];
+        char c2 = suffixes[i][1];
+        if (c1 >= 'a' && c1 <= 'z') c1 = static_cast<char>(c1 - 'a' + 'A');
+        if (c2 >= 'a' && c2 <= 'z') c2 = static_cast<char>(c2 - 'a' + 'A');
+        char up[3] = {c1, c2, '\0'};
         for (size_t s = 0; s < sizeof(kStems) / sizeof(kStems[0]); ++s) {
             char canon[64];
             char alt[64];
-            std::snprintf(canon, sizeof(canon), "%sMD.INI", kStems[s]);
-            std::snprintf(alt, sizeof(alt), "%s%s.INI", kStems[s], up);
+            snprintf(canon, sizeof(canon), "%sMD.INI", kStems[s]);
+            snprintf(alt, sizeof(alt), "%s%s.INI", kStems[s], up);
             if (CCFileClass(alt).Is_Available(0)) {
                 ra2port_add_mod_rename(canon, alt);
             }
         }
         char theme_mix[64];
-        std::snprintf(theme_mix, sizeof(theme_mix), "THEME%s.MIX", up);
+        snprintf(theme_mix, sizeof(theme_mix), "THEME%s.MIX", up);
         if (RawFileClass(theme_mix).Is_Available()) {
             ra2port_add_mod_rename("THEMEMD.MIX", theme_mix);
         }
@@ -154,7 +189,7 @@ void Yr_Mod_Mount_Expansion_Mixes()
 
 void Yr_Mod_INI_Rewrite_Plus_Key(char *key, size_t cap)
 {
-    if (!ra2port_mod_active() || !key || std::strcmp(key, "+") != 0) return;
+    if (!ra2port_mod_active() || !key || strcmp(key, "+") != 0) return;
     static unsigned long counter = 0;
     yr_mod_ini::format_auto_key(counter++, key, cap);
 }
@@ -166,14 +201,14 @@ void Yr_Mod_INI_Parse_Header(const char *line,
     if (!ra2port_mod_active()) {
         if (base_out && base_cap > 0) base_out[0] = '\0';
         char tmp[512];
-        std::strncpy(tmp, line ? line : "", sizeof(tmp) - 1);
+        strncpy(tmp, line ? line : "", sizeof(tmp) - 1);
         tmp[sizeof(tmp) - 1] = '\0';
         char *p = tmp;
         while (*p && yr_mod_ini::is_space_ascii(*p)) ++p;
         if (*p == '[') {
-            char *close = std::strchr(p + 1, ']');
+            char *close = strchr(p + 1, ']');
             if (close) *close = '\0';
-            yr_mod_ini::copy_trimmed(p + 1, p + 1 + std::strlen(p + 1), section_out, sec_cap);
+            yr_mod_ini::copy_trimmed(p + 1, p + 1 + strlen(p + 1), section_out, sec_cap);
         } else if (section_out && sec_cap > 0) {
             section_out[0] = '\0';
         }
@@ -223,22 +258,31 @@ int Yr_Mod_INI_Override_Existing(INIClass::INISection *secptr, const char *key, 
 void Yr_Mod_INI_Process_Includes(CCINIClass &ini)
 {
     if (!ra2port_mod_active()) return;
-    std::set<std::string> visited;
+    static const int kMaxIncludes = 128;
+    char visited[kMaxIncludes][256];
+    int visited_count = 0;
     int loaded = 0;
     bool progress = true;
-    while (progress && loaded < 128) {
+    while (progress && loaded < kMaxIncludes) {
         progress = false;
-        std::vector<std::string> candidates;
-        collect_section_values(ini, "#include", candidates);
-        collect_section_values(ini, "$Include", candidates);
-        for (size_t i = 0; i < candidates.size(); ++i) {
-            std::string key = lower_trim(candidates[i].c_str());
-            if (key.empty() || !visited.insert(key).second) continue;
-            if (++loaded > 128) break;
-            CCFileClass inc_file(candidates[i].c_str());
+        char candidates[kMaxIncludes][256];
+        int cand_count = 0;
+        collect_section_values(ini, "#include", candidates, &cand_count, kMaxIncludes);
+        collect_section_values(ini, "$Include", candidates, &cand_count, kMaxIncludes);
+        for (int i = 0; i < cand_count; ++i) {
+            char key[256];
+            lower_trim_copy(candidates[i], key, sizeof(key));
+            if (key[0] == '\0' || contains_string(visited, visited_count, key)) continue;
+            if (visited_count < kMaxIncludes) {
+                strncpy(visited[visited_count], key, 255);
+                visited[visited_count][255] = '\0';
+                ++visited_count;
+            }
+            if (++loaded > kMaxIncludes) break;
+            CCFileClass inc_file(candidates[i]);
             if (inc_file.Is_Available(0)) {
                 ini.INIClass::Load(inc_file, false);
-                fprintf(stderr, "mod: included INI %s\n", candidates[i].c_str());
+                fprintf(stderr, "mod: included INI %s\n", candidates[i]);
                 progress = true;
             }
         }
