@@ -2758,6 +2758,120 @@
    "old": "\t\tSwizzle_Pointer((void **)&unknown_18);",
    "new": "\t\tif (unknown_18 != 0) Swizzle_Pointer((void **)&unknown_18);   /* NATIVE: a 4-byte int here, swizzled as a pointer; see this row's why */",
    "why": "The YR twin of the RA2 tree's lane P4 (ra2/fixups.json, 'src/object.cpp', ObjectClass::Load 0x005D4760; here GAMEMD 0x005F5E80). AbstractClass +0x18 is a 4-byte int natively, and ObjectClass::Load swizzles it as a pointer, so Swizzle reads the int and the LONG RefCount after it as one 8-byte id. With unknown_18 = 0 and RefCount = 2 that id is 0x200000000, which matches no object, and SwizzleManagerClass::Reset raises SIGFPE: 'swizzle: unmatched id 0x200000000 ... field in ... (+0x28)'. Reported as meastes/redalert2-modern#10 by wormeyman on a Soviet 01 save made by this build; reproduced here on the owner's SAVE5410.SAV, 8 unmatched fields at +0x28, signal 8 at pthread_kill. The original swizzles ObjectClass +0x18 as a pointer (gamemd.exe 0x005F5EBE, lea ecx,[esi+0x18], the fourth of the five Swizzle calls beside Next/Tag/AttachedBomb/Parachute), so the field is pointer-sized there and the decompiler typed it int. The original's Swizzle of a null pointer returns S_OK without adding a request, so skipping the call for 0 keeps its behaviour exactly; no code stores a non-zero value there (abstract.cpp's constructor initialises it to 0 and nothing else writes AbstractClass::unknown_18; the unknown_18 in ebolt.cpp is EBoltClass's own field). This is the shape lane P4 chose for RA2 on 2026-12-08, and RA2 has carried it since."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tint * result = (int *)GetWindowLongA(window, 8);\n\tswitch (message) {\n\t\tcase 0x497:",
+   "new": "\tintptr_t * result = (intptr_t *)GetWindowLongA(window, 8); // native: pointer width\n\tswitch (message) {\n\t\tcase 0x497:",
+   "why": "PR #8, as above: Movie_List_Dialog_Proc (0x0052D870) reads the slot at pointer width. The two other procs in this unit that read a slot as int * (FUN_0052D790's and the camera's) store small ints and keep int."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\t\t\tint data = SendMessage(list, LB_GETITEMDATA, sel, 0);",
+   "new": "\t\t\tintptr_t data = SendMessage(list, LB_GETITEMDATA, sel, 0); // native: pointer width",
+   "why": "PR #8, as above: the list's item data is the MovieUnlockableInfo * that Fill_Movie_List stored (LB_SETITEMDATA 0x19A), so the row the player picked reaches the dialog's caller whole."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "void FUN_005312A0(void);\n",
+   "new": "void FUN_005312A0(void);\nextern \"C\" bool ra2port_mod_skip_startup(void);   // port_core.cpp: mod.ini [Mod] SkipStartup\n",
+   "why": "A mod's launcher (mod.ini [Mod] SkipStartup, platform/sdl/mod_import.hpp): the declaration."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tPlay_Movie(\"EA_WWLOGO\", THEME_NONE, 1, 1, 1, 0);\n\tFUN_005312A0();\n",
+   "new": "\tif (!ra2port_mod_skip_startup()) {\n\t\tPlay_Movie(\"EA_WWLOGO\", THEME_NONE, 1, 1, 1, 0);\n\t\tFUN_005312A0();\n\t}\n",
+   "why": "A mod's launcher (mod.ini [Mod] SkipStartup, platform/sdl/mod_import.hpp): no logo movie or \"Loading...\" start-up screen, as the CnCNet spawner (cncnet5.dll patches the calls at 0x52C5EE and 0x52C5F3 to return at once)."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tif (Special.IsFromInstall) {\n\t\tPlay_Movie(\"A00_F00E\"",
+   "new": "\tif (Special.IsFromInstall && !ra2port_mod_skip_startup()) {\n\t\tPlay_Movie(\"A00_F00E\"",
+   "why": "A mod's launcher (mod.ini [Mod] SkipStartup, platform/sdl/mod_import.hpp): no install intro movie (the spawner's patch at 0x52CB69)."
+  },
+  {
+   "file": "src/trigtype.cpp",
+   "old": "\t\t\tHouse = HouseTypes[HouseTypeClass::From_Name(token)];\n",
+   "new": "\t\t\tint house_index = HouseTypeClass::From_Name(token);\n\t\t\tif (house_index < 0) fprintf(stderr, \"TriggerType '%s' refers to a house named '%s', which does not exist; read as <none>\\n\", Name(), token);\n\t\t\tHouse = HouseTypes[house_index < 0 ? HOUSE_FIRST : house_index];\n",
+   "why": "A trigger owned by a country the rules do not have (a YR map's YuriCountry under Mental Omega, which renames the countries): From_Name gives -1 and HouseTypes[-1] is read from before the list. Ares logs it (Bugfixes.Safeguards.cpp, 0x7272B5) and leaves no house, which TriggerClass::Spring then reads through (a crash on Windows too; its message asks for <none>); here it is read as <none> is (the first house), so nothing after it meets a null. Found on an iPad: a map pack's maps under Mental Omega crashed the skirmish start, then its first frame."
+  },
+  {
+   "file": "src/scenario.cpp",
+   "old": "\t\t\tHouseClass * house = HouseClass::FindByCountryIndex(tt->Class->FirstTrigger->House->House);\n",
+   "new": "\t\t\tTriggerTypeClass * first = tt->Class->FirstTrigger;\n\t\t\tHouseClass * house = first != NULL && first->House != NULL ? HouseClass::FindByCountryIndex(first->House->House) : NULL;\n",
+   "why": "A house tag whose trigger has no house (src/trigtype.cpp: an unknown country is none) or no trigger is not given to a house, as Ares has it, instead of reading through null."
+  },
+  {
+   "file": "src/scenario.cpp",
+   "old": "\t\t\tHouseClass * owner = HouseClass::FindByCountryIndex(tp->FirstTrigger->House->HeapID);\n\t\t\towner->Blockage++;\n",
+   "new": "\t\t\tHouseClass * owner = tp->FirstTrigger != NULL && tp->FirstTrigger->House != NULL ? HouseClass::FindByCountryIndex(tp->FirstTrigger->House->HeapID) : NULL;\n\t\t\tif (owner != NULL) owner->Blockage++;\n",
+   "why": "The win-blocking tags' owner, likewise: no trigger, no house, or no such house in the game blocks nobody (src/tag.cpp's release already checks the house)."
+  },
+  {
+   "file": "src/scenario.cpp",
+   "old": "\tCCINIClass ini;\n\tCCFileClass file(fname);\n",
+   "new": "\tCCINIClass ini;\n\tchar const *Yr_Mod_Scenario(char const *fname);   // NATIVE (lane C16): glue/yr_game_mode.cpp\n\tCCFileClass file(Yr_Mod_Scenario(fname));\n",
+   "why": "Native addition (lane C16, mod game modes; not original behaviour): Read_Scenario_INI 0x00686730 reads a skirmish or multiplayer map merged with the mod's game mode (a mod launcher's map code, as a CnCNet client writes spawnmap.ini: the mode's INI/Map Code/<mode>.ini, then the checked options' INIs; port/src/mod_game_mode.cpp). Scen->ScenarioName keeps the map's own name. Unchanged without a mod, in a campaign, or for a mod without game modes."
+  },
+  {
+   "file": "src/scenario.cpp",
+   "old": "\t\tif (VisibleRect.Width != Options.ShellWidth && VisibleRect.Height != Options.ShellHeight) {\n",
+   "new": "\t\tif (VisibleRect.Width != Options.ShellWidth || VisibleRect.Height != Options.ShellHeight) {   /* NATIVE (lane A3) */\n",
+   "why": "Bug fix (original quirk, gamemd.exe 0x006842F0 has it): Toggle_Display_Mode going back to the menus switched to the shell's 800x600 only when both the width and the height differed (&&). The original's modes never shared a side with 800x600, but a phone plays at a width by 600 (lane A3, Android: 1200x600 on a Xiaomi Mi 9, 1376x600 at 21:9), so after a game the menus stayed at the play size with their controls laid out for 800x600 at the left and the backdrop missing. Either side differing switches back (||)."
+  },
+  {
+   "file": "src/session.cpp",
+   "old": "\t\tFindClose(handle);\n\t}\n}\n\n// FUNCTION: GAMEMD 0x0069A1F0",
+   "new": "\t\tFindClose(handle);\n\t}\n\n\tvoid Yr_Mod_Add_Maps(DynamicVectorClass<MultiMission *> & scenarios);   // NATIVE (lane C16): glue/yr_game_mode.cpp\n\tYr_Mod_Add_Maps(Scenarios);\n}\n\n// FUNCTION: GAMEMD 0x0069A1F0",
+   "why": "Native addition (lane C16, mod maps; not original behaviour): Read_Scenario_Descriptions 0x00699980 also lists the running mod's CnCNet client maps (its maps list's [MultiMaps], e.g. INI/MPMaps.ini and Maps/Standard/*.map, which its client hands the game one at a time as spawnmap.ini), in place of the game's own list when the mod has one (as its client offers only its maps); port/src/mod_game_mode.cpp ra2port_mod_map. Without a client list it drops a listed map that cannot be read (a mod's maps MIX replacing the stock one whose MISSIONSMD.PKT still names it), which otherwise stopped the skirmish with \"unable to read scenario\". Unchanged without a mod."
+  },
+  {
+   "file": "src/netdlg2.cpp",
+   "old": "DisplayGameopts(window, 1);",
+   "new": "DisplayGameopts(window, 1);\n\t\t{ void Yr_Mod_Lobby_Notice(HWND window); Yr_Mod_Lobby_Notice(window); }   // NATIVE (lane C16): glue/yr_game_mode.cpp",
+   "why": "Native addition (lane C16, mod game modes; not original behaviour): the network game setup screens (Options_Dialog_Proc's set-up, which the host screen's procedure passes on, and MPlayer_Guest_Dialog_Proc's) show a notice in their message list when the running mod merges a game mode into the maps: each computer merges its own choice (Options > Enhancements > Mod settings) and nothing sends it to the other players, so different choices go out of sync. The notice names this computer's mode and options and asks every player to choose the same. Unchanged without a mod with game modes, and in a skirmish."
+  },
+  {
+   "file": "src/ldprgmgr.cpp",
+   "old": "\t\t\tif (entry->Text48.length() != 0 && entry->Text44.length() != 0) {",
+   "new": "\t\t\tif (entry != NULL && entry->Text48.length() != 0 && entry->Text44.length() != 0) {",
+   "why": "the owner's crash of 2026-12-12: any skirmish whose game mode is not plain Battle dereferences a null pointer here and dies with SIGSEGV at 0x70. LoadProgressMgr::Draw's non-campaign branch asks the co-op campaign table for the scenario (CoopCampSource_0049E4F0::FUN_0049E400, src/coopcamp.cpp) and treats the answer as an entry even when the lookup found nothing: the function leaves its out pointer alone and returns false, so `entry` is still NULL and `entry->Text48` is 0x70. The branch is entered whenever Session.MPGameMode->vt_entry_08() is true, which is MultiplayerGameMode's own default (src/multiplayer.cpp) and true for every mode but MultiplayerBattle, so a skirmish started in any other mode reads past a null entry; the campaign path returns earlier and the Battle mode skips the block, which is why plain skirmishes and campaign missions play. Skipping the block when nothing was found is what the code already does for a map that is not a co-op map (`if (found == false)` below it), so the check only removes the fault. Lane P111: that default was the tree's mislabel (the row on MultiplayerGameMode::vt_entry_04/vt_entry_08 above); with gamemd.exe's false there the branch is entered only by MPCooperative, and this check stays as a safety net for a co-op game on a map the co-op table does not list."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\tint units = UQuantity.Value(Rule->BaseUnit[1]->HeapID) + UQuantity.Value(Rule->BaseUnit[0]->HeapID) +\n\t\t\t            UQuantity.Value(Rule->BaseUnit[2]->HeapID);\n",
+   "new": "\t\t\tint units = 0;\n\t\t\tint base_unit = 0;\n\t\t\twhile (base_unit < Rule->BaseUnit.Count()) {\n\t\t\t\tif (Rule->BaseUnit[base_unit] != NULL) units += UQuantity.Value(Rule->BaseUnit[base_unit]->HeapID);\n\t\t\t\tbase_unit++;\n\t\t\t}\n",
+   "why": "The short game's defeat check counted the first three [General] BaseUnit= MCVs only (the stock sides'); a fourth side's (Mental Omega's Foehn, FMCV) player owned none of them and no building on the first frame, and lost at once. Every BaseUnit counts, as Ares has it (Ext/House/Hooks.cpp, 0x4F8EBD); the stock list is three, so the stock games are unchanged. Found on an iPad: a Mental Omega skirmish ended in defeat as it began."
+  },
+  {
+   "file": "src/spawnmanager.cpp",
+   "old": "\tint delay = (Owner->Strength > 0 && Owner->IsActive) ? 0 : RegenRate;",
+   "new": "\tif (!GameActive) {\n\t\tfor (int index = SpawnedNodes.Count() - 1; index >= 0; index--) {\n\t\t\tSpawnedNodes[index]->Status = SPAWN_DEAD;\n\t\t\tSpawnedNodes[index]->Unit = 0;\n\t\t}\n\t\treturn;\n\t}\n\tint delay = (Owner->Strength > 0 && Owner->IsActive) ? 0 : RegenRate;",
+   "why": "Native fix (the user's iPad, 2026-12-20: a crash leaving a Mental Omega game for the launcher): at the game's end Prog_End clears GameActive and then deletes the objects left from the last game; a carrier's deletion reaches KillNodes through Detach (SpawnManagerClass::UnlinkPointer), which sent its airborne spawns to Kamikaze::Add and so AircraftClass::Crash, whose landing-zone search (FootClass::Is_LZ_Clear) read the map already freed. ~SpawnManagerClass already skips KillNodes once GameActive is false; this gives the other route the same rule: the nodes are only marked dead, and the spawns are deleted with every other object. In play (GameActive true) nothing changes."
+  },
+  {
+   "file": "src/taction.cpp",
+   "old": "\tWeaponTypeClass * weapon_type = Weapons[WeaponTypeClass::From_Name(\"ChemLauncher\")];\n",
+   "new": "\tint chem_index = WeaponTypeClass::From_Name(\"ChemLauncher\");\n\tif (chem_index < 0 || chem_index >= Weapons.Count()) return(false);   /* native: a mod without ChemLauncher */\n\tWeaponTypeClass * weapon_type = Weapons[chem_index];\n",
+   "why": "Native guard (2026-12-20, the same check: neither Mental Omega nor Red Resurrection has a ChemLauncher weapon): a map's chem missile action indexed Weapons with -1 and read a junk weapon. Now the action does nothing (false, as when no bullet is made). With the game's own data nothing changes."
+  },
+  {
+   "file": "hdr/typelist.h",
+   "old": "template<typename T>\ninline T const TypeList<T>::Pick(int index) const\n{\n\treturn(*this)[(unsigned)index % (unsigned)Count()];\n}\n",
+   "new": "// An empty list's pick (a weapon without Report=, a unit without DieSound=): none, not an index modulo 0 (on\n// ARM a division by 0 gives 0 and no trap, so an element far past the list was read).\ntemplate<typename T> struct TypeListNone { static T value() { return T(); } };\ntemplate<typename T> struct TypeListNone<T *> { static T * value() { return 0; } };\ntemplate<> struct TypeListNone<int> { static int value() { return -1; } };     // a sound list: VOC_NONE\n\ntemplate<typename T>\ninline T const TypeList<T>::Pick(int index) const\n{\n\tif (Count() <= 0) return TypeListNone<T>::value();\n\treturn(*this)[(unsigned)index % (unsigned)Count()];\n}\n",
+   "why": "Pick on an empty list (15 callers: weapon Report= sounds, voices, DieSound=, Explosion=, DestroyAnim=, DeadBodies=, WeatherConClouds=) took an index modulo 0, which on ARM is 0 with no trap and read past the list: Mental Omega's Mercury cannon (no Report=) crashed. Empty now gives none: -1 for a sound list (VocClass ignores it), NULL for a type (AnimClass skips a NULL type). The call sites that already check Count() first (src/building.cpp's DestroyAnim=, src/techno.cpp's weapon Sound= and DieSound=, and others) keep their guards; this covers the ones without one, such as src/droppod.cpp's weapon Sound=."
+  },
+  {
+   "file": "hdr/vector.h",
+   "old": "#include <cstring>\n#include <new.h>\n",
+   "new": "#include <cstring>\n#include <cstdio>   /* native: VectorClass::Out_Of_Range's log line */\n#include <new.h>\n",
+   "why": "Native: fprintf for the out-of-range row below."
+  },
+  {
+   "file": "hdr/vector.h",
+   "old": "\t\tT & operator[](int index) {return(Vector[index]);};\n\t\tT const & operator[](int index) const {return(Vector[index]);};\n",
+   "new": "\t\t/* native: an index outside the vector (a type looked up by a name nothing defines: From_Name's -1) gives an\n\t\t   empty element, not the memory before or after it; AnimClass already ends itself for a NULL type */\n\t\tT & operator[](int index) {if ((unsigned)index >= (unsigned)VectorMax) return(Out_Of_Range(index, VectorMax)); return(Vector[index]);};\n\t\tT const & operator[](int index) const {if ((unsigned)index >= (unsigned)VectorMax) return(Out_Of_Range(index, VectorMax)); return(Vector[index]);};\n\t\tstatic T & Out_Of_Range(int index, int count) {\n\t\t\tstatic bool told = false;   /* once per element type: the log shows it, the game goes on; &list[0] of an empty list (a loop over none: hashtable.h) is no miss */\n\t\t\tif (!told && !(index == 0 && count == 0)) { told = true; fprintf(stderr, \"vector: index %d outside a list of %d (%s): an empty element used\\n\", index, count, __PRETTY_FUNCTION__); }\n\t\t\tstatic T none; none = T(); return(none);\n\t\t};\n",
+   "why": "Native fix (2026-12-20; the user's iPad crashed when a Mental Omega pulse cannon fired): the game looks up some types by a fixed name and indexes its type lists with the result (AnimTypes[Anim_From_Name(\"PULSBALL\")]); a name the rules do not define answers -1, and the original read the pointer stored before the list, a junk type that crashed. Mods leave out names the code expects (Mental Omega: PULSBALL, DROPLAND, CARYLAND; Red Resurrection: METSMALL), and the original rules themselves comment out METLARGE and METSMALL (the meteor shower) and FIRE3. Out of range now gives an empty element (NULL for the type lists), and AnimClass's constructor already deletes an animation whose type is NULL, so a missing animation is simply not shown. Within range nothing changes."
   }
  ]
 }
