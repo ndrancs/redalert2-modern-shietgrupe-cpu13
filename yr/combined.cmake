@@ -361,11 +361,24 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     set(out "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.o")
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
          CONTENT "$<JOIN:${ra2_one_inputs_${engine}},\n>\n")
+    set(ra2_one_localize_cmd "")
     if(ANDROID)
       set(ra2_one_r_link_args
           "-Wl,@${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
           "-Wl,@${ra2_one_alias_${engine}}"
           "-Wl,--allow-multiple-definition")
+      # Localize every global symbol except this engine's entry, private DSO handle, and
+      # section markers (llvm-objcopy -G), matching macOS/iOS -exported_symbol so RA2 and YR
+      # static objects (e.g. ra2port::host_path dir_cache, init glue) never collide or shadow.
+      set(ra2_one_localize_flags "")
+      foreach(sym ra2_engine_main_${engine} __dso_handle_${engine}_begin
+                  ${engine}_text_begin ${engine}_text_end
+                  ${engine}_data_begin ${engine}_data_end
+                  ${engine}_bss_begin ${engine}_bss_end
+                  ${engine}_common_begin ${engine}_common_end)
+        list(APPEND ra2_one_localize_flags "--keep-global-symbol=${sym}")
+      endforeach()
+      set(ra2_one_localize_cmd COMMAND "${CMAKE_OBJCOPY}" ${ra2_one_localize_flags} "${out}")
     else()
       set(ra2_one_r_link_args
           "-Wl,-filelist,${CMAKE_CURRENT_BINARY_DIR}/${engine}-engine-one.filelist"
@@ -378,6 +391,7 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
       COMMAND "${CMAKE_CXX_COMPILER}" ${ra2_one_r_target} ${ra2_one_r_link_args} -r -nostdlib -o "${out}"
       COMMAND "${CMAKE_OBJCOPY}" --redefine-sym "ra2_engine_main=ra2_engine_main_${engine}"
               --redefine-sym "__dso_handle=__dso_handle_${engine}_begin" "${out}"
+      ${ra2_one_localize_cmd}
       COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/yr/tools/defer_initializers.py"
               --object "${out}" --section "__${engine}e_init"
       DEPENDS ${ra2_one_inputs_${engine}} "${ra2_one_alias_${engine}}" ${ra2_one_after_${engine}}
@@ -396,6 +410,8 @@ if(RA2_NATIVE_ONE_EXECUTABLE)
     target_link_options(ra2yr-one PRIVATE "LINKER:--allow-multiple-definition" "LINKER:--no-dependent-libraries")
     # Keep the active launcher activity's JNI entry point exported in libmain.so.
     target_link_options(ra2yr-one PRIVATE "-Wl,--undefined=Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen")
+    # Keep linker-synthesized __start_/__stop_ sections (ra2e_init, yre_init, ra2_init_array, yr_init_func).
+    target_link_options(ra2yr-one PRIVATE "-Wl,-z,nostart-stop-gc")
   else()
     add_executable(ra2yr-one "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp" ${ra2_engine_hostos} ${ra2_one_engine_objects})
   endif()

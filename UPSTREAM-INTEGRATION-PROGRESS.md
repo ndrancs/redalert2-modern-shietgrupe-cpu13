@@ -96,7 +96,9 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51530492562` (after `d034430`) | **green** (`arm64` 5m15s, `combined` 7m06s — 0 original-layout problems with `llvm-mingw` Clang 21+) |
 | CI `51531612244` (`android-upstream-next`, `d034430`) | `arm64` ✓, `combined` ✓, `apk: assembleDebug` ✓ (`libmain.so` carries both games); caught missing `Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen` export (mismatch between upstream `host_android.cpp` and active `RA2.RA2Activity`) |
 | CI `51534270381` (`android-upstream-next`, `5dfc9fd`) | `arm64` ✓ (5m33s), `combined` ✓ (6m24s), `apk: assembleDebug` ✓ (rerun after transient Maven 429); `llvm-nm` guard hit exit 74 (`EX_IOERR` / broken pipe when `grep -q` closed stdout early under `pipefail` after matching the exported JNI symbol!) |
-| CI next (after `llvm-nm` pipe fix) | finishes APK verification and private delivery to `RA2ModernFiles` |
+| CI `51538214395` (`android-upstream-next`, `ef6650d`) | **green** (`arm64` 4m22s, `combined` 6m16s, `apk` 7m24s); delivered `RA2Native-phobos-ef6650d308a0.apk` (SHA-256 `11d50f779221c8190c8cdad947766f84a458f51e0a51be053652596d4428b22e`) |
+| Device test (`ef6650d`, POCO X7 Pro) | **crash on launch (`--game=yr`)**: ran RA2's 270 static initialisers and SIGSEGV'd in `ra2port::host_path+0xeac` (`dir_cache` uninitialized) because `ra2-engine-one.o` and `yr-engine-one.o` were not localized in `yr/combined.cmake`, so RA2 globals shadowed YR |
+| CI next (after localization fix) | validates `llvm-objcopy --keep-global-symbol` per engine object + `-Wl,-z,nostart-stop-gc`, rebuilds APK for in-place device retest |
 
 ## Merge artifacts fixed after the merge
 
