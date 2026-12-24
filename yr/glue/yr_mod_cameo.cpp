@@ -7,6 +7,7 @@
 #include "globals.h"
 #include "ini.h"
 #include "ccini.h"
+#include "_rules.h"
 #include "techtype.h"
 #include "surface.h"
 #include "rect.h"

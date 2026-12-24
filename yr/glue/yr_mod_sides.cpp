@@ -9,6 +9,7 @@
 #include "ini.h"
 #include "ccini.h"
 #include "side.h"
+#include "_rules.h"
 #include "rules.h"
 #include "builtype.h"
 #include "infatype.h"
