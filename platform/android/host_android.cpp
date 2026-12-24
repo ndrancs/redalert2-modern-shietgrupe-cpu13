@@ -108,6 +108,7 @@ struct PendingPick {
     std::string path;
 };
 std::atomic<bool> pick_running{false};
+std::atomic<PendingPick *> legacy_pick{nullptr};
 
 // On SDL's thread (SDL_RunOnMainThread, run by the event loop setup_imported keeps pumping): the callback
 // runs where the iOS picker's does.
@@ -143,6 +144,11 @@ bool start_pick(const char *method, std::string const &destination_path, void (*
     JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
     jclass cls = nullptr;
     jmethodID pick = activity_method(env, &cls, method, "(Ljava/lang/String;JJ)Z");
+    bool legacy = false;
+    if (!pick && strcmp(method, "pickFolder") == 0) {
+        pick = activity_method(env, &cls, method, "(Ljava/lang/String;)Z");
+        legacy = (pick != nullptr);
+    }
     if (!pick) {
         pick_running = false;
         return false;
@@ -151,8 +157,16 @@ bool start_pick(const char *method, std::string const &destination_path, void (*
     p->done = done;
     p->user = user;
     jstring destination = env->NewStringUTF(destination_path.c_str());
-    bool started = destination && env->CallStaticBooleanMethod(cls, pick, destination, (jlong)(intptr_t)p,
-                                                               (jlong)(intptr_t)&finish_pick);
+    bool started = false;
+    if (destination) {
+        if (legacy) {
+            legacy_pick.store(p);
+            started = env->CallStaticBooleanMethod(cls, pick, destination);
+        } else {
+            started = env->CallStaticBooleanMethod(cls, pick, destination, (jlong)(intptr_t)p,
+                                                   (jlong)(intptr_t)&finish_pick);
+        }
+    }
     if (env->ExceptionCheck()) {
         env->ExceptionDescribe();
         env->ExceptionClear();
@@ -161,6 +175,7 @@ bool start_pick(const char *method, std::string const &destination_path, void (*
     if (destination) env->DeleteLocalRef(destination);
     env->DeleteLocalRef(cls);
     if (!started) {
+        if (legacy) legacy_pick.store(nullptr);
         delete p;
         pick_running = false;
     }
@@ -232,6 +247,22 @@ extern "C" JNIEXPORT void JNICALL Java_io_github_ra2native_RA2Activity_nativeFol
         }
     }
     SDL_RunOnMainThread((SDL_MainThreadCallback)(intptr_t)finisher, p, false);
+}
+
+// Active Android launcher activity (io.github.ra2native.RA2.RA2Activity): 1-arg callback bridge.
+extern "C" JNIEXPORT void JNICALL Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen(JNIEnv *env, jclass,
+                                                                                              jstring path)
+{
+    PendingPick *p = legacy_pick.exchange(nullptr);
+    if (!p) return;
+    if (path) {
+        const char *utf = env->GetStringUTFChars(path, nullptr);
+        if (utf) {
+            p->path = utf;
+            env->ReleaseStringUTFChars(path, utf);
+        }
+    }
+    SDL_RunOnMainThread(finish_pick, p, false);
 }
 
 namespace hostos {

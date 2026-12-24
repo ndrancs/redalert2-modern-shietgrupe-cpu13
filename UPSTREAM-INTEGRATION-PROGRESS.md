@@ -93,7 +93,9 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51521838404` (after `0359206`) | **green** (`arm64` 3m47s, `combined` 7m41s, including standard capability definitions check) |
 | Merge `origin/main` (`f67b14c`, v0.1.11) | 13 upstream commits integrated (including `9f31df2` Android save layouts, `afbaadf` notch layout fix, vsync pacing, mouse-thread upload safety, focus-loss pause, movie scaling); Android `wchar.h`/`wctype.h` shim wired into `tools/original_layouts.py`; private APK upload enabled on `android-upstream-next` |
 | CI `51529167783` (after `e43440c`) | failed: all C++ units compiled; `original_layouts.py` / `ra2_original_layouts.py` (now fatal after `9f31df2`) crashed with Clang 18 SIGSEGV (exit 139) in both `arm64` and `combined` |
-| CI next (after Clang 21+ fix) | uses `llvm-mingw`'s Clang 21+ for Android layout dumps (`i686` and `linux64`), validates `arm64` + `combined` with 0 layout problems, then fast-forwards `android-upstream-next` for the APK |
+| CI `51530492562` (after `d034430`) | **green** (`arm64` 5m15s, `combined` 7m06s — 0 original-layout problems with `llvm-mingw` Clang 21+) |
+| CI `51531612244` (`android-upstream-next`, `d034430`) | `arm64` ✓, `combined` ✓, `apk: assembleDebug` ✓ (`libmain.so` carries both games); caught missing `Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen` export (mismatch between upstream `host_android.cpp` and active `RA2.RA2Activity`) |
+| CI next (after JNI bridge fix) | validates 1-arg `RA2.RA2Activity` JNI bridge + `host_android.cpp` lifted into `ra2_engine_hostos`, completes APK verification and private delivery to `RA2ModernFiles` |
 
 ## Merge artifacts fixed after the merge
 
