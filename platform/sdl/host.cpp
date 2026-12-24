@@ -1228,7 +1228,7 @@ hostos::Rect toggle_rect(int i)
 // The drawn controls shown now: the toggles (play), or one floating button (-2, -3).
 int shown_buttons(int *first)
 {
-    if (controls == Controls::play) return *first = 0, kToggleCount;
+    if (controls == Controls::play) return *first = 0, 0;   // in play the rail draws the shortcuts
     if (controls == Controls::menu) return *first = kKeysButton, keys_hidden(kKeysButton) ? 0 : 1;
     if (controls == Controls::movie) return *first = kSkipButton, 1;
     return *first = 0, 0;

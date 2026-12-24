@@ -100,7 +100,9 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | Device test (`ef6650d`, POCO X7 Pro) | **crash on launch (`--game=yr`)**: ran RA2's 270 static initialisers and SIGSEGV'd in `ra2port::host_path+0xeac` (`dir_cache` uninitialized) because `ra2-engine-one.o` and `yr-engine-one.o` were not localized in `yr/combined.cmake`, so RA2 globals shadowed YR |
 | CI `51541713863` (`android-upstream-next`, `c994837`) | **green** (`arm64` 5m32s, `combined` 7m04s, `apk` 5m20s); delivered `RA2Native-phobos-c9948377b1f9.apk` (SHA-256 `ae4c30c4c4c68df9273da9ec084ac91a56d5d97a152e18314f04012d70ae71f4`) |
 | Device test (`c994837`, POCO X7 Pro) | previous `host_path` crash **fixed** (YR ran all 286 initialisers, loaded `RA2MD.INI` and `EXPANDMD*.MIX`, started AAudio); new SIGSEGV in `Speech_Init` → `AudioStreamerCreate` → `AudioDeviceGetChannel` → `ListNodeNext` (`audlists.cpp:166`) due to stale pre-P113 padding in `yr/fixups.json` `hdr/auddsnd.h` and `src/wpaudio/audplay.cpp` |
-| CI next (after P113 wpaudio fixup sync) | validates `hdr/auddsnd.h` and `audplay.cpp` layouts aligned with `origin/main` P113, rebuilds APK for in-place device retest |
+| CI `51549790476` (`android-upstream-next`, `7bc9a8f`) | **green** (`arm64` 4m38s, `combined` 5m58s, `apk` 4m29s); delivered `RA2Native-phobos-7bc9a8fd2491.apk` (SHA-256 `0380c63f7e3c142d31d6414f3ee173d76bc08e6230c16110b8a3fbf5752c3333`) |
+| Device test (`7bc9a8f`, POCO X7 Pro) | **boots cleanly into a live Yuri's Revenge skirmish**; screenshot showed two floating left-side HUDs (upstream's yellow `toggles[]` column and our green `draw_rail` command rail) because `shown_buttons()` regressed to returning `kToggleCount` in `Controls::play` during the upstream merge |
+| CI next (after `shown_buttons` play-mode fix) | validates upstream play-mode `toggles[]` column suppressed (both drawing and touch hit-testing) while keeping our green `draw_rail` command rail and non-play overlays (`menu` / `cutscene`) |
 
 ## Merge artifacts fixed after the merge
 
