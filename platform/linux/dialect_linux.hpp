@@ -48,13 +48,7 @@
 typedef unsigned short wchar_t;
 #define RA2_WCHAR_T_DEFINED
 #endif
-#include <stddef.h>  // char16_t/char32_t for is_integral.h (with wchar_t already the VC6 typedef)
-#if !defined(_LIBCPP_CXX03_LANG)
-// -fms-compatibility hides clang's char16_t/char32_t keywords; libc++'s __config only
-// typedefs them in its C++03 branch, while is_integral.h names them unconditionally.
-typedef __char16_t char16_t;
-typedef __char32_t char32_t;
-#endif
+#include <stddef.h>
 #include <__config>
 #include <__type_traits/is_integral.h>
 #endif
