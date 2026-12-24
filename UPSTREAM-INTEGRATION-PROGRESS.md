@@ -86,7 +86,8 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51508653796` (after `8c10908`) | failed: NDK r27/libc++ (wide chars disabled) + -fno-wchar broke `<__type_traits/is_integral.h>` / `<wchar.h>` / `<wctype.h>` in the Android build |
 | CI `51509847228` (after `1aa6ddb`) | failed preflight: `yr_sdk_test.py` expected `#include <wchar.h>` in the Android prelude block (test updated) |
 | CI `51510617850` (after `2539cd8`) | failed: libc++ `is_integral.h` still specialised `wchar_t` beside `unsigned short` (`_LIBCPP_HAS_WIDE_CHARACTERS 0` was not the switch), and `yr_prelude.h`'s Linux branch included libc++ `<wchar.h>`/`<wctype.h>` on Android |
-| CI next (after this fix) | validates `_LIBCPP_HAS_NO_WIDE_CHARACTERS 1` + char16_t/char32_t in the dialect and Android-only `yr_prelude.h` branch |
+| CI `51512693224` (after `8955148`) | failed: `rb_units_objs` (`straw.cpp`) hit libc++ `<wchar.h>` `#error` in both `combined` and `arm64` because `ra2/ra2.cmake` lacked the Android `wchar.h`/`wctype.h` shim that `yr/yr.cmake` had (all 773 `yr_units_objs` compiled cleanly) |
+| CI next (after this fix) | validates the `ra2/ra2.cmake` Android `wchar.h`/`wctype.h` shim and the `ra2_original_layouts.py` merge fix |
 
 ## Merge artifacts fixed after the merge
 

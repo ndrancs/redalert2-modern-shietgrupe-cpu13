@@ -75,6 +75,17 @@ set(rb_env "${CMAKE_COMMAND}" -E env "RB_TARGET=${rb_target_name}")
 
 # The generated tree (at configure time; re-run when the pin, the fixups or a glue append change).
 set(RB_GEN "${CMAKE_CURRENT_BINARY_DIR}/gen")
+if(RA2_ANDROID)
+  # libc++ disables its wide-character wrappers under -fno-wchar (see prelude.hpp),
+  # but the rebuild units (e.g. straw.cpp) and Win32 headers include <wchar.h>/<wctype.h>.
+  # Forward to the NDK C library headers, matching yr/yr.cmake's RA2_NATIVE_YR_ANDROID_SHIM.
+  set(RA2_NATIVE_RB_ANDROID_SHIM "${RB_GEN}/shim")
+  file(MAKE_DIRECTORY "${RA2_NATIVE_RB_ANDROID_SHIM}")
+  file(WRITE "${RA2_NATIVE_RB_ANDROID_SHIM}/wchar.h"
+    "// generated: forward to the NDK C library while wchar is disabled in libc++\n#ifndef RA2_RB_SHIM_WCHAR_H\n#define RA2_RB_SHIM_WCHAR_H\n#define _LIBCPP_WCHAR_H 1\n#include \"${CMAKE_SYSROOT}/usr/include/wchar.h\"\n#endif\n")
+  file(WRITE "${RA2_NATIVE_RB_ANDROID_SHIM}/wctype.h"
+    "// generated: forward to the NDK C library while wchar is disabled in libc++\n#ifndef RA2_RB_SHIM_WCTYPE_H\n#define RA2_RB_SHIM_WCTYPE_H\n#define _LIBCPP_WCTYPE_H 1\n#include \"${CMAKE_SYSROOT}/usr/include/wctype.h\"\n#endif\n")
+endif()
 execute_process(COMMAND "${RB_PYTHON3}" -B "${RB_DIR}/tools/ra2_units.py" --out "${RB_GEN}" RESULT_VARIABLE rb_rc)
 if(rb_rc)
   message(FATAL_ERROR "ra2_units.py failed")
@@ -123,6 +134,9 @@ endif()
 add_library(rb_units_objs OBJECT ${RB_NATIVE_UNITS} ${rb_unit_glue})
 set_target_properties(rb_units_objs PROPERTIES CXX_STANDARD 17)
 target_compile_options(rb_units_objs PRIVATE ${rb_unit_options})
+if(RA2_ANDROID)
+  target_include_directories(rb_units_objs BEFORE PRIVATE "${RA2_NATIVE_RB_ANDROID_SHIM}")
+endif()
 if(RB_NON_MATCHING)
   target_compile_definitions(rb_units_objs PRIVATE RA2_NON_MATCHING)
 endif()
