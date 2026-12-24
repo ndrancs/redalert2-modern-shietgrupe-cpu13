@@ -287,15 +287,18 @@ jobs:
           set -euo pipefail
           lib=$(find android/app/build/intermediates/cxx -name libmain.so | head -1)
           echo "entry library: $lib"
-          strings "$lib" | grep -q "Yuri's Revenge"   # one_game.cpp's game_name, only in the combined host
-          strings "$lib" | grep -q "Red Alert 2"
+          strings "$lib" | grep -F "Yuri's Revenge" > /dev/null   # one_game.cpp's game_name, only in the combined host
+          strings "$lib" | grep -F "Red Alert 2" > /dev/null
           echo "the packaged libmain.so carries both games"
           # The JVM resolves RA2Activity's native methods by name; a symbol the
           # linker dropped aborts the call with UnsatisfiedLinkError (the folder
-          # import crash in the B13 device diagnostics).
-          nm=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk" -path '*/bin/llvm-nm' | head -1)
+          # import crash in the B13 device diagnostics). Write to a file first so
+          # grep -q closing the pipe early cannot make llvm-nm fail under pipefail (exit 74).
+          nm="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
           echo "nm: $nm"
-          "$nm" -D --defined-only "$lib" | grep -q 'Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen'
+          syms="$RUNNER_TEMP/libmain-dynsyms.txt"
+          "$nm" -D --defined-only "$lib" > "$syms"
+          grep 'Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen' "$syms"
           echo "the packaged libmain.so exports the launcher's JNI entry point"
       # The launcher's capability fields must agree with the native build: the same
       # Gradle `extDir` input configures CMake and BuildConfig (PLANTOMODS M0.1).

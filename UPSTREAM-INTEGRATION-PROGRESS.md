@@ -95,7 +95,8 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51529167783` (after `e43440c`) | failed: all C++ units compiled; `original_layouts.py` / `ra2_original_layouts.py` (now fatal after `9f31df2`) crashed with Clang 18 SIGSEGV (exit 139) in both `arm64` and `combined` |
 | CI `51530492562` (after `d034430`) | **green** (`arm64` 5m15s, `combined` 7m06s — 0 original-layout problems with `llvm-mingw` Clang 21+) |
 | CI `51531612244` (`android-upstream-next`, `d034430`) | `arm64` ✓, `combined` ✓, `apk: assembleDebug` ✓ (`libmain.so` carries both games); caught missing `Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen` export (mismatch between upstream `host_android.cpp` and active `RA2.RA2Activity`) |
-| CI next (after JNI bridge fix) | validates 1-arg `RA2.RA2Activity` JNI bridge + `host_android.cpp` lifted into `ra2_engine_hostos`, completes APK verification and private delivery to `RA2ModernFiles` |
+| CI `51534270381` (`android-upstream-next`, `5dfc9fd`) | `arm64` ✓ (5m33s), `combined` ✓ (6m24s), `apk: assembleDebug` ✓ (rerun after transient Maven 429); `llvm-nm` guard hit exit 74 (`EX_IOERR` / broken pipe when `grep -q` closed stdout early under `pipefail` after matching the exported JNI symbol!) |
+| CI next (after `llvm-nm` pipe fix) | finishes APK verification and private delivery to `RA2ModernFiles` |
 
 ## Merge artifacts fixed after the merge
 
