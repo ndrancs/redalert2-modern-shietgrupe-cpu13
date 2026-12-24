@@ -92,7 +92,8 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51520576566` (after `6bc5f0f`) | `arm64` passed; `combined` reached `[1443/1449]` (`libyr-native.so`, `ra2-native`, and both relocatable engine objects built cleanly) and failed only on `yr/combined/one_game.cpp` falling into the macOS `#else` include branch (`<mach-o/dyld.h>`) |
 | CI `51521838404` (after `0359206`) | **green** (`arm64` 3m47s, `combined` 7m41s, including standard capability definitions check) |
 | Merge `origin/main` (`f67b14c`, v0.1.11) | 13 upstream commits integrated (including `9f31df2` Android save layouts, `afbaadf` notch layout fix, vsync pacing, mouse-thread upload safety, focus-loss pause, movie scaling); Android `wchar.h`/`wctype.h` shim wired into `tools/original_layouts.py`; private APK upload enabled on `android-upstream-next` |
-| CI next (after merge) | validates v0.1.11 merge (`arm64` + `combined`, including 0 layout problems), then fast-forward `android-upstream-next` to build and deliver the signed APK |
+| CI `51529167783` (after `e43440c`) | failed: all C++ units compiled; `original_layouts.py` / `ra2_original_layouts.py` (now fatal after `9f31df2`) crashed with Clang 18 SIGSEGV (exit 139) in both `arm64` and `combined` |
+| CI next (after Clang 21+ fix) | uses `llvm-mingw`'s Clang 21+ for Android layout dumps (`i686` and `linux64`), validates `arm64` + `combined` with 0 layout problems, then fast-forwards `android-upstream-next` for the APK |
 
 ## Merge artifacts fixed after the merge
 

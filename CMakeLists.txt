@@ -335,7 +335,15 @@ if(RA2_NATIVE_YR)
   if(WIN32)
     set(ra2_original_layouts_target --target windows "--cxx=${CMAKE_CXX_COMPILER}")
   elseif(RA2_ANDROID)
-    set(ra2_original_layouts_target --target android "--cxx=${CMAKE_CXX_COMPILER}"
+    # NDK r27's Clang 18 segfaults on -fdump-record-layouts-complete (exit 139); prefer
+    # llvm-mingw's Clang 21+ when present (provisioned in every Android CI job).
+    set(ra2_layouts_cxx "${CMAKE_CXX_COMPILER}")
+    if(DEFINED RA2_LLVM_MINGW AND EXISTS "${RA2_LLVM_MINGW}/bin/clang++")
+      set(ra2_layouts_cxx "${RA2_LLVM_MINGW}/bin/clang++")
+    elseif(DEFINED ENV{RA2_LLVM_MINGW} AND EXISTS "$ENV{RA2_LLVM_MINGW}/bin/clang++")
+      set(ra2_layouts_cxx "$ENV{RA2_LLVM_MINGW}/bin/clang++")
+    endif()
+    set(ra2_original_layouts_target --target android "--cxx=${ra2_layouts_cxx}"
         "--driver-arg=--target=${CMAKE_CXX_COMPILER_TARGET}" "--driver-arg=--sysroot=${CMAKE_SYSROOT}")
   elseif(RA2_LINUX)
     set(ra2_original_layouts_target --target linux "--cxx=${CMAKE_CXX_COMPILER}")

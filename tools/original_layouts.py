@@ -72,7 +72,7 @@ def default_cxx():
     """The C++ compiler to dump layouts with: `clang++` where that name exists, else the versioned
     package a distribution installs (Debian and Ubuntu ship clang++-21 with no unversioned symlink), so
     the layout test runs without being told a compiler."""
-    for name in ('clang++', 'clang++-21', 'clang++-20', 'clang++-19', 'clang++-18'):
+    for name in ('clang++-21', 'clang++-20', 'clang++-19', 'clang++', 'clang++-18'):
         if shutil.which(name):
             return name
     return 'clang++'   # none found: the failed dump names it
@@ -777,6 +777,7 @@ def main():
     if args.target == 'android':
         if not (args.cxx and args.driver_arg):
             ap.error('--target android needs --cxx and --driver-arg (the NDK\'s clang++, its target and sysroot)')
+        CXX['i686'] = args.cxx
         TRIPLES['linux64'] = args.driver_arg + TRIPLES['linux64'] + ANDROID
     build = args.build.resolve()
     gen = build / ('gen-yr' if GAME == 'yr' else 'gen')
