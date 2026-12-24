@@ -29,7 +29,12 @@ def main():
     prelude = (ROOT / "port/include/ra2port/prelude.hpp").read_text(encoding="utf-8")
     assert prelude.index("#define _LIBCPP_HAS_NO_WIDE_CHARACTERS") < prelude.index("#include <stddef.h>")
     yr_prelude = (ROOT / "yr/sdk/yr_prelude.h").read_text(encoding="utf-8")
-    assert yr_prelude.index("#include <wchar.h>") < yr_prelude.index("#define __INTRINSIC_DEFINED__interlockedbittestandset64")
+    # Android NDK r27 libc++ disables wide characters, so the prelude provides wint_t/WEOF
+    # directly instead of including <wchar.h> (which would #error on that libc++). The wide-char
+    # setup (wchar.h or the wint_t typedef) must appear before the 64-bit interlocked guards.
+    interlocked = yr_prelude.index("#define __INTRINSIC_DEFINED__interlockedbittestandset64")
+    android_block = yr_prelude[:interlocked]
+    assert ("#include <wchar.h>" in android_block) or ("typedef unsigned int wint_t;" in android_block)
     crt = (ROOT / "yr/sdk/yr_crt.h").read_text(encoding="utf-8")
     assert "#define ra2_wcsdup ra2__wcsdup" in crt
     fixups = (ROOT / "yr/fixups.json").read_text(encoding="utf-8")
