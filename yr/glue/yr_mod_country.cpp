@@ -20,6 +20,7 @@
 #include <string.h>
 
 extern "C" int ra2port_mod_active();
+extern "C" char const *ra2port_game_file_name(char const *name);
 
 namespace {
 
@@ -292,4 +293,14 @@ wchar_t const *Yr_Mod_Country_Fallback_UIName(int country)
         return HouseTypes[country]->UIName;
     }
     return NULL;
+}
+
+int Yr_Mod_Active()
+{
+    return ra2port_mod_active();
+}
+
+char const *Yr_Mod_Game_File_Name(char const *name)
+{
+    return ra2port_game_file_name(name);
 }
