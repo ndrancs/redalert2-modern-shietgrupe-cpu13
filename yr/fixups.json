@@ -2918,7 +2918,7 @@
   {
    "file": "src/lcw.cpp",
    "old": "\t\t\t\tif (op_code == 0xfe) {\n\t\t\t\t\tcount = *source_ptr + ((unsigned) *(source_ptr + 1) << 8);\n\t\t\t\t\tword_data = data = *(source_ptr + 2);\n\t\t\t\t\tword_data  = (word_data << 24) + (word_data << 16) + (word_data << 8) + word_data;\n\t\t\t\t\tsource_ptr += 3;\n\n\t\t\t\t\tcopy_ptr = dest_ptr + 4 - ((unsigned) dest_ptr & 0x3);\n\t\t\t\t\tcount -= (copy_ptr - dest_ptr);\n\t\t\t\t\twhile (dest_ptr < copy_ptr) *dest_ptr++ = data;\n\n\t\t\t\t\tword_dest_ptr = (unsigned*) dest_ptr;\n\n\t\t\t\t\tdest_ptr += (count & 0xfffffffc);\n\n\t\t\t\t\twhile (word_dest_ptr < (unsigned*) dest_ptr) {\n\t\t\t\t\t\t*word_dest_ptr\t\t= word_data;\n\t\t\t\t\t\t*(word_dest_ptr + 1) = word_data;\n\t\t\t\t\t\tword_dest_ptr += 2;\n\t\t\t\t\t}\n\n\t\t\t\t\tcopy_ptr = dest_ptr + (count & 0x3);\n\t\t\t\t\twhile (dest_ptr < copy_ptr) *dest_ptr++ = data;\n\n\t\t\t\t} else {",
-   "new": "\t\t\t\tif (op_code == 0xfe) {\n\t\t\t\t\tcount = *source_ptr + ((unsigned) *(source_ptr + 1) << 8);\n\t\t\t\t\tdata = *(source_ptr + 2);\n\t\t\t\t\tsource_ptr += 3;\n\t\t\t\t\tmemset(dest_ptr, data, count);\n\t\t\t\t\tdest_ptr += count;\n\t\t\t\t} else {",
+   "new": "\t\t\t\tif (op_code == 0xfe) {\n\t\t\t\t\tcount = *source_ptr + ((unsigned) *(source_ptr + 1) << 8);\n\t\t\t\t\tdata = *(source_ptr + 2);\n\t\t\t\t\tsource_ptr += 3;\n\t\t\t\t\twhile (count--) *dest_ptr++ = data;\n\t\t\t\t} else {",
    "why": "Wave 2B: fix 64-bit unsigned underflow in LCW_Uncomp opcode 0xfe when count < (4 - (dest_ptr & 3)) (which added ~4GB to dest_ptr and caused SIGSEGV on ARM64 in OverlayClass::Read_INI) and eliminate the 2-word loop 4-byte overrun."
   },
   {
