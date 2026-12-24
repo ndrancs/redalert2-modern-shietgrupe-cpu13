@@ -80,7 +80,10 @@ Took upstream (newer):
 | CI `51393650840` (merge + preflight fixes) | configure failed: an orphaned Android block inside the Apple branch of `ra2/ra2.cmake` (a merge artifact) |
 | CI `51394559918` (after `09db338`) | configure failed: `ra2_probe.py` kept a stale Android block after upstream unified the target flags (`NameError: target`) |
 | CI `51395862256` (after `8f48738`) | configure failed: `yr_coff` on the Android/ELF link (a name the block defines itself was flagged); the Android host used a missing `make_dirs` |
-| CI `51397606697` (after `d697605`) | in progress |
+| CI `51397606697` (after `d697605`) | failed: combined configure rejected the one-executable build on Android (upstream guard treated a2_yr_linux as desktop Linux); arm64 compile failed because make_dirs returned void |
+| CI `51398718284` (after `710c5a5`) | failed: Android libarchive config inherited Linux HAVE_NL_LANGINFO but bionic exposes 
+l_langinfo only from API 26 (target is android-24); combined build also produced two libmain.so outputs (a2yr-native thin host + a2yr-one) |
+| CI `51508653796` (after `8c10908`) | in progress - validates libarchive android-24 fallback + single libmain.so for the one-executable combined build |
 
 ## Merge artifacts fixed after the merge
 
