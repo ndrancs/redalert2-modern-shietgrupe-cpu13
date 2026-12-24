@@ -36,20 +36,27 @@
 // with it corecrt.h's 32-bit size_t and intptr_t. glibc's never reads it (its include_next is GCC's only): marked as
 // read, as on Linux the C library's and clang's limits are the ones the units see.
 #define _INC_LIMITS 1
-// The NDK's libc++ (newer than Linux's 21) specialises __libcpp_is_integral for wchar_t and unsigned short both,
-// one type in the units (-fno-wchar, prelude.hpp). Read here first with its wchar_t line switched off; its include
-// guard keeps it so, and is_integral itself is clang's builtin either way. wchar_t is not a builtin type under
-// -fno-wchar, so provide the VC6 typedef first (prelude will see RA2_WCHAR_T_DEFINED and skip its own).
+// The NDK's libc++ specialises __libcpp_is_integral for wchar_t and unsigned short both, one type
+// in the units (-fno-wchar, prelude.hpp). Tell libc++ its wide characters are off before <__config>
+// and <__type_traits/is_integral.h> are first read (prelude.hpp defines the same macro): the wchar_t
+// specialisation is then left out and its include guard keeps it so. wchar_t is not a builtin type
+// under -fno-wchar, so provide the VC6 typedef first (prelude will see RA2_WCHAR_T_DEFINED).
+#ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+#define _LIBCPP_HAS_NO_WIDE_CHARACTERS 1
+#endif
 #ifndef RA2_WCHAR_T_DEFINED
 typedef unsigned short wchar_t;
 #define RA2_WCHAR_T_DEFINED
 #endif
+#include <stddef.h>  // char16_t/char32_t for is_integral.h (with wchar_t already the VC6 typedef)
+#if !defined(_LIBCPP_CXX03_LANG)
+// -fms-compatibility hides clang's char16_t/char32_t keywords; libc++'s __config only
+// typedefs them in its C++03 branch, while is_integral.h names them unconditionally.
+typedef __char16_t char16_t;
+typedef __char32_t char32_t;
+#endif
 #include <__config>
-#pragma push_macro("_LIBCPP_HAS_WIDE_CHARACTERS")
-#undef _LIBCPP_HAS_WIDE_CHARACTERS
-#define _LIBCPP_HAS_WIDE_CHARACTERS 0
 #include <__type_traits/is_integral.h>
-#pragma pop_macro("_LIBCPP_HAS_WIDE_CHARACTERS")
 #endif
 
 // clang's MS builtins of 64-bit operands take int64_t, a long on LP64 Linux (a long long on Darwin

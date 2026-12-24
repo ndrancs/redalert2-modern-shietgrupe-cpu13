@@ -83,7 +83,10 @@ Took upstream (newer):
 | CI `51397606697` (after `d697605`) | failed: combined configure rejected the one-executable build on Android (upstream guard treated a2_yr_linux as desktop Linux); arm64 compile failed because make_dirs returned void |
 | CI `51398718284` (after `710c5a5`) | failed: Android libarchive config inherited Linux HAVE_NL_LANGINFO but bionic exposes 
 l_langinfo only from API 26 (target is android-24); combined build also produced two libmain.so outputs (a2yr-native thin host + a2yr-one) |
-| CI `51508653796` (after `8c10908`) | in progress - validates libarchive android-24 fallback + single libmain.so for the one-executable combined build |
+| CI `51508653796` (after `8c10908`) | failed: NDK r27/libc++ (wide chars disabled) + -fno-wchar broke `<__type_traits/is_integral.h>` / `<wchar.h>` / `<wctype.h>` in the Android build |
+| CI `51509847228` (after `1aa6ddb`) | failed preflight: `yr_sdk_test.py` expected `#include <wchar.h>` in the Android prelude block (test updated) |
+| CI `51510617850` (after `2539cd8`) | failed: libc++ `is_integral.h` still specialised `wchar_t` beside `unsigned short` (`_LIBCPP_HAS_WIDE_CHARACTERS 0` was not the switch), and `yr_prelude.h`'s Linux branch included libc++ `<wchar.h>`/`<wctype.h>` on Android |
+| CI next (after this fix) | validates `_LIBCPP_HAS_NO_WIDE_CHARACTERS 1` + char16_t/char32_t in the dialect and Android-only `yr_prelude.h` branch |
 
 ## Merge artifacts fixed after the merge
 

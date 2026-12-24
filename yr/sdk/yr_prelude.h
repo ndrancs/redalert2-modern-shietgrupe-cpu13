@@ -27,6 +27,12 @@ typedef unsigned int wint_t;
 #ifndef WEOF
 #define WEOF ((wint_t)-1)
 #endif
+// MSVC's stack allocation helpers (comip.h, the COM smart pointers): bionic has none,
+// and the mingw headers' own ones are not in this tree after the SDK rewrite.
+#ifndef _malloca
+#define _malloca(size) __builtin_alloca(size)
+#define _freea(block) ((void)(block))
+#endif
 // Android's LP64 Clang builtin signatures use long for these 64-bit bit-test
 // intrinsics, while llvm-mingw's x86 declarations use long long. The YR tree
 // does not call these x86-only intrinsics on arm64, so keep their declarations
@@ -68,7 +74,7 @@ typedef long long off64_t;
 // unless this is set.
 #define _TIMESPEC_DEFINED 1
 #endif
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)
 // The x86_64 Linux build (lane L2): wint_t is glibc's, from <wchar.h> (mingw's corecrt_wconio.h names it; the
 // macOS SDK's <sys/types.h> brings it), and clang's <mm_malloc.h>, which the Win32 headers reach through
 // <intrin.h>, takes the POSIX branch: under _WIN32 it calls _aligned_malloc, which glibc does not have.
