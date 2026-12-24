@@ -3,7 +3,10 @@
 // port/src/user32.cpp), for yr-native (lanes Y1, Y2). The YR globals' table is generated
 // (yr/tools/yr_data.py); there are no RA2 self-tests here.
 #include <stdint.h>
-#ifdef __APPLE__
+#if defined(__linux__)
+#include <dlfcn.h>
+#include <stdlib.h>
+#elif !defined(__MINGW32__)
 #include <mach-o/getsect.h>
 #include <dlfcn.h>
 #endif
@@ -48,25 +51,34 @@ void ra2_native_original_records()
     }
     fprintf(stderr, "yr-native: %lu static initialisers run after the original data\n", count);
 }
-#elif defined(__ANDROID__)
-// Android (ELF): defer_initializers.py --objcopy renamed each unit's .init_array to
-// yr_init_array (lld places it by name, so it is not in the loader's array) and the
-// linker defines these boundaries; the pointers run here, in link order, after the
-// YR data globals are constructed - as the original's _initterm ran them with its
-// data in place. (RA2's units use the same mechanism under ra2_init_array.)
+#elif defined(__linux__)
+// The x86_64 Linux build (lane L8, as rb_host_glue.cpp's lane L5): defer_initializers.py renamed the
+// units' .init_array sections yr_init_func (plain data: the loader leaves them alone); lld lays them
+// out in link order and marks the list's ends with __start_yr_init_func and __stop_yr_init_func.
+// Weak, so a link with no section still resolves (no bounds, no list); hidden, so each image walks
+// its own: yr-native's, or the yr-engine shared object's in the combined app (lane Y5).
+typedef void (*YrInitialiser)(void);
 extern "C" {
-extern void (*__start_yr_init_array)(void);
-extern void (*__stop_yr_init_array)(void);
+extern YrInitialiser __start_yr_init_func[] __attribute__((weak, visibility("hidden")));
+extern YrInitialiser __stop_yr_init_func[] __attribute__((weak, visibility("hidden")));
 }
+
 void ra2_native_original_records()
 {
     yr_construct_globals();
+    YrInitialiser *volatile first = __start_yr_init_func;   // through volatile, as the Windows bounds
+    YrInitialiser *volatile last = __stop_yr_init_func;
     unsigned long count = 0;
-    for (void (**p)(void) = &__start_yr_init_array; p < &__stop_yr_init_array; ++p) {
-        if (*p) {
-            (*p)();
-            ++count;
+    bool trace = getenv("RA2_NATIVE_INIT_TRACE") != nullptr;
+    for (YrInitialiser *p = first; p && p < last; ++p) {
+        if (!*p) continue;
+        if (trace) {
+            Dl_info at = {};
+            dladdr((const void *)*p, &at);
+            fprintf(stderr, "yr-native: initialiser %lu %s\n", count, at.dli_sname ? at.dli_sname : "?");
         }
+        (*p)();
+        ++count;
     }
     fprintf(stderr, "yr-native: %lu static initialisers run after the original data\n", count);
 }
