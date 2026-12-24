@@ -222,7 +222,13 @@ if(RA2_ANDROID)
   # The launcher imports the game files there, as on iOS (host_android.cpp: the folder picker, the app's folders).
   add_library(ra2yr-native SHARED "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/platform/android/host_android.cpp")
-  set_target_properties(ra2yr-native PROPERTIES OUTPUT_NAME main)
+  # The one-executable app uses ra2yr-one as libmain.so (both engines in one image),
+  # so the thin host keeps a distinct name there to avoid two targets producing libmain.so.
+  if(RA2_NATIVE_ONE_EXECUTABLE)
+    set_target_properties(ra2yr-native PROPERTIES OUTPUT_NAME ra2yr-host)
+  else()
+    set_target_properties(ra2yr-native PROPERTIES OUTPUT_NAME main)
+  endif()
   target_link_libraries(ra2yr-native PRIVATE log android)
 else()
 add_executable(ra2yr-native "${CMAKE_CURRENT_SOURCE_DIR}/yr/combined/one_game.cpp")
