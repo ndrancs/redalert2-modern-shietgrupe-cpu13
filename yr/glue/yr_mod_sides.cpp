@@ -600,7 +600,7 @@ int Yr_Mod_ParaDrop_Item(HouseClass const *house, int index, int *out_inf, int *
 AnimTypeClass const *Yr_Mod_Parachute_Anim(ObjectClass const *obj, AnimTypeClass const *fallback)
 {
     if (!ra2port_mod_active() || !obj) return fallback;
-    HouseClass *house = obj->Get_Owning_House();
+    HouseClass *house = obj->Owner_HouseClass();
     if (!house || !house->Class) return fallback;
     int cidx = (int)house->Class->House;
     if (cidx >= 0 && cidx < kMaxCountries && g_power_plants[cidx].paradrop.has_parachute &&

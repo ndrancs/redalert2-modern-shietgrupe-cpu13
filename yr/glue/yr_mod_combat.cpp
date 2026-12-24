@@ -103,7 +103,7 @@ InfantryTypeClass const *find_inf_type(char const *name)
 int find_sound_index(char const *name)
 {
     if (!name || !*name) return -1;
-    return VocClass::Find_Index(name);
+    return VocClass::FindIndex(name);
 }
 
 WarheadEMPData *get_wh_emp(WarheadTypeClass const *wh, bool create)
@@ -454,7 +454,7 @@ void Yr_Mod_Combat_EMP_Expired(TechnoClass *techno)
 {
     if (!ra2port_mod_active() || !techno) return;
     if (techno->Deactivated) {
-        techno->Activate();
+        techno->Reactivate();
     }
     if (techno->Fetch_RTTI() == RTTI_BUILDING && techno->House) {
         techno->House->RecalcPower = true;

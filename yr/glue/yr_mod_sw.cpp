@@ -131,7 +131,7 @@ void Yr_Mod_SW_Read_INI(SuperWeaponTypeClass const *sw, CCINIClass const &ini)
         buf[0] = '\0';
         ini.Get_String(sec, "SW.Sound", "", buf, sizeof(buf));
         if (buf[0]) {
-            slot->sound_index = yr_mod_sw::is_clear_token(buf) ? -1 : VocClass::Find_Index(buf);
+            slot->sound_index = yr_mod_sw::is_clear_token(buf) ? -1 : VocClass::FindIndex(buf);
         }
     }
     if (ini.Is_Present(sec, "SW.Animation")) {
