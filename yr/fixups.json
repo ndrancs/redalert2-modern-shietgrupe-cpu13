@@ -3020,7 +3020,7 @@
   {
    "file": "src/rules.cpp",
    "old": "\t\tPrerequisiteProcAlternate = TGet_Class(ini, GENERAL, \"PrerequisiteProcAlternate\", PrerequisiteProcAlternate);",
-   "new": "\t\tPrerequisiteProcAlternate = TGet_Class(ini, GENERAL, \"PrerequisiteProcAlternate\", PrerequisiteProcAlternate);\n\t\t{ extern void Yr_Mod_Prereq_Read_INI(CCINIClass &); Yr_Mod_Prereq_Read_INI(ini); }",
+   "new": "\t\tPrerequisiteProcAlternate = TGet_Class(ini, GENERAL, \"PrerequisiteProcAlternate\", PrerequisiteProcAlternate);\n\t\t{ extern void Yr_Mod_Prereq_Read_INI(CCINIClass const &); Yr_Mod_Prereq_Read_INI(ini); }",
    "why": "Wave 2B: read Ares [GenericPrerequisites] and [General] Prerequisite<Group> / Prerequisite<Group>Alternate definitions when a mod is active."
   },
   {

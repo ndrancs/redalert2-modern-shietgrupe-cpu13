@@ -197,7 +197,7 @@ void Yr_Mod_Prereq_Reset()
     init_builtins();
 }
 
-void Yr_Mod_Prereq_Read_INI(CCINIClass &ini)
+void Yr_Mod_Prereq_Read_INI(CCINIClass const &ini)
 {
     if (!ra2port_mod_active()) return;
     init_builtins();
