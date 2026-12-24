@@ -28,6 +28,23 @@ int main()
     assert(yr_mod_sides::parse_defense_counts("7", counts) == 1);
     assert(counts[0] == 7 && counts[1] == 8 && counts[2] == 5);
 
+    int nums[8] = {0};
+    assert(yr_mod_sides::parse_int_csv("3, 5, 2", nums, 8) == 3);
+    assert(nums[0] == 3 && nums[1] == 5 && nums[2] == 2);
+
+    assert(yr_mod_sides::equals_icase("Foehn", "FOEHN"));
+    assert(!yr_mod_sides::equals_icase("Foehn", "Allied"));
+    assert(yr_mod_sides::builtin_eva_tag_index("Allied") == 0);
+    assert(yr_mod_sides::builtin_eva_tag_index("RUSSIAN") == 1);
+    assert(yr_mod_sides::builtin_eva_tag_index("yuri") == 2);
+    assert(yr_mod_sides::builtin_eva_tag_index("Foehn") == -1);
+
+    char eva[9];
+    yr_mod_sides::copy_eva_filename("ABCDEFGHIJK", eva);
+    assert(std::strcmp(eva, "ABCDEFGH") == 0);
+    yr_mod_sides::copy_eva_filename("CLFA", eva);
+    assert(std::strcmp(eva, "CLFA") == 0);
+
     std::puts("yr_mod_sides_helpers_test: all checks passed");
     return 0;
 }

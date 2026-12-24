@@ -97,4 +97,65 @@ inline int parse_defense_counts(const char *csv, int out[3])
     return n;
 }
 
+inline int parse_int_csv(const char *csv, int *out, int max_count)
+{
+    if (!csv || !out || max_count <= 0) return 0;
+    char tokens[32][24];
+    int cap = max_count < 32 ? max_count : 32;
+    int n = split_csv(csv, tokens, cap);
+    for (int i = 0; i < n; ++i) {
+        int val = 0;
+        bool neg = false;
+        const char *p = tokens[i];
+        if (*p == '-') { neg = true; ++p; }
+        else if (*p == '+') { ++p; }
+        while (*p >= '0' && *p <= '9') {
+            val = val * 10 + (*p - '0');
+            ++p;
+        }
+        out[i] = neg ? -val : val;
+    }
+    return n;
+}
+
+// ASCII case-insensitive equality for EVA tags and INI names.
+inline bool equals_icase(const char *a, const char *b)
+{
+    if (!a || !b) return false;
+    while (*a && *b) {
+        if (to_lower_ascii(*a) != to_lower_ascii(*b)) return false;
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
+// Built-in EVAMD tag mapping matching VoxClass::GetFilename's slot convention:
+// Allied -> 0 (Files[2]), Russian -> 1 (Files[1]), Yuri -> 2 (Files[0]).
+// Returns -1 for custom tags registered via [EVATypes].
+inline int builtin_eva_tag_index(const char *tag)
+{
+    if (!tag || !*tag) return -1;
+    char tmp[32];
+    copy_trimmed_lower(tag, tmp, sizeof(tmp));
+    if (std::strcmp(tmp, "allied") == 0) return 0;
+    if (std::strcmp(tmp, "russian") == 0) return 1;
+    if (std::strcmp(tmp, "yuri") == 0) return 2;
+    return -1;
+}
+
+// Copies an EVA WAV base filename (max 8 bytes + NUL, matching VoxClass::Files).
+inline void copy_eva_filename(const char *src, char out[9])
+{
+    if (!out) return;
+    out[0] = '\0';
+    if (!src) return;
+    size_t i = 0;
+    while (src[i] && i < 8) {
+        out[i] = src[i];
+        ++i;
+    }
+    out[i] = '\0';
+}
+
 }  // namespace yr_mod_sides
