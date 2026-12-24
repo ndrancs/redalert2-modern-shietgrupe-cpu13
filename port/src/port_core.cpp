@@ -442,6 +442,21 @@ extern "C" int ra2port_mod_active()
     return mod_dir() ? 1 : 0;
 }
 
+extern "C" const char *ra2port_mod_root()
+{
+    return mod_dir() ? mod_dir() : "";
+}
+
+extern "C" int ra2port_add_mod_rename(const char *from, const char *to)
+{
+    if (!from || !to || !*from || !*to) return 0;
+    if (mod_renames().apply(from) != from) return 0;
+    std::string why;
+    if (!mod_renames().add(from, to, &why)) return 0;
+    fprintf(stderr, "mod: auto-rename %s -> %s\n", from, to);
+    return 1;
+}
+
 extern "C" int ra2port_add_mod_csf(const void *data, unsigned int size, const char *source)
 {
     return add_mod_csf(data, static_cast<size_t>(size), source) ? 1 : 0;

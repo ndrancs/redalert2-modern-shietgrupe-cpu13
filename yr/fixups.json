@@ -2872,6 +2872,48 @@
    "old": "\t\tT & operator[](int index) {return(Vector[index]);};\n\t\tT const & operator[](int index) const {return(Vector[index]);};\n",
    "new": "\t\t/* native: an index outside the vector (a type looked up by a name nothing defines: From_Name's -1) gives an\n\t\t   empty element, not the memory before or after it; AnimClass already ends itself for a NULL type */\n\t\tT & operator[](int index) {if ((unsigned)index >= (unsigned)VectorMax) return(Out_Of_Range(index, VectorMax)); return(Vector[index]);};\n\t\tT const & operator[](int index) const {if ((unsigned)index >= (unsigned)VectorMax) return(Out_Of_Range(index, VectorMax)); return(Vector[index]);};\n\t\tstatic T & Out_Of_Range(int index, int count) {\n\t\t\tstatic bool told = false;   /* once per element type: the log shows it, the game goes on; &list[0] of an empty list (a loop over none: hashtable.h) is no miss */\n\t\t\tif (!told && !(index == 0 && count == 0)) { told = true; fprintf(stderr, \"vector: index %d outside a list of %d (%s): an empty element used\\n\", index, count, __PRETTY_FUNCTION__); }\n\t\t\tstatic T none; none = T(); return(none);\n\t\t};\n",
    "why": "Native fix (2026-12-20; the user's iPad crashed when a Mental Omega pulse cannon fired): the game looks up some types by a fixed name and indexes its type lists with the result (AnimTypes[Anim_From_Name(\"PULSBALL\")]); a name the rules do not define answers -1, and the original read the pointer stored before the list, a junk type that crashed. Mods leave out names the code expects (Mental Omega: PULSBALL, DROPLAND, CARYLAND; Red Resurrection: METSMALL), and the original rules themselves comment out METLARGE and METSMALL (the meteor shower) and FIRE3. Out of range now gives an empty element (NULL for the type lists), and AnimClass's constructor already deletes an animation whose type is NULL, so a missing animation is simply not shown. Within range nothing changes."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tDAT_00884DF8 = new MFCD(\"RA2MD.MIX\", &FastKey);",
+   "new": "\t{ extern void Yr_Mod_Mount_Expansion_Mixes(); Yr_Mod_Mount_Expansion_Mixes(); }\n\tDAT_00884DF8 = new MFCD(\"RA2MD.MIX\", &FastKey);",
+   "why": "Wave 2A: mount numbered mod expansion archives (expand<xx>##.mix, ares.mix) and auto-detect alternate 2-letter INI suffixes (<stem><xx>.ini, theme<xx>.mix) before RA2MD.MIX when a mod is active, with zero mod-name hardcoding."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "\tint ok = BASECLASS::Load(file, loadcomments);\n",
+   "new": "\tint ok = BASECLASS::Load(file, loadcomments);\n\tif (ok) { extern void Yr_Mod_INI_Process_Includes(CCINIClass &); Yr_Mod_INI_Process_Includes(*this); }\n",
+   "why": "Wave 2A: process Ares [#include] and Phobos [$Include] directives recursively after loading an INI when a mod is active."
+  },
+  {
+   "file": "src/ini.cpp",
+   "old": "\t\t\tif (buffer[0] == '[') {\n\t\t\t\tchar * ptr = strchr(buffer, ']');\n\t\t\t\tif (ptr != NULL) *ptr = '\\0';\n\t\t\t\tstrcpy(section, buffer + 1);\n\t\t\t}\n",
+   "new": "\t\t\tchar base_section[MAX_LINE_LENGTH];\n\t\t\tbase_section[0] = '\\0';\n\t\t\t{ extern void Yr_Mod_INI_Parse_Header(const char *, char *, size_t, char *, size_t); Yr_Mod_INI_Parse_Header(buffer, section, sizeof(section), base_section, sizeof(base_section)); }\n\t\t\tif (base_section[0] != '\\0') { extern void Yr_Mod_INI_Copy_Base_Merge(INIClass &, const char *, const char *); Yr_Mod_INI_Copy_Base_Merge(*this, section, base_section); }\n",
+   "why": "Wave 2A: support Ares [Child]:[Base] section inheritance in the INIClass::Load merge branch when a mod is active."
+  },
+  {
+   "file": "src/ini.cpp",
+   "old": "\t\t\t\tif (Put_String(section, buffer, divider) == false) {",
+   "new": "\t\t\t\t{ extern void Yr_Mod_INI_Rewrite_Plus_Key(char *, size_t); Yr_Mod_INI_Rewrite_Plus_Key(buffer, sizeof(buffer)); }\n\t\t\t\tif (Put_String(section, buffer, divider) == false) {",
+   "why": "Wave 2A: rewrite Ares += auto-keys in the INIClass::Load merge branch when a mod is active."
+  },
+  {
+   "file": "src/ini.cpp",
+   "old": "\t\t\tstrtrim(buffer);\n\t\t\tif (buffer[0] == '[') {\n\t\t\t\tchar * ptr = strchr(buffer, ']');\n\t\t\t\tif (ptr != NULL) *ptr = '\\0';\n\t\t\t} else {\n\t\t\t\tbuffer[0] = '\\0';\n\t\t\t\tbuffer[1] = '\\0';\n\t\t\t}\n\n\t\t\tINISection * secptr = new INISection(strdup(buffer + 1), rootcomment);",
+   "new": "\t\t\tchar sec_name[MAX_LINE_LENGTH];\n\t\t\tchar base_section[MAX_LINE_LENGTH];\n\t\t\tsec_name[0] = '\\0';\n\t\t\tbase_section[0] = '\\0';\n\t\t\t{ extern void Yr_Mod_INI_Parse_Header(const char *, char *, size_t, char *, size_t); Yr_Mod_INI_Parse_Header(buffer, sec_name, sizeof(sec_name), base_section, sizeof(base_section)); }\n\t\t\tINISection * secptr = new INISection(strdup(sec_name), rootcomment);",
+   "why": "Wave 2A: parse Ares [Child]:[Base] headers in the INIClass::Load fresh branch when a mod is active."
+  },
+  {
+   "file": "src/ini.cpp",
+   "old": "\t\t\tcurrentcomment = NULL;\n\t\t\trootcomment = NULL;\n\n\t\t\twhile (!end_of_file) {",
+   "new": "\t\t\tcurrentcomment = NULL;\n\t\t\trootcomment = NULL;\n\t\t\tif (base_section[0] != '\\0') { extern void Yr_Mod_INI_Copy_Base_Fresh(INIClass &, INIClass::INISection *, const char *); Yr_Mod_INI_Copy_Base_Fresh(*this, secptr, base_section); }\n\n\t\t\twhile (!end_of_file) {",
+   "why": "Wave 2A: copy base section entries for [Child]:[Base] in the INIClass::Load fresh branch when a mod is active."
+  },
+  {
+   "file": "src/ini.cpp",
+   "old": "\t\t\t\tINIEntry * entryptr = new INIEntry(strdup(buffer), strdup(divider), rootcomment, line_comment, comment_col, assign_col, value_col);",
+   "new": "\t\t\t\t{ extern void Yr_Mod_INI_Rewrite_Plus_Key(char *, size_t); Yr_Mod_INI_Rewrite_Plus_Key(buffer, sizeof(buffer)); }\n\t\t\t\t{ extern int Yr_Mod_INI_Override_Existing(INIClass::INISection *, const char *, const char *); if (Yr_Mod_INI_Override_Existing(secptr, buffer, divider)) { free(line_comment); continue; } }\n\t\t\t\tINIEntry * entryptr = new INIEntry(strdup(buffer), strdup(divider), rootcomment, line_comment, comment_col, assign_col, value_col);",
+   "why": "Wave 2A: rewrite Ares += auto-keys and allow later duplicate keys to override earlier values in the INIClass::Load fresh branch when a mod is active."
   }
  ]
 }
