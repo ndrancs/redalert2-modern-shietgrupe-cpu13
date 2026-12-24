@@ -98,7 +98,9 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51534270381` (`android-upstream-next`, `5dfc9fd`) | `arm64` ✓ (5m33s), `combined` ✓ (6m24s), `apk: assembleDebug` ✓ (rerun after transient Maven 429); `llvm-nm` guard hit exit 74 (`EX_IOERR` / broken pipe when `grep -q` closed stdout early under `pipefail` after matching the exported JNI symbol!) |
 | CI `51538214395` (`android-upstream-next`, `ef6650d`) | **green** (`arm64` 4m22s, `combined` 6m16s, `apk` 7m24s); delivered `RA2Native-phobos-ef6650d308a0.apk` (SHA-256 `11d50f779221c8190c8cdad947766f84a458f51e0a51be053652596d4428b22e`) |
 | Device test (`ef6650d`, POCO X7 Pro) | **crash on launch (`--game=yr`)**: ran RA2's 270 static initialisers and SIGSEGV'd in `ra2port::host_path+0xeac` (`dir_cache` uninitialized) because `ra2-engine-one.o` and `yr-engine-one.o` were not localized in `yr/combined.cmake`, so RA2 globals shadowed YR |
-| CI next (after localization fix) | validates `llvm-objcopy --keep-global-symbol` per engine object + `-Wl,-z,nostart-stop-gc`, rebuilds APK for in-place device retest |
+| CI `51541713863` (`android-upstream-next`, `c994837`) | **green** (`arm64` 5m32s, `combined` 7m04s, `apk` 5m20s); delivered `RA2Native-phobos-c9948377b1f9.apk` (SHA-256 `ae4c30c4c4c68df9273da9ec084ac91a56d5d97a152e18314f04012d70ae71f4`) |
+| Device test (`c994837`, POCO X7 Pro) | previous `host_path` crash **fixed** (YR ran all 286 initialisers, loaded `RA2MD.INI` and `EXPANDMD*.MIX`, started AAudio); new SIGSEGV in `Speech_Init` → `AudioStreamerCreate` → `AudioDeviceGetChannel` → `ListNodeNext` (`audlists.cpp:166`) due to stale pre-P113 padding in `yr/fixups.json` `hdr/auddsnd.h` and `src/wpaudio/audplay.cpp` |
+| CI next (after P113 wpaudio fixup sync) | validates `hdr/auddsnd.h` and `audplay.cpp` layouts aligned with `origin/main` P113, rebuilds APK for in-place device retest |
 
 ## Merge artifacts fixed after the merge
 

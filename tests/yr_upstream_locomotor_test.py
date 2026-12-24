@@ -135,8 +135,10 @@ def main():
     uicmnds_glue = (ROOT / "yr/glue/uicmnds_native.inc").read_text(encoding="latin-1")
     assert "namespace Unsorted { extern int MuteSWLaunches; }" in uicmnds_glue
 
+    auddsnd_fixup = next(row for row in fixups["fixups"] if row.get("file") == "hdr/auddsnd.h")
+    assert "Reserved4[2]" not in auddsnd_fixup["new"] and "pad88[8]" not in auddsnd_fixup["new"]
     audio_fixup = next(row for row in fixups["fixups"] if row.get("file") == "src/wpaudio/audplay.cpp")
-    assert "(char *)as->out->Block.Data" in audio_fixup["new"]
+    assert "pad150[2]" not in audio_fixup["new"] and "unsigned char * frameData;" in audio_fixup["new"]
 
     print("YR locomotor upstream integration: all checks passed")
 
