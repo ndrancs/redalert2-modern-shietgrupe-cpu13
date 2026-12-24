@@ -652,7 +652,7 @@ jobs:
   # - ZERO public workflow artifacts;
   # - delivers signed, verified APK + receipt strictly to shietgrupe-cpu13/RA2ModernFiles.
   ares-apk:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_ares_apk && github.ref == 'refs/heads/android-port' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_ares_apk && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
@@ -719,6 +719,15 @@ jobs:
           if [ ! -d "$LLVM_MINGW" ]; then
             curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
           fi
+      - name: Restore protected debug signing key
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_DEBUG_KEYSTORE_B64" || { echo "ANDROID_DEBUG_KEYSTORE_B64 is not configured"; exit 1; }
+          umask 077
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 --decode > android/app/debug.keystore
+          test -s android/app/debug.keystore
       - name: Assemble Ares+Phobos APK
         env:
           ARES_DIR: ${{ runner.temp }}/ra2yr-ares
@@ -764,7 +773,7 @@ jobs:
           grep -q 'public static final boolean RA2_ARES = true;' "$bc"
           grep -q 'public static final boolean RA2_PHOBOS = true;' "$bc"
           grep -q 'public static final String RA2_BUILD_MODE = "ares_phobos";' "$bc"
-          grep -q 'public static final String APPLICATION_ID = "io.github.ra2native.RA2";' "$bc"
+          grep -q 'public static final String APPLICATION_ID = "io.github.ra2native.RA2.ares";' "$bc"
 
           unzip -p "$apk" lib/arm64-v8a/libmain.so > "$RUNNER_TEMP/libmain.so"
           test -s "$RUNNER_TEMP/libmain.so"
@@ -855,7 +864,7 @@ jobs:
             echo "phobos_revision $PHOBOS_REVISION"
             echo "sdl $SDL_VERSION sha256 $SDL_SHA256"
             echo "ndk $NDK_VERSION"
-            echo "package io.github.ra2native.RA2"
+            echo "package io.github.ra2native.RA2.ares"
             echo "version_code $APK_VERSION_CODE"
             echo "version_name $APK_VERSION_NAME"
             echo "apk $name"

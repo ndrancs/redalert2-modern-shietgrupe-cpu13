@@ -41,7 +41,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <application android:name=".RA2Application"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:requestLegacyExternalStorage="true"
@@ -58,7 +58,7 @@
         <!-- The launcher: Play and the Controls section, before the game starts. Portrait (PLAN1
              U1); the game activity below stays landscape. -->
         <activity android:name="io.github.ra2native.RA2.LauncherActivity"
-            android:label="@string/app_name"
+            android:label="${appLabel}"
             android:screenOrientation="portrait"
             android:exported="true">
             <intent-filter>
@@ -69,12 +69,12 @@
 
         <!-- The command rail editor (Mobile only, PLAN1 U4): portrait, like the launcher. -->
         <activity android:name="io.github.ra2native.RA2.RailEditorActivity"
-            android:label="@string/app_name"
+            android:label="${appLabel}"
             android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity android:name="io.github.ra2native.RA2.RA2Activity"
-            android:label="@string/app_name"
+            android:label="${appLabel}"
             android:alwaysRetainTaskState="true"
             android:launchMode="singleInstance"
             android:screenOrientation="sensorLandscape"

@@ -52,6 +52,7 @@ android {
         targetSdk 35
         versionCode 13
         versionName '0.1.4-android B13'
+        manifestPlaceholders = [appLabel: 'RA2 Native']
         // The native capability descriptor's Java face (NativeCapabilities.java):
         // the same `withAres` input that passes RA2_YR_EXTENSION to CMake.
         buildConfigField 'boolean', 'RA2_PHOBOS', 'true'
@@ -115,6 +116,8 @@ android {
         // APK Ares.
         aresDebug {
             initWith debug
+            applicationIdSuffix '.ares'
+            manifestPlaceholders = [appLabel: 'RA2 Native Ares']
         }
     }
 
