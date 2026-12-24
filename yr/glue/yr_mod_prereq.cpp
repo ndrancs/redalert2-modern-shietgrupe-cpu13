@@ -277,3 +277,22 @@ int Yr_Mod_Prereq_House_Has_Group(HouseClass const *house, int group_id)
     }
     return 0;
 }
+
+int Yr_Mod_Prereq_AI_Has_Group(int group_id, BuildingTypeClass const *const *owned, int owned_count)
+{
+    if (!ra2port_mod_active() || group_id >= 0 || !owned || owned_count <= 0) return 0;
+    init_builtins();
+    int slot = (-group_id) - 1;
+    if (slot < 0 || slot >= g_group_count) return 0;
+    PrereqGroup const &g = g_groups[slot];
+    for (int i = 0; i < g.member_count; ++i) {
+        int bidx = g.members[i];
+        if (bidx < 0 || bidx >= BuildingTypes.Count()) continue;
+        BuildingTypeClass const *btype = BuildingTypes[bidx];
+        if (!btype) continue;
+        for (int j = 0; j < owned_count; ++j) {
+            if (owned[j] == btype) return 1;
+        }
+    }
+    return 0;
+}

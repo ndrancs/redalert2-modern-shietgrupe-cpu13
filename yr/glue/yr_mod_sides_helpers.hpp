@@ -77,4 +77,24 @@ inline int split_csv(const char *csv, char out[][TokenCap], int max_tokens)
     return count;
 }
 
+inline int parse_defense_counts(const char *csv, int out[3])
+{
+    if (!out) return 0;
+    char tokens[4][24];
+    int n = split_csv(csv, tokens, 3);
+    for (int i = 0; i < n; ++i) {
+        int val = 0;
+        bool neg = false;
+        const char *p = tokens[i];
+        if (*p == '-') { neg = true; ++p; }
+        else if (*p == '+') { ++p; }
+        while (*p >= '0' && *p <= '9') {
+            val = val * 10 + (*p - '0');
+            ++p;
+        }
+        out[i] = neg ? -val : val;
+    }
+    return n;
+}
+
 }  // namespace yr_mod_sides

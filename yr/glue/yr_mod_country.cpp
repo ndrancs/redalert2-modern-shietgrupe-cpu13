@@ -264,6 +264,34 @@ int Yr_Mod_Country_Is_PCX(char const *name)
     return yr_mod_country::ends_with_pcx(name) ? 1 : 0;
 }
 
+static const int kMaxMissingPcx = 256;
+static char g_missing_pcx[kMaxMissingPcx][64];
+static int g_missing_pcx_count = 0;
+
+int Yr_Mod_PCX_Is_Missing(char const *name)
+{
+    if (!name || !*name) return 1;
+    char low[64];
+    yr_mod_country::lowercase_copy(name, low, sizeof(low));
+    for (int i = 0; i < g_missing_pcx_count; ++i) {
+        if (strcmp(g_missing_pcx[i], low) == 0) return 1;
+    }
+    return 0;
+}
+
+void Yr_Mod_PCX_Mark_Missing(char const *name)
+{
+    if (!name || !*name || g_missing_pcx_count >= kMaxMissingPcx) return;
+    char low[64];
+    yr_mod_country::lowercase_copy(name, low, sizeof(low));
+    for (int i = 0; i < g_missing_pcx_count; ++i) {
+        if (strcmp(g_missing_pcx[i], low) == 0) return;
+    }
+    strncpy(g_missing_pcx[g_missing_pcx_count], low, sizeof(g_missing_pcx[0]) - 1);
+    g_missing_pcx[g_missing_pcx_count][sizeof(g_missing_pcx[0]) - 1] = '\0';
+    ++g_missing_pcx_count;
+}
+
 int Yr_Mod_Country_Blit_PCX(Surface *dst, char const *name, int x, int y)
 {
     if (!ra2port_mod_active() || !dst || !name || !*name) return 0;

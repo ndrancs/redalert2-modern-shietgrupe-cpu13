@@ -42,6 +42,9 @@ struct SideExtData {
     bool has_survivor_divisor;
     TypeList<BuildingTypeClass const *> base_defenses;
     bool has_base_defenses;
+    int base_defense_counts[3];
+    int base_defense_count_len;
+    bool has_base_defense_counts;
     int sidebar_mix_index;
     bool has_sidebar_mix_index;
     bool sidebar_yuri_names;
@@ -130,6 +133,26 @@ void Yr_Mod_Sides_Read_INI(CCINIClass const &ini)
         if (ini.Is_Present(section, "Sidebar.YuriFileNames")) {
             sd.sidebar_yuri_names = ini.Get_Bool(section, "Sidebar.YuriFileNames", sd.sidebar_yuri_names);
             sd.has_sidebar_yuri_names = true;
+        }
+        if (ini.Is_Present(section, "AI.BaseDefenseCounts")) {
+            buf[0] = '\0';
+            ini.Get_String(section, "AI.BaseDefenseCounts", "", buf, sizeof(buf));
+            if (buf[0]) {
+                if (yr_mod_sides::is_default_token(buf)) {
+                    sd.base_defense_count_len = 0;
+                    sd.has_base_defense_counts = false;
+                } else {
+                    int parsed[3] = {0, 0, 0};
+                    int n = yr_mod_sides::parse_defense_counts(buf, parsed);
+                    if (n > 0) {
+                        for (int k = 0; k < 3; ++k) {
+                            sd.base_defense_counts[k] = (k < n) ? parsed[k] : parsed[n - 1];
+                        }
+                        sd.base_defense_count_len = n;
+                        sd.has_base_defense_counts = true;
+                    }
+                }
+            }
         }
         if (ini.Is_Present(section, "AI.BaseDefenses")) {
             buf[0] = '\0';
@@ -266,4 +289,18 @@ InfantryTypeClass const *Yr_Mod_Side_Technician(int side)
         return g_sides[side].technician;
     }
     return Rule->Technician;
+}
+
+int Yr_Mod_Side_Base_Defense_Count(int side, int difficulty)
+{
+    if (!Rule) return 0;
+    int d = (difficulty < 0) ? 0 : (difficulty > 2 ? 2 : difficulty);
+    if (side >= 0 && side < kMaxSides && g_sides[side].has_base_defense_counts) {
+        return g_sides[side].base_defense_counts[d];
+    }
+    TypeList<int> const *list = &Rule->AlliedBaseDefenseCounts;
+    if (side == 1) list = &Rule->SovietBaseDefenseCounts;
+    else if (side == 2) list = &Rule->ThirdBaseDefenseCounts;
+    if (d < list->Count()) return (*list)[d];
+    return list->Count() > 0 ? (*list)[list->Count() - 1] : 0;
 }

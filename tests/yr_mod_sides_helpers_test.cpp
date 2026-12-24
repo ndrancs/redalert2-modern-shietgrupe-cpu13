@@ -22,6 +22,12 @@ int main()
     assert(std::strcmp(tokens[1], "NAPOWR") == 0);
     assert(std::strcmp(tokens[2], "NANRCT") == 0);
 
+    int counts[3] = {0, 0, 0};
+    assert(yr_mod_sides::parse_defense_counts("12, 8, 5", counts) == 3);
+    assert(counts[0] == 12 && counts[1] == 8 && counts[2] == 5);
+    assert(yr_mod_sides::parse_defense_counts("7", counts) == 1);
+    assert(counts[0] == 7 && counts[1] == 8 && counts[2] == 5);
+
     std::puts("yr_mod_sides_helpers_test: all checks passed");
     return 0;
 }

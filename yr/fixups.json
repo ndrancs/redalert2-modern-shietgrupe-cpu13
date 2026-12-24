@@ -3160,6 +3160,48 @@
    "old": "\t\tAmmo = (Class->InitialAmmo == -1) ? Class->MaxAmmo : Class->InitialAmmo;\n\t\tEstimatedHealth = Strength = Class->MaxStrength;\n\t}",
    "new": "\t\tAmmo = (Class->InitialAmmo == -1) ? Class->MaxAmmo : Class->InitialAmmo;\n\t\tEstimatedHealth = Strength = Class->MaxStrength;\n\t\t{ extern int Yr_Mod_Active(); if (Yr_Mod_Active() && Class->IsCloakable) IsCloakable = true; }\n\t}",
    "why": "Wave 3 (Ares 0x413FA3): seed aircraft IsCloakable from AircraftTypeClass::IsCloakable when a mod is active."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\tbool found = false;\n\t\t\tint k = 0; for(; k < group->Count(); k++) {\n\t\t\t\tBuildingTypeClass const * entry = group->GetItem(k);\n\t\t\t\tint j = 0; for(; j < ownedcount; j++) {\n\t\t\t\t\tif (owned[j] == entry) {\n\t\t\t\t\t\tfound = true;\n\t\t\t\t\t\tbreak;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tif (found) {\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}",
+   "new": "\t\t\tbool found = false;\n\t\t\tif (group != NULL) {\n\t\t\t\tint k = 0; for(; k < group->Count(); k++) {\n\t\t\t\t\tBuildingTypeClass const * entry = group->GetItem(k);\n\t\t\t\t\tint j = 0; for(; j < ownedcount; j++) {\n\t\t\t\t\t\tif (owned[j] == entry) {\n\t\t\t\t\t\t\tfound = true;\n\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tif (found) {\n\t\t\t\t\t\tbreak;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tif (!found) {\n\t\t\t\textern int Yr_Mod_Active();\n\t\t\t\tif (Yr_Mod_Active()) {\n\t\t\t\t\textern int Yr_Mod_Prereq_AI_Has_Group(int, BuildingTypeClass const *const *, int);\n\t\t\t\t\tBuildingTypeClass const *const *owned_ptr = (owned.Count() > 0) ? &owned[0] : NULL;\n\t\t\t\t\tif (Yr_Mod_Prereq_AI_Has_Group(pre, owned_ptr, ownedcount)) {\n\t\t\t\t\t\tfound = true;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}",
+   "why": "Wave 4: fix NULL dereference in HouseClass::AI_Has_Prerequisites on custom [GenericPrerequisites] group IDs (< -6) and support built-in group overrides."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tDynamicVectorClass<BuildingTypeClass const *> finalqueue;\n\tfinalqueue.Add(startingqueue[0]);\n\tfinalqueue.Add(startingqueue[1]);\n\tfinalqueue.Add(startingqueue[2]);\n\n\tfor (index = 3; index < startingqueue.Count(); ++index) {\n\t\tfinalqueue.Add(startingqueue[index]);\n\t}\n\tint defenses = 0;\n\tif (side == 0) {\n\t\tdefenses = Rule->AlliedBaseDefenseCounts[Difficulty];\n\t} else if (side == 1) {\n\t\tdefenses = Rule->SovietBaseDefenseCounts[Difficulty];\n\t} else if (side == 2) {\n\t\tdefenses = Rule->ThirdBaseDefenseCounts[Difficulty];\n\t}\n\tint j = 0; for(; j < defenses; ++j) {\n\t\tfinalqueue.Insert_After(Random_Pick(3, finalqueue.Count() - 1), (BuildingTypeClass const *)-1);\n\t}",
+   "new": "\tDynamicVectorClass<BuildingTypeClass const *> finalqueue;\n\tfor (index = 0; index < startingqueue.Count(); ++index) {\n\t\tif (startingqueue[index] != NULL) {\n\t\t\tfinalqueue.Add(startingqueue[index]);\n\t\t}\n\t}\n\tint defenses = 0;\n\textern int Yr_Mod_Active();\n\tif (Yr_Mod_Active()) {\n\t\textern int Yr_Mod_Side_Base_Defense_Count(int, int);\n\t\tdefenses = Yr_Mod_Side_Base_Defense_Count(side, Difficulty);\n\t} else if (side == 0) {\n\t\tdefenses = Rule->AlliedBaseDefenseCounts[Difficulty];\n\t} else if (side == 1) {\n\t\tdefenses = Rule->SovietBaseDefenseCounts[Difficulty];\n\t} else if (side == 2) {\n\t\tdefenses = Rule->ThirdBaseDefenseCounts[Difficulty];\n\t}\n\tif (finalqueue.Count() > 3) {\n\t\tint d_idx = 0; for(; d_idx < defenses; ++d_idx) {\n\t\t\tfinalqueue.Insert_After(Random_Pick(3, finalqueue.Count() - 1), (BuildingTypeClass const *)-1);\n\t\t}\n\t} else if (finalqueue.Count() > 0) {\n\t\tint d_idx = 0; for(; d_idx < defenses; ++d_idx) {\n\t\t\tfinalqueue.Add((BuildingTypeClass const *)-1);\n\t\t}\n\t}",
+   "why": "Wave 4: prevent Make_Base_Nodes crash when startingqueue has < 3 entries or NULL entries, and apply Ares Side AI.BaseDefenseCounts= for 4th+ sides."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\t\tif (ABQuantity.Value(Rule->BuildConst[0]->HeapID) > 0 || ABQuantity.Value(Rule->BuildConst[1]->HeapID) > 0 ||\n\t\t\t\t    ABQuantity.Value(Rule->BuildConst[2]->HeapID) > 0) {",
+   "new": "\t\t\t\tbool has_conyard = false;\n\t\t\t\tfor (int cy = 0; cy < Rule->BuildConst.Count(); ++cy) {\n\t\t\t\t\tif (Rule->BuildConst[cy] != NULL && ABQuantity.Value(Rule->BuildConst[cy]->HeapID) > 0) { has_conyard = true; break; }\n\t\t\t\t}\n\t\t\t\tif (has_conyard) {",
+   "why": "Wave 4: iterate all BuildConst entries safely (supports 4th+ side construction yards and avoids out-of-bounds/NULL reads)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tfor (index = 0; index < startingqueue.Count() - 1; index++) {",
+   "new": "\tfor (index = 0; index + 1 < startingqueue.Count(); index++) {",
+   "why": "Wave 4: prevent unsigned/negative underflow in Make_Base_Nodes refinery insertion loop when startingqueue is empty."
+  },
+  {
+   "file": "src/srfcache.cpp",
+   "old": "\tif (bpp == 2) {\n\t\tunsigned short pal16[256];",
+   "new": "\tif (bpp == 2 && pcx->Bytes_Per_Pixel() == 1) {\n\t\tunsigned short pal16[256];",
+   "why": "Wave 4 (Phobos 0x6B9D9C): skip 8-bit palette conversion when Read_PCX_File already decoded a 24-bit RGB PCX into a 16-bit surface."
+  },
+  {
+   "file": "src/srfcache.cpp",
+   "old": "\tWstring n(name);\n\tstatic SurfaceCacheEntry _x;\n\n\t_x.surf = NULL;\n\n\tSurfaceCacheEntry *p = &_x;\n\tif (getPointer(n, &p)) {\n\t\tif (p != NULL) {\n\t\t\t_x = *p;\n\t\t}\n\t\tif (palette != NULL) {\n\t\t\tmemcpy(palette, _x.palette, sizeof(_x.palette));\n\t\t}\n\t\treturn(_x.surf);\n\t}\n\treturn(NULL);",
+   "new": "\tWstring n(name);\n\tn.toLower();\n\tstatic SurfaceCacheEntry _x;\n\n\t_x.surf = NULL;\n\n\tSurfaceCacheEntry *p = &_x;\n\tif (getPointer(n, &p)) {\n\t\tif (p != NULL) {\n\t\t\t_x = *p;\n\t\t}\n\t\tif (palette != NULL) {\n\t\t\tmemcpy(palette, _x.palette, sizeof(_x.palette));\n\t\t}\n\t\treturn(_x.surf);\n\t}\n\t{\n\t\textern int Yr_Mod_Active();\n\t\textern int Yr_Mod_Country_Is_PCX(char const *);\n\t\textern int Yr_Mod_PCX_Is_Missing(char const *);\n\t\textern void Yr_Mod_PCX_Mark_Missing(char const *);\n\t\tif (Yr_Mod_Active() && name && *name && Yr_Mod_Country_Is_PCX(name) && !Yr_Mod_PCX_Is_Missing(name)) {\n\t\t\tif (CachePCX(name, 2, 0) && getPointer(n, &p)) {\n\t\t\t\tif (p != NULL) {\n\t\t\t\t\t_x = *p;\n\t\t\t\t}\n\t\t\t\tif (palette != NULL) {\n\t\t\t\t\tmemcpy(palette, _x.palette, sizeof(_x.palette));\n\t\t\t\t}\n\t\t\t\treturn(_x.surf);\n\t\t\t}\n\t\t\tYr_Mod_PCX_Mark_Missing(name);\n\t\t}\n\t}\n\treturn(NULL);",
+   "why": "Wave 4: lowercase GetSurface keys and lazily CachePCX mod PCX assets (faction flags, cameos, loadscreens) on first use with a negative cache."
+  },
+  {
+   "file": "src/theme.cpp",
+   "old": "\t\t\tThemes[theme]->Available = file.Is_Available(0);\n\t\t\tif (Themes[theme]->Available) {",
+   "new": "\t\t\tThemes[theme]->Available = file.Is_Available(0);\n\t\t\textern int Yr_Mod_Active();\n\t\t\tif (Themes[theme]->Available && !Yr_Mod_Active()) {",
+   "why": "Wave 4: skip reading every WAV header from large mod theme MIXes during startup Theme.Scan(); availability is preserved and stream opens on demand."
   }
  ]
 }

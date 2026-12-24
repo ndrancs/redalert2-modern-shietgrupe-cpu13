@@ -241,8 +241,12 @@ Lookup lookup(const std::string &dir, const std::string &name, std::string *real
     std::lock_guard<std::mutex> g(dir_cache_lock);
     DirListing &l = dir_cache[where];
     auto written = dir_written.find(where);
-    bool fresh_write = written != dir_written.end() && now - written->second < std::chrono::seconds(2);
-    if (!l.valid || l.generation != dir_generation || fresh_write || now - l.checked >= std::chrono::seconds(2)) {
+    bool in_write_root = !write_root().empty() &&
+                         where.size() >= write_root().size() &&
+                         where.compare(0, write_root().size(), write_root()) == 0;
+    auto ttl = in_write_root ? std::chrono::seconds(2) : std::chrono::seconds(60);
+    bool fresh_write = in_write_root && written != dir_written.end() && now - written->second < std::chrono::seconds(2);
+    if (!l.valid || l.generation != dir_generation || fresh_write || now - l.checked >= ttl) {
         struct stat st;
         fs_op(FS_STAT);
         if (stat(where.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) { l.valid = false; return NO_DIR; }
