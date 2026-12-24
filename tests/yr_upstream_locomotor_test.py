@@ -97,9 +97,9 @@ def main():
     assert 'DSO_NAME(ENGINE, SIDE)' in marker and 'section(".bss")' in marker and 'section(".ra2_common")' in marker
     one_game = (ROOT / "yr/combined/one_game.cpp").read_text(encoding="utf-8")
     assert 'defined(__linux__) && !defined(__ANDROID__)' in one_game
+    assert '#elif defined(__linux__)\n#include <dlfcn.h>' in one_game
     assert '#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE' in one_game
-    # (Upstream restructured one of these branches; two remain in the merged file.)
-    assert one_game.count('#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE') >= 2
+    assert '#elif defined(__APPLE__)' in one_game
     assert '#elif defined(__ANDROID__)\n    return true;' in one_game
     assert '#include <mach-o/dyld.h>' in one_game   # the Apple branch (upstream's #else)
     assert 'extern void (*__start_ra2e_init[])(void), (*__stop_ra2e_init[])(void);' in one_game

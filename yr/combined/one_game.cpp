@@ -55,7 +55,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <direct.h>
-#elif defined(__linux__) && !RA2_NATIVE_ONE_EXECUTABLE
+#elif defined(__linux__)
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <link.h>
@@ -65,7 +65,7 @@
 #include <android/dlext.h>
 #include <sys/syscall.h>
 #endif
-#else
+#elif defined(__APPLE__)
 #if !RA2_NATIVE_ONE_EXECUTABLE
 #include <copyfile.h>
 #endif
