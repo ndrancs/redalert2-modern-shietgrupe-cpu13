@@ -3262,6 +3262,66 @@
    "old": "\t\t\t\t\t\tanim = new AnimClass(Rule->Parachute, drop, 0, 1, (ShapeFlags_Type)0x600, 0, false);",
    "new": "\t\t\t\t\t\textern AnimTypeClass const *Yr_Mod_Parachute_Anim(ObjectClass const *, AnimTypeClass const *);\n\t\t\t\t\t\tanim = new AnimClass(Yr_Mod_Parachute_Anim(this, Rule->Parachute), drop, 0, 1, (ShapeFlags_Type)0x600, 0, false);",
    "why": "Wave 6 (ares-country-paradrop.md): resolve Country/Side Parachute.Anim= override with fallback to Rule->Parachute."
+  },
+  {
+   "file": "src/suprtype.cpp",
+   "old": "\t\tSidebarImage = sidebar_image;\n\t\t{ extern void Yr_Mod_Cameo_Read_Super(int, CCINIClass const &, char const *); Yr_Mod_Cameo_Read_Super((int)HeapID, ini, IniName); }",
+   "new": "\t\tSidebarImage = sidebar_image;\n\t\t{ extern void Yr_Mod_Cameo_Read_Super(int, CCINIClass const &, char const *); Yr_Mod_Cameo_Read_Super((int)HeapID, ini, IniName); extern void Yr_Mod_SW_Read_INI(SuperWeaponTypeClass const *, CCINIClass const &); Yr_Mod_SW_Read_INI(this, ini); }",
+   "why": "Wave 7 (ares-superweapon-common.md / ares-superweapon-money.md): read Ares SW.* and Money.Amount= extensions when a mod is active."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\tif (onHold) SetOnHold(true);\n\t\tif (IsOneTime) Forced_Charge(announce);\n\t\treturn(charged);",
+   "new": "\t\tif (onHold) SetOnHold(true);\n\t\tif (IsOneTime) Forced_Charge(announce);\n\t\t{ extern void Yr_Mod_SW_On_Grant(SuperClass *, bool); Yr_Mod_SW_On_Grant(this, announce); }\n\t\treturn(charged);",
+   "why": "Wave 7 (ares-superweapon-common.md): support SW.InitialReady=yes on grant."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\tLaunch(cell, player);\n\tif (!Class->PostClick) IsReady = false;",
+   "new": "\t{ extern int Yr_Mod_SW_Check_Afford(SuperClass *); if (!Yr_Mod_SW_Check_Afford(this)) return(false); }\n\tLaunch(cell, player);\n\t{ extern void Yr_Mod_SW_Post_Launch(SuperClass *, Cell const &); Yr_Mod_SW_Post_Launch(this, cell); }\n\tif (!Class->PostClick) IsReady = false;",
+   "why": "Wave 7 (ares-superweapon-common.md / ares-superweapon-money.md): enforce Money.Amount=, play SW.Sound/SW.Animation/SW.EVA.Activated, and detonate GenericWarhead."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\t\tIsReady = true;\n\t\t\t\tif (player) {\n\t\t\t\t\tswitch (Class->Type) {",
+   "new": "\t\t\t\tIsReady = true;\n\t\t\t\t{ extern int Yr_Mod_SW_Play_Ready_EVA(SuperWeaponTypeClass const *); if (player && !Yr_Mod_SW_Play_Ready_EVA(Class)) {\n\t\t\t\t\tswitch (Class->Type) {",
+   "why": "Wave 7 (ares-superweapon-common.md): allow SW.EVA.Ready= / EVA.Ready= override."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\t\t\tdefault:\n\t\t\t\t\t\tbreak;\n\t\t\t}\n\t\t\t\t}\n\t\t\t\tReadyFrame = Frame;\n\t\t\t\treturn(true);",
+   "new": "\t\t\t\t\tdefault:\n\t\t\t\t\t\tbreak;\n\t\t\t}\n\t\t\t\t} }\n\t\t\t\tReadyFrame = Frame;\n\t\t\t\t{ extern void Yr_Mod_SW_On_AI_Ready(SuperClass *); Yr_Mod_SW_On_AI_Ready(this); }\n\t\t\t\treturn(true);",
+   "why": "Wave 7 (ares-superweapon-common.md): close custom Ready EVA guard and trigger SW.AutoFire=yes when ready."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\t\t\tInfantryTypeClass const * crew = Crew_Type();\n\t\t\t\t\twhile (crew->IsEngineer && engineer) crew = Crew_Type();\n\t\t\t\t\tif (crew->IsEngineer) engineer = true;",
+   "new": "\t\t\t\t\tInfantryTypeClass const * crew = Crew_Type();\n\t\t\t\t\tint eng_tries = 0;\n\t\t\t\t\twhile (crew && crew->IsEngineer && engineer && eng_tries < 9) { crew = Crew_Type(); eng_tries++; }\n\t\t\t\t\tif (crew && crew->IsEngineer && engineer) crew = NULL;\n\t\t\t\t\tif (crew && crew->IsEngineer) engineer = true;",
+   "why": "Wave 7 (Ares 0x44A5F0): cap sale-survivor engineer re-pick at 9 tries and guard NULL Crew_Type()."
+  },
+  {
+   "file": "src/taction.cpp",
+   "old": "\t\t\t\tint damage = techno->Strength;\n\t\t\t\ttechno->Take_Damage(damage, 0, Rule->C4Warhead, 0, true);\n\t\t\t\tany = true;\n\t\t\t\tprocess = true;\n\t\t\t\tindex--;",
+   "new": "\t\t\t\tint prev_cnt = Technos.Count();\n\t\t\t\tint damage = techno->Strength;\n\t\t\t\ttechno->Take_Damage(damage, 0, Rule->C4Warhead, 0, true);\n\t\t\t\tany = true;\n\t\t\t\tif (Technos.Count() < prev_cnt) {\n\t\t\t\t\tprocess = true;\n\t\t\t\t\tindex--;\n\t\t\t\t}",
+   "why": "Wave 7 (Ares 0x6E20D8): prevent TAction_DESTROY_OBJECT infinite loop when an attached object survives damage."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\tSet_Mission(MISSION_GUARD);\n\t\tAssign_Destination(NULL, true);\n\t\tif (delay > -1) {\n\t\t\treturn(delay);\n\t\t}",
+   "new": "\t\tSet_Mission(MISSION_GUARD);\n\t\tAssign_Destination(NULL, true);\n\t\tif (delay > -1) {\n\t\t\treturn(delay);\n\t\t}\n\t\t{ extern int Yr_Mod_Active(); if (Yr_Mod_Active()) return(1); }",
+   "why": "Wave 7 (Ares 0x51F716): deployed infantry Mission_Unload returns 1 after Guard instead of falling through to 450 when a mod is active."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (TarCom == NULL) {\n\t\tBurstIndex = 0;\n\t}",
+   "new": "\textern int Yr_Mod_Active();\n\tif (TarCom == NULL && !Yr_Mod_Active()) {\n\t\tBurstIndex = 0;\n\t}",
+   "why": "Wave 7 (Ares 0x6FCF53): preserve BurstIndex when Assign_Target(NULL) runs in a mod."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\tif (TarCom != NULL) {\n\t\tif (TarCom->In_Air()) {\n\t\t\tAssign_Target(NULL);\n\t\t} else if",
+   "new": "\textern int Yr_Mod_Active();\n\tif (TarCom != NULL) {\n\t\tif (TarCom->In_Air() && !Yr_Mod_Active()) {\n\t\t\tAssign_Target(NULL);\n\t\t} else if",
+   "why": "Wave 7 (Ares 0x414D36): let aircraft keep airborne targets instead of dropping TarCom every frame in a mod."
   }
  ]
 }
