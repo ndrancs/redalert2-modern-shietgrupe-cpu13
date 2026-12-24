@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Generic Ares PCX sidebar cameo support: CameoPCX=, AltCameoPCX=, and
+// SuperWeaponType SidebarPCX=, clipped to 60x48 without stretching.
+// Pure C storage (no C++ STL headers) because yr_units_objs defines WIN32
+// under NDK libc++.
+#include "always.h"
+#include "globals.h"
+#include "ini.h"
+#include "ccini.h"
+#include "techtype.h"
+#include "surface.h"
+#include "rect.h"
+#include "srfcache.h"
+#include "yr_mod_cameo_helpers.hpp"
+
+#include <stdio.h>
+#include <string.h>
+
+extern "C" int ra2port_mod_active();
+
+namespace {
+
+static const int kMaxTechnoCameos = 1024;
+static const int kMaxSuperCameos = 128;
+
+struct TechnoCameoEntry {
+    TechnoTypeClass const *type;
+    char normal_pcx[32];
+    char alt_pcx[32];
+};
+
+struct SuperCameoEntry {
+    int sw_index;
+    char pcx[32];
+};
+
+TechnoCameoEntry g_techno_cameos[kMaxTechnoCameos];
+int g_techno_count = 0;
+
+SuperCameoEntry g_super_cameos[kMaxSuperCameos];
+int g_super_count = 0;
+
+TechnoCameoEntry *find_or_add_techno(TechnoTypeClass const *type)
+{
+    if (!type) return NULL;
+    for (int i = 0; i < g_techno_count; ++i) {
+        if (g_techno_cameos[i].type == type) return &g_techno_cameos[i];
+    }
+    if (g_techno_count >= kMaxTechnoCameos) return NULL;
+    TechnoCameoEntry *e = &g_techno_cameos[g_techno_count++];
+    memset(e, 0, sizeof(*e));
+    e->type = type;
+    return e;
+}
+
+TechnoCameoEntry const *find_techno(TechnoTypeClass const *type)
+{
+    if (!type) return NULL;
+    for (int i = 0; i < g_techno_count; ++i) {
+        if (g_techno_cameos[i].type == type) return &g_techno_cameos[i];
+    }
+    return NULL;
+}
+
+SuperCameoEntry *find_or_add_super(int sw_index)
+{
+    if (sw_index < 0) return NULL;
+    for (int i = 0; i < g_super_count; ++i) {
+        if (g_super_cameos[i].sw_index == sw_index) return &g_super_cameos[i];
+    }
+    if (g_super_count >= kMaxSuperCameos) return NULL;
+    SuperCameoEntry *e = &g_super_cameos[g_super_count++];
+    memset(e, 0, sizeof(*e));
+    e->sw_index = sw_index;
+    return e;
+}
+
+SuperCameoEntry const *find_super(int sw_index)
+{
+    if (sw_index < 0) return NULL;
+    for (int i = 0; i < g_super_count; ++i) {
+        if (g_super_cameos[i].sw_index == sw_index) return &g_super_cameos[i];
+    }
+    return NULL;
+}
+
+int blit_pcx_cameo(Surface *dst, char const *name, int x, int y)
+{
+    if (!dst || !name || !*name) return 0;
+    Surface *pcx = SurfaceCache.GetSurface(name, NULL);
+    if (!pcx) return 0;
+    Rect src_rect = pcx->Get_Rect();
+    int w = 0;
+    int h = 0;
+    yr_mod_cameo::clamp_cameo_extent(src_rect.Width, src_rect.Height, &w, &h);
+    if (w <= 0 || h <= 0) return 0;
+    Rect clip_src(0, 0, w, h);
+    Rect dst_rect(x, y, w, h);
+    dst->Blit_From(dst_rect, *pcx, clip_src, false, false);
+    return 1;
+}
+
+}  // namespace
+
+void Yr_Mod_Cameo_Read_Techno(TechnoTypeClass const *type, char const *graphic_name)
+{
+    if (!ra2port_mod_active() || !type || !graphic_name || !*graphic_name) return;
+    char raw[128];
+    bool has_normal = ArtINI.Is_Present(graphic_name, "CameoPCX");
+    bool has_alt = ArtINI.Is_Present(graphic_name, "AltCameoPCX");
+    if (!has_normal && !has_alt) return;
+    TechnoCameoEntry *e = find_or_add_techno(type);
+    if (!e) return;
+    if (has_normal) {
+        raw[0] = '\0';
+        ArtINI.Get_String(graphic_name, "CameoPCX", "", raw, sizeof(raw));
+        yr_mod_cameo::normalize_pcx_name(raw, e->normal_pcx, sizeof(e->normal_pcx));
+    }
+    if (has_alt) {
+        raw[0] = '\0';
+        ArtINI.Get_String(graphic_name, "AltCameoPCX", "", raw, sizeof(raw));
+        yr_mod_cameo::normalize_pcx_name(raw, e->alt_pcx, sizeof(e->alt_pcx));
+    }
+}
+
+void Yr_Mod_Cameo_Read_Super(int sw_index, CCINIClass const &ini, char const *section)
+{
+    if (!ra2port_mod_active() || sw_index < 0 || !section || !*section) return;
+    if (!ini.Is_Present(section, "SidebarPCX")) return;
+    char raw[128];
+    raw[0] = '\0';
+    ini.Get_String(section, "SidebarPCX", "", raw, sizeof(raw));
+    SuperCameoEntry *e = find_or_add_super(sw_index);
+    if (!e) return;
+    yr_mod_cameo::normalize_pcx_name(raw, e->pcx, sizeof(e->pcx));
+}
+
+int Yr_Mod_Cameo_Blit_PCX(Surface *dst, int buildable_type, int buildable_id,
+                          TechnoTypeClass const *obj, int x, int y)
+{
+    if (!ra2port_mod_active() || !dst) return 0;
+    if (buildable_type == RTTI_SPECIAL) {
+        SuperCameoEntry const *se = find_super(buildable_id);
+        if (!se || !se->pcx[0]) return 0;
+        return blit_pcx_cameo(dst, se->pcx, x, y);
+    }
+    TechnoCameoEntry const *te = find_techno(obj);
+    if (!te) return 0;
+    bool is_elite = false;
+    if (obj && obj->AltCameoData != NULL && obj->Get_Cameo_Data() == obj->AltCameoData) {
+        is_elite = true;
+    }
+    char const *chosen = yr_mod_cameo::pick_cameo_pcx(te->normal_pcx, te->alt_pcx, is_elite);
+    if (chosen && blit_pcx_cameo(dst, chosen, x, y)) {
+        return 1;
+    }
+    if (is_elite && te->normal_pcx[0]) {
+        return blit_pcx_cameo(dst, te->normal_pcx, x, y);
+    }
+    return 0;
+}

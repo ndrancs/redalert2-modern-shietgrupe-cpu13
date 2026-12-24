@@ -2930,7 +2930,7 @@
   {
    "file": "src/houstype.cpp",
    "old": "\t\tif (Side != oldside) {\n\t\t\tif (oldside != SIDE_NONE) {\n\t\t\t\tSides[oldside]->Houses.Delete_Index((int &)House);\n\t\t\t}\n\t\t\tif (Side != SIDE_NONE) {\n\t\t\t\tSides[Side]->Houses.Add((int &)House);\n\t\t\t}\n\t\t}\n\t\treturn(true);",
-   "new": "\t\tif (Side != oldside) {\n\t\t\tif (oldside != SIDE_NONE) {\n\t\t\t\tSides[oldside]->Houses.Delete_Index((int &)House);\n\t\t\t}\n\t\t\tif (Side != SIDE_NONE) {\n\t\t\t\tSides[Side]->Houses.Add((int &)House);\n\t\t\t}\n\t\t}\n\t\t{ extern void Yr_Mod_Country_Read_INI(HouseTypeClass *, CCINIClass &); Yr_Mod_Country_Read_INI(this, ini); }\n\t\treturn(true);",
+   "new": "\t\tif (Side != oldside) {\n\t\t\tif (oldside != SIDE_NONE) {\n\t\t\t\tSides[oldside]->Houses.Delete_Index((int &)House);\n\t\t\t}\n\t\t\tif (Side != SIDE_NONE) {\n\t\t\t\tSides[Side]->Houses.Add((int &)House);\n\t\t\t}\n\t\t}\n\t\t{ extern void Yr_Mod_Country_Read_INI(HouseTypeClass *, CCINIClass &); Yr_Mod_Country_Read_INI(this, ini); extern void Yr_Mod_Country_Read_PowerPlants(HouseTypeClass *, CCINIClass const &); Yr_Mod_Country_Read_PowerPlants(this, ini); }\n\t\treturn(true);",
    "why": "Wave 2B: read generic Ares country presentation keys (File.Flag, MenuText.Status, ListIndex, File.LoadScreen, File.LoadScreenPAL, LoadScreenText.*, ParentCountry inheritance) when a mod is active."
   },
   {
@@ -3020,7 +3020,7 @@
   {
    "file": "src/rules.cpp",
    "old": "\t\tPrerequisiteProcAlternate = TGet_Class(ini, GENERAL, \"PrerequisiteProcAlternate\", PrerequisiteProcAlternate);",
-   "new": "\t\tPrerequisiteProcAlternate = TGet_Class(ini, GENERAL, \"PrerequisiteProcAlternate\", PrerequisiteProcAlternate);\n\t\t{ extern void Yr_Mod_Prereq_Read_INI(CCINIClass const &); Yr_Mod_Prereq_Read_INI(ini); }",
+   "new": "\t\tPrerequisiteProcAlternate = TGet_Class(ini, GENERAL, \"PrerequisiteProcAlternate\", PrerequisiteProcAlternate);\n\t\t{ extern void Yr_Mod_Prereq_Read_INI(CCINIClass const &); Yr_Mod_Prereq_Read_INI(ini); }\n\t\t{ extern void Yr_Mod_Sides_Read_INI(CCINIClass const &); Yr_Mod_Sides_Read_INI(ini); }",
    "why": "Wave 2B: read Ares [GenericPrerequisites] and [General] Prerequisite<Group> / Prerequisite<Group>Alternate definitions when a mod is active."
   },
   {
@@ -3070,6 +3070,96 @@
    "old": "\t\t\t\tdefault: {\n\t\t\t\t\tBuildingTypeClass * btype = BuildingTypes[pre[i]];",
    "new": "\t\t\t\tdefault: {\n\t\t\t\t\tif (pre[i] < 0) {\n\t\t\t\t\t\textern int Yr_Mod_Prereq_House_Has_Group(HouseClass const *, int);\n\t\t\t\t\t\tif (!Yr_Mod_Prereq_House_Has_Group(this, pre[i])) return(0);\n\t\t\t\t\t\tbreak;\n\t\t\t\t\t}\n\t\t\t\t\tif (pre[i] >= BuildingTypes.Count()) return(0);\n\t\t\t\t\tBuildingTypeClass * btype = BuildingTypes[pre[i]];",
    "why": "Wave 2B: evaluate custom [GenericPrerequisites] group IDs and guard against negative or out-of-range BuildingTypes indices in HouseClass::Can_Build."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\t\tif (Palette_Scheme_Count() > 1) {\n\t\t\tDebugString(\"You have violated the limit of having only one extra building palette.\\n\");\n\t\t\tExit_Process(-1);\n\t\t}",
+   "new": "\t\t{\n\t\t\textern int Yr_Mod_Active();\n\t\t\tif (!Yr_Mod_Active() && Palette_Scheme_Count() > 1) {\n\t\t\t\tDebugString(\"You have violated the limit of having only one extra building palette.\\n\");\n\t\t\t\tExit_Process(-1);\n\t\t\t}\n\t\t}",
+   "why": "Wave 3 (Ares 0x715857): allow mods to load more than one extra building Palette= without aborting via Exit_Process(-1)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\tif (Techno_Type_Class()->Palette != NULL) {\n\t\t\t\tanim->LightConvert = GetRemapColour();\n\t\t\t\tif (Class->PaletteFile[0]) {\n\t\t\t\t\tstrncpy(anim->PaletteName, Class->PaletteFile, 32);\n\t\t\t\t}\n\t\t\t}",
+   "new": "\t\t\t{\n\t\t\t\textern int Yr_Mod_Active();\n\t\t\t\tif (Yr_Mod_Active() || Techno_Type_Class()->Palette != NULL) {\n\t\t\t\t\tanim->LightConvert = GetRemapColour();\n\t\t\t\t\tif (Class->PaletteFile[0]) {\n\t\t\t\t\t\tstrncpy(anim->PaletteName, Class->PaletteFile, 32);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}",
+   "why": "Wave 3 (Ares 0x441D25): assign GetRemapColour() to building DestroyAnim when a mod is active even without a custom building Palette=."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\t\tArtINI.Get_String(GraphicName, \"AltCameo\", \"\", cameo, sizeof(GraphicName));\n\t\tif (strlen(cameo)) {\n\t\t\tstrcpy(AltCameoFilename, cameo);\n\t\t\t_makepath(filename, NULL, NULL, AltCameoFilename, \".SHP\");\n\t\t\tif (!AltCameoData)\n\t\t\t\tAltCameoData = FileSystem::LoadFile(filename, false);\n\t\t}",
+   "new": "\t\tArtINI.Get_String(GraphicName, \"AltCameo\", \"\", cameo, sizeof(GraphicName));\n\t\tif (strlen(cameo)) {\n\t\t\tstrcpy(AltCameoFilename, cameo);\n\t\t\t_makepath(filename, NULL, NULL, AltCameoFilename, \".SHP\");\n\t\t\tif (!AltCameoData)\n\t\t\t\tAltCameoData = FileSystem::LoadFile(filename, false);\n\t\t}\n\t\t{ extern void Yr_Mod_Cameo_Read_Techno(TechnoTypeClass const *, char const *); Yr_Mod_Cameo_Read_Techno(this, GraphicName); }",
+   "why": "Wave 3 (Ares PCX cameos): read CameoPCX= and AltCameoPCX= from ArtINI under the type's GraphicName when a mod is active."
+  },
+  {
+   "file": "src/suprtype.cpp",
+   "old": "\t\tSidebarImage = sidebar_image;",
+   "new": "\t\tSidebarImage = sidebar_image;\n\t\t{ extern void Yr_Mod_Cameo_Read_Super(int, CCINIClass const &, char const *); Yr_Mod_Cameo_Read_Super((int)HeapID, ini, IniName); }",
+   "why": "Wave 3 (Ares PCX cameos): read SuperWeaponType SidebarPCX= when a mod is active."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "old": "\t\t\t\t\tif (shapefile != NULL) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);\n\t\t\t\t\t}",
+   "new": "\t\t\t\t\t{\n\t\t\t\t\t\textern int Yr_Mod_Cameo_Blit_PCX(Surface *, int, int, TechnoTypeClass const *, int, int);\n\t\t\t\t\t\tif (!Yr_Mod_Cameo_Blit_PCX(SidebarSurface, (int)Buildables[index].BuildableType, Buildables[index].BuildableID, obj, x, y) && shapefile != NULL) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);\n\t\t\t\t\t\t}\n\t\t\t\t\t}",
+   "why": "Wave 3 (Ares 0x6A9A43): blit CameoPCX=/AltCameoPCX=/SidebarPCX= clipped to 60x48, falling back to SHP cameo on missing PCX."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\tBuildingTypeClass const * choice;\n\t\t\tif (ActLike == 0) {\n\t\t\t\tchoice = Rule->GDIPowerPlant;\n\t\t\t} else if (ActLike == 2) {\n\t\t\t\tchoice = Rule->ThirdPowerPlant;\n\t\t\t} else {\n\t\t\t\tDynamicVectorClass<BuildingTypeClass const *> owned_buildings;\n\t\t\t\tint i = Buildings.Count() - 1; for(; i >= 0; i--) {\n\t\t\t\t\t// The game passes the building instance addresses to the prerequisite check.\n\t\t\t\t\towned_buildings.Add(reinterpret_cast<BuildingTypeClass const *>(Buildings[i]));\n\t\t\t\t}\n\t\t\t\tif (AI_Has_Prerequisites(Rule->NodAdvancedPower, owned_buildings, owned_buildings.Count())) {\n\t\t\t\t\tchoice = Rule->NodAdvancedPower;\n\t\t\t\t} else {\n\t\t\t\t\tchoice = Rule->NodRegularPower;\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tint id = Base.Nodes.ID(node);\n\t\t\tBase.Nodes.Insert_After(BaseNodeClass(choice->HeapID, Cell(0, 0)), id - 1);\n\t\t\treturn(1);",
+   "new": "\t\t\tBuildingTypeClass const * choice = NULL;\n\t\t\textern int Yr_Mod_Active();\n\t\t\tif (Yr_Mod_Active()) {\n\t\t\t\textern BuildingTypeClass const *Yr_Mod_Country_Pick_PowerPlant(HouseClass *);\n\t\t\t\tchoice = Yr_Mod_Country_Pick_PowerPlant(this);\n\t\t\t} else if (ActLike == 0) {\n\t\t\t\tchoice = Rule->GDIPowerPlant;\n\t\t\t} else if (ActLike == 2) {\n\t\t\t\tchoice = Rule->ThirdPowerPlant;\n\t\t\t} else {\n\t\t\t\tDynamicVectorClass<BuildingTypeClass const *> owned_buildings;\n\t\t\t\tint pp_idx = Buildings.Count() - 1; for(; pp_idx >= 0; pp_idx--) {\n\t\t\t\t\t// The game passes the building instance addresses to the prerequisite check.\n\t\t\t\t\towned_buildings.Add(reinterpret_cast<BuildingTypeClass const *>(Buildings[pp_idx]));\n\t\t\t\t}\n\t\t\t\tif (AI_Has_Prerequisites(Rule->NodAdvancedPower, owned_buildings, owned_buildings.Count())) {\n\t\t\t\t\tchoice = Rule->NodAdvancedPower;\n\t\t\t\t} else {\n\t\t\t\t\tchoice = Rule->NodRegularPower;\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tif (choice != NULL) {\n\t\t\t\tint id = Base.Nodes.ID(node);\n\t\t\t\tBase.Nodes.Insert_After(BaseNodeClass(choice->HeapID, Cell(0, 0)), id - 1);\n\t\t\t}\n\t\t\treturn(1);",
+   "why": "Wave 3 (Ares 0x4FE782): pick AI power plant from [Country] AI.PowerPlants= with safe 4th+ side fallback and NULL guard."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tTypeList<BuildingTypeClass const *> * list;\n\tif (Class->Side == 0) {\n\t\tlist = &Rule->AlliedBaseDefenses;\n\t} else if (Class->Side == 1) {\n\t\tlist = &Rule->SovietBaseDefenses;\n\t} else {\n\t\tlist = &Rule->ThirdBaseDefenses;\n\t}\n\n\tint i = list->Count() - 1; for(; i >= 0; i--) {\n\t\tBuildingTypeClass * b = (BuildingTypeClass *)list->GetItem(i);\n\t\tif (ownable & b->Ownable && b->Level <= Control.TechLevel && b->AntiAirValue > 0 && AI_Has_Prerequisites(b, owned, owned.Count())) {",
+   "new": "\tTypeList<BuildingTypeClass const *> * list = NULL;\n\textern int Yr_Mod_Active();\n\tif (Yr_Mod_Active()) {\n\t\textern TypeList<BuildingTypeClass const *> *Yr_Mod_Side_Base_Defenses(int);\n\t\tlist = Yr_Mod_Side_Base_Defenses(Class->Side);\n\t}\n\tif (list == NULL) {\n\t\tif (Class->Side == 0) {\n\t\t\tlist = &Rule->AlliedBaseDefenses;\n\t\t} else if (Class->Side == 1) {\n\t\t\tlist = &Rule->SovietBaseDefenses;\n\t\t} else {\n\t\t\tlist = &Rule->ThirdBaseDefenses;\n\t\t}\n\t}\n\n\tint def_aa = list->Count() - 1; for(; def_aa >= 0; def_aa--) {\n\t\tBuildingTypeClass * b = (BuildingTypeClass *)list->GetItem(def_aa);\n\t\tif (b != NULL && (ownable & b->Ownable) && b->Level <= Control.TechLevel && b->AntiAirValue > 0 && AI_Has_Prerequisites(b, owned, owned.Count())) {",
+   "why": "Wave 3 (Ares 0x507BCA): use Side AI.BaseDefenses= and AlliedBaseDefenses fallback for 4th+ sides in anti-air defense selection."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tTypeList<BuildingTypeClass const *> * list;\n\tif (Class->Side == 0) {\n\t\tlist = &Rule->AlliedBaseDefenses;\n\t} else if (Class->Side == 1) {\n\t\tlist = &Rule->SovietBaseDefenses;\n\t} else {\n\t\tlist = &Rule->ThirdBaseDefenses;\n\t}\n\n\tint i = list->Count() - 1; for(; i >= 0; i--) {\n\t\tBuildingTypeClass * b = (BuildingTypeClass *)list->GetItem(i);\n\t\tif (ownable & b->Ownable && b->Level <= Control.TechLevel && b->AntiArmorValue > 0 && AI_Has_Prerequisites(b, owned, owned.Count())) {",
+   "new": "\tTypeList<BuildingTypeClass const *> * list = NULL;\n\textern int Yr_Mod_Active();\n\tif (Yr_Mod_Active()) {\n\t\textern TypeList<BuildingTypeClass const *> *Yr_Mod_Side_Base_Defenses(int);\n\t\tlist = Yr_Mod_Side_Base_Defenses(Class->Side);\n\t}\n\tif (list == NULL) {\n\t\tif (Class->Side == 0) {\n\t\t\tlist = &Rule->AlliedBaseDefenses;\n\t\t} else if (Class->Side == 1) {\n\t\t\tlist = &Rule->SovietBaseDefenses;\n\t\t} else {\n\t\t\tlist = &Rule->ThirdBaseDefenses;\n\t\t}\n\t}\n\n\tint def_ar = list->Count() - 1; for(; def_ar >= 0; def_ar--) {\n\t\tBuildingTypeClass * b = (BuildingTypeClass *)list->GetItem(def_ar);\n\t\tif (b != NULL && (ownable & b->Ownable) && b->Level <= Control.TechLevel && b->AntiArmorValue > 0 && AI_Has_Prerequisites(b, owned, owned.Count())) {",
+   "why": "Wave 3 (Ares 0x507DBA): use Side AI.BaseDefenses= and AlliedBaseDefenses fallback for 4th+ sides in anti-armor defense selection."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tTypeList<BuildingTypeClass const *> * list;\n\tif (Class->Side == 0) {\n\t\tlist = &Rule->AlliedBaseDefenses;\n\t} else if (Class->Side == 1) {\n\t\tlist = &Rule->SovietBaseDefenses;\n\t} else {\n\t\tlist = &Rule->ThirdBaseDefenses;\n\t}\n\n\tint i = list->Count() - 1; for(; i >= 0; i--) {\n\t\tBuildingTypeClass * b = (BuildingTypeClass *)list->GetItem(i);\n\t\tif (ownable & b->Ownable && b->Level <= Control.TechLevel && b->AntiInfantryValue > 0 && AI_Has_Prerequisites(b, owned, owned.Count())) {",
+   "new": "\tTypeList<BuildingTypeClass const *> * list = NULL;\n\textern int Yr_Mod_Active();\n\tif (Yr_Mod_Active()) {\n\t\textern TypeList<BuildingTypeClass const *> *Yr_Mod_Side_Base_Defenses(int);\n\t\tlist = Yr_Mod_Side_Base_Defenses(Class->Side);\n\t}\n\tif (list == NULL) {\n\t\tif (Class->Side == 0) {\n\t\t\tlist = &Rule->AlliedBaseDefenses;\n\t\t} else if (Class->Side == 1) {\n\t\t\tlist = &Rule->SovietBaseDefenses;\n\t\t} else {\n\t\t\tlist = &Rule->ThirdBaseDefenses;\n\t\t}\n\t}\n\n\tint def_ag = list->Count() - 1; for(; def_ag >= 0; def_ag--) {\n\t\tBuildingTypeClass * b = (BuildingTypeClass *)list->GetItem(def_ag);\n\t\tif (b != NULL && (ownable & b->Ownable) && b->Level <= Control.TechLevel && b->AntiInfantryValue > 0 && AI_Has_Prerequisites(b, owned, owned.Count())) {",
+   "why": "Wave 3 (Ares 0x507FAA): use Side AI.BaseDefenses= and AlliedBaseDefenses fallback for 4th+ sides in anti-ground defense selection."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tInfantryTypeClass const * infantry;\n\tif (House->ActLike == 0) {\n\t\tinfantry = Rule->AlliedCrew;\n\t} else if (House->ActLike == 1) {\n\t\tinfantry = Rule->SovietCrew;\n\t} else if (House->ActLike == 2) {\n\t\tinfantry = Rule->ThirdCrew;\n\t} else {\n\t\tinfantry = Rule->Technician;\n\t}\n\tif (House->Class->Side != -1) {\n\t\tif (Is_Weapon_Equipped() && Percent_Chance(15)) {\n\t\t\tinfantry = Rule->Technician;\n\t\t}\n\t} else {\n\t\tinfantry = Rule->Technician;\n\t}",
+   "new": "\tInfantryTypeClass const * infantry;\n\textern int Yr_Mod_Active();\n\tif (Yr_Mod_Active()) {\n\t\textern InfantryTypeClass const *Yr_Mod_Side_Crew(int);\n\t\textern InfantryTypeClass const *Yr_Mod_Side_Technician(int);\n\t\tinfantry = Yr_Mod_Side_Crew(House->Class->Side);\n\t\tif (House->Class->Side != -1) {\n\t\t\tif (Is_Weapon_Equipped() && Percent_Chance(15)) {\n\t\t\t\tinfantry = Yr_Mod_Side_Technician(House->Class->Side);\n\t\t\t}\n\t\t} else {\n\t\t\tinfantry = Yr_Mod_Side_Technician(House->Class->Side);\n\t\t}\n\t} else {\n\t\tif (House->ActLike == 0) {\n\t\t\tinfantry = Rule->AlliedCrew;\n\t\t} else if (House->ActLike == 1) {\n\t\t\tinfantry = Rule->SovietCrew;\n\t\t} else if (House->ActLike == 2) {\n\t\t\tinfantry = Rule->ThirdCrew;\n\t\t} else {\n\t\t\tinfantry = Rule->Technician;\n\t\t}\n\t\tif (House->Class->Side != -1) {\n\t\t\tif (Is_Weapon_Equipped() && Percent_Chance(15)) {\n\t\t\t\tinfantry = Rule->Technician;\n\t\t\t}\n\t\t} else {\n\t\t\tinfantry = Rule->Technician;\n\t\t}\n\t}",
+   "why": "Wave 3 (Ares extra-side defaults): use Side Crew= and Technician= overrides with AlliedCrew fallback for 4th+ sides."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tint shakes = Class->Cost_Of(House) / Rule->ShakeScreen;\n\tif (shakes > 0) {\n\t\tShake_The_Screen(shakes);\n\t}",
+   "new": "\tif (Rule->ShakeScreen > 0) {\n\t\tint shakes = Class->Cost_Of(House) / Rule->ShakeScreen;\n\t\tif (shakes > 0) {\n\t\t\tShake_The_Screen(shakes);\n\t\t}\n\t}",
+   "why": "Wave 3 (Ares 0x441C21): guard against divide-by-zero crash when a mod sets ShakeScreen=0."
+  },
+  {
+   "file": "src/airstrike.cpp",
+   "old": "\tint infantrytype = Rule->SovParaDropInf[0]->HeapID;",
+   "new": "\tint infantrytype = (Rule->SovParaDropInf.Count() > 0 && Rule->SovParaDropInf[0] != NULL) ? Rule->SovParaDropInf[0]->HeapID : -1;",
+   "why": "Wave 3 (Ares 0x41D887): guard against empty SovParaDropInf= list in AirstrikeClass."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t}\n\n\tint lp = 0; for(; lp < 9; lp ++) {\n\t\tRegions[region + *val].Adjust_Threat(threat >> *thr, neg);\n\t\tval++;\n\t\tthr++;\n\t}",
+   "new": "\t}\n\n\tint lp = 0; for(; lp < 9; lp++) {\n\t\tint ridx = region + *val;\n\t\tif (ridx >= 0 && ridx < MAP_TOTAL_REGIONS) {\n\t\t\tRegions[ridx].Adjust_Threat(threat >> *thr, neg);\n\t\t}\n\t\tval++;\n\t\tthr++;\n\t}",
+   "why": "Wave 3 (Ares 0x4FA2E0): bounds-check region index in HouseClass::Adjust_Threat to prevent heap corruption on edge cells."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\tif (House != NULL && House->WarFactoryInfiltrated && !Class->Naval && Class->IsTrainable && Class->UndeploysInto != NULL) {\n\t\t\tVeterancy.Set_Veteran(true);\n\t\t}\n\t}",
+   "new": "\t\tif (House != NULL && House->WarFactoryInfiltrated && !Class->Naval && Class->IsTrainable && Class->UndeploysInto != NULL) {\n\t\t\tVeterancy.Set_Veteran(true);\n\t\t}\n\t\t{ extern int Yr_Mod_Active(); if (Yr_Mod_Active() && Class->IsCloakable) IsCloakable = true; }\n\t}",
+   "why": "Wave 3 (Ares 0x442CE0): seed building IsCloakable from BuildingTypeClass::IsCloakable when a mod is active."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\t\tAmmo = (Class->InitialAmmo == -1) ? Class->MaxAmmo : Class->InitialAmmo;\n\t\tEstimatedHealth = Strength = Class->MaxStrength;\n\t}",
+   "new": "\t\tAmmo = (Class->InitialAmmo == -1) ? Class->MaxAmmo : Class->InitialAmmo;\n\t\tEstimatedHealth = Strength = Class->MaxStrength;\n\t\t{ extern int Yr_Mod_Active(); if (Yr_Mod_Active() && Class->IsCloakable) IsCloakable = true; }\n\t}",
+   "why": "Wave 3 (Ares 0x413FA3): seed aircraft IsCloakable from AircraftTypeClass::IsCloakable when a mod is active."
   }
  ]
 }
