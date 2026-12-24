@@ -3202,6 +3202,30 @@
    "old": "\t\t\tThemes[theme]->Available = file.Is_Available(0);\n\t\t\tif (Themes[theme]->Available) {",
    "new": "\t\t\tThemes[theme]->Available = file.Is_Available(0);\n\t\t\textern int Yr_Mod_Active();\n\t\t\tif (Themes[theme]->Available && !Yr_Mod_Active()) {",
    "why": "Wave 4: skip reading every WAV header from large mod theme MIXes during startup Theme.Scan(); availability is preserved and stream opens on demand."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "\t\t\t\t\tint damage = strength;\n\t\t\t\t\tobject->Take_Damage(\n\t\t\t\t\t\tdamage, distance, warhead,\n\t\t\t\t\t\tsource, false, false, house);\n\t\t\t\t\thit = true;",
+   "new": "\t\t\t\t\t{ extern void Yr_Mod_Combat_Apply_EMP(ObjectClass *, WarheadTypeClass const *, TechnoClass *, HouseClass *); Yr_Mod_Combat_Apply_EMP(object, warhead, source, house); }\n\t\t\t\t\tif (object->IsActive && object->Strength > 0) {\n\t\t\t\t\t\tint damage = strength;\n\t\t\t\t\t\tobject->Take_Damage(\n\t\t\t\t\t\t\tdamage, distance, warhead,\n\t\t\t\t\t\t\tsource, false, false, house);\n\t\t\t\t\t\thit = true;\n\t\t\t\t\t}",
+   "why": "Wave 5 (ares-emp.md): apply Ares EMP.Duration/Cap/Sparkles before ordinary explosion damage and guard destroyed targets."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (EMPLockRemaining == 0) {\n\t\t\tif (RTTI == RTTI_BUILDING) {\n\t\t\t\tBuildingClass * building = (BuildingClass *)this;\n\t\t\t\tif (building != NULL && !building->Class->IsInvisibleInGame) {\n\t\t\t\t\tbuilding->Power_On();\n\t\t\t\t\tif (building->Class->IsRadar) {\n\t\t\t\t\t\tbuilding->House->RecalcRadar = true;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t} else if (Is_Foot()) {\n\t\t\t\tFootClass * foot = (FootClass *)this;\n\t\t\t\tif (foot->Locomotion != NULL) {\n\t\t\t\t\tfoot->Locomotion->Power_On();\n\t\t\t\t}\n\t\t\t\tint i = 0; for(; i < Anims.Count(); i++) {\n\t\t\t\t\tAnimClass * anim = Anims[i];\n\t\t\t\t\tif (anim != NULL && anim->OwnerObject == this && anim->Type == Rule->EMPulseSparkles) {\n\t\t\t\t\t\tanim->RemainingIterations = 0;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}",
+   "new": "\t\tif (EMPLockRemaining == 0) {\n\t\t\tif (RTTI == RTTI_BUILDING) {\n\t\t\t\tBuildingClass * building = (BuildingClass *)this;\n\t\t\t\tif (building != NULL && !building->Class->IsInvisibleInGame) {\n\t\t\t\t\tbuilding->Power_On();\n\t\t\t\t\tif (building->Class->IsRadar) {\n\t\t\t\t\t\tbuilding->House->RecalcRadar = true;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t} else if (Is_Foot()) {\n\t\t\t\tFootClass * foot = (FootClass *)this;\n\t\t\t\tif (foot->Locomotion != NULL) {\n\t\t\t\t\tfoot->Locomotion->Power_On();\n\t\t\t\t}\n\t\t\t\tint emp_i = 0; for(; emp_i < Anims.Count(); emp_i++) {\n\t\t\t\t\tAnimClass * anim = Anims[emp_i];\n\t\t\t\t\tif (anim != NULL && anim->OwnerObject == this && anim->Type == Rule->EMPulseSparkles) {\n\t\t\t\t\t\tanim->RemainingIterations = 0;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\t{ extern void Yr_Mod_Combat_EMP_Expired(TechnoClass *); Yr_Mod_Combat_EMP_Expired(this); }\n\t\t}",
+   "why": "Wave 5 (ares-emp.md): reactivate technos, recalc power/radar, clear custom EMP sparkles, and recover AI foot mission on EMP expiry."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tif (Session.Type != 0 && !IsDefeated && Frame > 0 && !Class->IsMultiplayPassive) {\n\t\tbool defeated = false;\n\t\tif (Session.Options.ShortGame) {\n\t\t\tint units = 0;\n\t\t\tint base_unit = 0;\n\t\t\twhile (base_unit < Rule->BaseUnit.Count()) {\n\t\t\t\tif (Rule->BaseUnit[base_unit] != NULL) units += UQuantity.Value(Rule->BaseUnit[base_unit]->HeapID);\n\t\t\t\tbase_unit++;\n\t\t\t}\n\t\t\tif (CurBuildings <= 0 && units <= 0)\n\t\t\t\tdefeated = true;\n\t\t} else {\n\t\t\tint units = CurBuildings;\n\t\t\tunits += AUQuantity.Total();\n\t\t\tunits += AIQuantity.Total();\n\t\t\tunits += AAQuantity.Total();\n\t\t\tif (Rule->BuildRefinery[2])\n\t\t\t\tunits += ABQuantity.Value(Rule->BuildRefinery[2]->HeapID);\n\t\t\tif (units == 0)\n\t\t\t\tdefeated = true;\n\t\t}\n\t\tif (defeated) {\n\t\t\tBlowup_All();\n\t\t\tMPlayer_Defeated();\n\t\t}\n\t}",
+   "new": "\tif (Session.Type != 0 && !IsDefeated && Frame > 0 && !Class->IsMultiplayPassive) {\n\t\tbool defeated = false;\n\t\textern int Yr_Mod_Active();\n\t\tif (Yr_Mod_Active()) {\n\t\t\textern int Yr_Mod_House_Is_Defeated(HouseClass const *, int);\n\t\t\tdefeated = Yr_Mod_House_Is_Defeated(this, Session.Options.ShortGame ? 1 : 0) != 0;\n\t\t} else if (Session.Options.ShortGame) {\n\t\t\tint units = 0;\n\t\t\tint base_unit = 0;\n\t\t\twhile (base_unit < Rule->BaseUnit.Count()) {\n\t\t\t\tif (Rule->BaseUnit[base_unit] != NULL) units += UQuantity.Value(Rule->BaseUnit[base_unit]->HeapID);\n\t\t\t\tbase_unit++;\n\t\t\t}\n\t\t\tif (CurBuildings <= 0 && units <= 0)\n\t\t\t\tdefeated = true;\n\t\t} else {\n\t\t\tint units = CurBuildings;\n\t\t\tunits += AUQuantity.Total();\n\t\t\tunits += AIQuantity.Total();\n\t\t\tunits += AAQuantity.Total();\n\t\t\tif (Rule->BuildRefinery.Count() > 2 && Rule->BuildRefinery[2])\n\t\t\t\tunits += ABQuantity.Value(Rule->BuildRefinery[2]->HeapID);\n\t\t\tif (units == 0)\n\t\t\t\tdefeated = true;\n\t\t}\n\t\tif (defeated) {\n\t\t\tBlowup_All();\n\t\t\tMPlayer_Defeated();\n\t\t}\n\t}",
+   "why": "Wave 5 (ares-house-survival.md): enforce Ares KeepAlive= rules, full BaseUnit scan, and NULL/bounds-safe BuildRefinery check when a mod is active."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\tDoing_AI();\n\n\tif (!IsActive) {\n\t\treturn;\n\t}\n\n\tMovement_AI();",
+   "new": "\tDoing_AI();\n\n\tif (!IsActive) {\n\t\treturn;\n\t}\n\n\tMovement_AI();\n\t{\n\t\textern int Yr_Mod_Active();\n\t\tif (Yr_Mod_Active() && IsActive && Class && Class->MaxAmmo > 0 && Class->Reload > 0 && Ammo < Class->MaxAmmo) {\n\t\t\tReload();\n\t\t}\n\t}",
+   "why": "Wave 5: reload finite-ammo infantry in InfantryClass::AI when MaxAmmo > 0 and Reload > 0."
   }
  ]
 }

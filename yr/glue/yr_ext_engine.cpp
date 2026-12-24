@@ -206,6 +206,7 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	for (int i = 0; i < BulletTypes.Count(); ++i) if (BulletTypes[i]) yr_ext_cache_bullet_type(BulletTypes[i], BulletTypes[i]->Name());
 	for (int i = 0; i < Weapons.Count(); ++i) if (Weapons[i]) yr_ext_cache_weapon_type(Weapons[i], Weapons[i]->Name());
 	yr_ext_source_release();
+	{ extern void Yr_Mod_Combat_Read_INI(CCINIClass const &); Yr_Mod_Combat_Read_INI(ini); }
 	// The combined build's one armor-identity receipt (yr/glue/yr_ext_seam.cpp).
 	{ extern void YR_Ext_Check_Armor_Registry(void); YR_Ext_Check_Armor_Registry(); }
 }

@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Pure, host-testable helpers for generic Ares combat and rules extensions:
+// - EMP duration/cap arithmetic and building proneness (ares-emp.md)
+// - KeepAlive= house survival defaults (ares-house-survival.md)
+// - Amphibious Convert.Water= / Convert.Land= strength scaling
+// - Per-type promotion sound parsing (ares-promotion-sounds.md)
+#pragma once
+
+#include <climits>
+#include <cstdint>
+#include <cstring>
+
+namespace yr_mod_combat {
+
+inline char to_lower_ascii(char c)
+{
+    return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+}
+
+inline bool is_space_ascii(char c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+inline void copy_trimmed(const char *src, char *dst, size_t cap)
+{
+    if (!dst || cap == 0) return;
+    dst[0] = '\0';
+    if (!src) return;
+    const char *b = src;
+    const char *e = src + std::strlen(src);
+    while (b < e && is_space_ascii(*b)) ++b;
+    while (e > b && is_space_ascii(*(e - 1))) --e;
+    size_t len = static_cast<size_t>(e - b);
+    if (len >= cap) len = cap - 1;
+    for (size_t i = 0; i < len; ++i) dst[i] = b[i];
+    dst[len] = '\0';
+}
+
+inline bool is_clear_token(const char *s)
+{
+    if (!s) return false;
+    char tmp[32];
+    copy_trimmed(s, tmp, sizeof(tmp));
+    for (size_t i = 0; tmp[i]; ++i) tmp[i] = to_lower_ascii(tmp[i]);
+    return std::strcmp(tmp, "none") == 0 || std::strcmp(tmp, "<none>") == 0;
+}
+
+// Parses an optional boolean: returns 1 for true, 0 for false, -1 if unset/invalid.
+inline int parse_optional_bool(const char *s)
+{
+    if (!s) return -1;
+    char tmp[32];
+    copy_trimmed(s, tmp, sizeof(tmp));
+    if (!tmp[0]) return -1;
+    for (size_t i = 0; tmp[i]; ++i) tmp[i] = to_lower_ascii(tmp[i]);
+    if (std::strcmp(tmp, "yes") == 0 || std::strcmp(tmp, "true") == 0 ||
+        std::strcmp(tmp, "1") == 0 || std::strcmp(tmp, "on") == 0) {
+        return 1;
+    }
+    if (std::strcmp(tmp, "no") == 0 || std::strcmp(tmp, "false") == 0 ||
+        std::strcmp(tmp, "0") == 0 || std::strcmp(tmp, "off") == 0 ||
+        std::strcmp(tmp, "none") == 0) {
+        return 0;
+    }
+    return -1;
+}
+
+// Ares EMP duration/cap computation (VERA20K-ANDROID/docs/en/ares-emp.md):
+// - current_lock: live EMPLockRemaining (>= 0)
+// - duration: warhead EMP.Duration (positive applies EMP, negative heals/reduces)
+// - cap: warhead EMP.Cap (-1 = uncapped, 0 = special clamp, >0 = max/target lock)
+// - modifier: target EMP.Modifier (scales positive durations only; default 1.0)
+inline int emp_compute_new_lock(int current_lock, int duration, int cap, double modifier)
+{
+    if (current_lock < 0) current_lock = 0;
+    if (duration == 0) return current_lock;
+
+    int delta = duration;
+    if (duration > 0) {
+        if (modifier < 0.0) modifier = 0.0;
+        double scaled = static_cast<double>(duration) * modifier;
+        if (scaled >= static_cast<double>(INT_MAX)) delta = INT_MAX;
+        else if (scaled <= 0.0) delta = 0;
+        else delta = static_cast<int>(scaled);
+    }
+
+    int64_t next = 0;
+    if (cap > 0) {
+        if (delta > 0) {
+            if (current_lock >= cap) {
+                next = current_lock;
+            } else {
+                next = static_cast<int64_t>(current_lock) + delta;
+                if (next > cap) next = cap;
+            }
+        } else {
+            next = static_cast<int64_t>(current_lock) + delta;
+            if (next < 0) next = 0;
+        }
+    } else if (cap == 0) {
+        if (delta > 0) {
+            next = static_cast<int64_t>(current_lock) + delta;
+        } else {
+            next = 0;
+        }
+    } else {
+        // cap < 0: uncapped cumulative add (overflow-safe)
+        next = static_cast<int64_t>(current_lock) + delta;
+        if (next < 0) next = 0;
+    }
+
+    if (next > INT_MAX) return INT_MAX;
+    if (next < 0) return 0;
+    return static_cast<int>(next);
+}
+
+// Ares EMP.Threshold death test (VERA20K-ANDROID/docs/en/ares-emp.md):
+// - threshold == -1 (default): destroys airborne victim when lock > 1
+// - threshold > 0: destroys victim when lock > threshold
+// - threshold == 0: never destroys via threshold
+inline bool emp_exceeds_threshold(int new_lock, int threshold, bool is_in_air,
+                                  bool has_parachute, bool is_crashing)
+{
+    if (new_lock <= 0) return false;
+    if (threshold == 0) return false;
+    if (threshold > 0) {
+        return new_lock > threshold;
+    }
+    // threshold < 0 (default -1): only airborne, no parachute, not crashing.
+    return is_in_air && !has_parachute && !is_crashing && new_lock > 1;
+}
+
+// Ares IsTypeEMPProne for buildings (ares-emp.md):
+// InvisibleInGame is never prone. Explicit ImmuneToEMP=yes/no overrides.
+inline bool emp_is_building_prone(bool is_invisible, int immune_override,
+                                  bool is_powered, int drain, bool is_radar,
+                                  bool is_spysat, bool has_superweapon,
+                                  bool has_undeploys_into, bool powers_unit,
+                                  bool is_sensor_array, bool is_laser_fence_post,
+                                  bool is_gap_generator)
+{
+    if (is_invisible) return false;
+    if (immune_override == 1) return false;
+    if (immune_override == 0) return true;
+    if (is_powered && drain > 0) return true;
+    return is_radar || is_spysat || has_superweapon || has_undeploys_into ||
+           powers_unit || is_sensor_array || is_laser_fence_post || is_gap_generator;
+}
+
+// Ares KeepAlive= default (ares-house-survival.md):
+// Explicit override wins; otherwise Buildings that are neither Insignificant
+// nor DontScore default to true, and all other classes default to false.
+inline bool keep_alive_effective(int explicit_override, bool is_building,
+                                 bool is_insignificant, bool dont_score)
+{
+    if (explicit_override == 1) return true;
+    if (explicit_override == 0) return false;
+    return is_building && !is_insignificant && !dont_score;
+}
+
+// Proportional strength scaling for Convert.Water= / Convert.Land=.
+inline int scale_strength_on_convert(int cur_strength, int old_max, int new_max)
+{
+    if (new_max <= 0) return cur_strength > 0 ? cur_strength : 1;
+    if (old_max <= 0 || cur_strength <= 0) return new_max;
+    if (old_max == new_max) return cur_strength > new_max ? new_max : cur_strength;
+    int64_t scaled = (static_cast<int64_t>(cur_strength) * new_max) / old_max;
+    if (scaled < 1) scaled = 1;
+    if (scaled > new_max) scaled = new_max;
+    return static_cast<int>(scaled);
+}
+
+// Strict check for amphibious conversion tile (water/beach, not on bridge).
+inline bool is_water_land_type(int land_type, int land_water, int land_beach, bool on_bridge)
+{
+    if (on_bridge) return false;
+    return land_type == land_water || land_type == land_beach;
+}
+
+}  // namespace yr_mod_combat

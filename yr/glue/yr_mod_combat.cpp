@@ -1,0 +1,561 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Generic Ares combat and rules extensions:
+// - EMP (EMP.Duration=, EMP.Cap=, EMP.Sparkles=, ImmuneToEMP=, EMP.Modifier=, EMP.Threshold=)
+// - Amphibious Convert.Water= / Convert.Land=
+// - House survival KeepAlive= & full BaseUnit scan
+// - Per-type Promote.VeteranSound= / Promote.EliteSound=
+// Pure C storage (no C++ STL headers) because yr_units_objs defines WIN32
+// under NDK libc++.
+#include "always.h"
+#include "globals.h"
+#include "ini.h"
+#include "ccini.h"
+#include "_rules.h"
+#include "rules.h"
+#include "techno.h"
+#include "techtype.h"
+#include "warhead.h"
+#include "_warhead.h"
+#include "builtype.h"
+#include "unittype.h"
+#include "infatype.h"
+#include "airctype.h"
+#include "building.h"
+#include "unit.h"
+#include "infantry.h"
+#include "aircraft.h"
+#include "foot.h"
+#include "house.h"
+#include "cell.h"
+#include "map.h"
+#include "anim.h"
+#include "animtype.h"
+#include "voc.h"
+#include "yr_mod_combat_helpers.hpp"
+
+#include <stdio.h>
+#include <string.h>
+
+extern "C" int ra2port_mod_active();
+extern double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *, int);
+
+namespace {
+
+static const int kMaxWarheads = 256;
+static const int kMaxTypes = 2048;
+
+struct WarheadEMPData {
+    WarheadTypeClass const *wh;
+    int duration;
+    int cap;
+    AnimTypeClass const *sparkles;
+    bool has_sparkles;
+};
+
+struct TypeCombatData {
+    TechnoTypeClass const *type;
+    int immune_emp;          // -1 unset, 0 false, 1 true
+    double emp_modifier;     // default 1.0
+    int emp_threshold;       // default -1
+    AnimTypeClass const *emp_sparkles;
+    bool has_emp_sparkles;
+    int keep_alive;          // -1 unset, 0 false, 1 true
+    bool is_gap_generator;
+    bool has_powers_unit;
+    TechnoTypeClass const *convert_water;
+    TechnoTypeClass const *convert_land;
+    int promote_vet_sound;   // -1 unset
+    int promote_elite_sound; // -1 unset
+};
+
+WarheadEMPData g_wh_emp[kMaxWarheads];
+int g_wh_emp_count = 0;
+
+TypeCombatData g_type_combat[kMaxTypes];
+int g_type_combat_count = 0;
+
+AnimTypeClass const *find_anim_type(char const *name)
+{
+    if (!name || !*name) return NULL;
+    int idx = AnimTypeClass::From_Name(name);
+    if (idx < 0 || idx >= AnimTypes.Count()) return NULL;
+    return AnimTypes[idx];
+}
+
+UnitTypeClass const *find_unit_type(char const *name)
+{
+    if (!name || !*name) return NULL;
+    for (int i = 0; i < UnitTypes.Count(); ++i) {
+        if (UnitTypes[i] && stricmp(UnitTypes[i]->Name(), name) == 0) return UnitTypes[i];
+    }
+    return NULL;
+}
+
+InfantryTypeClass const *find_inf_type(char const *name)
+{
+    if (!name || !*name) return NULL;
+    for (int i = 0; i < InfantryTypes.Count(); ++i) {
+        if (InfantryTypes[i] && stricmp(InfantryTypes[i]->Name(), name) == 0) return InfantryTypes[i];
+    }
+    return NULL;
+}
+
+int find_sound_index(char const *name)
+{
+    if (!name || !*name) return -1;
+    return VocClass::Find_Index(name);
+}
+
+WarheadEMPData *get_wh_emp(WarheadTypeClass const *wh, bool create)
+{
+    if (!wh) return NULL;
+    for (int i = 0; i < g_wh_emp_count; ++i) {
+        if (g_wh_emp[i].wh == wh) return &g_wh_emp[i];
+    }
+    if (!create || g_wh_emp_count >= kMaxWarheads) return NULL;
+    WarheadEMPData *slot = &g_wh_emp[g_wh_emp_count++];
+    slot->wh = wh;
+    slot->duration = 0;
+    slot->cap = -1;
+    slot->sparkles = NULL;
+    slot->has_sparkles = false;
+    return slot;
+}
+
+TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
+{
+    if (!type) return NULL;
+    for (int i = 0; i < g_type_combat_count; ++i) {
+        if (g_type_combat[i].type == type) return &g_type_combat[i];
+    }
+    if (!create || g_type_combat_count >= kMaxTypes) return NULL;
+    TypeCombatData *slot = &g_type_combat[g_type_combat_count++];
+    slot->type = type;
+    slot->immune_emp = -1;
+    slot->emp_modifier = 1.0;
+    slot->emp_threshold = -1;
+    slot->emp_sparkles = NULL;
+    slot->has_emp_sparkles = false;
+    slot->keep_alive = -1;
+    slot->is_gap_generator = false;
+    slot->has_powers_unit = false;
+    slot->convert_water = NULL;
+    slot->convert_land = NULL;
+    slot->promote_vet_sound = -1;
+    slot->promote_elite_sound = -1;
+    return slot;
+}
+
+void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int kind)
+{
+    if (!type) return;
+    char const *sec = type->Name();
+    if (!sec || !*sec || !ini.Is_Present(sec)) return;
+
+    char buf[128];
+    bool interesting = false;
+    int immune_emp = -1;
+    double emp_mod = 1.0;
+    int emp_thr = -1;
+    bool has_emp_mod = false;
+    bool has_emp_thr = false;
+    AnimTypeClass const *emp_spk = NULL;
+    bool has_emp_spk = false;
+    int keep_alive = -1;
+    bool is_gap = false;
+    bool has_powers = false;
+    TechnoTypeClass const *cw = NULL;
+    TechnoTypeClass const *cl = NULL;
+    int pvet = -1;
+    int pelite = -1;
+
+    if (ini.Is_Present(sec, "ImmuneToEMP")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "ImmuneToEMP", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { immune_emp = b; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "EMP.Modifier")) {
+        emp_mod = ini.Get_Float(sec, "EMP.Modifier", 1.0);
+        has_emp_mod = true;
+        interesting = true;
+    }
+    if (ini.Is_Present(sec, "EMP.Threshold")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "EMP.Threshold", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b == 1) emp_thr = -1;
+        else if (b == 0) emp_thr = 0;
+        else emp_thr = ini.Get_Int(sec, "EMP.Threshold", -1);
+        has_emp_thr = true;
+        interesting = true;
+    }
+    if (ini.Is_Present(sec, "EMP.Sparkles")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "EMP.Sparkles", "", buf, sizeof(buf));
+        if (buf[0]) {
+            if (yr_mod_combat::is_clear_token(buf)) {
+                emp_spk = NULL;
+                has_emp_spk = true;
+                interesting = true;
+            } else {
+                AnimTypeClass const *a = find_anim_type(buf);
+                if (a) {
+                    emp_spk = a;
+                    has_emp_spk = true;
+                    interesting = true;
+                }
+            }
+        }
+    }
+    if (ini.Is_Present(sec, "KeepAlive")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "KeepAlive", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { keep_alive = b; interesting = true; }
+    }
+    if (kind == 2) {
+        if (ini.Is_Present(sec, "GapGenerator") && ini.Get_Bool(sec, "GapGenerator", false)) {
+            is_gap = true;
+            interesting = true;
+        }
+        if (ini.Is_Present(sec, "PowersUnit")) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "PowersUnit", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+                has_powers = true;
+                interesting = true;
+            }
+        }
+    }
+    if (kind == 0 || kind == 1) {
+        if (ini.Is_Present(sec, "Convert.Water")) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "Convert.Water", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+                cw = (kind == 1) ? (TechnoTypeClass const *)find_unit_type(buf)
+                                 : (TechnoTypeClass const *)find_inf_type(buf);
+                if (cw) interesting = true;
+            }
+        }
+        if (ini.Is_Present(sec, "Convert.Land")) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "Convert.Land", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+                cl = (kind == 1) ? (TechnoTypeClass const *)find_unit_type(buf)
+                                 : (TechnoTypeClass const *)find_inf_type(buf);
+                if (cl) interesting = true;
+            }
+        }
+    }
+    if (ini.Is_Present(sec, "Promote.VeteranSound")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Promote.VeteranSound", "", buf, sizeof(buf));
+        if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+            pvet = find_sound_index(buf);
+            if (pvet >= 0) interesting = true;
+        }
+    }
+    if (ini.Is_Present(sec, "Promote.EliteSound")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Promote.EliteSound", "", buf, sizeof(buf));
+        if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+            pelite = find_sound_index(buf);
+            if (pelite >= 0) interesting = true;
+        }
+    }
+
+    if (!interesting) return;
+    TypeCombatData *slot = get_type_combat(type, true);
+    if (!slot) return;
+    if (immune_emp >= 0) slot->immune_emp = immune_emp;
+    if (has_emp_mod) slot->emp_modifier = emp_mod;
+    if (has_emp_thr) slot->emp_threshold = emp_thr;
+    if (has_emp_spk) {
+        slot->emp_sparkles = emp_spk;
+        slot->has_emp_sparkles = true;
+    }
+    if (keep_alive >= 0) slot->keep_alive = keep_alive;
+    if (is_gap) slot->is_gap_generator = true;
+    if (has_powers) slot->has_powers_unit = true;
+    if (cw) slot->convert_water = cw;
+    if (cl) slot->convert_land = cl;
+    if (pvet >= 0) slot->promote_vet_sound = pvet;
+    if (pelite >= 0) slot->promote_elite_sound = pelite;
+}
+
+bool is_emp_sparkle_type(AnimTypeClass const *type, TechnoClass *techno)
+{
+    if (!type) return false;
+    if (Rule && type == Rule->EMPulseSparkles) return true;
+    if (techno) {
+        TypeCombatData *tc = get_type_combat(techno->Techno_Type_Class(), false);
+        if (tc && tc->has_emp_sparkles && tc->emp_sparkles == type) return true;
+    }
+    for (int i = 0; i < g_wh_emp_count; ++i) {
+        if (g_wh_emp[i].has_sparkles && g_wh_emp[i].sparkles == type) return true;
+    }
+    return false;
+}
+
+AnimTypeClass const *choose_emp_sparkle(WarheadEMPData const *whd, TypeCombatData const *tc)
+{
+    if (whd && whd->has_sparkles && whd->sparkles) return whd->sparkles;
+    if (tc && tc->has_emp_sparkles) return tc->emp_sparkles;
+    return Rule ? Rule->EMPulseSparkles : NULL;
+}
+
+bool techno_has_emp_sparkle(TechnoClass *techno)
+{
+    if (!techno) return false;
+    for (int i = 0; i < Anims.Count(); ++i) {
+        AnimClass *anim = Anims[i];
+        if (anim && anim->OwnerObject == techno && is_emp_sparkle_type(anim->Type, techno)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool type_keep_alive(TechnoTypeClass const *type, bool is_building)
+{
+    if (!type) return false;
+    TypeCombatData *tc = get_type_combat(type, false);
+    int ov = tc ? tc->keep_alive : -1;
+    return yr_mod_combat::keep_alive_effective(ov, is_building, type->IsInsignificant, type->DontScore);
+}
+
+}  // namespace
+
+void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
+{
+    if (!ra2port_mod_active()) return;
+    g_wh_emp_count = 0;
+    g_type_combat_count = 0;
+
+    char buf[128];
+    for (int i = 0; i < Warheads.Count(); ++i) {
+        WarheadTypeClass *wh = Warheads[i];
+        if (!wh) continue;
+        char const *sec = wh->Name();
+        if (!sec || !*sec || !ini.Is_Present(sec)) continue;
+        bool has_dur = ini.Is_Present(sec, "EMP.Duration");
+        bool has_cap = ini.Is_Present(sec, "EMP.Cap");
+        bool has_spk = ini.Is_Present(sec, "EMP.Sparkles");
+        if (!has_dur && !has_cap && !has_spk) continue;
+        WarheadEMPData *slot = get_wh_emp(wh, true);
+        if (!slot) break;
+        if (has_dur) slot->duration = ini.Get_Int(sec, "EMP.Duration", 0);
+        if (has_cap) slot->cap = ini.Get_Int(sec, "EMP.Cap", -1);
+        if (has_spk) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "EMP.Sparkles", "", buf, sizeof(buf));
+            if (buf[0]) {
+                if (yr_mod_combat::is_clear_token(buf)) {
+                    slot->sparkles = NULL;
+                    slot->has_sparkles = true;
+                } else {
+                    AnimTypeClass const *a = find_anim_type(buf);
+                    if (a) {
+                        slot->sparkles = a;
+                        slot->has_sparkles = true;
+                    }
+                }
+            }
+        }
+    }
+
+    for (int i = 0; i < InfantryTypes.Count(); ++i) read_techno_entry(ini, InfantryTypes[i], 0);
+    for (int i = 0; i < UnitTypes.Count(); ++i) read_techno_entry(ini, UnitTypes[i], 1);
+    for (int i = 0; i < BuildingTypes.Count(); ++i) read_techno_entry(ini, BuildingTypes[i], 2);
+    for (int i = 0; i < AircraftTypes.Count(); ++i) read_techno_entry(ini, AircraftTypes[i], 3);
+}
+
+void Yr_Mod_Combat_Apply_EMP(ObjectClass *obj, WarheadTypeClass const *wh,
+                             TechnoClass *source, HouseClass *house)
+{
+    if (!ra2port_mod_active() || !obj || !wh) return;
+    WarheadEMPData *whd = get_wh_emp(wh, false);
+    if (!whd || whd->duration == 0) return;
+    if (!obj->Is_Techno() || !obj->IsActive || obj->IsInLimbo || obj->Strength <= 0) return;
+
+    TechnoClass *techno = (TechnoClass *)obj;
+    if (techno->IsIronCurtained() || techno->IsBeingWarpedOut()) return;
+
+    TechnoTypeClass const *type = techno->Techno_Type_Class();
+    if (!type) return;
+
+    double versus = YR_Ext_Warhead_Multiplier(wh, (int)type->Armor);
+    if (versus < 0.001 && versus > -0.001) return;
+
+    TypeCombatData *tc = get_type_combat(type, false);
+    int immune_ov = tc ? tc->immune_emp : -1;
+
+    if (techno->Fetch_RTTI() == RTTI_BUILDING) {
+        BuildingTypeClass const *bt = ((BuildingClass *)techno)->Class;
+        if (!bt) return;
+        bool prone = yr_mod_combat::emp_is_building_prone(
+            bt->IsInvisibleInGame, immune_ov,
+            bt->IsPowered, bt->Drain, bt->IsRadar, bt->SpySat,
+            (int)bt->SuperWeapon != -1 || (int)bt->SuperWeapon2 != -1,
+            bt->UndeploysInto != NULL,
+            tc && tc->has_powers_unit,
+            bt->IsSensorArray, bt->IsLaserFencePost,
+            tc && tc->is_gap_generator);
+        if (!prone) return;
+    } else if (immune_ov == 1) {
+        return;
+    }
+
+    int prev = (int)techno->EMPLockRemaining;
+    double mod = tc ? tc->emp_modifier : 1.0;
+    int next = yr_mod_combat::emp_compute_new_lock(prev, whd->duration, whd->cap, mod);
+    if (next == prev) return;
+
+    techno->EMPLockRemaining = (unsigned)next;
+
+    bool is_air = techno->In_Air();
+    if (prev == 0 && next > 0 && techno->Fetch_RTTI() == RTTI_AIRCRAFT && is_air) {
+        if (Rule && Rule->C4Warhead) {
+            int lethal = techno->Strength;
+            techno->Take_Damage(lethal, 0, Rule->C4Warhead, source, true, true, house);
+        }
+        return;
+    }
+
+    int threshold = tc ? tc->emp_threshold : -1;
+    if (next > 0 && yr_mod_combat::emp_exceeds_threshold(next, threshold, is_air, false, false)) {
+        if (Rule && Rule->C4Warhead) {
+            int lethal = techno->Strength;
+            techno->Take_Damage(lethal, 0, Rule->C4Warhead, source, true, true, house);
+        }
+        return;
+    }
+
+    if (prev == 0 && next > 0) {
+        techno->Deactivate();
+        if (techno->Fetch_RTTI() == RTTI_BUILDING && techno->House) {
+            techno->House->RecalcPower = true;
+            techno->House->RecalcRadar = true;
+        }
+        AnimTypeClass const *sparkle = choose_emp_sparkle(whd, tc);
+        if (sparkle && !techno_has_emp_sparkle(techno)) {
+            AnimClass *anim = new AnimClass(sparkle, techno->Center_Coord(), 0, 1,
+                                            ShapeFlags_Type(0x600), 0, false);
+            if (anim) anim->Attach_To(techno);
+        }
+    } else if (prev > 0 && next == 0) {
+        extern void Yr_Mod_Combat_EMP_Expired(TechnoClass *);
+        Yr_Mod_Combat_EMP_Expired(techno);
+    }
+}
+
+void Yr_Mod_Combat_EMP_Expired(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno) return;
+    if (techno->Deactivated) {
+        techno->Activate();
+    }
+    if (techno->Fetch_RTTI() == RTTI_BUILDING && techno->House) {
+        techno->House->RecalcPower = true;
+        techno->House->RecalcRadar = true;
+    }
+    for (int i = 0; i < Anims.Count(); ++i) {
+        AnimClass *anim = Anims[i];
+        if (anim && anim->OwnerObject == techno && is_emp_sparkle_type(anim->Type, techno)) {
+            anim->RemainingIterations = 0;
+        }
+    }
+    if (techno->Is_Foot() && techno->House && !techno->House->Is_Human_Player()) {
+        if (techno->Get_Mission() == MISSION_GUARD) {
+            techno->QueueMission(MISSION_HUNT, false);
+        }
+    }
+}
+
+void Yr_Mod_Convert_Amphibious(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno) return;
+    if (!techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
+
+    RTTIType rtti = techno->Fetch_RTTI();
+    if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY) return;
+
+    TechnoTypeClass const *cur = techno->Techno_Type_Class();
+    TypeCombatData *tc = get_type_combat(cur, false);
+    if (!tc || (!tc->convert_water && !tc->convert_land)) return;
+
+    CellClass *cell = techno->Get_Cell_Ptr();
+    if (!cell) return;
+    bool on_water = yr_mod_combat::is_water_land_type(
+        (int)cell->Land_Type(), (int)LAND_WATER, (int)LAND_BEACH, techno->IsOnBridge);
+
+    TechnoTypeClass const *target = on_water ? tc->convert_water : tc->convert_land;
+    if (!target || target == cur) return;
+
+    if (rtti == RTTI_UNIT) {
+        UnitClass *unit = (UnitClass *)techno;
+        UnitTypeClass *next = (UnitTypeClass *)target;
+        int old_max = cur->MaxStrength;
+        unit->Class = next;
+        unit->Strength = yr_mod_combat::scale_strength_on_convert(unit->Strength, old_max, next->MaxStrength);
+        unit->EstimatedHealth = unit->Strength;
+        unit->Mark(MARK_CHANGE);
+    } else {
+        InfantryClass *inf = (InfantryClass *)techno;
+        InfantryTypeClass *next = (InfantryTypeClass *)target;
+        int old_max = cur->MaxStrength;
+        inf->Class = next;
+        inf->Strength = yr_mod_combat::scale_strength_on_convert(inf->Strength, old_max, next->MaxStrength);
+        inf->EstimatedHealth = inf->Strength;
+        inf->Mark(MARK_CHANGE);
+    }
+}
+
+int Yr_Mod_House_Is_Defeated(HouseClass const *house, int short_game)
+{
+    if (!house || !Rule) return 0;
+
+    // 1. Check KeepAlive= across all owned active buildings/units/infantry/aircraft.
+    for (int i = 0; i < house->Buildings.Count(); ++i) {
+        BuildingClass const *b = house->Buildings[i];
+        if (b && b->IsActive && b->Strength > 0 && type_keep_alive(b->Class, true)) return 0;
+    }
+    for (int i = 0; i < Units.Count(); ++i) {
+        UnitClass const *u = Units[i];
+        if (u && u->House == house && u->IsActive && u->Strength > 0 && type_keep_alive(u->Class, false)) return 0;
+    }
+    for (int i = 0; i < Infantry.Count(); ++i) {
+        InfantryClass const *inf = Infantry[i];
+        if (inf && inf->House == house && inf->IsActive && inf->Strength > 0 && type_keep_alive(inf->Class, false)) return 0;
+    }
+    for (int i = 0; i < Aircraft.Count(); ++i) {
+        AircraftClass const *ac = Aircraft[i];
+        if (ac && ac->House == house && ac->IsActive && ac->Strength > 0 && type_keep_alive(ac->Class, false)) return 0;
+    }
+
+    // 2. Fallback: ShortGame scans ALL BaseUnit entries; Normal checks active totals.
+    if (short_game) {
+        for (int i = 0; i < Rule->BaseUnit.Count(); ++i) {
+            if (Rule->BaseUnit[i] != NULL && house->UQuantity.Value(Rule->BaseUnit[i]->HeapID) > 0) {
+                return 0;
+            }
+        }
+        return 1;
+    } else {
+        int units = house->AUQuantity.Total() + house->AIQuantity.Total() + house->AAQuantity.Total();
+        if (Rule->BuildRefinery.Count() > 2 && Rule->BuildRefinery[2] != NULL) {
+            units += house->ABQuantity.Value(Rule->BuildRefinery[2]->HeapID);
+        }
+        return units == 0 ? 1 : 0;
+    }
+}
+
+int Yr_Mod_Promote_Sound(TechnoClass const *techno, int is_elite, int fallback)
+{
+    if (!ra2port_mod_active() || !techno) return fallback;
+    TypeCombatData *tc = get_type_combat(techno->Techno_Type_Class(), false);
+    if (!tc) return fallback;
+    int s = is_elite ? tc->promote_elite_sound : tc->promote_vet_sound;
+    return s >= 0 ? s : fallback;
+}

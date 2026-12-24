@@ -70,6 +70,7 @@ TESTS = [
     dict(name='yr_mod_prereq_helpers_test'),
     dict(name='yr_mod_cameo_helpers_test'),
     dict(name='yr_mod_sides_helpers_test'),
+    dict(name='yr_mod_combat_helpers_test'),
     dict(name='yr_ext_map_test'),
     dict(name='yr_ext_save_test'),
     dict(name='yr_weapon_test'),

@@ -31,6 +31,7 @@
 #endif
 #include "ra2port/win32_port.hpp"
 #include "ra2port/game_modes.hpp"
+#include "ra2port/ext_activation.hpp"
 #include "mod_import.hpp"
 #include "mod_settings.hpp"
 #include <dirent.h>
@@ -337,6 +338,9 @@ static void use_mod(const std::string &found)
     ra2port::set_mod_renames(mods::renames(found));
     ra2port::set_mod_sources(mods::sources(found));
     ra2port::set_mod_skip_startup(mods::skips_startup(found));
+    if (!found.empty() && !ra2port::ext_configured() && !std::getenv("RA2_NATIVE_EXTENSIONS")) {
+        ra2port::ext_configure(true, false);
+    }
 }
 // "a|b|c" into its names.
 static std::vector<std::string> split_bars(const std::string &list)
