@@ -50,8 +50,8 @@ extern "C" void ra2_enh_set_preset(int);
 extern "C" void ra2_enh_accept(void);
 
 namespace {
-const int kEnhRows = 11;            // rows the template has (port/src/native_dialogs.cpp)
-const int kEnhLabel = 0x7F20, kEnhDropdown = 0x7F10, kEnhPresetText = 0x7F40;
+const int kEnhRows = 17;            // rows the template can have (port/src/native_dialogs.cpp: eleven, more on a touch host)
+const int kEnhLabel = 0x7F28, kEnhDropdown = 0x7F10, kEnhPresetText = 0x7F40;
 const int kEnhOriginal = 0x7F00, kEnhEnhanced = 0x7F01, kEnhOk = 0x7F02, kEnhCancel = 0x7F03;
 const int kEnhHint = 0x695, kEnhTitle = 0x694, kEnhHeading = 0x7F7E, kEnhRowHelp = 0x7F70;
 int enh_hint_row = -1;            // a shown row (index into enh_shown), -1: the page

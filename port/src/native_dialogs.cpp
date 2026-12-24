@@ -95,12 +95,14 @@ std::vector<unsigned char> enhancements_dialog()
     item(0x694, 0x82, kTitle, 318, 1, 108, 10, "");                    // the title box
     item(0x7F7E, 0x82, kHeading, 10, 10, 298, 10, "");
     // Up to eleven rows 21 apart (lane C16: Mod); unused ones are hidden. More rows (a touch host's own
-    // rows, issue 15) come closer together, the last where the eleventh was.
+    // rows, issue 15) come closer together, the last where the eleventh was. Seventeen (a Linux desktop whose
+    // touch screen turned the touch controls on, with Mod) start a little higher: 14 apart keeps the boxes whole.
     int count = page_rows > 11 ? page_rows : 11;
-    int pitch = count > 11 ? 210 / (count - 1) : 21;
+    int pitch = count > 16 ? 14 : count > 11 ? 210 / (count - 1) : 21;
+    int top = count > 16 ? 26 : 32;
     for (int i = 0; i < count; ++i) {
-        int y = 32 + pitch * i;                     // an open list (four values) covers the next rows until closed
-        item(0x7F20 + i, 0x82, kLabel, 25, y, 120, 10, "");
+        int y = top + pitch * i;                    // an open list (four values) covers the next rows until closed
+        item(0x7F28 + i, 0x82, kLabel, 25, y, 120, 10, "");
         item(0x7F10 + i, 0x85, kDropdown, 150, y - 2, 120, 74, "");
     }
     item(0x7F40, 0x82, kLabel, 25, 262, 280, 10, "");                  // below the last row (lane C16; was 205)
@@ -147,8 +149,8 @@ const void *resource(uintptr_t type, uintptr_t name, size_t *size)
 // (link/native_enhancements.cpp, around its dialog creation).
 extern "C" void ra2port_native_page(int on) { ra2port::native_dialogs::page_open = on != 0; }
 // The rows the Enhancements page shows (its glue, before the page is created): the template holds
-// at least eleven, more when asked (at most 16).
+// at least eleven, more when asked (at most 17).
 extern "C" void ra2port_native_page_rows(int rows)
 {
-    ra2port::native_dialogs::page_rows = rows < 11 ? 11 : rows > 16 ? 16 : rows;
+    ra2port::native_dialogs::page_rows = rows < 11 ? 11 : rows > 17 ? 17 : rows;
 }

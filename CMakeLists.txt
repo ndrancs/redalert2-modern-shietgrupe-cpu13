@@ -18,7 +18,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_TOOLCHAIN_FILE AND NOT 
     set(CMAKE_CXX_COMPILER clang++)
   endif()
 endif()
-project(redalert2_modern VERSION 0.1.10 LANGUAGES C CXX ASM)
+project(redalert2_modern VERSION 0.1.11 LANGUAGES C CXX ASM)
 if(APPLE)
   # The host's Apple services (platform/sdl/host_apple.mm). Before SDL's directory, so it sees the language.
   enable_language(OBJCXX)
@@ -334,6 +334,9 @@ if(RA2_NATIVE_YR)
   set(ra2_original_layouts_target "")
   if(WIN32)
     set(ra2_original_layouts_target --target windows "--cxx=${CMAKE_CXX_COMPILER}")
+  elseif(RA2_ANDROID)
+    set(ra2_original_layouts_target --target android "--cxx=${CMAKE_CXX_COMPILER}"
+        "--driver-arg=--target=${CMAKE_CXX_COMPILER_TARGET}" "--driver-arg=--sysroot=${CMAKE_SYSROOT}")
   elseif(RA2_LINUX)
     set(ra2_original_layouts_target --target linux "--cxx=${CMAKE_CXX_COMPILER}")
   endif()

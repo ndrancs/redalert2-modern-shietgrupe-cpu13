@@ -146,6 +146,12 @@ bool upload_picture(const void *pixels, int width, int height, int pitch)
         const uint16_t *row = (const uint16_t *)((const unsigned char *)pixels + (size_t)y * pitch);
         uint16_t *kept = &last_picture[(size_t)y * width];
         if (!memcmp(row, kept, (size_t)width * 2)) continue;
+        // The game's mouse thread may draw in this row meanwhile (the cursor erased): the row is copied, then
+        // compared again, since the loops below stop only at a pixel that differs.
+        static std::vector<uint16_t> line;
+        line.assign(row, row + width);
+        row = line.data();
+        if (!memcmp(row, kept, (size_t)width * 2)) continue;
         int a = 0, b = width - 1;
         while (row[a] == kept[a]) ++a;
         while (row[b] == kept[b]) --b;
@@ -180,15 +186,27 @@ bool picture_vsync = false;
 bool want_fullscreen = false;
 bool app_mode = false;
 // The host pause (ra2port::request_pause, Scout1247) when the window loses the focus:
-// on in the app, off in test runs; RA2_NATIVE_FOCUS_PAUSE=1 or 0 overrides either.
+// on in the app while Pause when unfocused is on, off in test runs; RA2_NATIVE_FOCUS_PAUSE=1
+// or 0 overrides either.
 bool pause_on_focus_loss = false;
-// RA2_NATIVE_IGNORE_FOCUS=1 (test runs, C5): the system's focus reports are not passed on, so
-// the game stays active whatever window is in front. Another game window starting on a busy
-// machine (a second test, another lane's run) took the focus: the menu then redrew without its
-// buttons and slid them in again, presents were held while it was inactive (no window dumps),
-// and an inactive game stops (MSEngine::Check_Focus 0x005B3670), so a skirmish run waited for
-// the focus until its time limit. The scripted blur/focus lines still apply.
+// Whether the system's focus reports are passed on to the game (WM_ACTIVATEAPP). The original
+// pauses when its window loses the focus: told of a loss, the game stops where it is --
+// `Sync_Delay` -> `Wait_Delay` calls `Wait_For_Focus` (MSEngine 0x005B3670's neighbour,
+// msengine.cpp:418), which pauses every animation and sleeps until the focus is back, and the
+// startup movie pauses with it (BinkHandle::Draw_Frame). That is the default and the Original
+// preset's behaviour. Enhancements > Pause when unfocused off tells the game nothing
+// (`GameInFocus` stays true), so it keeps playing unfocused -- the owner's report, 2026-12-12:
+// "its pausing when it looses focus. it should not".
+//
+// The host's own pause follows the same row: the packaged app pauses on a loss while Pause
+// when unfocused is on, and a launch from a terminal does not pause the host on its own.
+// Both are set by ra2_host_set_focus_pause (enhancements.cpp apply); RA2_NATIVE_IGNORE_FOCUS=1
+// or 0 overrides the game side and RA2_NATIVE_FOCUS_PAUSE=1 or 0 the host's (test runs, C5: a
+// second test window on a busy machine takes the focus, and the run then waited for it until
+// its time limit). The scripted blur/focus lines still apply.
 bool ignore_system_focus = false;
+bool ignore_focus_forced = false;   // RA2_NATIVE_IGNORE_FOCUS named the answer
+bool pause_focus_forced = false;    // RA2_NATIVE_FOCUS_PAUSE named the answer
 constexpr Sint32 kScriptedFocus = 0x52413246;   // window.data1 of a scripted blur/focus ('RA2F')
 // iOS: the app is in the background (nothing may be drawn there).
 bool in_background = false;
@@ -682,20 +700,29 @@ bool update_layout_scaled()
     return true;
 }
 
+// The window's usable part now: the device's own (hostos::usable_rect), else the whole window. The layout and its
+// twice-a-second check (present) both read it here, so they cannot disagree. *native: what hostos takes for the window.
+bool read_usable(hostos::Rect *out, void **native)
+{
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(window, &ww, &wh);
+    *out = hostos::Rect{0, 0, (double)ww, (double)wh};
+    *native = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
+#ifdef __ANDROID__
+    *native = window;     // hostos::usable_rect: the window less the cut-out and rounded corners (lane A3)
+#endif
+    hostos::Rect r;
+    bool device = *native && hostos::usable_rect(*native, &r);
+    if (device && r.w > 0 && r.h > 0) *out = r;
+    return device;
+}
+
 void update_layout()
 {
     layout_dirty = false;
     if (!window) return;
-    int ww = 0, wh = 0;
-    SDL_GetWindowSize(window, &ww, &wh);
-    usable = hostos::Rect{0, 0, (double)ww, (double)wh};
-    void *native = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
-#ifdef __ANDROID__
-    native = window;     // hostos::usable_rect: the window less the cut-out and rounded corners (lane A3)
-#endif
-    hostos::Rect r;
-    bool device = native && hostos::usable_rect(native, &r);
-    if (device && r.w > 0 && r.h > 0) usable = r;
+    void *native = nullptr;
+    bool device = read_usable(&usable, &native);
     // Folded (the iPhone Duo's outer display) or upright: too small for the game. (The
     // Duo's inner display in landscape leaves about 594x432 points clear in the Simulator.)
     bool was = folded;
@@ -1318,6 +1345,7 @@ void quit()
 
 void play_timed();
 void present_now(const void *pixels, int width, int height, int pitch);
+void forget_present_period();
 // A present asked for off the main thread (the game's mouse timer thread:
 // WWMouseClass::Low_Hide_Mouse unlocks the primary surface) is deferred to the
 // main thread: SDL's renderer (Metal) is not thread-safe, and two threads
@@ -2460,6 +2488,10 @@ void pump_events()
             layout_dirty = true;
             redraw();
             break;
+        case SDL_EVENT_WINDOW_DISPLAY_CHANGED:          // the window moved to another display
+        case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:    // the display's mode (refresh rate) changed
+            forget_present_period();
+            break;
         case SDL_EVENT_WINDOW_ENTER_FULLSCREEN: case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
             fullscreen_latched = e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN;
             drop_picture_textures();
@@ -3150,11 +3182,87 @@ void draw_splash(const SDL_FRect &area)
                     splash_w * scale, splash_h * scale};
     SDL_RenderTexture(renderer, splash_texture, nullptr, &at);
 }
+// The display refresh period the present throttle reads (see present_now). Kept until the
+// window's display or that display's current mode changes (pump_events resets it on
+// SDL_EVENT_WINDOW_DISPLAY_CHANGED and SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED), so a move
+// to a display with another refresh rate does not leave a stale period behind.
+Uint64 present_period_ns = 0;
+SDL_DisplayID present_period_display = 0;
+// The game's Main_Loop frame number (frame() below), so present_now can tell the extra presents
+// within one game frame (the cursor redraw) from the next frame's own picture.
+int present_loop_frame = 0;
+void forget_present_period()
+{
+    present_period_ns = 0;
+    present_period_display = 0;
+}
 void present_now(const void *pixels, int width, int height, int pitch)
 {
     if (in_background || !renderer) return;     // iOS: no drawing in the background
     if (presents_frozen) return;
+    // One present a display refresh at most, with vsync on (Scout1249, the user's judder: "it
+    // only stutters when I move the mouse in the game window"). The game draws its own cursor,
+    // and as the pointer moves it redraws it and unlocks the primary, which reaches the host as
+    // another blit wanting a present. With vsync on every present waits for the next vblank, so
+    // presents asked for faster than the display can show take their slot from the game's own
+    // frame. Measured on the user's machine, wiggling the mouse in play: 60 presents a second
+    // and 14.7 game frames a second -- four presents for every frame, the animation stopping
+    // while the pointer moved, and the same run with the mouse still gave 60.7 frames. The
+    // surface holds the newest picture, so a present that arrives early loses nothing by
+    // waiting: the next one shows the cursor where it is by then.
+    // Only with vsync on: with it off the renderer does not wait for the display, so presents
+    // are not limited to the refresh rate and the host keeps presenting as it did before.
+    // Only a new picture from the game (pixels) is throttled: a re-present of the picture
+    // already in the texture (pixels == nullptr: redraw after a layout change, the step
+    // server's screenshot) draws nothing new and must not be held back, or a screenshot
+    // taken right after a frame would wait for the next present that never comes.
+    // Only extra presents within the same game frame are held back: a game frame's own picture
+    // goes out even when it arrives a little before one display period has passed, and vsync
+    // makes it wait for the next vblank. Deferring that frame instead let the loop fall back
+    // to its own 62.5 fps timer and miss refreshes with the mouse still (Mike's measurement on
+    // the Mac, 60 Hz: 62.5 game frames a second, about 57 presents, before this).
+    if (pixels && picture_vsync) {
+        static Uint64 last_drawn_ns = 0;
+        static int last_drawn_frame = -1;
+        SDL_DisplayID id = window ? SDL_GetDisplayForWindow(window) : SDL_GetPrimaryDisplay();
+        if (!present_period_ns || id != present_period_display) {
+            double hz = 60.0;
+            const SDL_DisplayMode *mode = id ? SDL_GetCurrentDisplayMode(id) : nullptr;
+            if (mode && mode->refresh_rate_numerator > 0 && mode->refresh_rate_denominator > 0)
+                hz = (double)mode->refresh_rate_numerator / (double)mode->refresh_rate_denominator;
+            else if (mode && mode->refresh_rate > 1.0f)
+                hz = (double)mode->refresh_rate;
+            if (hz < 1.0) hz = 60.0;
+            present_period_ns = (Uint64)(1e9 / hz);
+            present_period_display = id;
+        }
+        Uint64 now_ns = SDL_GetTicksNS();
+        if (last_drawn_ns && present_loop_frame == last_drawn_frame && now_ns - last_drawn_ns < present_period_ns) {
+            // Too soon for the display to show another in this game frame: keep the request
+            // for a later pump.
+            deferred_pending = true;
+            return;
+        }
+        last_drawn_ns = now_ns;
+        last_drawn_frame = present_loop_frame;
+    }
     last_present_ms = SDL_GetTicks();
+    // RA2_NATIVE_PRESENT_COUNT=1 (diagnostics, Scout1249): presents a second against the game's
+    // own frames a second. One line per 5 s.
+    {
+        static const bool count = getenv("RA2_NATIVE_PRESENT_COUNT") != nullptr;
+        if (count) {
+            static Uint64 since = 0; static unsigned n = 0;
+            Uint64 now = SDL_GetTicks();
+            if (!since) since = now;
+            ++n;
+            if (now - since >= 5000) {
+                fprintf(stderr, "presents: %.1f a second\n", n * 1000.0 / (double)(now - since));
+                fflush(stderr);
+                since = now; n = 0;
+            }
+        }
+    }
     if (!texture || tex_w != width || tex_h != height) {
         battle_ok = false;
         if (texture) SDL_DestroyTexture(texture);
@@ -3220,12 +3328,9 @@ void present_now(const void *pixels, int width, int height, int pitch)
         Uint64 now_ms = SDL_GetTicks();
         if (!layout_dirty && window && now_ms - size_checked_ms >= 500) {
             size_checked_ms = now_ms;
-            int ww = 0, wh = 0;
-            SDL_GetWindowSize(window, &ww, &wh);
-            hostos::Rect now = hostos::Rect{0, 0, (double)ww, (double)wh};
-            void *native = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
-            hostos::Rect r;
-            if (native && hostos::usable_rect(native, &r) && r.w > 0 && r.h > 0) now = r;
+            hostos::Rect now;
+            void *native = nullptr;
+            read_usable(&now, &native);
             if (fabs(now.x - usable.x) > 0.5 || fabs(now.y - usable.y) > 0.5 || fabs(now.w - usable.w) > 0.5 || fabs(now.h - usable.h) > 0.5) {
                 fprintf(stderr, "host: window now %.0fx%.0f points (the layout had %.0fx%.0f): laid out again\n", now.w, now.h, usable.w, usable.h);
                 layout_dirty = true;
@@ -3259,6 +3364,27 @@ void present_now(const void *pixels, int width, int height, int pitch)
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
         SDL_FRect dst = {(float)(picture.x * density), (float)(picture.y * density), (float)(picture.w * density), (float)(picture.h * density)};
+        // Scale movies (enhancement): while a full movie plays, draw its rectangle from the picture as
+        // large as the picture holds, keeping its shape. Done here, at composite time, and not in the
+        // game's surface: the game draws a movie over its own 640x480 rectangle and assumes only that
+        // much of the picture changed, so enlarging it in place left the next screen half scaled (the
+        // Movies & Credits backdrop stretched with its buttons at the old size).
+        int mvx = 0, mvy = 0, mvw = 0, mvh = 0;
+        if (texture && ra2port::movie_scale() && ra2port::movie_rect(&mvx, &mvy, &mvw, &mvh) &&
+            mvw > 0 && mvh > 0 && mvw <= width && mvh <= height) {
+            double fit = (double)picture.w / mvw < (double)picture.h / mvh ? (double)picture.w / mvw : (double)picture.h / mvh;
+            if (fit > 1.0) {
+                SDL_FRect src = {(float)mvx, (float)mvy, (float)mvw, (float)mvh};
+                float w = (float)(mvw * fit), h = (float)(mvh * fit);
+                SDL_FRect to = {(float)(picture.x * density) + (float)((picture.w - w) / 2) * density,
+                                (float)(picture.y * density) + (float)((picture.h - h) / 2) * density,
+                                w * density, h * density};
+                SDL_RenderTexture(renderer, texture, &src, &to);
+                draw_overlay(density);
+                hd_shown = hd_was;
+                return;
+            }
+        }
         int box_w = 0, box_h = 0;
         if (texture && !regions.empty() && dialog_box_shown(&box_w, &box_h) && fill_menu_bands(density)) {
             // The in-play dialogs' box with Menu fill's Blurred backdrop (lane P100): drawn with its bands.
@@ -3737,6 +3863,7 @@ std::vector<size_t> timed;      // indices of timed events, in order
 size_t timed_next = 0;
 void frame(int number)
 {
+    present_loop_frame = number;
     release_held_buttons();
     // Every 30 s of play, the frame rate and (iOS) memory and thermal state in the log
     // (Scout1248).
@@ -4151,6 +4278,28 @@ void ra2_host_set_vsync(bool on)
     picture_vsync = on;
     if (renderer) SDL_SetRenderVSync(renderer, on ? 1 : 0);
 }
+// Scale movies (enhancement): the host enlarges a playing movie at composite time (draw_picture),
+// from the rectangle BinkCopyToBuffer recorded (ra2port::movie_rect), instead of drawing it at
+// its own 640x480. The flag lives in the port (ra2port::set_movie_scale, read by the host each
+// frame), so setting it here costs nothing per frame. RA2_NATIVE_MOVIE_SCALE=1|0 overrides it for
+// a test run.
+void ra2_host_set_movie_scale(bool on)
+{
+    if (const char *env = getenv("RA2_NATIVE_MOVIE_SCALE")) on = *env && *env != '0';
+    ra2port::set_movie_scale(on);
+}
+// Enhancements > Pause when unfocused (enhancements.cpp apply): on, the game is told of a focus
+// loss and stops where it is, as the original does; off, it is told nothing and keeps playing,
+// and the host does not pause on the loss either. See ignore_system_focus. The environment
+// variables keep the last word when named (RA2_NATIVE_IGNORE_FOCUS, RA2_NATIVE_FOCUS_PAUSE).
+void ra2_host_set_focus_pause(bool on)
+{
+    if (!ignore_focus_forced) ignore_system_focus = !on;
+    if (!pause_focus_forced) pause_on_focus_loss = app_mode && on;
+    fprintf(stderr, "host: focus pause %s: focus reports %s%s, host pause %s\n",
+            on ? "on" : "off", ignore_system_focus ? "ignored" : "passed on",
+            ignore_focus_forced ? " (RA2_NATIVE_IGNORE_FOCUS)" : "", pause_on_focus_loss ? "on" : "off");
+}
 // Menu fill: 0 off (the original look), 1 blurred backdrop, 2 scale to fit (lane Y11b); RA2_NATIVE_MENU_FILL=backdrop|fit|off
 // overrides it (tests, the C11 prototype's variable).
 void ra2_host_set_menu_fill(int mode)
@@ -4192,8 +4341,8 @@ void ra2_host_set_touch_oneshot(bool on)
 void ra2_install_sdl_host()
 {
     ra2port::set_host(&sdl_host);
-    if (const char *v = getenv("RA2_NATIVE_FOCUS_PAUSE")) pause_on_focus_loss = *v == '1';
-    if (const char *v = getenv("RA2_NATIVE_IGNORE_FOCUS")) ignore_system_focus = *v == '1';
+    if (const char *v = getenv("RA2_NATIVE_FOCUS_PAUSE")) { pause_on_focus_loss = *v == '1'; pause_focus_forced = true; }
+    if (const char *v = getenv("RA2_NATIVE_IGNORE_FOCUS")) { ignore_system_focus = *v == '1'; ignore_focus_forced = true; }
     // Touches make their own gestures (touch.cpp), never SDL's mouse.
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     // An Apple Pencil is a mouse (its hover moves the cursor, its tip is the left button), never a

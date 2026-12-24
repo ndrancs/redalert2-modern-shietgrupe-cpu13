@@ -22,6 +22,12 @@ the release installs, and the other way round. Uninstalling deletes the imported
 
 Install with `adb install build/android-one/RA2YR.apk`.
 
+## Trying it in the emulator
+
+The `emulator` and `system-images/android-37.0/default/arm64-v8a` SDK packages are enough on an Apple silicon Mac. Push
+the game's folder to `/sdcard/Download/<name>` with adb, then import it in the app. Before a release, start a skirmish in
+each game, save, restart the app and load the save.
+
 ## How it fits together
 
 - CMake builds the game for `arm64-v8a` with the NDK's toolchain file. `RA2_LINUX` and `RA2_ANDROID` are both on, so

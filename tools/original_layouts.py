@@ -21,6 +21,7 @@ with their NoInit constructors anyway), nor are members only one layout has
 
     python3 tools/original_layouts.py --build <native build> --out <file.cpp> [--report r.json] [-j N]
         [--target windows --cxx <llvm-mingw x86_64-w64-mingw32-clang++>] [--target linux [--cxx <clang++>]]
+        [--target android --cxx <the NDK's clang++> --driver-arg=--target=... --driver-arg=--sysroot=...]
 
 The x86_64 Windows build (lane C15) pairs the i686 layouts with its own (LLP64: long is
 4 bytes as on VC6; pointers and the pointer-width rewrites, long long there, 8).
@@ -63,7 +64,10 @@ WIN_DIALECT = ROOT / 'platform/win/dialect_win.hpp'
 LINUX_DIALECT = ROOT / 'platform/linux/dialect_linux.hpp'
 TRIPLES = {'i686': ['-target', 'i686-pc-windows-msvc', '-DRA2PORT_ALLOW_HOST'], 'arm64': ['-arch', 'arm64'],
            'win64': ['-include', str(WIN_DIALECT)], 'linux64': ['-include', str(LINUX_DIALECT), '-DRA2PORT_ALLOW_HOST', '-stdlib=libc++']}
-NATIVE = 'arm64'          # --target windows: 'win64'; --target linux: 'linux64'
+NATIVE = 'arm64'          # --target windows: 'win64'; --target linux and android: 'linux64'
+# --target android: the Linux dumps with the unit flags ra2_probe.py and yr/yr.cmake add there, on the build's own
+# target and sysroot (--driver-arg). Without those the NDK's clang builds for its host and no unit compiles.
+ANDROID = ['-fsigned-char', '-fms-compatibility-version=19']
 def default_cxx():
     """The C++ compiler to dump layouts with: `clang++` where that name exists, else the versioned
     package a distribution installs (Debian and Ubuntu ship clang++-21 with no unversioned symlink), so
@@ -748,9 +752,10 @@ def main():
                          'member names (tools/original_save_compare.py, lane C17)')
     ap.add_argument('-j', type=int, default=8)
     ap.add_argument('--check', action='store_true', help='exit 1 when a problem is found (the test)')
-    ap.add_argument('--target', choices=('arm64', 'windows', 'linux'), default='arm64',
+    ap.add_argument('--target', choices=('arm64', 'windows', 'linux', 'android'), default='arm64',
                     help='the native layouts: the arm64 game (default), the x86_64 Windows one (LLP64) or the Linux '
-                         'host\'s (LP64, lane L6)')
+                         'host\'s (LP64, lane L6), or Android\'s (the Linux ones on arm64)')
+    ap.add_argument('--driver-arg', action='append', default=[], help='--target android: the build\'s target and sysroot')
     ap.add_argument('--cxx', help='the native compiler (--target windows: the build\'s x86_64-w64-mingw32-clang++; '
                                   '--target linux: the build\'s clang++, default clang++)')
     ap.add_argument('--game', choices=('ra2', 'yr'), default='ra2',
@@ -765,12 +770,18 @@ def main():
         if not args.cxx:
             ap.error('--target windows needs --cxx (the build\'s llvm-mingw clang++)')
         CXX['win64'] = args.cxx
-    if args.target == 'linux':
+    if args.target in ('linux', 'android'):
         NATIVE = 'linux64'
         if args.cxx:
             CXX['linux64'] = args.cxx
+    if args.target == 'android':
+        if not (args.cxx and args.driver_arg):
+            ap.error('--target android needs --cxx and --driver-arg (the NDK\'s clang++, its target and sysroot)')
+        TRIPLES['linux64'] = args.driver_arg + TRIPLES['linux64'] + ANDROID
     build = args.build.resolve()
     gen = build / ('gen-yr' if GAME == 'yr' else 'gen')
+    if args.target == 'android' and (gen / 'shim').is_dir():
+        TRIPLES['linux64'] = ['-I', str(gen / 'shim')] + TRIPLES['linux64']
     cache = gen / 'original_layouts'
     cache.mkdir(parents=True, exist_ok=True)
     rows, sizes, loads = read_types(args.types)
@@ -874,6 +885,12 @@ def main():
         lines.extend('    "%s",' % n for n in VTABLE_NAMES)
         lines.append('};')
     text = '\n'.join(lines) + '\n'
+    if problems and not args.check:
+        # A game built without all its maps writes saves it cannot load (the first Android builds did): no output.
+        for p in problems[:20]:
+            print('original layouts: PROBLEM: ' + p, file=sys.stderr)
+        print('original layouts: %d problems: the build stops here' % len(problems), file=sys.stderr)
+        return 1
     if not args.out.exists() or args.out.read_text() != text:
         args.out.write_text(text)
     if args.members:

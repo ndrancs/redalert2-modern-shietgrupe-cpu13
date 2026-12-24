@@ -31,16 +31,16 @@ import game_process  # noqa: E402  (tests: the game's process group, lane C19)
 from one_game_toggle import read_bmp  # noqa: E402  (the dumps' reader)
 
 # Dialogs: 1 main menu, 2 Options, 3 the Enhancements page, 4 Options again, 5 the main menu, 6 Single
-# Player, 7 the skirmish setup, 8 the in-game menu. The page's third row is Game interface size (its
-# dropdown at 225,117 181x25; the game's dropdowns open on their rightmost pixels), its 1.5x entry the
-# third row of the open list (OwnerDraw::ComboBoxHandler's list from y 143, rows of 23: 1.5x at 189-211; lane
-# P92: the click was at 182 for the retired draft's list, which is 1.25x in the exact one); Ok is the column's
-# top slot.
+# Player, 7 the skirmish setup, 8 the in-game menu. The page's third row is Game interface size (the
+# game's dropdowns open on their rightmost pixels), its 1.5x entry the third row of the open list
+# (OwnerDraw::ComboBoxHandler's list from the dropdown's bottom, rows of 23). The page sets its rows closer
+# together the more it has (port/src/native_dialogs.cpp): with 13 or 14 the dropdown is at y 104 or 101, 25
+# high, and 1.5x at 176-198 or 173-195; Ok is the column's top slot.
 PAGE = """\
 s1+1500 click 720 388
 s2+2500 click 720 304
-s3+2500 click 404 128
-s3+3500 click 300 200
+s3+2500 click 404 115
+s3+3500 click 300 185
 s3+5000 click 720 220
 s4+1500 click 720 556
 s5+1000 click 720 220

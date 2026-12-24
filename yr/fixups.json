@@ -2734,6 +2734,12 @@
    "old": "\t\tif (!Is_Human_Player()) return(1);",
    "new": "\t\t{ extern int YR_Ext_House_Factory_Owners(HouseClass const *, TechnoTypeClass const *); int yr_factory_owner = YR_Ext_House_Factory_Owners(this, ttype); if (yr_factory_owner == 0) return(0); }\n\t\tif (!Is_Human_Player()) return(1);",
    "why": "Check the documented FactoryOwners restriction before the verified human/AI prerequisite split. The adapter collects initial origins of owned factory buildings and permanent plans; AI building exceptions are implemented by the host policy. Unsupported input is masked to vanilla."
+  },
+  {
+   "file": "src/dsurface.cpp",
+   "old": "inline bool Restore_Surface(DSurface const * surface)\n{\n\tif (!WindowedMode && !GameInFocus) {\n\t\treturn(false);\n\t}\n",
+   "new": "inline bool Restore_Surface(DSurface const * surface)\n{\n\t/* NATIVE (lane P110): the focus gate is dropped. The original stopped every blit while a\n\t   fullscreen game was not in focus, which was safe there because losing focus also stopped\n\t   the simulation. This port can keep playing while the window is not in focus\n\t   (Enhancements > Pause when unfocused), and the host draws the window whether or not it\n\t   has the focus: the gate left the game playing on with nothing reaching the screen --\n\t   Lock answered NULL, Prep_For_Blit gave up, and the window kept its last frame -- sound\n\t   and input alive, menus invisible. The surface is not lost, so there is nothing to gate. */\n",
+   "why": "Lane P110: gating every Lock on GameInFocus in fullscreen stopped all drawing while the window was not focused and the game carried on (the owner's report: the game visuals stop updating while audio and the ESC menu still work). The host presents the window regardless of focus, so the surface is never lost and the gate has nothing to protect."
   }
  ]
 }

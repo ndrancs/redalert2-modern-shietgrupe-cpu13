@@ -491,6 +491,30 @@ void decode_sound(NativeBink *bink, unsigned n)
 
 namespace ra2port {
 bool movie_playing() { return full_movies > 0 && now() - full_movie_polled < 1.0; }
+
+// Where the last full movie frame was drawn, in picture pixels (BinkCopyToBuffer records it while a
+// full movie plays). The host scales this rectangle at composite time when Scale movies is on, which
+// keeps the enlargement out of the game's surfaces: the game draws a movie over its own 640x480
+// rectangle and assumes only that much of the picture changed, so a picture the port had enlarged
+// would fight whatever the game drew next (the Movies & Credits screen came back with its background
+// stretched and its buttons at the old size).
+static int last_movie_rect[4] = {0, 0, 0, 0};
+bool movie_rect(int *x, int *y, int *w, int *h)
+{
+    if (!movie_playing() || last_movie_rect[2] <= 0 || last_movie_rect[3] <= 0) return false;
+    if (x) *x = last_movie_rect[0];
+    if (y) *y = last_movie_rect[1];
+    if (w) *w = last_movie_rect[2];
+    if (h) *h = last_movie_rect[3];
+    return true;
+}
+// Scale movies (enhancement): the host reads this flag when it composites a frame (movie_scale)
+// and enlarges the rectangle BinkCopyToBuffer recorded (movie_rect) from there. The Bink copy
+// itself draws every frame at its own 640x480, unchanged. A plain flag, so reading it needs no
+// lock and no host call per frame.
+static bool scale_movies = false;
+void set_movie_scale(bool on) { scale_movies = on; }
+bool movie_scale() { return scale_movies; }
 }
 
 namespace { bool skip_startup_movies = false; }
@@ -613,6 +637,12 @@ int BinkCopyToBuffer(void *handle, void *dest, int pitch, unsigned height, unsig
     NativeBink *bink = (NativeBink *)handle;
     int bytes = surface_bytes(flags);
     if (!bink || !dest || pitch <= 0 || bytes == 0) return 0;
+    if (bink->full_movie) {     // where the host may enlarge it (movie_rect)
+        last_movie_rect[0] = (int)x;
+        last_movie_rect[1] = (int)y;
+        last_movie_rect[2] = bink->Width;
+        last_movie_rect[3] = bink->Height;
+    }
     if (bink->video && bink->video_decoded && (flags & 0xF) == 10) {
         bink_video_copy_565(bink->video, dest, pitch, height, x, y);
         return 0;

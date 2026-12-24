@@ -227,6 +227,14 @@ uint64_t last_checkpoint_saved_ns();
 // animations and the radar's small in-game movies do not count). The touch host shows
 // its Skip button meanwhile. RA2 plays no VQA movies on this path.
 bool movie_playing();
+// Scale movies (enhancement, not original): a Bink movie drawn as large as the game's picture holds,
+// keeping its shape and centred, instead of the original's 640x480 in the middle of it. Off by
+// default; the host sets it from its Enhancements page. Does nothing while a movie already fits.
+void set_movie_scale(bool on);
+bool movie_scale();
+// Where the last frame of the full movie playing now was drawn, in picture pixels: the host enlarges
+// this rectangle (see set_movie_scale). False when no full movie is playing or none has been drawn.
+bool movie_rect(int *x, int *y, int *w, int *h);
 void request_resume(const char *file);
 bool resume_pending();
 int resume_dialog_command(unsigned dialog);

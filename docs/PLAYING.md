@@ -260,9 +260,9 @@ under Wine on Linux, and Steam's Proton, have not been checked yet.
 
 ## 8. Android
 
-**The Android version is new and maintained by contributors. The maintainer has not run it.** A contributor has played a
-few Yuri's Revenge skirmishes on one phone (Android 15) and started both games on an emulator. Reports from other devices
-help: https://github.com/meastes/redalert2-modern/issues.
+**The Android version is new and maintained by contributors. The maintainer has tried it only in an emulator**
+(both games: importing, starting a skirmish, saving and loading). A contributor has played a few Yuri's Revenge skirmishes
+on one phone (Android 15). Reports from other devices help: https://github.com/meastes/redalert2-modern/issues.
 
 It needs a phone or tablet with a 64-bit ARM processor (arm64) and **Android 9 or later**.
 
@@ -270,15 +270,16 @@ It needs a phone or tablet with a 64-bit ARM processor (arm64) and **Android 9 o
 2. Android asks you to allow installs from the app you opened it with (your browser or file manager). Allow it, then
    install. Play Protect may also ask, because RA2 does not come from the Play Store.
 3. Copy your whole game folder (section 1) to the device, for example into **Download**, or put it on a USB drive.
-4. Start RA2, tap **Import Game Files...** and choose that folder. RA2 copies the files it needs into its own storage
-   and checks them: about 1 GB for each game. Leave about 3 GB free. You can delete your copy afterwards.
+4. Start RA2, tap **Import Game Files...** and choose that folder (Android does not let an app use
+   **Download** itself, only a folder inside it). RA2 copies the files it needs into its own storage and checks them: about 1 GB for each game. Leave about 3 GB free. You can delete your copy afterwards.
 
 Install a new version over the old one. Do not uninstall RA2 first: uninstalling deletes the imported files and your
 saved games. Mods come in through **Import Mods...** in the launcher (`.zip` or `.rar`).
 
 ## 9. Known issues in this preview
 
-- **Android** is maintained by contributors and has had little testing (section 8).
+- **Android** is maintained by contributors and has had little testing (section 8). On a phone the column of touch
+  buttons in play is taller than the screen: Scatter and Base are out of reach, and Stop covers part of the command bar.
 - **No internet play.** Westwood Online is gone, and its button is disabled. The packet router and NAT are not
   supported either.
 - **LAN play** works between several copies on one Mac in tests. Games between separate machines, and between the
@@ -298,8 +299,10 @@ saved games. Mods come in through **Import Mods...** in the launcher (`.zip` or 
   between Linux and the Mac and Windows versions, and saves made by the original game load on Linux. Yuri's Revenge
   saves have gone both ways between Linux and the Mac, but not yet between Linux and Windows. Some Yuri's Revenge
   checks still fail on Linux (`docs/linux-port-notes.md`, Known issues). A firewall that drops incoming UDP (ufw's
-  default on some distributions) hides LAN games from each other. A run started from a script or over a remote
-  session should set `RA2_NATIVE_IGNORE_FOCUS=1`.
+  default on some distributions) hides LAN games from each other. The game pauses when its window loses input
+  focus, as the original does; Options › Enhancements › Pause when unfocused turned off keeps it playing while
+  another window is in front. A run started from a script or over a remote session should set
+  `RA2_NATIVE_IGNORE_FOCUS=1`.
 - **iPhone/iPad:** the first start needs about 2 GB of game files copied onto the device. The import shows no
   progress while it copies: wait for the launcher to come back.
 - **Mac:** on very long loads the pointer may show the spinning wheel for a moment. A game folder on a slow network

@@ -90,7 +90,9 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51518428511` (after `1c1cdba`) | failed: all `yr_units_objs` and `rb_units_objs` compiled cleanly; failed in link-closure (`link_closure.py` rejected `--target linux` and had `NameError: paths` from a botched merge) |
 | CI `51519605744` (after `940cf6b`) | `arm64` passed (first green build since the upstream merge); `combined` reached `[1424/1449]` and failed linking `libyr-native.so` on `__start_yr_init_array`/`__stop_yr_init_array` (merge artifact in `yr/glue/yr_host_glue.cpp`) |
 | CI `51520576566` (after `6bc5f0f`) | `arm64` passed; `combined` reached `[1443/1449]` (`libyr-native.so`, `ra2-native`, and both relocatable engine objects built cleanly) and failed only on `yr/combined/one_game.cpp` falling into the macOS `#else` include branch (`<mach-o/dyld.h>`) |
-| CI next (after this fix) | validates the `one_game.cpp` Linux/Android include guard |
+| CI `51521838404` (after `0359206`) | **green** (`arm64` 3m47s, `combined` 7m41s, including standard capability definitions check) |
+| Merge `origin/main` (`f67b14c`, v0.1.11) | 13 upstream commits integrated (including `9f31df2` Android save layouts, `afbaadf` notch layout fix, vsync pacing, mouse-thread upload safety, focus-loss pause, movie scaling); Android `wchar.h`/`wctype.h` shim wired into `tools/original_layouts.py`; private APK upload enabled on `android-upstream-next` |
+| CI next (after merge) | validates v0.1.11 merge (`arm64` + `combined`, including 0 layout problems), then fast-forward `android-upstream-next` to build and deliver the signed APK |
 
 ## Merge artifacts fixed after the merge
 

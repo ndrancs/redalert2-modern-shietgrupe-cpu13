@@ -29,6 +29,8 @@
 void ra2_host_set_picture_scaling(int mode);
 void ra2_host_set_vsync(bool on);
 void ra2_host_set_menu_fill(int mode);
+void ra2_host_set_movie_scale(bool on);
+void ra2_host_set_focus_pause(bool on);
 void ra2_host_set_fullscreen(bool on);
 bool ra2_host_is_fullscreen();
 bool ra2_host_touch();
@@ -71,6 +73,12 @@ const std::vector<Row> &rows()
          {"1", "1.25", "1.5", "2"}, {"1x", "1.25x", "1.5x", "2x"}, true},
         {"scaling", "Picture scaling", "Sharp keeps pixel edges, Nearest is blocky, Smooth softens.",
          {"sharp", "nearest", "smooth"}, {"Sharp", "Nearest", "Smooth"}, true},
+        // Movies (enhancement, not original): RA2 plays its Bink movies at their own 640x480 in the
+        // middle of a larger picture. On shows them as large as the picture holds, keeping their
+        // shape. The original game's own "Stretch Movies" option does nothing here: it is checked
+        // only for the VQA movies RA2 does not use (vendor/ra2-rebuild/src/movie.cpp).
+        {"moviescale", "Scale movies", "Movies shown as large as the screen holds, keeping their shape. Off: the original's 640x480 in the middle.",
+         {"off", "on"}, {"Off", "On"}, true},
         // Lane C12 (from the C11 prototype; the user's "no black bars"): in the menus the
         // 800x600 panel is centred and the rest of the screen is black on a wider or taller
         // screen; Blurred backdrop fills it with the panel itself, enlarged, blurred and
@@ -132,6 +140,14 @@ const std::vector<Row> &rows()
         // list is open (ra2/fixups.json, yr/fixups.json: src/ownrdraw.cpp, ra2_enh_bug_fixes).
         {"bugfixes", "Bug fixes", "Fixes of the original's own bugs, such as the skirmish status line that stops typing.",
          {"off", "on"}, {"Off", "On"}, true},
+        // Focus (the owner's report, 2026-12-12: the game paused when its window lost focus). The
+        // original stops while another window is in front: the game is told of the loss and waits
+        // for the focus to return (platform/sdl/host.cpp ignore_system_focus). Off: it is told
+        // nothing and keeps playing unfocused, and the packaged app does not pause either. On by
+        // default (the original behaviour) and in the Original preset. A change of habit, not a
+        // look: the Enhanced preset leaves it alone.
+        {"focuspause", "Pause when unfocused", "Stop the game while another window is in front, as the original does. Off: it keeps playing.",
+         {"on", "off"}, {"On", "Off"}, true},
     };
     return r;
 }
@@ -145,9 +161,11 @@ const std::map<std::string, std::string> &preset_values(bool enhanced)
                                                                          {"touchslop", "10"}, {"camspeed", "100"}, {"hdvehicles", "off"},
                                                                          {"zoomgestures", "off"},
                                                                          {"tapclear", "off"}, {"oneshot", "off"},
-                                                                         {"bugfixes", "off"}};
+                                                                         {"bugfixes", "off"}, {"moviescale", "off"},
+                                                                         {"focuspause", "on"}};
     static const std::map<std::string, std::string> better = {{"vsync", "on"}, {"scaling", "smooth"}, {"menufill", "backdrop"},
-                                                                       {"queuefive", "on"}, {"hdvehicles", "2"}, {"bugfixes", "on"}};
+                                                                       {"queuefive", "on"}, {"hdvehicles", "2"}, {"bugfixes", "on"},
+                                                                       {"moviescale", "on"}};
     return enhanced ? better : original;
 }
 
@@ -223,6 +241,8 @@ void apply()
     ra2_host_set_picture_scaling(scaling == "nearest" ? 1 : scaling == "smooth" ? 2 : 0);
     ra2_host_set_vsync(current["vsync"] == "on");
     ra2_host_set_menu_fill(current["menufill"] == "backdrop" ? 1 : current["menufill"] == "fit" ? 2 : 0);
+    ra2_host_set_movie_scale(current["moviescale"] == "on");
+    ra2_host_set_focus_pause(current["focuspause"] == "on");
     ra2_host_set_touch_hold(atoi(current["holdms"].c_str()));
     ra2_host_set_touch_slop(atoi(current["touchslop"].c_str()));
     ra2_host_set_touch_pan_speed(atoi(current["camspeed"].c_str()));
@@ -256,9 +276,10 @@ void load()
         }
         store_set = nullptr;
     }
-    fprintf(stderr, "enhancements: vsync %s, scaling %s, interface %sx, map zoom %sx, menu fill %s, queue five %s, controls %s, hd vehicles %s\n",
+    fprintf(stderr, "enhancements: vsync %s, scaling %s, interface %sx, map zoom %sx, menu fill %s, queue five %s, controls %s, hd vehicles %s, movies %s\n",
             current["vsync"].c_str(), current["scaling"].c_str(), current["uisize"].c_str(), current["mapzoom"].c_str(),
-            current["menufill"].c_str(), current["queuefive"].c_str(), current["controls"].c_str(), current["hdvehicles"].c_str());
+            current["menufill"].c_str(), current["queuefive"].c_str(), current["controls"].c_str(), current["hdvehicles"].c_str(),
+            current["moviescale"].c_str());
     fprintf(stderr, "enhancements: touch settings: one-shot orders %s, clear selection after order %s, long press %s ms, gesture sensitivity %s px, camera speed %s%%\n",
             current["oneshot"].c_str(), current["tapclear"].c_str(), current["holdms"].c_str(),
             current["touchslop"].c_str(), current["camspeed"].c_str());

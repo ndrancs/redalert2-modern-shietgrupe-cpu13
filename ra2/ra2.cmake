@@ -55,10 +55,12 @@ elseif(RA2_LINUX)
       --system-libs ${RA2_LINUX_SYSTEM_LIBS})
   if(RA2_ANDROID)
     set(rb_probe_target --target android)   # lane A1: the Linux build's flags with -fsigned-char
+    set(rb_layouts_target --target android "--cxx=${CMAKE_CXX_COMPILER}"
+        "--driver-arg=--target=${CMAKE_CXX_COMPILER_TARGET}" "--driver-arg=--sysroot=${CMAKE_SYSROOT}")
   else()
     set(rb_probe_target --target linux)
+    set(rb_layouts_target --target linux "--cxx=${CMAKE_CXX_COMPILER}")
   endif()
-  set(rb_layouts_target --target linux "--cxx=${CMAKE_CXX_COMPILER}")
   set(rb_target_name linux)
 else()
   set(RB_IOS OFF)

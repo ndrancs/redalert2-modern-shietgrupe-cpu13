@@ -29,7 +29,7 @@ the game folder the first time. Keep ra2yr-native beside its two engine files an
 
 On Android, open RA2-android-arm64.apk on the phone or tablet (Android 9 or later, 64-bit ARM) and allow the install.
 The Android version is maintained by contributors and has had little testing: a few skirmishes on one phone, and an
-emulator. The maintainer has not run it.
+emulator.
 
 The player guide follows.
 

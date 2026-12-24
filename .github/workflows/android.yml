@@ -329,7 +329,7 @@ jobs:
       # never to a public artifact. The token is in this step's environment only,
       # and the delivery is claimed only after the asset is read back and hashed.
       - name: Upload the APK to the private repository
-        if: github.ref == 'refs/heads/android-port'
+        if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next'
         env:
           GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
         run: |

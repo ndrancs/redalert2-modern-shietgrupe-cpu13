@@ -60,7 +60,7 @@ On a Mac with Apple silicon:
 | `packaging/make_release_linux.sh` | `dist/RA2-linux-x64.tar.gz` and its sums: `ra2yr-native` with both engine shared objects, the desktop installer and icon, README and the notices. Runs on Linux, and only packages what it built there (GLIBC floor asserted) |
 | `packaging/make_release_android.sh` | `dist/RA2-android-arm64.apk` and its sum, signed with the release key (kept outside the repository; the script refuses any other) |
 
-**Android is maintained and tested by contributors. The maintainer builds the release but has not run it.**
+**Android is maintained and tested by contributors. The maintainer builds the release and has tried it only in an emulator.**
 
 **Linux (x86_64) is built and tested by contributors. The maintainer has not tested it.** It is built with clang,
 libc++ and lld, and `packaging/make_release_linux.sh` makes its release tarball (`dist/RA2-linux-x64.tar.gz`, which

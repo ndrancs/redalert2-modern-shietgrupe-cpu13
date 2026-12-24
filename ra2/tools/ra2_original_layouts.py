@@ -16,6 +16,7 @@ The type list defaults to ra2/data/original_save_types.txt (main's list under th
 names). The output defines ra2port_original_layouts/ops, which port/src/original_save.cpp
 otherwise has as weak empty tables (this port then refuses to save in the original's format).
 """
+import hashlib
 import subprocess
 import sys
 import threading
@@ -97,10 +98,21 @@ def rb_args(unit, triple, cache):
 
 
 def dump(build, unit, triple, cache):
-    out = cache / ('%s.%s.txt' % (unit.stem, triple))
+    # As tools/original_layouts.py's own: the cache is named by the command, and a native dump that did not compile is a
+    # problem, never cached. The i686 side stops short in a few units (CRCEngine's call is ambiguous where long and int
+    # are one size) after laying its records out; a type it does miss is still a problem of its own.
+    args = rb_args(unit, triple, cache)
+    out = cache / ('%s.%s.%s.txt' % (unit.stem, triple, hashlib.sha1('\0'.join(args).encode()).hexdigest()[:10]))
     if out.exists() and out.stat().st_mtime >= unit.stat().st_mtime:
         return out.read_text(errors='replace')
-    p = subprocess.run(rb_args(unit, triple, cache), capture_output=True, text=True, errors='replace')
+    p = subprocess.run(args, capture_output=True, text=True, errors='replace')
+    if p.returncode and triple != 'i686':
+        error = next((l for l in p.stderr.splitlines() if 'error:' in l), p.stderr.strip()[:200])
+        ol.DUMP_FAILURES.append('%s (%s): the layout dump did not compile: %s' % (unit.name, triple, error))
+        return p.stdout
+    for old in [*cache.glob('%s.%s.*.txt' % (unit.stem, triple)), cache / ('%s.%s.txt' % (unit.stem, triple))]:
+        if old.exists():
+            old.unlink()
     out.write_text(p.stdout)
     return p.stdout
 
