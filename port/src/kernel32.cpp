@@ -27,6 +27,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <utime.h>
+#include <utility>
 #include <vector>
 
 using namespace ra2port;
@@ -150,7 +151,7 @@ struct Thread : HandleObject {
     std::condition_variable cv;
 };
 
-std::mutex &names_lock() { static std::mutex m; return m; }
+std::mutex &names_lock() { static std::mutex *m = new std::mutex; return *m; }
 std::vector<std::pair<std::string, HANDLE>> &named() { static std::vector<std::pair<std::string, HANDLE>> v; return v; }
 
 HANDLE find_named(const char *name)
@@ -825,7 +826,7 @@ BOOL TerminateProcess(HANDLE process, UINT code)
     if (process == (HANDLE)(intptr_t)-1) _exit((int)code);
     return 0;
 }
-void ExitProcess(UINT code) { exit((int)code); }
+void ExitProcess(UINT code) { fprintf(stderr, "ra2-native: ExitProcess(%u)\n", code); fflush(stderr); exit((int)code); }
 BOOL GetExitCodeProcess(HANDLE process, DWORD *code) { (void)process; if (code) *code = 0; return 1; }
 BOOL CreateProcessA(const char *app, char *cmd, void *pa, void *ta, BOOL inherit, DWORD flags, void *env,
                     const char *dir, void *startup, void *info)
@@ -851,14 +852,88 @@ void GetStartupInfoA(void *info)
 // pointer) holds the native recursive mutex.
 struct CRITICAL_SECTION_PORT { void *impl; };
 
-void InitializeCriticalSection(CRITICAL_SECTION_PORT *cs) { cs->impl = new std::recursive_mutex; }
-void DeleteCriticalSection(CRITICAL_SECTION_PORT *cs) { delete (std::recursive_mutex *)cs->impl; cs->impl = nullptr; }
+namespace {
+struct CsImpl {
+    std::recursive_mutex m;
+    int active = 0;
+    bool deleted = false;
+};
+std::mutex &cs_pool_lock() { static std::mutex *m = new std::mutex; return *m; }
+std::vector<CsImpl *> &cs_free_list() { static auto *v = new std::vector<CsImpl *>; return *v; }
+thread_local std::vector<std::pair<void *, CsImpl *>> t_cs_held;
+
+CsImpl *cs_alloc_locked()
+{
+    auto &pool = cs_free_list();
+    if (!pool.empty()) {
+        CsImpl *p = pool.back();
+        pool.pop_back();
+        p->active = 0;
+        p->deleted = false;
+        return p;
+    }
+    return new CsImpl;
+}
+}  // namespace
+
+void InitializeCriticalSection(CRITICAL_SECTION_PORT *cs)
+{
+    if (!cs) return;
+    std::lock_guard<std::mutex> g(cs_pool_lock());
+    cs->impl = cs_alloc_locked();
+}
+
+void DeleteCriticalSection(CRITICAL_SECTION_PORT *cs)
+{
+    if (!cs) return;
+    std::lock_guard<std::mutex> g(cs_pool_lock());
+    CsImpl *p = (CsImpl *)cs->impl;
+    cs->impl = nullptr;
+    if (p) {
+        p->deleted = true;
+        if (p->active == 0) cs_free_list().push_back(p);
+    }
+}
+
 void EnterCriticalSection(CRITICAL_SECTION_PORT *cs)
 {
-    if (!cs->impl) cs->impl = new std::recursive_mutex;  // zero-initialised static use
-    ((std::recursive_mutex *)cs->impl)->lock();
+    if (!cs) return;
+    CsImpl *p = nullptr;
+    {
+        std::lock_guard<std::mutex> g(cs_pool_lock());
+        if (!cs->impl) cs->impl = cs_alloc_locked();  // zero-initialised static use
+        p = (CsImpl *)cs->impl;
+        p->active++;
+    }
+    p->m.lock();
+    t_cs_held.push_back({cs, p});
 }
-void LeaveCriticalSection(CRITICAL_SECTION_PORT *cs) { ((std::recursive_mutex *)cs->impl)->unlock(); }
+
+void LeaveCriticalSection(CRITICAL_SECTION_PORT *cs)
+{
+    if (!cs) return;
+    CsImpl *p = nullptr;
+    for (size_t i = t_cs_held.size(); i-- > 0; ) {
+        if (t_cs_held[i].first == cs) {
+            p = t_cs_held[i].second;
+            t_cs_held.erase(t_cs_held.begin() + (ptrdiff_t)i);
+            break;
+        }
+    }
+    if (!p) {
+        std::lock_guard<std::mutex> g(cs_pool_lock());
+        p = (CsImpl *)cs->impl;
+        if (!p) return;
+        p->m.unlock();
+        if (p->active > 0) --p->active;
+        if (p->deleted && p->active == 0) cs_free_list().push_back(p);
+        return;
+    }
+    p->m.unlock();
+    std::lock_guard<std::mutex> g(cs_pool_lock());
+    if (p->active > 0) --p->active;
+    if (p->deleted && p->active == 0) cs_free_list().push_back(p);
+}
 
 LONG InterlockedIncrement(LONG volatile *v) { return __atomic_add_fetch(v, 1, __ATOMIC_SEQ_CST); }
 LONG InterlockedDecrement(LONG volatile *v) { return __atomic_sub_fetch(v, 1, __ATOMIC_SEQ_CST); }

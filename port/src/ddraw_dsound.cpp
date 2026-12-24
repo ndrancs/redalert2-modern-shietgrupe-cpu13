@@ -436,10 +436,10 @@ struct SoundBuffer;
 // The game's primary DirectSound buffer (DSBCAPS_PRIMARYBUFFER): the movie player
 // switches its format around playback, and puts the old one back after.
 SoundBuffer *&primary_buffer() { static SoundBuffer *b = nullptr; return b; }
-std::mutex &mixer_mutex() { static std::mutex m; return m; }
+std::mutex &mixer_mutex() { static std::mutex *m = new std::mutex; return *m; }
 bool g_mixer_active = false;
 bool mixer_active() { return g_mixer_active; }
-std::vector<SoundBuffer *> &mixer_buffers() { static std::vector<SoundBuffer *> v; return v; }
+std::vector<SoundBuffer *> &mixer_buffers() { static auto *v = new std::vector<SoundBuffer *>; return *v; }
 void attach(SoundBuffer *b);
 void detach(SoundBuffer *b);
 
