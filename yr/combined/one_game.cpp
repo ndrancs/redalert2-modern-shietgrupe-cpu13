@@ -714,9 +714,14 @@ int main(int argc, char **argv)
     if (data_dir.empty() && persist) data_dir = read_setting("data_dir");
     const char *launcher_env = getenv("RA2_NATIVE_LAUNCHER");
     const char *input_script = getenv("RA2_NATIVE_INPUT_SCRIPT");     // a harness's
+#ifdef __ANDROID__
+    // Android uses LauncherActivity.java; never auto-show the desktop SDL launcher.
+    bool show_launcher = launcher_forced || (launcher_env && !strcmp(launcher_env, "1"));
+#else
     bool show_launcher = launcher_forced ||
         (game < 0 && !test_run && scripts.empty() && !(input_script && *input_script) && !(launcher_env && !strcmp(launcher_env, "0")) &&
          (launched_as_app() || (launcher_env && !strcmp(launcher_env, "1"))));
+#endif
     if (show_launcher && !launcher_forced && persist && read_setting("launcher") == "0") {
         // "Start the game directly next time": the game chosen last, while its files are there.
         std::string saved = read_setting("game");

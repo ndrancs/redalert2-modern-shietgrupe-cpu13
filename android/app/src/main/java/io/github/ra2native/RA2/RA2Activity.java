@@ -100,6 +100,13 @@ public class RA2Activity extends SDLActivity {
         Diagnostics.promptIfCrashed(this);
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        applyTestEnvironment(intent);
+    }
+
     /**
      * Test scaffolding, inert in an ordinary launch: adb can pass the native harness's
      * environment (the input script, a step-server replay, a forced scenario end) as one

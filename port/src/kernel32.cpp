@@ -970,7 +970,8 @@ BOOL ReleaseMutex(HANDLE handle)
 DWORD WaitForSingleObject(HANDLE handle, DWORD ms)
 {
     DWORD result = wait_one(handle, ms);
-    if (startup_trace()) fprintf(stderr, "launcher handoff: WaitForSingleObject handle=%p ms=%u -> %u\n", handle, ms, result);
+    static const bool trace_io = getenv("RA2_NATIVE_TRACE_IO") != nullptr;
+    if (trace_io) fprintf(stderr, "launcher handoff: WaitForSingleObject handle=%p ms=%u -> %u\n", handle, ms, result);
     return result;
 }
 

@@ -508,8 +508,9 @@ int host_path_missing() { return last_lookup; }
 
 char *host_path(const char *game_path, char *out, size_t n)
 {
+    static const bool trace_io = getenv("RA2_NATIVE_TRACE_IO") != nullptr;
     static unsigned trace_count = 0;
-    const bool trace_path = __atomic_add_fetch(&trace_count, 1, __ATOMIC_RELAXED) <= 24;
+    const bool trace_path = trace_io && __atomic_add_fetch(&trace_count, 1, __ATOMIC_RELAXED) <= 24;
     if (trace_path) {
         fprintf(stderr, "host_path: enter arg=%p output=%p capacity=%zu\n", (const void *)game_path, (void *)out, n);
         fflush(stderr);
