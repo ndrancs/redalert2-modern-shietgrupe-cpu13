@@ -18,9 +18,15 @@
 #include <time.h>
 #if defined(__ANDROID__) || defined(ANDROID)
 // llvm-mingw's corecrt_wconio.h names wint_t before any code includes a wide
-// CRT header. Use the shimmed NDK C declarations here, before the Win32 headers.
-#include <wchar.h>
-#include <wctype.h>
+// CRT header. NDK libc++ (r27+) disables wide characters, so its <wchar.h>/<wctype.h>
+// error out; provide the minimal typedefs the Win32 headers need instead.
+#ifndef _WINT_T
+typedef unsigned int wint_t;
+#define _WINT_T
+#endif
+#ifndef WEOF
+#define WEOF ((wint_t)-1)
+#endif
 // Android's LP64 Clang builtin signatures use long for these 64-bit bit-test
 // intrinsics, while llvm-mingw's x86 declarations use long long. The YR tree
 // does not call these x86-only intrinsics on arm64, so keep their declarations

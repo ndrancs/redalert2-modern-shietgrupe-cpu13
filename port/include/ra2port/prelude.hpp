@@ -45,7 +45,10 @@
 // size where the audit lays the record out for i686-msvc (Scout1111).
 #define RA2_NATIVE_PAD(arm64, vc6) (sizeof(void *) == 8 ? (arm64) : (vc6))
 
+#ifndef RA2_WCHAR_T_DEFINED
 typedef unsigned short wchar_t;
+#define RA2_WCHAR_T_DEFINED
+#endif
 typedef int32_t RA2_LONG;
 typedef uint32_t RA2_ULONG;
 typedef size_t RA2_SIZE_T;

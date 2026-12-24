@@ -38,7 +38,12 @@
 #define _INC_LIMITS 1
 // The NDK's libc++ (newer than Linux's 21) specialises __libcpp_is_integral for wchar_t and unsigned short both,
 // one type in the units (-fno-wchar, prelude.hpp). Read here first with its wchar_t line switched off; its include
-// guard keeps it so, and is_integral itself is clang's builtin either way.
+// guard keeps it so, and is_integral itself is clang's builtin either way. wchar_t is not a builtin type under
+// -fno-wchar, so provide the VC6 typedef first (prelude will see RA2_WCHAR_T_DEFINED and skip its own).
+#ifndef RA2_WCHAR_T_DEFINED
+typedef unsigned short wchar_t;
+#define RA2_WCHAR_T_DEFINED
+#endif
 #include <__config>
 #pragma push_macro("_LIBCPP_HAS_WIDE_CHARACTERS")
 #undef _LIBCPP_HAS_WIDE_CHARACTERS
