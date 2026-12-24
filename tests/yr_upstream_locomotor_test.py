@@ -75,10 +75,11 @@ def main():
     assert 'add_library(ra2yr-one SHARED' in combined_cmake
     assert 'target_link_options(ra2yr-one PRIVATE "LINKER:--allow-multiple-definition" "LINKER:--no-dependent-libraries")' in combined_cmake
     assert 'target_link_libraries(ra2yr-one PRIVATE z log android m)' in combined_cmake
-    assert 'RA2_NATIVE_ENGINE=1 RA2_CAP_PHOBOS=1' in combined_cmake
-    assert 'target_compile_definitions(ra2yr-one PRIVATE RA2_CAP_PHOBOS=1)' in combined_cmake
+    assert 'RA2_NATIVE_ENGINE=1 ${RA2_EXT_DEFINITIONS} ${RA2_CAP_DEFINITIONS}' in combined_cmake
+    assert 'target_compile_definitions(ra2yr-one PRIVATE ${RA2_CAP_DEFINITIONS})' in combined_cmake
     yr_cmake = (ROOT / "yr/yr.cmake").read_text(encoding="utf-8")
-    assert 'RA2_NATIVE_YR=1 RA2_CAP_PHOBOS=1' in yr_cmake
+    assert 'set(RA2_CAP_DEFINITIONS RA2_CAP_PHOBOS=1)' in yr_cmake
+    assert 'RA2_NATIVE_YR=1 ${RA2_EXT_DEFINITIONS} ${RA2_CAP_DEFINITIONS}' in yr_cmake
     cmake_root = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
     assert 'elseif(ANDROID)\n  # Android defines __linux__ for compatibility' in cmake_root
     assert 'list(FILTER RA2_PORT_SOURCES EXCLUDE REGEX "/os_linux\\\\.cpp$")' in cmake_root
