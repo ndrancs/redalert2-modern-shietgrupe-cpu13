@@ -708,6 +708,7 @@ static int YR_Ext_Prerequisite_Building_Owned(void *context, char const *name)
 
 static bool YR_Ext_House_Default_Prerequisites(HouseClass *house, TechnoTypeClass *type)
 {
+	extern int Yr_Mod_Prereq_House_Has_Group(HouseClass const *, int);
 	TypeList<int> const &pre = type->Prerequisite;
 	for (int i = 0; i < pre.Count(); ++i) {
 		TypeList<int> const *group = 0;
@@ -719,7 +720,11 @@ static bool YR_Ext_House_Default_Prerequisites(HouseClass *house, TechnoTypeClas
 		case -5: group = &Rule->PrerequisiteTech; break;
 		case -6: group = &Rule->PrerequisiteProc; break;
 		default: {
-			int owned = pre[i] >= 0 && pre[i] < BuildingTypes.Count()
+			if (pre[i] < 0) {
+				if (!Yr_Mod_Prereq_House_Has_Group(house, pre[i])) return false;
+				continue;
+			}
+			int owned = pre[i] < BuildingTypes.Count()
 				? YR_Ext_Prerequisite_Building_Owned(house, BuildingTypes[pre[i]]->Name()) : -1;
 			if (owned <= 0) return false;
 			continue;
@@ -730,6 +735,7 @@ static bool YR_Ext_House_Default_Prerequisites(HouseClass *house, TechnoTypeClas
 			if (house->ABQuantity.Value((*group)[j]) > 0) { found = true; break; }
 		if (pre[i] == -6 && Rule->PrerequisiteProcAlternate &&
 			house->AUQuantity.Value(Rule->PrerequisiteProcAlternate->HeapID) > 0) found = true;
+		if (!found && Yr_Mod_Prereq_House_Has_Group(house, pre[i])) found = true;
 		if (!found) return false;
 	}
 	return true;
