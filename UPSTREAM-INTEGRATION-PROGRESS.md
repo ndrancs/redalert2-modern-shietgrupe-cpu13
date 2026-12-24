@@ -87,7 +87,8 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51509847228` (after `1aa6ddb`) | failed preflight: `yr_sdk_test.py` expected `#include <wchar.h>` in the Android prelude block (test updated) |
 | CI `51510617850` (after `2539cd8`) | failed: libc++ `is_integral.h` still specialised `wchar_t` beside `unsigned short` (`_LIBCPP_HAS_WIDE_CHARACTERS 0` was not the switch), and `yr_prelude.h`'s Linux branch included libc++ `<wchar.h>`/`<wctype.h>` on Android |
 | CI `51512693224` (after `8955148`) | failed: `rb_units_objs` (`straw.cpp`) hit libc++ `<wchar.h>` `#error` in both `combined` and `arm64` because `ra2/ra2.cmake` lacked the Android `wchar.h`/`wctype.h` shim that `yr/yr.cmake` had (all 773 `yr_units_objs` compiled cleanly) |
-| CI next (after this fix) | validates the `ra2/ra2.cmake` Android `wchar.h`/`wctype.h` shim and the `ra2_original_layouts.py` merge fix |
+| CI `51518428511` (after `1c1cdba`) | failed: all `yr_units_objs` and `rb_units_objs` compiled cleanly; failed in link-closure (`link_closure.py` rejected `--target linux` and had `NameError: paths` from a botched merge) |
+| CI next (after this fix) | validates reconciled `tools/link_closure.py`, `ra2_data.py`, `ra2_aliases.py`, and `RB_TARGET=linux` |
 
 ## Merge artifacts fixed after the merge
 

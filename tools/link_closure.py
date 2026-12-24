@@ -27,6 +27,17 @@ points of the original's import table are never taken from the Windows import
 libraries: unless the port defines one, it is a trap as on macOS (the port's
 handles and structures are not the system's). Aliases become linker
 -alternatename directives in the C file (no ld64 -alias_list).
+
+The x86_64 Linux build (lane L3) passes --target linux, its compiler (--cxx, to
+find the libraries its driver links) and SDL3 in --system-libs. ELF names have
+no leading underscore either, so they are read with one added as on Windows;
+but the mangling is LP64 like the Mac's, so the Win64 spelling swap, the COFF
+stubs and the import-table rule stay Windows-only (as on macOS, an import name
+the system libraries define is the system's). System names are the dynamic
+exports of glibc, libstdc++, libgcc_s, zlib and SDL3, the startup objects and
+static runtimes the driver adds, and the names lld makes (__start_/__stop_ of
+any section, _GLOBAL_OFFSET_TABLE_ ...). The alias list holds lld options
+(--defsym=alias=target, one per line) for -Wl,@alias_list.txt.
 """
 import argparse
 import glob
@@ -44,8 +55,11 @@ import host_tools  # noqa: E402
 
 
 NM = 'nm'
-PREFIX = ''          # '_' on Windows: COFF names are read in the Mach-O spelling
-ELF = False
+PREFIX = ''          # '_' on Windows and Linux: COFF and ELF names are read in the Mach-O spelling
+WINDOWS = False      # Windows only (not every PREFIX target): Win32 imports never system, COFF stubs, Win64 mangling
+LINKER_PREFIXES = ()  # Linux: prefixes of names lld makes for any section (__start_X), in the Mach-O spelling
+CXXFILT_FLAGS = []   # Linux: the host's c++filt reads __Z... (the Mach-O spelling) only when told to strip one '_'
+ELF = False          # Android ELF: strip @GLIBC_* suffixes so unversioned NDK stubs bind cleanly
 
 
 def nm_name(name):
@@ -185,17 +199,34 @@ def linux_system_exports(cxx='clang++', libs=(), driver_args=(), android=False):
     for lib in libs:
         (shared if re.search(r'\.so(\.|$)', os.path.basename(lib)) else static).append(lib)
     names = set()
-    for batch in host_tools.batches([NM, '-g', '--defined-only'], paths, 200):
-        out = subprocess.run([NM, '-g', '--defined-only'] + batch, capture_output=True, text=True).stdout
-        names.update(l.split()[-1] for l in out.splitlines() if l.strip() and not l.endswith(':'))
-    # Provided by the linker, the crt objects and clang's runtime libraries, not by a platform stub.
-    names.update({'_GLOBAL_OFFSET_TABLE_', '__dso_handle', '__executable_start', '_end', '__bss_start',
-                  '_Unwind_Backtrace', '_Unwind_GetIP', '_Unwind_GetIPInfo', '_Unwind_GetCFA',
-                  '_Unwind_Resume', '_Unwind_RaiseException',
-                  # SDL3's own functions the host calls: the app links SDL3, so they are never
-                  # the closure's traps (the YR closure lacked the RA2 one's SDL entries and
-                  # 'unrecovered SDL_GetAndroidInternalStoragePath reached' aborted its start).
-                  'SDL_GetAndroidInternalStoragePath', 'SDL_GetAndroidExternalStoragePath'})
+    for flag, paths in (('-D', shared), ('-g', static)):
+        # -print-file-name answers a bare name when the driver has no such file.
+        paths = [p for p in paths if p and os.path.isabs(p) and os.path.exists(p)]
+        for batch in host_tools.batches([NM, flag, '--defined-only'], paths, 50):
+            out = subprocess.run([NM, flag, '--defined-only'] + batch, capture_output=True, text=True).stdout
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) < 3:
+                    continue   # an archive member's header
+                # name@@VERSION is what an unversioned reference binds; name@VERSION
+                # alone is an old version kept for old binaries (glibc's sys_errlist),
+                # not what an unversioned reference asks for -- but a .symver reference
+                # (sqrtf@GLIBC_2.2.5, port/src/os_linux.cpp) spells the version out, so
+                # that exact name is a system export too.
+                sym = parts[-1]
+                if '@' in sym:
+                    base, _, ver = sym.partition('@')
+                    if '@@' in sym:
+                        names.add(PREFIX + base)
+                    names.add(PREFIX + base + '@' + ver.lstrip('@'))
+                else:
+                    names.add(PREFIX + sym)
+    names.update(PREFIX + n for n in LINUX_LINKER_NAMES)
+    if android:
+        # SDL3's own functions the host calls: the app links SDL3, so they are never
+        # the closure's traps (the YR closure lacked the RA2 one's SDL entries and
+        # 'unrecovered SDL_GetAndroidInternalStoragePath reached' aborted its start).
+        names.update(PREFIX + n for n in ('SDL_GetAndroidInternalStoragePath', 'SDL_GetAndroidExternalStoragePath'))
     return names
 
 
@@ -247,26 +278,17 @@ def catalog_data_names():
 
 
 DATA_FROM = 0x79A000   # the first address past the code: RA2's .rdata (yr-native: --data-from 0x7E1000)
-# ELF object names (the Android build) carry no leading underscore: Mach-O and COFF
-# spellings do, and every name here was read in that spelling (sym[1:]).
-def logical_name(sym):
-    """The undecorated name of an input symbol (`_Z...` for C++ on ELF)."""
-    return sym if ELF else sym[1:]
-
-
-def is_cxx(sym):
-    return logical_name(sym).startswith('_Z')
 
 
 def classify(missing):
     """Rows (symbol, name, cls, kind) of undefined symbols."""
-    demangled = subprocess.run([host_tools.tool('c++filt')], input='\n'.join(missing), capture_output=True, text=True).stdout.split('\n')
+    demangled = subprocess.run([host_tools.tool('c++filt')] + CXXFILT_FLAGS, input='\n'.join(missing), capture_output=True, text=True).stdout.split('\n')
     imports = {i['name'] for i in json.loads((ROOT / 'manifests/imports.json').read_text())['imports']}
     data_names = catalog_data_names()
     rows = []
     for sym, dem in zip(missing, demangled):
-        name = logical_name(sym)
-        if is_cxx(sym):
+        name = sym[1:]
+        if sym.startswith('__Z'):
             if dem.startswith('vtable for'):
                 cls, kind = 'vtable', 'data'
             elif dem.startswith(('typeinfo', 'VTT for')):
@@ -294,7 +316,7 @@ def missing_symbols(paths, aliases=(), system=None):
     """Undefined symbols of a link over paths (after the system libraries), less
     those an alias TSV binds to a defined name; (missing, alias pairs)."""
     defined, undefined = nm_symbols(paths)
-    if PREFIX:
+    if WINDOWS:
         # Windows: the original's Win32 imports come from the port or are traps;
         # COMDAT .refptr.X stubs are the compiler's.
         imports = {'_' + i['name'] for i in json.loads((ROOT / 'manifests/imports.json').read_text())['imports']}
@@ -302,11 +324,12 @@ def missing_symbols(paths, aliases=(), system=None):
         undefined = {s for s in undefined if not s.startswith(('_.refptr.', '_.weak.'))}
     # ___dso_handle, the Mach-O header and section boundary symbols
     # (section$start$SEG$SECT, e.g. a coverage build's guards) and Objective-C selector
-    # stubs (_objc_msgSend$sel, the host's .mm) are synthesized by the linker.
+    # stubs (_objc_msgSend$sel, the host's .mm) are synthesized by the linker; on
+    # Linux lld's __start_X/__stop_X (LINKER_PREFIXES: the deferred initialisers).
     if system is None:
         system = system_exports()
     missing = sorted(s for s in undefined - defined - system - {'___dso_handle', '__mh_execute_header'}
-                     if not s.startswith(('section$', 'segment$', '_objc_msgSend$')))
+                     if not s.startswith(('section$', 'segment$', '_objc_msgSend$') + LINKER_PREFIXES))
     alias_list = []
     for tsv in aliases:
         if not tsv.exists():
@@ -318,10 +341,11 @@ def missing_symbols(paths, aliases=(), system=None):
             if alias in missing and target in defined and alias not in defined:
                 alias_list.append((target, alias))
     taken = {a for _, a in alias_list}
-    if PREFIX:
-        # Windows: names written in the LP64 (macOS) mangling in the native sources
-        # (signature_adapters.cpp's labels, the alias TSVs) spell intptr_t/uintptr_t
-        # (and size_t) as long/unsigned long (l, m); Win64 mangles them as long long /
+    if WINDOWS:
+        # Windows (not Linux: it mangles LP64 as macOS does): names written in the
+        # LP64 (macOS) mangling in the native sources (signature_adapters.cpp's
+        # labels, the alias TSVs) spell intptr_t/uintptr_t (and size_t) as
+        # long/unsigned long (l, m); Win64 mangles them as long long /
         # unsigned long long (x, y). A missing name whose LP64 spelling is defined, or
         # is an alias TSV entry whose target is defined (in either spelling), binds to it;
         # a missing LP64 spelling (a label) binds to its defined Win64 spelling.
@@ -381,12 +405,13 @@ def main():
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--list-undefined', type=Path, help='also write the bare undefined list (for data_globals.py)')
     ap.add_argument('--aliases', type=Path, nargs='*', default=[], help='alias TSVs (alias, target, ...)')
-    ap.add_argument('--alias-list', type=Path, help='write the applicable aliases as an ld64 -alias_list file')
-    ap.add_argument('--alias-defsym', type=Path, help='Android (ELF): write the aliases as LLD --defsym options in a response file')
+    ap.add_argument('--alias-list', type=Path, help='write the applicable aliases as an ld64 -alias_list file '
+                    '(Linux: lld --defsym options, for -Wl,@file)')
+    ap.add_argument('--alias-defsym', type=Path, help='ELF: write the aliases as LLD --defsym options in a response file')
     ap.add_argument('--sdk', default='', help='SDK path or name for the system exports (default: the host macOS SDK)')
     ap.add_argument('--frameworks', nargs='*', default=[], help='SDK frameworks the host links (their exports are system)')
     ap.add_argument('--system-libs', nargs='*', default=[], help='libraries whose exports are system (default: Homebrew SDL3)')
-    ap.add_argument('--target', choices=('apple', 'windows', 'android'), default='apple', help='object format and system libraries')
+    ap.add_argument('--target', choices=('apple', 'windows', 'linux'), default='apple', help='object format and system libraries')
     ap.add_argument('--data-from', type=lambda v: int(v, 0), default=0x79A000,
                     help="address-named symbols at or past this are data (yr-native: gamemd.exe's .rdata, 0x7E1000)")
     ap.add_argument('--nm', default='nm', help="nm for the objects (Windows: the toolchain's llvm-nm)")
@@ -398,11 +423,16 @@ def main():
     args = ap.parse_args()
     global DATA_FROM
     DATA_FROM = args.data_from
-    global NM, PREFIX, ELF
+    global NM, PREFIX, WINDOWS, LINKER_PREFIXES, CXXFILT_FLAGS, ELF
     NM = args.nm
-    ELF = args.target == 'android'
+    ELF = (args.target == 'linux' and args.android)
     if args.target == 'windows':
         PREFIX = '_'
+        WINDOWS = True
+    elif args.target == 'linux':
+        PREFIX = '_'
+        LINKER_PREFIXES = (PREFIX + '__start_', PREFIX + '__stop_')
+        CXXFILT_FLAGS = ['--strip-underscore']
     paths =[p for p in args.inputs.read_text().split('\n') if p.strip()]
     paths += [p for p in args.host if p.strip()]
     # Names of one original address (address_aliases.py, data_globals.py): bound
@@ -413,19 +443,23 @@ def main():
         system = linux_system_exports(args.cxx, [l for l in args.system_libs if l], args.driver_arg, args.android)
     else:
         system = system_exports(args.sdk, args.frameworks, [l for l in args.system_libs if l])
+        # No SDL among the system libraries (none given and no Homebrew sdl3): every SDL call
+        # would become a trap and the game abort at its first one (issue #12). Stop here instead.
+        if '_SDL_Init' not in system:
+            sys.exit('link_closure.py: no SDL3 library found for the system exports (pass --system-libs '
+                     '<libSDL3>, or install Homebrew\'s sdl3)')
     missing, alias_list = missing_symbols(paths, args.aliases, system)
-    if args.target == 'android':
-        # ELF section boundary symbols are defined by the linker itself (__start_/__stop_<section>,
-        # e.g. rb_host_glue.cpp's ra2_init_array): a trap here would preempt them and the loop
-        # would call the trap's machine code as initialisers.
-        missing = [m for m in missing if not (m.startswith('__start_') or m.startswith('__stop_'))]
     taken = {a for _, a in alias_list}
-    if args.alias_list:
+    if args.alias_list and args.target == 'linux':
+        # ELF: lld options in the ELF spelling, read with -Wl,@alias_list.txt.
+        args.alias_list.write_text(''.join('--defsym=%s=%s\n' % (alias[len(PREFIX):], target[len(PREFIX):])
+                                           for target, alias in sorted(set(alias_list))))
+    elif args.alias_list:
         args.alias_list.write_text(''.join('%s %s\n' % pair for pair in sorted(set(alias_list))))
     if args.alias_defsym:
         # ELF: the ld64 -alias_list equivalent, as LLD --defsym options in a response file.
-        args.alias_defsym.write_text(''.join('--defsym=%s=%s\n' % (alias, target)
-                                            for target, alias in sorted(set(alias_list))))
+        args.alias_defsym.write_text(''.join('--defsym=%s=%s\n' % (alias[len(PREFIX):], target[len(PREFIX):])
+                                             for target, alias in sorted(set(alias_list))))
     rows = classify(missing)
     out = ['/* generated by tools/link_closure.py: link closure for ra2-native.',
            ' * NOT GAME CODE. Traps for unrecovered functions, zero placeholders for',
@@ -461,7 +495,7 @@ def main():
         else:
             size = 4096 if r['cls'] in ('vtable', 'typeinfo') else 65536
             out.append('unsigned char ra2_hole_%05d[%d] __asm__("%s") __attribute__((aligned(16)));' % (k, size, label))
-    if PREFIX and alias_list:
+    if WINDOWS and alias_list:
         # COFF: each alias resolves to its target through a linker directive.
         out.append('__asm__(".section .drectve,\\"yni\\"\\n"')
         for target, alias in sorted(set(alias_list)):
