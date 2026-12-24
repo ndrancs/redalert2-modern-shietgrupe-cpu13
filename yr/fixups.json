@@ -2733,6 +2733,25 @@
    "old": "inline bool Restore_Surface(DSurface const * surface)\n{\n\tif (!WindowedMode && !GameInFocus) {\n\t\treturn(false);\n\t}\n",
    "new": "inline bool Restore_Surface(DSurface const * surface)\n{\n\t/* NATIVE (lane P110): the focus gate is dropped. The original stopped every blit while a\n\t   fullscreen game was not in focus, which was safe there because losing focus also stopped\n\t   the simulation. This port can keep playing while the window is not in focus\n\t   (Enhancements > Pause when unfocused), and the host draws the window whether or not it\n\t   has the focus: the gate left the game playing on with nothing reaching the screen --\n\t   Lock answered NULL, Prep_For_Blit gave up, and the window kept its last frame -- sound\n\t   and input alive, menus invisible. The surface is not lost, so there is nothing to gate. */\n",
    "why": "Lane P110: gating every Lock on GameInFocus in fullscreen stopped all drawing while the window was not focused and the game carried on (the owner's report: the game visuals stop updating while audio and the ESC menu still work). The host presents the window regardless of focus, so the surface is never lost and the gate has nothing to protect."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "\t\t\tRECT update_rect;\n\t\t\tif (GetUpdateRect(window, &update_rect, FALSE)) {\n\t\t\t\tint count = SendMessage(window, LB_GETCOUNT, 0, 0);\n",
+   "new": "\t\t\tRECT update_rect;\n\t\t\t/* NATIVE (lane P103): the port keeps no update regions (its GetUpdateRect answers none), and every\n\t\t\t   WM_PAINT it sends repaints the whole window: with no region the client area is the region. */\n\t\t\tif (GetUpdateRect(window, &update_rect, FALSE) || GetClientRect(window, &update_rect)) {\n\t\t\t\tint count = SendMessage(window, LB_GETCOUNT, 0, 0);\n",
+   "why": "PR #8 (aquasock; the owner's report, 2026-12-09: Options' Movies list in Yuri's Revenge was empty, while Red Alert 2's shows 'Intro Movie'): OwnerDraw::ListBoxHandler (0x00618D40) draws its rows only inside if (GetUpdateRect(window, &update_rect, FALSE)), which begins its WM_PAINT. The port keeps no update regions and repaints a window whole on every WM_PAINT it sends, so GetUpdateRect (port/src/user32.cpp) answers 0 and the row loop never ran: Fill_Movie_List added its rows (OD_ADDSTRINGW 0x4CD, LB_SETITEMDATA 0x19A, count 3 from the installation's own MovieUnlockableInfo tables) and the paint drew the bevel and the dimmed backing over nothing. Every YR owner-draw list box is affected, not only the movie list. The same port behaviour row exists for RA2's List_Proc (ra2/fixups.json, lane P12); with no region reported the client rectangle is taken as the region. Port behaviour, not the original's own text: Windows always hands a WM_PAINT a non-empty update region for a control the game invalidated. P113 (pin 3b739e32): re-anchored on upstream's text."
+  },
+  {
+   "file": "*",
+   "regex": true,
+   "old": "\\bint (__fastcall FUN_0060D380\\(int resource)",
+   "new": "intptr_t \\1",
+   "why": "PR #8 (aquasock; found with the movie-list paint fix while making Options > Movies playable in Yuri's Revenge): pointer width. FUN_0060D380 (0x0060D380) is the dialog runner that hands a dialog a result slot (SetWindowLong(dialog, 8, &result)) and returns what the dialog stored. The movie list's slot carries a MovieUnlockableInfo * (Movie_List_Dialog_Proc 0x0052D870, Fill_Movie_List), which is 32 bits in gamemd.exe and 64 here. Returned as int, the pointer was truncated to its low half and sign-extended back into a pointer by the caller (Select_Game's case 14: movslq %eax,%r14, then mov 0x10(%r14)), so Play Movie on a movie-list row read a garbage address and the process died with SIGSEGV. Every other caller stores a small int and is unchanged. The same width row exists for RA2's Dialog_Box (ra2/fixups.json, lane P8)."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "\tint result;\n\tHWND dialog = UI::BeginDialog(resource, proc, 0);",
+   "new": "\tintptr_t result; // native: pointer width, the movie list's entry\n\tHWND dialog = UI::BeginDialog(resource, proc, 0);",
+   "why": "PR #8, as the row above: the slot itself, which the movie list stores a pointer into."
   }
  ]
 }

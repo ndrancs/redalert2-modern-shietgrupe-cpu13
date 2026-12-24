@@ -103,6 +103,8 @@ l_langinfo only from API 26 (target is android-24); combined build also produced
 | CI `51549790476` (`android-upstream-next`, `7bc9a8f`) | **green** (`arm64` 4m38s, `combined` 5m58s, `apk` 4m29s); delivered `RA2Native-phobos-7bc9a8fd2491.apk` (SHA-256 `0380c63f7e3c142d31d6414f3ee173d76bc08e6230c16110b8a3fbf5752c3333`) |
 | Device test (`7bc9a8f`, POCO X7 Pro) | **boots cleanly into a live Yuri's Revenge skirmish**; screenshot showed two floating left-side HUDs (upstream's yellow `toggles[]` column and our green `draw_rail` command rail) because `shown_buttons()` regressed to returning `kToggleCount` in `Controls::play` during the upstream merge |
 | CI next (after `shown_buttons` play-mode fix) | validates upstream play-mode `toggles[]` column suppressed (both drawing and touch hit-testing) while keeping our green `draw_rail` command rail and non-play overlays (`menu` / `cutscene`) |
+| Device test (`7bc9a8f`, `Select Engagement`) | **invisible listbox rows** in `Game Type` and `Game Map` (scrollbar and map preview render, no item text) because upstream PR #8 / lanes P103 & P104 were missing from `yr/fixups.json` (`OwnerDraw::ListBoxHandler` gated row painting on `GetUpdateRect`, which returns 0 in the port, and `FUN_0060D380` truncated 64-bit dialog results to `int`) |
+| CI next (after restoring P103/P104 fixups) | single combined build with both `bc6bf43` (duplicate HUD removal) and P103/P104 (`src/ownrdraw.cpp` `GetUpdateRect || GetClientRect` + `intptr_t` `FUN_0060D380`); supersedes run `51558644566` (cancelled) |
 
 ## Merge artifacts fixed after the merge
 
