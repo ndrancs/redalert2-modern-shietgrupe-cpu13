@@ -106,19 +106,11 @@ static int find_or_register_wav(const char *clean_name, const char *wav_name)
     return slot;
 }
 
-static bool load_bag_from_desc(const YrModAudioBagDesc &desc, ExtraBagState *out)
+static bool read_idx_entries(CCFileClass &idx_file, AudioIDXEntry **out_samples, int *out_count)
 {
-    if (!out || !desc.mix_filename[0] || desc.idx_size < 12 || desc.bag_size <= 0) {
-        return false;
-    }
-
-    CCFileClass idx_file(desc.mix_filename);
-    if (!idx_file.Is_Available(0) || !idx_file.Open(FileClass::READ)) {
-        return false;
-    }
-    idx_file.Bias(0);
-    idx_file.Bias(desc.idx_start, desc.idx_size);
-    idx_file.Seek(0, SEEK_SET);
+    if (!out_samples || !out_count) return false;
+    *out_samples = NULL;
+    *out_count = 0;
 
     struct {
         unsigned Magic;
@@ -127,17 +119,14 @@ static bool load_bag_from_desc(const YrModAudioBagDesc &desc, ExtraBagState *out
     } header;
     memset(&header, 0, sizeof(header));
     if (idx_file.Read(&header, 12) != 12) {
-        idx_file.Close();
         return false;
     }
     if (header.Count <= 0 || header.Count >= yr_mod_audio::kExtraBagStride) {
-        idx_file.Close();
         return false;
     }
 
     AudioIDXEntry *samples = new AudioIDXEntry[header.Count];
     if (!samples) {
-        idx_file.Close();
         return false;
     }
     memset(samples, 0, static_cast<size_t>(header.Count) * sizeof(AudioIDXEntry));
@@ -157,13 +146,80 @@ static bool load_bag_from_desc(const YrModAudioBagDesc &desc, ExtraBagState *out
             read_ok = false;
         }
     }
-    idx_file.Close();
     if (!read_ok) {
         delete [] samples;
         return false;
     }
 
     qsort(samples, static_cast<size_t>(header.Count), sizeof(AudioIDXEntry), compare_idx_entry);
+    *out_samples = samples;
+    *out_count = header.Count;
+    return true;
+}
+
+static bool load_bag_from_ccfile(const char *idx_name, const char *bag_name,
+                                 const char *label, bool is_mod_bag,
+                                 ExtraBagState *out)
+{
+    if (!out || !idx_name || !*idx_name || !bag_name || !*bag_name) {
+        return false;
+    }
+    bool in_mix = MixFileClass::Offset(idx_name) && MixFileClass::Offset(bag_name);
+    if (!in_mix) {
+        if (!RawFileClass(idx_name).Is_Available() || !RawFileClass(bag_name).Is_Available()) {
+            return false;
+        }
+    }
+
+    CCFileClass idx_file(idx_name);
+    if (!idx_file.Is_Available(0) || !idx_file.Open(FileClass::READ)) {
+        return false;
+    }
+    AudioIDXEntry *samples = NULL;
+    int count = 0;
+    bool ok = read_idx_entries(idx_file, &samples, &count);
+    idx_file.Close();
+    if (!ok) {
+        return false;
+    }
+
+    CCFileClass *bf = new CCFileClass(bag_name);
+    if (!bf || !bf->Is_Available(0) || !bf->Open(FileClass::READ)) {
+        delete bf;
+        delete [] samples;
+        return false;
+    }
+
+    out->samples = samples;
+    out->count = count;
+    out->bag_file = bf;
+    out->is_mod_bag = is_mod_bag;
+    strncpy(out->source, label ? label : idx_name, sizeof(out->source) - 1);
+    out->source[sizeof(out->source) - 1] = '\0';
+    return true;
+}
+
+static bool load_bag_from_desc(const YrModAudioBagDesc &desc, ExtraBagState *out)
+{
+    if (!out || !desc.mix_filename[0] || desc.idx_size < 12 || desc.bag_size <= 0) {
+        return false;
+    }
+
+    CCFileClass idx_file(desc.mix_filename);
+    if (!idx_file.Is_Available(0) || !idx_file.Open(FileClass::READ)) {
+        return false;
+    }
+    idx_file.Bias(0);
+    idx_file.Bias(desc.idx_start, desc.idx_size);
+    idx_file.Seek(0, SEEK_SET);
+
+    AudioIDXEntry *samples = NULL;
+    int count = 0;
+    bool ok = read_idx_entries(idx_file, &samples, &count);
+    idx_file.Close();
+    if (!ok) {
+        return false;
+    }
 
     CCFileClass *bf = new CCFileClass(desc.mix_filename);
     if (!bf || !bf->Is_Available(0) || !bf->Open(FileClass::READ)) {
@@ -176,7 +232,7 @@ static bool load_bag_from_desc(const YrModAudioBagDesc &desc, ExtraBagState *out
     bf->Seek(0, SEEK_SET);
 
     out->samples = samples;
-    out->count = header.Count;
+    out->count = count;
     out->bag_file = bf;
     out->is_mod_bag = yr_mod_audio::is_mod_expansion_mix_name(desc.mix_filename);
     const char *base = yr_mod_audio::path_basename(desc.mix_filename);
@@ -216,13 +272,42 @@ void Yr_Mod_Audio_Init(AudioIDXData *primary)
     Yr_Mod_Audio_Shutdown();
     if (!ra2port_mod_active()) return;
 
-    YrModAudioBagDesc descs[yr_mod_audio::kMaxExtraBags];
-    memset(descs, 0, sizeof(descs));
-    int found = Yr_Mod_Mix_Enum_Audio_Bags(descs, yr_mod_audio::kMaxExtraBags);
-
     ExtraBagState loaded[yr_mod_audio::kMaxExtraBags];
     memset(loaded, 0, sizeof(loaded));
     int loaded_count = 0;
+
+    // 1. Ares numbered audio bags (AUDIO99..00, AUDIOMD99..00) and AUDIOMD.IDX/BAG.
+    static const char *const kPrefixes[] = {"AUDIO", "AUDIOMD"};
+    for (size_t p = 0; p < sizeof(kPrefixes) / sizeof(kPrefixes[0]); ++p) {
+        for (int num = 99; num >= 0 && loaded_count < yr_mod_audio::kMaxExtraBags; --num) {
+            char idx_name[32];
+            char bag_name[32];
+            if (!yr_mod_audio::format_numbered_bag_names(kPrefixes[p], num,
+                                                         idx_name, sizeof(idx_name),
+                                                         bag_name, sizeof(bag_name))) {
+                continue;
+            }
+            if (load_bag_from_ccfile(idx_name, bag_name, idx_name, true, &loaded[loaded_count])) {
+                ++loaded_count;
+            }
+        }
+    }
+    if (loaded_count < yr_mod_audio::kMaxExtraBags) {
+        char idx_name[32];
+        char bag_name[32];
+        if (yr_mod_audio::format_numbered_bag_names("AUDIOMD", -1,
+                                                    idx_name, sizeof(idx_name),
+                                                    bag_name, sizeof(bag_name))) {
+            if (load_bag_from_ccfile(idx_name, bag_name, idx_name, true, &loaded[loaded_count])) {
+                ++loaded_count;
+            }
+        }
+    }
+
+    // 2. Enumerate literal AUDIO.IDX + AUDIO.BAG inside every mounted MIX.
+    YrModAudioBagDesc descs[yr_mod_audio::kMaxExtraBags];
+    memset(descs, 0, sizeof(descs));
+    int found = Yr_Mod_Mix_Enum_Audio_Bags(descs, yr_mod_audio::kMaxExtraBags);
     for (int i = 0; i < found && loaded_count < yr_mod_audio::kMaxExtraBags; ++i) {
         if (load_bag_from_desc(descs[i], &loaded[loaded_count])) {
             ++loaded_count;

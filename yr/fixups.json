@@ -2267,8 +2267,8 @@
   {
    "file": "src/init.cpp",
    "old": "\tsprintf(name, \"SIDEC%02dMD.MIX\", disk + 1);\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E70 = new MFCD(name, &FastKey);\n\t}\n\tDAT_00884E70->Cache();\n\n\tsprintf(name, \"SIDEC%02d.MIX\", disk + 1);\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E74 = new MFCD(name, &FastKey);\n\t\tif (DAT_00884E74 == NULL) {\n\t\t\tDebugString(\"     FAILED!\\n\");\n\t\t\treturn(false);\n\t\t}\n\t}\n\tif (DAT_00884E74 == NULL) {\n\t\tDebugString(\"     FAILED!\\n\");\n\t\treturn(false);\n\t}\n\tDAT_00884E74->Cache();\n\n\tsprintf(name, \"SIDENC%02d.MIX\", disk + 1);\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E78 = new MFCD(name, &FastKey);\n\t}",
-   "new": "\textern int Yr_Mod_Side_Sidebar_Mix_Index(int);\n\tint yr_mix_idx = Yr_Mod_Side_Sidebar_Mix_Index(disk);\n\tsprintf(name, \"SIDEC%02dMD.MIX\", yr_mix_idx);\n\tif (!CCFileClass(name).Is_Available()) sprintf(name, \"SIDEC01MD.MIX\");\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E70 = new MFCD(name, &FastKey);\n\t}\n\tif (DAT_00884E70 != NULL) DAT_00884E70->Cache();\n\n\tsprintf(name, \"SIDEC%02d.MIX\", yr_mix_idx);\n\tif (!CCFileClass(name).Is_Available()) sprintf(name, \"SIDEC01.MIX\");\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E74 = new MFCD(name, &FastKey);\n\t\tif (DAT_00884E74 == NULL) {\n\t\t\tDebugString(\"     FAILED!\\n\");\n\t\t\treturn(false);\n\t\t}\n\t}\n\tif (DAT_00884E74 == NULL) {\n\t\tDebugString(\"     FAILED!\\n\");\n\t\treturn(false);\n\t}\n\tDAT_00884E74->Cache();\n\n\tsprintf(name, \"SIDENC%02d.MIX\", yr_mix_idx);\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E78 = new MFCD(name, &FastKey);\n\t}",
-   "why": "Wave 14 (Ares Sidebar.MixFileIndex + null-safe SIDEC load): resolve sidebar MIX index per side with SIDEC01 fallback and guard DAT_00884E70->Cache()."
+   "new": "\textern int Yr_Mod_Side_Sidebar_Mix_Index(int);\n\textern int Yr_Mod_Side_Yuri_File_Names(int);\n\tint yr_mix_idx = Yr_Mod_Side_Sidebar_Mix_Index(yr_orig_side);\n\tfprintf(stderr, \"mod: Prep_For_Side side=%d -> SIDEC%02dMD.MIX (yuri_names=%d)\\n\", yr_orig_side, yr_mix_idx, Yr_Mod_Side_Yuri_File_Names(yr_orig_side));\n\tsprintf(name, \"SIDEC%02dMD.MIX\", yr_mix_idx);\n\tif (!CCFileClass(name).Is_Available()) sprintf(name, \"SIDEC01MD.MIX\");\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E70 = new MFCD(name, &FastKey);\n\t}\n\tif (DAT_00884E70 != NULL) DAT_00884E70->Cache();\n\n\tsprintf(name, \"SIDEC%02d.MIX\", yr_mix_idx);\n\tif (!CCFileClass(name).Is_Available()) sprintf(name, \"SIDEC01.MIX\");\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E74 = new MFCD(name, &FastKey);\n\t\tif (DAT_00884E74 == NULL) {\n\t\t\tDebugString(\"     FAILED!\\n\");\n\t\t\treturn(false);\n\t\t}\n\t}\n\tif (DAT_00884E74 == NULL) {\n\t\tDebugString(\"     FAILED!\\n\");\n\t\treturn(false);\n\t}\n\tDAT_00884E74->Cache();\n\n\tsprintf(name, \"SIDENC%02d.MIX\", yr_mix_idx);\n\tDebugString(\"     Initilizing %s\\n\", name);\n\tif (CCFileClass(name).Is_Available()) {\n\t\tDAT_00884E78 = new MFCD(name, &FastKey);\n\t}",
+   "why": "Wave 14+16 (Ares Sidebar.MixFileIndex + null-safe SIDEC load): resolve sidebar MIX index using original side index before side==2 rewrite, with SIDEC01 fallback and null-safe DAT_00884E70->Cache()."
   },
   {
    "file": "src/weapon.cpp",
@@ -3514,6 +3514,60 @@
    "old": "\t\tstatic List<MixFileClass *> List;\n};",
    "new": "\t\tfriend int Yr_Mod_Mix_Enum_Audio_Bags(struct YrModAudioBagDesc * out, int max_count);\n\t\tstatic List<MixFileClass *> List;\n};",
    "why": "Wave 15: allow Yr_Mod_Mix_Enum_Audio_Bags to read MixFileClass::List and sub-block table for multi-bag mod audio."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tSet_EVA_Index(side);\n\tif (side == 2) {\n\t\tside = 1;\n\t}",
+   "new": "\tint yr_orig_side = side;\n\tSet_EVA_Index(side);\n\tif (side == 2) {\n\t\tside = 1;\n\t}",
+   "why": "Wave 16: preserve original side index before stock side==2 -> 1 rewrite in Prep_For_Side."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tFUN_0072F350();\n\tFUN_0072F440(disk);",
+   "new": "\tFUN_0072F350();\n\tFUN_0072F440(yr_orig_side);",
+   "why": "Wave 16: pass original side index (preserving Epsilon/side 2+) to FUN_0072F440."
+  },
+  {
+   "file": "src/txtlabel2.cpp",
+   "old": "void FUN_0072FA10(void)\n{\n\tif (Scen->PlayerSideIndex == 2) {",
+   "new": "void FUN_0072FA10(void)\n{\n\textern int Yr_Mod_Side_Yuri_File_Names(int);\n\tif (Yr_Mod_Side_Yuri_File_Names(Scen->PlayerSideIndex)) {",
+   "why": "Wave 16 (Ares Sidebar.YuriFileNames): choose *Y sidebar SHPs via SideExt instead of hardcoded PlayerSideIndex == 2."
+  },
+  {
+   "file": "src/txtlabel2.cpp",
+   "old": "void FUN_0072FBC0(void)\n{\n\tif (Scen->PlayerSideIndex == 2) {",
+   "new": "void FUN_0072FBC0(void)\n{\n\textern int Yr_Mod_Side_Yuri_File_Names(int);\n\tif (Yr_Mod_Side_Yuri_File_Names(Scen->PlayerSideIndex)) {",
+   "why": "Wave 16 (Ares Sidebar.YuriFileNames): choose UIBKGDY/RADARYURI palettes via SideExt instead of hardcoded PlayerSideIndex == 2."
+  },
+  {
+   "file": "src/txtlabel2.cpp",
+   "old": "\tUncache_Shape(DAT_00844BF4);\n\tif (DAT_00B0FBF0) {",
+   "new": "\tUncache_Shape(DAT_00844BF4);\n\tUncache_Shape(DAT_00844BF8);\n\tUncache_Shape(DAT_00844BFC);\n\tif (DAT_00B0FBF0) {",
+   "why": "Wave 16: uncache UIBKGDY.PAL and RADARYURI.PAL when releasing sidebar palettes between matches."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\t\t\t\t\tVocClass::PlayGlobal(Rule->BuildingSlam, 1.0f, 0x2000);",
+   "new": "\t\t\t\t\t\t\t{\n\t\t\t\t\t\t\t\textern int Yr_Mod_Building_Slam_Sound(BuildingClass const *, int);\n\t\t\t\t\t\t\t\tint yr_slam = Yr_Mod_Building_Slam_Sound((BuildingClass *)tech, Rule->BuildingSlam);\n\t\t\t\t\t\t\t\tif (yr_slam >= 0) VocClass::PlayGlobal(yr_slam, 1.0f, 0x2000);\n\t\t\t\t\t\t\t}",
+   "why": "Wave 16 (Ares SlamSound=): allow per-building SlamSound= override or silence on placement."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (!silent) {\n\t\t\tVocClass::PlayAt(Rule->CloakSound, PositionCoord);\n\t\t}\n\t}\n}\n\n// FUNCTION: GAMEMD 0x00703770",
+   "new": "\t\tif (!silent) {\n\t\t\textern int Yr_Mod_Techno_Decloak_Sound(TechnoClass const *, int);\n\t\t\tint yr_dsnd = Yr_Mod_Techno_Decloak_Sound(this, Rule->CloakSound);\n\t\t\tif (yr_dsnd >= 0) VocClass::PlayAt(yr_dsnd, PositionCoord);\n\t\t}\n\t}\n}\n\n// FUNCTION: GAMEMD 0x00703770",
+   "why": "Wave 16 (Ares DecloakSound=): use per-type / [AudioVisual] DecloakSound= / per-type CloakSound= on uncloak."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (!silent) {\n\t\t\tVocClass::PlayAt(Rule->CloakSound, PositionCoord);\n\t\t}\n\t\tif (House != PlayerPtr && IsSelected) {",
+   "new": "\t\tif (!silent) {\n\t\t\textern int Yr_Mod_Techno_Cloak_Sound(TechnoClass const *, int);\n\t\t\tint yr_csnd = Yr_Mod_Techno_Cloak_Sound(this, Rule->CloakSound);\n\t\t\tif (yr_csnd >= 0) VocClass::PlayAt(yr_csnd, PositionCoord);\n\t\t}\n\t\tif (House != PlayerPtr && IsSelected) {",
+   "why": "Wave 16 (Ares CloakSound=): allow per-type CloakSound= override or silence on cloak."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (ReloadTimer == 0) {\n\t\t\tAmmo++;\n\t\t\tMark(MARK_CHANGE);",
+   "new": "\t\tif (ReloadTimer == 0) {\n\t\t\textern int Yr_Mod_Techno_Reload_Step(TechnoClass const *, int, int);\n\t\t\tAmmo = Yr_Mod_Techno_Reload_Step(this, Ammo, max);\n\t\t\tMark(MARK_CHANGE);",
+   "why": "Wave 16 (Ares ReloadAmount= / EmptyReloadAmount=): reload by configured step clamped to [0, max]."
   }
  ]
 }

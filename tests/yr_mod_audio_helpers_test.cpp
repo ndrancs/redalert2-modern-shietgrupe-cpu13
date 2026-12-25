@@ -18,24 +18,38 @@ int main()
     assert(yr_mod_audio::decode_extra_bag_slot(enc0) == 0);
     assert(yr_mod_audio::decode_extra_bag_entry(enc0) == 42);
 
-    int enc15 = yr_mod_audio::encode_extra_bag_index(15, 65535);
-    assert(enc15 == 0x1FFFFF);
-    assert(yr_mod_audio::decode_extra_bag_slot(enc15) == 15);
-    assert(yr_mod_audio::decode_extra_bag_entry(enc15) == 65535);
-    assert(yr_mod_audio::encode_extra_bag_index(16, 0) == -1);
+    int enc31 = yr_mod_audio::encode_extra_bag_index(31, 65535);
+    assert(enc31 == 0x2FFFFF);
+    assert(yr_mod_audio::decode_extra_bag_slot(enc31) == 31);
+    assert(yr_mod_audio::decode_extra_bag_entry(enc31) == 65535);
+    assert(yr_mod_audio::encode_extra_bag_index(32, 0) == -1);
     assert(yr_mod_audio::encode_extra_bag_index(-1, 0) == -1);
     assert(yr_mod_audio::encode_extra_bag_index(0, 65536) == -1);
 
     // Loose/MIX wav encoding/decoding
     int w0 = yr_mod_audio::encode_loose_wav_index(0);
-    assert(w0 == 0x200000);
+    assert(w0 == 0x300000);
     assert(yr_mod_audio::is_loose_wav_index(w0));
     assert(!yr_mod_audio::is_extra_bag_index(w0));
     assert(yr_mod_audio::decode_loose_wav_slot(w0) == 0);
     int wmax = yr_mod_audio::encode_loose_wav_index(yr_mod_audio::kMaxLooseWavs - 1);
     assert(yr_mod_audio::decode_loose_wav_slot(wmax) == yr_mod_audio::kMaxLooseWavs - 1);
     assert(yr_mod_audio::encode_loose_wav_index(yr_mod_audio::kMaxLooseWavs) == -1);
-    assert(yr_mod_audio::decode_loose_wav_slot(0x2FFFFF) == -1);
+    assert(yr_mod_audio::decode_loose_wav_slot(0x3FFFFF) == -1);
+
+    // Numbered bag names
+    char idx_buf[32];
+    char bag_buf[32];
+    assert(yr_mod_audio::format_numbered_bag_names("AUDIO", 1, idx_buf, sizeof(idx_buf), bag_buf, sizeof(bag_buf)));
+    assert(std::strcmp(idx_buf, "AUDIO01.IDX") == 0);
+    assert(std::strcmp(bag_buf, "AUDIO01.BAG") == 0);
+    assert(yr_mod_audio::format_numbered_bag_names("AUDIOMD", 99, idx_buf, sizeof(idx_buf), bag_buf, sizeof(bag_buf)));
+    assert(std::strcmp(idx_buf, "AUDIOMD99.IDX") == 0);
+    assert(std::strcmp(bag_buf, "AUDIOMD99.BAG") == 0);
+    assert(yr_mod_audio::format_numbered_bag_names("AUDIOMD", -1, idx_buf, sizeof(idx_buf), bag_buf, sizeof(bag_buf)));
+    assert(std::strcmp(idx_buf, "AUDIOMD.IDX") == 0);
+    assert(std::strcmp(bag_buf, "AUDIOMD.BAG") == 0);
+    assert(!yr_mod_audio::format_numbered_bag_names("AUDIO", 100, idx_buf, sizeof(idx_buf), bag_buf, sizeof(bag_buf)));
 
     // WAV filename formatting
     char out[32];

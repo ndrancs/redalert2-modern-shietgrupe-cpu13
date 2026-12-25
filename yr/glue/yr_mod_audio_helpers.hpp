@@ -4,17 +4,18 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdio.h>
 
 namespace yr_mod_audio {
 
-static const int kMaxExtraBags = 16;
+static const int kMaxExtraBags = 32;
 static const int kExtraBagStride = 0x10000;
 static const int kExtraBagBase = 0x100000;
-static const int kExtraBagEnd = kExtraBagBase + kMaxExtraBags * kExtraBagStride;  // 0x200000
+static const int kExtraBagEnd = kExtraBagBase + kMaxExtraBags * kExtraBagStride;  // 0x300000
 
 static const int kMaxLooseWavs = 8192;
-static const int kLooseWavBase = 0x200000;
-static const int kLooseWavEnd = 0x300000;
+static const int kLooseWavBase = 0x300000;
+static const int kLooseWavEnd = 0x400000;
 
 inline char to_lower_ascii(char c)
 {
@@ -144,6 +145,35 @@ inline bool is_mod_expansion_mix_name(const char *filename)
     const char *base = path_basename(filename);
     if (!*base) return false;
     return starts_with_icase(base, "expand") || equals_icase(base, "ares.mix");
+}
+
+inline bool format_numbered_bag_names(const char *prefix, int num,
+                                      char *idx_out, size_t idx_cap,
+                                      char *bag_out, size_t bag_cap)
+{
+    if (!prefix || !*prefix || !idx_out || idx_cap == 0 || !bag_out || bag_cap == 0) {
+        return false;
+    }
+    int n1 = 0;
+    int n2 = 0;
+    if (num < 0) {
+        n1 = snprintf(idx_out, idx_cap, "%s.IDX", prefix);
+        n2 = snprintf(bag_out, bag_cap, "%s.BAG", prefix);
+    } else if (num <= 99) {
+        n1 = snprintf(idx_out, idx_cap, "%s%02d.IDX", prefix, num);
+        n2 = snprintf(bag_out, bag_cap, "%s%02d.BAG", prefix, num);
+    } else {
+        idx_out[0] = '\0';
+        bag_out[0] = '\0';
+        return false;
+    }
+    if (n1 <= 0 || static_cast<size_t>(n1) >= idx_cap ||
+        n2 <= 0 || static_cast<size_t>(n2) >= bag_cap) {
+        idx_out[0] = '\0';
+        bag_out[0] = '\0';
+        return false;
+    }
+    return true;
 }
 
 }  // namespace yr_mod_audio

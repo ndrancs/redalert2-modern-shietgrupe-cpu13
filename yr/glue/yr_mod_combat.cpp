@@ -94,9 +94,21 @@ struct TypeCombatData {
     double self_heal_max;
     int cloakable_allowed;   // -1 unset, 0 false, 1 true
     int prism_max_support;   // -1 unset
+    bool has_slam_sound;
+    int slam_sound;          // -1 = none/silent
+    bool has_cloak_sound;
+    int cloak_sound;
+    bool has_decloak_sound;
+    int decloak_sound;
+    bool has_reload_amount;
+    int reload_amount;
+    bool has_empty_reload_amount;
+    int empty_reload_amount;
 };
 
 double g_berserk_rof_mult = 0.5;
+bool g_has_decloak_sound = false;
+int g_decloak_sound = -1;
 
 struct BuildingSpyData {
     BuildingTypeClass const *type;
@@ -228,6 +240,16 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->self_heal_max = 1.0;
     slot->cloakable_allowed = -1;
     slot->prism_max_support = -1;
+    slot->has_slam_sound = false;
+    slot->slam_sound = -1;
+    slot->has_cloak_sound = false;
+    slot->cloak_sound = -1;
+    slot->has_decloak_sound = false;
+    slot->decloak_sound = -1;
+    slot->has_reload_amount = false;
+    slot->reload_amount = 1;
+    slot->has_empty_reload_amount = false;
+    slot->empty_reload_amount = 1;
     return slot;
 }
 
@@ -275,6 +297,16 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     double sh_max = 1.0;
     int cloak_allow = -1;
     int prism_max = -1;
+    bool has_slam_snd = false;
+    int slam_snd = -1;
+    bool has_cloak_snd = false;
+    int cloak_snd = -1;
+    bool has_decloak_snd = false;
+    int decloak_snd = -1;
+    bool has_reload_amt = false;
+    int reload_amt = 1;
+    bool has_empty_reload_amt = false;
+    int empty_reload_amt = 1;
 
     if (ini.Is_Present(sec, "ImmuneToEMP")) {
         buf[0] = '\0';
@@ -478,6 +510,52 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { cloak_allow = b; interesting = true; }
     }
+    if (kind == 2 && ini.Is_Present(sec, "SlamSound")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SlamSound", "", buf, sizeof(buf));
+        if (buf[0]) {
+            if (yr_mod_combat::is_clear_token(buf)) {
+                slam_snd = -1; has_slam_snd = true; interesting = true;
+            } else {
+                int s = find_sound_index(buf);
+                if (s >= 0) { slam_snd = s; has_slam_snd = true; interesting = true; }
+            }
+        }
+    }
+    if (ini.Is_Present(sec, "CloakSound")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "CloakSound", "", buf, sizeof(buf));
+        if (buf[0]) {
+            if (yr_mod_combat::is_clear_token(buf)) {
+                cloak_snd = -1; has_cloak_snd = true; interesting = true;
+            } else {
+                int s = find_sound_index(buf);
+                if (s >= 0) { cloak_snd = s; has_cloak_snd = true; interesting = true; }
+            }
+        }
+    }
+    if (ini.Is_Present(sec, "DecloakSound")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "DecloakSound", "", buf, sizeof(buf));
+        if (buf[0]) {
+            if (yr_mod_combat::is_clear_token(buf)) {
+                decloak_snd = -1; has_decloak_snd = true; interesting = true;
+            } else {
+                int s = find_sound_index(buf);
+                if (s >= 0) { decloak_snd = s; has_decloak_snd = true; interesting = true; }
+            }
+        }
+    }
+    if (ini.Is_Present(sec, "ReloadAmount")) {
+        reload_amt = ini.Get_Int(sec, "ReloadAmount", 1);
+        has_reload_amt = true;
+        interesting = true;
+    }
+    if (ini.Is_Present(sec, "EmptyReloadAmount")) {
+        empty_reload_amt = ini.Get_Int(sec, "EmptyReloadAmount", 1);
+        has_empty_reload_amt = true;
+        interesting = true;
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -516,6 +594,11 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (sh_max != 1.0) slot->self_heal_max = sh_max;
     if (cloak_allow >= 0) slot->cloakable_allowed = cloak_allow;
     if (prism_max >= 0) slot->prism_max_support = prism_max;
+    if (has_slam_snd) { slot->has_slam_sound = true; slot->slam_sound = slam_snd; }
+    if (has_cloak_snd) { slot->has_cloak_sound = true; slot->cloak_sound = cloak_snd; }
+    if (has_decloak_snd) { slot->has_decloak_sound = true; slot->decloak_sound = decloak_snd; }
+    if (has_reload_amt) { slot->has_reload_amount = true; slot->reload_amount = reload_amt; }
+    if (has_empty_reload_amt) { slot->has_empty_reload_amount = true; slot->empty_reload_amount = empty_reload_amt; }
 
     if (kind == 2 && ini.Is_Present(sec, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -628,6 +711,25 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
     g_berserk_rof_mult = ini.Is_Present("CombatDamage", "BerserkROFMultiplier")
         ? ini.Get_Float("CombatDamage", "BerserkROFMultiplier", 0.5)
         : 0.5;
+    g_has_decloak_sound = false;
+    g_decloak_sound = -1;
+    if (ini.Is_Present("AudioVisual", "DecloakSound")) {
+        char dsbuf[128];
+        dsbuf[0] = '\0';
+        ini.Get_String("AudioVisual", "DecloakSound", "", dsbuf, sizeof(dsbuf));
+        if (dsbuf[0]) {
+            if (yr_mod_combat::is_clear_token(dsbuf)) {
+                g_has_decloak_sound = true;
+                g_decloak_sound = -1;
+            } else {
+                int s = find_sound_index(dsbuf);
+                if (s >= 0) {
+                    g_has_decloak_sound = true;
+                    g_decloak_sound = s;
+                }
+            }
+        }
+    }
 
     char buf[128];
     for (int i = 0; i < Warheads.Count(); ++i) {
@@ -1069,4 +1171,47 @@ int Yr_Mod_Prism_Max_Support(BuildingTypeClass const *bt, int fallback)
     if (!ra2port_mod_active() || !bt) return fallback;
     TypeCombatData *tc = get_type_combat(bt, false);
     return (tc && tc->prism_max_support >= 0) ? tc->prism_max_support : fallback;
+}
+
+int Yr_Mod_Building_Slam_Sound(BuildingClass const *bldg, int fallback)
+{
+    if (!ra2port_mod_active() || !bldg || !bldg->Class) return fallback;
+    TypeCombatData *tc = get_type_combat(bldg->Class, false);
+    return (tc && tc->has_slam_sound) ? tc->slam_sound : fallback;
+}
+
+int Yr_Mod_Techno_Cloak_Sound(TechnoClass const *techno, int fallback)
+{
+    if (!ra2port_mod_active() || !techno) return fallback;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    return (tc && tc->has_cloak_sound) ? tc->cloak_sound : fallback;
+}
+
+int Yr_Mod_Techno_Decloak_Sound(TechnoClass const *techno, int fallback)
+{
+    if (!ra2port_mod_active()) return fallback;
+    TechnoTypeClass const *tt = techno ? techno->Techno_Type_Class() : NULL;
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    if (tc && tc->has_decloak_sound) return tc->decloak_sound;
+    if (g_has_decloak_sound) return g_decloak_sound;
+    if (tc && tc->has_cloak_sound) return tc->cloak_sound;
+    return fallback;
+}
+
+int Yr_Mod_Techno_Reload_Step(TechnoClass const *techno, int current_ammo, int max_ammo)
+{
+    if (!ra2port_mod_active() || !techno || max_ammo < 0) return current_ammo + 1;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    if (!tc || (!tc->has_reload_amount && !tc->has_empty_reload_amount)) {
+        return current_ammo + 1;
+    }
+    int step = (current_ammo == 0 && tc->has_empty_reload_amount)
+        ? tc->empty_reload_amount
+        : (tc->has_reload_amount ? tc->reload_amount : 1);
+    int next = current_ammo + step;
+    if (next < 0) next = 0;
+    if (next > max_ammo) next = max_ammo;
+    return next;
 }
