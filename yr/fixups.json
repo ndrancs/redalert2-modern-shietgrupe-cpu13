@@ -3664,6 +3664,18 @@
    "old": "\tfor (index = 0; index < Factories.Count(); index++) {\n\t\tFactories[index]->AI();\n\t}\n\n\tHousesType house = HOUSE_FIRST; for(; house < Houses.Count(); house++) {\n\t\tHouseClass * hptr = Houses[house];\n\t\tif (hptr) {\n\t\t\thptr->AI();\n\t\t}\n\t}",
    "new": "\tra2port_set_crash_note(\"Logic::AI factories\", \"\");\n\tfor (index = 0; index < Factories.Count(); index++) {\n\t\tif (Factories[index]) Factories[index]->AI();\n\t}\n\n\tra2port_set_crash_note(\"Logic::AI houses\", \"\");\n\tHousesType house = HOUSE_FIRST; for(; house < Houses.Count(); house++) {\n\t\tHouseClass * hptr = Houses[house];\n\t\tif (hptr) {\n\t\t\thptr->AI();\n\t\t}\n\t}\n\tra2port_set_crash_note(\"Logic::AI done\", \"\");",
    "why": "Wave 17: record LogicClass::AI factories/houses/done breadcrumbs and null-guard factories."
+  },
+  {
+   "file": "src/warhead.cpp",
+   "old": "float _Parse_Percentage(const char * string)\n{\n\tif (strchr(string, '%')) {",
+   "new": "float _Parse_Percentage(const char * string)\n{\n\tif (string == NULL || *string == '\\0') {\n\t\treturn(1.0f);\n\t}\n\tif (strchr(string, '%')) {",
+   "why": "Wave 18 (RA20XX crash fix): guard _Parse_Percentage against NULL/empty strtok token on short Verses= lists."
+  },
+  {
+   "file": "src/warhead.cpp",
+   "old": "\t\tchar buffer[128];\n\t\tif (ini.Get_String(Name(), \"Verses\", \"100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%\", buffer, sizeof(buffer))) {\n\t\t\tchar * aval = strtok(buffer, \",\");\n\t\t\tArmorType armor = ARMOR_FIRST; for(; armor < ARMOR_COUNT; armor++) {\n\t\t\t\tModifier[armor] = _Parse_Percentage(aval);\n\t\t\t\taval = strtok(NULL, \",\");\n\t\t\t}\n\t\t}",
+   "new": "\t\tchar buffer[512];\n\t\tif (ini.Get_String(Name(), \"Verses\", \"100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%,100%%\", buffer, sizeof(buffer))) {\n\t\t\tchar * aval = strtok(buffer, \",\");\n\t\t\tArmorType armor = ARMOR_FIRST; for(; armor < ARMOR_COUNT; armor++) {\n\t\t\t\tif (aval == NULL) break;\n\t\t\t\tModifier[armor] = _Parse_Percentage(aval);\n\t\t\t\taval = strtok(NULL, \",\");\n\t\t\t}\n\t\t}",
+   "why": "Wave 18 (RA20XX crash fix): widen Verses= buffer to 512 and stop parsing cleanly on NULL token."
   }
  ]
 }

@@ -1267,6 +1267,10 @@ void *create_window(const char *title, int width, int height)
         if (window) {
             SDL_SetWindowMinimumSize(window, 320, 240);
             fit_window(width, height);
+            if (renderer && ra2port::mod_dir() && *ra2port::mod_dir()) {
+                void present_now(const void *pixels, int width, int height, int pitch);
+                present_now(nullptr, 0, 0, 0);
+            }
             // RA2_NATIVE_WINDOW_SIZE=<w>x<h> (tests): the window at that size in points afterwards,
             // as a player's resize would leave it (widescreen's ctest).
             if (const char *v = getenv("RA2_NATIVE_WINDOW_SIZE")) {
@@ -3203,7 +3207,7 @@ int mod_loading_bg_w = 0, mod_loading_bg_h = 0;
 bool mod_boot_loading()
 {
     return !ra2port_menu_shown() && !ra2_enh_loading_shown() && !ra2port::movie_playing() &&
-           !ra2_enh_game_in_play() && (pic_w == 0 || (pic_w == 800 && pic_h == 600));
+           !ra2_enh_game_in_play();
 }
 
 bool mod_menu_sidebar_only()
@@ -3535,10 +3539,29 @@ void present_now(const void *pixels, int width, int height, int pitch)
         int box_w = 0, box_h = 0;
         bool boot_drew = false;
         if (mod_boot_loading() && ra2port::mod_dir() && *ra2port::mod_dir()) {
-            if (draw_mod_loading_bg(density) || draw_mod_menu_bg(density, false)) {
+            const char *mdir = ra2port::mod_dir();
+            if (draw_mod_loading_bg(density)) {
+                ensure_mod_menu_logo(mdir);
+                if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
+                    int ww = 0, wh = 0;
+                    SDL_GetWindowSize(window, &ww, &wh);
+                    double max_w = ww * density * 0.64;
+                    double max_h = wh * density * 0.34;
+                    if (max_w > 1.0 && max_h > 1.0) {
+                        double scale = SDL_min(max_w / mod_menu_logo_w, max_h / mod_menu_logo_h);
+                        double lw = mod_menu_logo_w * scale;
+                        double lh = mod_menu_logo_h * scale;
+                        SDL_FRect logo_dst = {(float)((ww * density - lw) * 0.5),
+                                              (float)((wh * density - lh) * 0.5),
+                                              (float)lw, (float)lh};
+                        SDL_RenderTexture(renderer, mod_menu_logo_texture, nullptr, &logo_dst);
+                    }
+                }
+                boot_drew = true;
+            } else if (draw_mod_menu_bg(density, false)) {
                 boot_drew = true;
             } else {
-                ensure_mod_menu_logo(ra2port::mod_dir());
+                ensure_mod_menu_logo(mdir);
                 if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
                     int ww = 0, wh = 0;
                     SDL_GetWindowSize(window, &ww, &wh);
