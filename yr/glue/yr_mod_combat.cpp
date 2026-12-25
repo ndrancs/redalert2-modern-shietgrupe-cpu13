@@ -45,7 +45,7 @@ extern double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *, int);
 
 namespace {
 
-static const int kMaxWarheads = 512;
+static const int kMaxWarheads = 2048;
 static const int kMaxTypes = 4096;
 
 struct WarheadEMPData {
@@ -282,11 +282,18 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     return slot;
 }
 
+static inline bool yr_sec_has(INIClass::INISection const *s, char const *key)
+{
+    return s != NULL && s->Find_Entry(key) != NULL;
+}
+
 void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int kind)
 {
     if (!type) return;
     char const *sec = type->Name();
-    if (!sec || !*sec || !ini.Is_Present(sec)) return;
+    if (!sec || !*sec) return;
+    INIClass::INISection const *sec_ptr = ini.Find_Section(sec);
+    if (!sec_ptr) return;
 
     char buf[128];
     bool interesting = false;
@@ -344,18 +351,18 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     int empty_reload_amt = 1;
     bool no_manual_fire = false;
 
-    if (ini.Is_Present(sec, "ImmuneToEMP")) {
+    if (yr_sec_has(sec_ptr, "ImmuneToEMP")) {
         buf[0] = '\0';
         ini.Get_String(sec, "ImmuneToEMP", "", buf, sizeof(buf));
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { immune_emp = b; interesting = true; }
     }
-    if (ini.Is_Present(sec, "EMP.Modifier")) {
+    if (yr_sec_has(sec_ptr, "EMP.Modifier")) {
         emp_mod = ini.Get_Float(sec, "EMP.Modifier", 1.0);
         has_emp_mod = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "EMP.Threshold")) {
+    if (yr_sec_has(sec_ptr, "EMP.Threshold")) {
         buf[0] = '\0';
         ini.Get_String(sec, "EMP.Threshold", "", buf, sizeof(buf));
         int b = yr_mod_combat::parse_optional_bool(buf);
@@ -365,7 +372,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         has_emp_thr = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "EMP.Sparkles")) {
+    if (yr_sec_has(sec_ptr, "EMP.Sparkles")) {
         buf[0] = '\0';
         ini.Get_String(sec, "EMP.Sparkles", "", buf, sizeof(buf));
         if (buf[0]) {
@@ -383,18 +390,18 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             }
         }
     }
-    if (ini.Is_Present(sec, "KeepAlive")) {
+    if (yr_sec_has(sec_ptr, "KeepAlive")) {
         buf[0] = '\0';
         ini.Get_String(sec, "KeepAlive", "", buf, sizeof(buf));
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { keep_alive = b; interesting = true; }
     }
     if (kind == 2) {
-        if (ini.Is_Present(sec, "GapGenerator") && ini.Get_Bool(sec, "GapGenerator", false)) {
+        if (yr_sec_has(sec_ptr, "GapGenerator") && ini.Get_Bool(sec, "GapGenerator", false)) {
             is_gap = true;
             interesting = true;
         }
-        if (ini.Is_Present(sec, "PowersUnit")) {
+        if (yr_sec_has(sec_ptr, "PowersUnit")) {
             buf[0] = '\0';
             ini.Get_String(sec, "PowersUnit", "", buf, sizeof(buf));
             if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -404,7 +411,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         }
     }
     if (kind == 0 || kind == 1) {
-        if (ini.Is_Present(sec, "Convert.Water")) {
+        if (yr_sec_has(sec_ptr, "Convert.Water")) {
             buf[0] = '\0';
             ini.Get_String(sec, "Convert.Water", "", buf, sizeof(buf));
             if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -413,7 +420,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
                 if (cw) interesting = true;
             }
         }
-        if (ini.Is_Present(sec, "Convert.Land")) {
+        if (yr_sec_has(sec_ptr, "Convert.Land")) {
             buf[0] = '\0';
             ini.Get_String(sec, "Convert.Land", "", buf, sizeof(buf));
             if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -423,7 +430,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             }
         }
     }
-    if (ini.Is_Present(sec, "Promote.VeteranSound")) {
+    if (yr_sec_has(sec_ptr, "Promote.VeteranSound")) {
         buf[0] = '\0';
         ini.Get_String(sec, "Promote.VeteranSound", "", buf, sizeof(buf));
         if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -431,7 +438,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             if (pvet >= 0) interesting = true;
         }
     }
-    if (ini.Is_Present(sec, "Promote.EliteSound")) {
+    if (yr_sec_has(sec_ptr, "Promote.EliteSound")) {
         buf[0] = '\0';
         ini.Get_String(sec, "Promote.EliteSound", "", buf, sizeof(buf));
         if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -439,52 +446,52 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             if (pelite >= 0) interesting = true;
         }
     }
-    if (ini.Is_Present(sec, "ImmuneToPsionics")) {
+    if (yr_sec_has(sec_ptr, "ImmuneToPsionics")) {
         buf[0] = '\0';
         ini.Get_String(sec, "ImmuneToPsionics", "", buf, sizeof(buf));
         if (yr_mod_combat::parse_optional_bool(buf) == 1) { imm_psi = true; interesting = true; }
     }
-    if (ini.Is_Present(sec, "ImmuneToPoison")) {
+    if (yr_sec_has(sec_ptr, "ImmuneToPoison")) {
         buf[0] = '\0';
         ini.Get_String(sec, "ImmuneToPoison", "", buf, sizeof(buf));
         if (yr_mod_combat::parse_optional_bool(buf) == 1) { imm_poi = true; interesting = true; }
     }
-    if (ini.Is_Present(sec, "Bounty")) {
+    if (yr_sec_has(sec_ptr, "Bounty")) {
         buf[0] = '\0';
         ini.Get_String(sec, "Bounty", "", buf, sizeof(buf));
         if (yr_mod_combat::parse_optional_bool(buf) == 1) { bounty_on = true; interesting = true; }
     }
-    if (ini.Is_Present(sec, "Bounty.Value")) {
+    if (yr_sec_has(sec_ptr, "Bounty.Value")) {
         bounty_val = ini.Get_Int(sec, "Bounty.Value", 0);
         bounty_has_val = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "NoAmmoAmount")) {
+    if (yr_sec_has(sec_ptr, "NoAmmoAmount")) {
         no_ammo_amt = ini.Get_Int(sec, "NoAmmoAmount", 0);
         has_no_ammo_amt = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "NoAmmoWeapon")) {
+    if (yr_sec_has(sec_ptr, "NoAmmoWeapon")) {
         no_ammo_wpn = ini.Get_Int(sec, "NoAmmoWeapon", -1);
         if (no_ammo_wpn >= 0) interesting = true;
     }
-    if (ini.Is_Present(sec, "Berserk.ROFMultiplier")) {
+    if (yr_sec_has(sec_ptr, "Berserk.ROFMultiplier")) {
         berserk_mult = ini.Get_Float(sec, "Berserk.ROFMultiplier", -1.0);
         has_berserk_mult = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "BuildTime.Speed")) {
+    if (yr_sec_has(sec_ptr, "BuildTime.Speed")) {
         bspeed = ini.Get_Float(sec, "BuildTime.Speed", 1.0);
         has_bspeed = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "BuildTime.Cost")) {
+    if (yr_sec_has(sec_ptr, "BuildTime.Cost")) {
         bcost = ini.Get_Int(sec, "BuildTime.Cost", 0);
         has_bcost = true;
         interesting = true;
     }
     if (kind == 0 || kind == 1) {
-        if (ini.Is_Present(sec, "Promote.VeteranType")) {
+        if (yr_sec_has(sec_ptr, "Promote.VeteranType")) {
             buf[0] = '\0';
             ini.Get_String(sec, "Promote.VeteranType", "", buf, sizeof(buf));
             if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -493,7 +500,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
                 if (pvet_type) interesting = true;
             }
         }
-        if (ini.Is_Present(sec, "Promote.EliteType")) {
+        if (yr_sec_has(sec_ptr, "Promote.EliteType")) {
             buf[0] = '\0';
             ini.Get_String(sec, "Promote.EliteType", "", buf, sizeof(buf));
             if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -504,76 +511,76 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         }
     }
     if (kind == 2) {
-        if (ini.Is_Present(sec, "Academy.InfantryVeterancy")) {
+        if (yr_sec_has(sec_ptr, "Academy.InfantryVeterancy")) {
             acad_inf = ini.Get_Float(sec, "Academy.InfantryVeterancy", 0.0);
             if (acad_inf > 0.0) interesting = true;
         }
-        if (ini.Is_Present(sec, "Academy.VehicleVeterancy")) {
+        if (yr_sec_has(sec_ptr, "Academy.VehicleVeterancy")) {
             acad_veh = ini.Get_Float(sec, "Academy.VehicleVeterancy", 0.0);
             if (acad_veh > 0.0) interesting = true;
         }
-        if (ini.Is_Present(sec, "Academy.AircraftVeterancy")) {
+        if (yr_sec_has(sec_ptr, "Academy.AircraftVeterancy")) {
             acad_air = ini.Get_Float(sec, "Academy.AircraftVeterancy", 0.0);
             if (acad_air > 0.0) interesting = true;
         }
-        if (ini.Is_Present(sec, "Academy.BuildingVeterancy")) {
+        if (yr_sec_has(sec_ptr, "Academy.BuildingVeterancy")) {
             acad_bld = ini.Get_Float(sec, "Academy.BuildingVeterancy", 0.0);
             if (acad_bld > 0.0) interesting = true;
         }
-        if (ini.Is_Present(sec, "PrismForwarding.Targets")) {
+        if (yr_sec_has(sec_ptr, "PrismForwarding.Targets")) {
             prism_max = ini.Get_Int(sec, "PrismForwarding.Targets", -1);
             if (prism_max >= 0) interesting = true;
         }
     }
-    if (ini.Is_Present(sec, "SelfHealing.Amount")) {
+    if (yr_sec_has(sec_ptr, "SelfHealing.Amount")) {
         sh_amt = ini.Get_Int(sec, "SelfHealing.Amount", 0);
         if (sh_amt > 0) interesting = true;
     }
-    if (ini.Is_Present(sec, "SelfHealing.Rate")) {
+    if (yr_sec_has(sec_ptr, "SelfHealing.Rate")) {
         sh_rate = ini.Get_Float(sec, "SelfHealing.Rate", 0.0);
         if (sh_rate > 0.0) interesting = true;
     }
-    if (ini.Is_Present(sec, "SelfHealing.Max")) {
+    if (yr_sec_has(sec_ptr, "SelfHealing.Max")) {
         buf[0] = '\0';
         ini.Get_String(sec, "SelfHealing.Max", "", buf, sizeof(buf));
         sh_max = ini.Get_Float(sec, "SelfHealing.Max", 1.0);
         if (strchr(buf, '%') && sh_max > 1.0) sh_max *= 0.01;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "Cloakable.Allowed")) {
+    if (yr_sec_has(sec_ptr, "Cloakable.Allowed")) {
         buf[0] = '\0';
         ini.Get_String(sec, "Cloakable.Allowed", "", buf, sizeof(buf));
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { cloak_allow = b; interesting = true; }
     }
-    if (ini.Is_Present(sec, "Cloakable.Stages")) {
+    if (yr_sec_has(sec_ptr, "Cloakable.Stages")) {
         int st = ini.Get_Int(sec, "Cloakable.Stages", -1);
         if (st > 0) { cloak_stages = st; interesting = true; }
     }
-    if (ini.Is_Present(sec, "Cloakable.Powered")) {
+    if (yr_sec_has(sec_ptr, "Cloakable.Powered")) {
         buf[0] = '\0';
         ini.Get_String(sec, "Cloakable.Powered", "", buf, sizeof(buf));
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { cloak_powered = b; interesting = true; }
     }
-    if (ini.Is_Present(sec, "Cloakable.Deployed")) {
+    if (yr_sec_has(sec_ptr, "Cloakable.Deployed")) {
         buf[0] = '\0';
         ini.Get_String(sec, "Cloakable.Deployed", "", buf, sizeof(buf));
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { cloak_deployed = b; interesting = true; }
     }
-    if (ini.Is_Present(sec, "AttachEffect.Cloakable")) {
+    if (yr_sec_has(sec_ptr, "AttachEffect.Cloakable")) {
         buf[0] = '\0';
         ini.Get_String(sec, "AttachEffect.Cloakable", "", buf, sizeof(buf));
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { ae_cloak = b; interesting = true; }
     }
-    if (ini.Is_Present(sec, "AttachEffect.Duration")) {
+    if (yr_sec_has(sec_ptr, "AttachEffect.Duration")) {
         ae_dur = ini.Get_Int(sec, "AttachEffect.Duration", 0);
         has_ae_dur = true;
         interesting = true;
     }
-    if (kind == 2 && ini.Is_Present(sec, "SlamSound")) {
+    if (kind == 2 && yr_sec_has(sec_ptr, "SlamSound")) {
         buf[0] = '\0';
         ini.Get_String(sec, "SlamSound", "", buf, sizeof(buf));
         if (buf[0]) {
@@ -585,7 +592,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             }
         }
     }
-    if (ini.Is_Present(sec, "CloakSound")) {
+    if (yr_sec_has(sec_ptr, "CloakSound")) {
         buf[0] = '\0';
         ini.Get_String(sec, "CloakSound", "", buf, sizeof(buf));
         if (buf[0]) {
@@ -597,7 +604,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             }
         }
     }
-    if (ini.Is_Present(sec, "DecloakSound")) {
+    if (yr_sec_has(sec_ptr, "DecloakSound")) {
         buf[0] = '\0';
         ini.Get_String(sec, "DecloakSound", "", buf, sizeof(buf));
         if (buf[0]) {
@@ -609,17 +616,17 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             }
         }
     }
-    if (ini.Is_Present(sec, "ReloadAmount")) {
+    if (yr_sec_has(sec_ptr, "ReloadAmount")) {
         reload_amt = ini.Get_Int(sec, "ReloadAmount", 1);
         has_reload_amt = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "EmptyReloadAmount")) {
+    if (yr_sec_has(sec_ptr, "EmptyReloadAmount")) {
         empty_reload_amt = ini.Get_Int(sec, "EmptyReloadAmount", 1);
         has_empty_reload_amt = true;
         interesting = true;
     }
-    if (ini.Is_Present(sec, "NoManualFire")) {
+    if (yr_sec_has(sec_ptr, "NoManualFire")) {
         buf[0] = '\0';
         ini.Get_String(sec, "NoManualFire", "", buf, sizeof(buf));
         if (yr_mod_combat::parse_optional_bool(buf) == 1) {
@@ -677,37 +684,37 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (has_empty_reload_amt) { slot->has_empty_reload_amount = true; slot->empty_reload_amount = empty_reload_amt; }
     if (no_manual_fire) { slot->no_manual_fire = true; }
 
-    if (kind == 2 && ini.Is_Present(sec, "SpyEffect.Custom")) {
+    if (kind == 2 && yr_sec_has(sec_ptr, "SpyEffect.Custom")) {
         buf[0] = '\0';
         ini.Get_String(sec, "SpyEffect.Custom", "", buf, sizeof(buf));
         if (yr_mod_combat::parse_optional_bool(buf) == 1) {
             BuildingSpyData *sd = get_spy((BuildingTypeClass const *)type, true);
             if (sd) {
                 sd->custom = true;
-                if (ini.Is_Present(sec, "SpyEffect.ResetRadar")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.ResetRadar")) {
                     buf[0] = '\0';
                     ini.Get_String(sec, "SpyEffect.ResetRadar", "", buf, sizeof(buf));
                     sd->reset_radar = (yr_mod_combat::parse_optional_bool(buf) == 1);
                 }
-                if (ini.Is_Present(sec, "SpyEffect.ResetSuperweapons")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.ResetSuperweapons")) {
                     buf[0] = '\0';
                     ini.Get_String(sec, "SpyEffect.ResetSuperweapons", "", buf, sizeof(buf));
                     sd->reset_sw = (yr_mod_combat::parse_optional_bool(buf) == 1);
                 }
-                if (ini.Is_Present(sec, "SpyEffect.PowerOutageDuration")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.PowerOutageDuration")) {
                     sd->power_outage = ini.Get_Int(sec, "SpyEffect.PowerOutageDuration", 0);
                 }
-                if (ini.Is_Present(sec, "SpyEffect.StolenMoneyPercentage")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.StolenMoneyPercentage")) {
                     buf[0] = '\0';
                     ini.Get_String(sec, "SpyEffect.StolenMoneyPercentage", "", buf, sizeof(buf));
                     double pct = ini.Get_Float(sec, "SpyEffect.StolenMoneyPercentage", 0.0);
                     if (strchr(buf, '%') && pct > 1.0) pct *= 0.01;
                     sd->stolen_money_pct = pct;
                 }
-                if (ini.Is_Present(sec, "SpyEffect.StolenMoneyAmount")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.StolenMoneyAmount")) {
                     sd->stolen_money_amt = ini.Get_Int(sec, "SpyEffect.StolenMoneyAmount", 0);
                 }
-                if (ini.Is_Present(sec, "SpyEffect.SuperWeapon")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.SuperWeapon")) {
                     buf[0] = '\0';
                     ini.Get_String(sec, "SpyEffect.SuperWeapon", "", buf, sizeof(buf));
                     if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
@@ -715,19 +722,19 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
                         sd->sw_grant[31] = '\0';
                     }
                 }
-                if (ini.Is_Present(sec, "SpyEffect.SuperWeaponPermanent")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.SuperWeaponPermanent")) {
                     buf[0] = '\0';
                     ini.Get_String(sec, "SpyEffect.SuperWeaponPermanent", "", buf, sizeof(buf));
                     sd->sw_permanent = (yr_mod_combat::parse_optional_bool(buf) == 1);
                 }
-                if (ini.Is_Present(sec, "SpyEffect.InfantryVeterancy")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.InfantryVeterancy")) {
                     buf[0] = '\0';
                     ini.Get_String(sec, "SpyEffect.InfantryVeterancy", "", buf, sizeof(buf));
                     sd->inf_vet = (yr_mod_combat::parse_optional_bool(buf) == 1);
                 }
-                if (ini.Is_Present(sec, "SpyEffect.UnitVeterancy") || ini.Is_Present(sec, "SpyEffect.VehicleVeterancy")) {
+                if (yr_sec_has(sec_ptr, "SpyEffect.UnitVeterancy") || yr_sec_has(sec_ptr, "SpyEffect.VehicleVeterancy")) {
                     buf[0] = '\0';
-                    char const *vk = ini.Is_Present(sec, "SpyEffect.UnitVeterancy") ? "SpyEffect.UnitVeterancy" : "SpyEffect.VehicleVeterancy";
+                    char const *vk = yr_sec_has(sec_ptr, "SpyEffect.UnitVeterancy") ? "SpyEffect.UnitVeterancy" : "SpyEffect.VehicleVeterancy";
                     ini.Get_String(sec, vk, "", buf, sizeof(buf));
                     sd->unit_vet = (yr_mod_combat::parse_optional_bool(buf) == 1);
                 }
@@ -862,14 +869,16 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
         WarheadTypeClass *wh = Warheads[i];
         if (!wh) continue;
         char const *sec = wh->Name();
-        if (!sec || !*sec || !ini.Is_Present(sec)) continue;
-        bool has_dur = ini.Is_Present(sec, "EMP.Duration");
-        bool has_cap = ini.Is_Present(sec, "EMP.Cap");
-        bool has_spk = ini.Is_Present(sec, "EMP.Sparkles");
-        bool has_kd = ini.Is_Present(sec, "KillDriver");
-        bool has_ae_dur = ini.Is_Present(sec, "AttachEffect.Duration");
-        bool has_ae_cloak = ini.Is_Present(sec, "AttachEffect.Cloakable");
-        bool has_ae_decloak = ini.Is_Present(sec, "AttachEffect.ForceDecloak");
+        if (!sec || !*sec) continue;
+        INIClass::INISection const *sec_ptr = ini.Find_Section(sec);
+        if (!sec_ptr) continue;
+        bool has_dur = yr_sec_has(sec_ptr, "EMP.Duration");
+        bool has_cap = yr_sec_has(sec_ptr, "EMP.Cap");
+        bool has_spk = yr_sec_has(sec_ptr, "EMP.Sparkles");
+        bool has_kd = yr_sec_has(sec_ptr, "KillDriver");
+        bool has_ae_dur = yr_sec_has(sec_ptr, "AttachEffect.Duration");
+        bool has_ae_cloak = yr_sec_has(sec_ptr, "AttachEffect.Cloakable");
+        bool has_ae_decloak = yr_sec_has(sec_ptr, "AttachEffect.ForceDecloak");
         if (!has_dur && !has_cap && !has_spk && !has_kd &&
             !has_ae_dur && !has_ae_cloak && !has_ae_decloak) continue;
         WarheadEMPData *slot = get_wh_emp(wh, true);

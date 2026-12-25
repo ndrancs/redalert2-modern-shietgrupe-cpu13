@@ -298,6 +298,50 @@ void test_explicit_versus_flags()
     CHECK(table.flag_at(5, 1) && table.flag_at(5, 2));
 }
 
+void test_versus_inheritance_and_engine_verses()
+{
+    registries().armor_types.clear();
+    MapIni arm_ini;
+    arm_ini.put("ArmorTypes", "sub_heavy", "heavy");
+    arm_ini.put("ArmorTypes", "sub_sub_heavy", "sub_heavy");
+    arm_ini.put("ArmorTypes", "immune_armor", "0%");
+    arm_ini.put("ArmorTypes", "sub_immune", "immune_armor");
+    arm_ini.put("ArmorTypes", "cyc_a", "cyc_b");
+    arm_ini.put("ArmorTypes", "cyc_b", "cyc_a");
+    load_armor_types(arm_ini, {"none", "flak", "plate", "light", "medium", "heavy", "wood", "steel", "concrete", "special_1", "special_2"});
+
+    double engine_verses[11] = {1.0, 0.9, 0.8, 0.7, 0.6, 0.35, 0.5, 0.4, 0.2, 0.0, 0.0};
+    MapIni wh_ini;
+    wh_ini.put("InheritWH", "Versus.heavy", "0.2");
+    wh_ini.put("InheritWH", "Versus.heavy.ForceFire", "no");
+    wh_ini.put("InheritWH", "Versus.immune_armor", "50%"); // explicit overrides 0%
+    wh_ini.put("InheritWH", "Versus.sub_immune", "0.1");   // explicit overrides parent
+    VersusTable t1;
+    load_versus(wh_ini, "InheritWH", t1, engine_verses, 11);
+    auto idx_of = [](char const *name) {
+        auto const &reg = registries().armor_types;
+        for (size_t i = 0; i < reg.size(); ++i)
+            if (same_name(reg.at(i).name, name)) return (int)i;
+        return -1;
+    };
+    CHECK(t1.at(idx_of("wood")) == 0.5);            // seeded from engine_verses
+    CHECK(t1.at(idx_of("heavy")) == 0.2);           // explicit overrides engine_verses
+    CHECK(t1.at(idx_of("sub_heavy")) == 0.2);       // inherits explicit heavy
+    CHECK(t1.at(idx_of("sub_sub_heavy")) == 0.2);   // chained inheritance
+    CHECK(!t1.flag_at(idx_of("sub_heavy"), 0));     // inherits ForceFire=no from heavy
+    CHECK(t1.at(idx_of("immune_armor")) == 0.5);    // explicit overrides 0% default
+    CHECK(t1.at(idx_of("sub_immune")) == 0.1);      // explicit overrides parent
+    CHECK(t1.at(idx_of("cyc_a")) == 1.0);           // cycle terminates cleanly
+
+    MapIni wh_empty;
+    VersusTable t2;
+    load_versus(wh_empty, "EmptyWH", t2, engine_verses, 11);
+    CHECK(t2.at(idx_of("sub_heavy")) == 0.35);      // inherits engine_verses[heavy]
+    CHECK(t2.at(idx_of("sub_sub_heavy")) == 0.35);  // chained to engine_verses[heavy]
+    CHECK(t2.at(idx_of("immune_armor")) == 0.0);    // 0% default applies
+    CHECK(t2.at(idx_of("sub_immune")) == 0.0);      // chained to 0% default
+}
+
 }  // namespace
 
 int main()
@@ -307,6 +351,7 @@ int main()
     test_combat_model();
     test_target_gate();
     test_explicit_versus_flags();
+    test_versus_inheritance_and_engine_verses();
     if (failures) {
         std::fprintf(stderr, "warhead: %d check(s) failed\n", failures);
         return 1;

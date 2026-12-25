@@ -45,6 +45,8 @@ void yr_ext_cache_type(void const *type_key, char const *type_name);
 /* Caches one warhead type's Versus.<armor> values, keyed by its pointer (call
  * for every warhead after yr_ext_load_rules). */
 void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name);
+void yr_ext_cache_warhead_ex(void const *warhead_key, char const *warhead_name,
+                             double const *verses, int verse_count);
 
 /* The armor registry index of a name when it is one of the extension's own
  * armor types (never an engine one), else -1: the engine's own lookup then

@@ -23,6 +23,8 @@ namespace yr_ext {
 struct ArmorType {
     std::string name;
     int default_index = -1;
+    bool has_default_percent = false;
+    double default_percent = 1.0;
 };
 
 // The registries, filled by each rules load.
@@ -41,31 +43,94 @@ inline Registries &registries()
     return all;
 }
 
+inline bool parse_armor_literal_percent(std::string const &raw, double &out)
+{
+    size_t b = 0, e = raw.size();
+    while (b < e && std::isspace(static_cast<unsigned char>(raw[b]))) ++b;
+    while (e > b && std::isspace(static_cast<unsigned char>(raw[e - 1]))) --e;
+    if (b >= e) return false;
+    std::string s = raw.substr(b, e - b);
+    bool is_pct = false;
+    if (!s.empty() && s.back() == '%') {
+        is_pct = true;
+        s.pop_back();
+        if (s.empty()) return false;
+    }
+    size_t i = 0;
+    if (s[i] == '+' || s[i] == '-') ++i;
+    bool has_digit = false;
+    bool has_dot = false;
+    for (; i < s.size(); ++i) {
+        unsigned char ch = static_cast<unsigned char>(s[i]);
+        if (std::isdigit(ch)) {
+            has_digit = true;
+        } else if (ch == '.' && !has_dot) {
+            has_dot = true;
+        } else {
+            return false;
+        }
+    }
+    if (!has_digit) return false;
+    char *end = nullptr;
+    double val = std::strtod(s.c_str(), &end);
+    if (!end || *end != '\0') return false;
+    if (is_pct) val /= 100.0;
+    if (val < 0.0) val = 0.0;
+    out = val;
+    return true;
+}
+
 // Seeds the armor registry with the engine's names (in its own order, so index
-// i is ArmorType i), then reads [ArmorTypes]: `Name=<armor>` adds Name (or
-// updates an engine type's inherit index) with default_index = the index of
-// <armor>, -1 when it names none or an unknown one. Returns how many types the
-// section added. Types are never removed: a reload (a save load reads the rules
-// again) updates them in place, so no pointer into the registry goes stale.
+// i is ArmorType i), then reads [ArmorTypes] in two passes:
+// Pass 1 registers all armor names so forward references resolve cleanly.
+// Pass 2 parses literal percent/numeric defaults (e.g. "0%", "50%") or base
+// armor inheritance (e.g. "alpha=wood", "super3=super2"), skipping self-links.
+// Types are never removed so live pointers into the registry remain valid.
 inline int load_armor_types(IniSource const &ini, std::vector<std::string> const &engine_names)
 {
     Enumerable<ArmorType> &registry = registries().armor_types;
     for (std::string const &name : engine_names) {
-        registry.find_or_create(name).default_index = -1;   // index i stays ArmorType i
+        ArmorType &t = registry.find_or_create(name);
+        t.default_index = -1;   // index i stays ArmorType i
+        t.has_default_percent = false;
+        t.default_percent = 1.0;
     }
     int added = 0;
+    std::vector<std::pair<std::string, std::string>> entries;
     for (std::string const &name : ini.entries("ArmorTypes")) {
         if (name == "none") continue;
         bool is_new = registry.find(name) == nullptr;
-        ArmorType &type = registry.find_or_create(name);
-        std::string inherit = ini.read("ArmorTypes", name);
-        type.default_index = -1;
-        if (!inherit.empty()) {
-            ArmorType *base = registry.find(inherit);
-            for (size_t i = 0; base && i < registry.size(); ++i)
-                if (&registry.at(i) == base) { type.default_index = (int)i; break; }
-        }
+        registry.find_or_create(name);
+        entries.emplace_back(name, ini.read("ArmorTypes", name));
         if (is_new) ++added;
+    }
+    for (auto const &kv : entries) {
+        ArmorType *type = registry.find(kv.first);
+        if (!type) continue;
+        type->default_index = -1;
+        type->has_default_percent = false;
+        type->default_percent = 1.0;
+        std::string const &raw = kv.second;
+        size_t b = 0, e = raw.size();
+        while (b < e && std::isspace(static_cast<unsigned char>(raw[b]))) ++b;
+        while (e > b && std::isspace(static_cast<unsigned char>(raw[e - 1]))) --e;
+        if (b >= e) continue;
+        std::string trimmed = raw.substr(b, e - b);
+        double pct_val = 1.0;
+        if (parse_armor_literal_percent(trimmed, pct_val)) {
+            type->has_default_percent = true;
+            type->default_percent = pct_val;
+        } else {
+            ArmorType *base = registry.find(trimmed);
+            if (base && base != type) {
+                for (size_t i = 0; i < registry.size(); ++i) {
+                    if (&registry.at(i) == base) {
+                        type->default_index = (int)i;
+                        break;
+                    }
+                }
+            }
+        }
     }
     return added;
 }

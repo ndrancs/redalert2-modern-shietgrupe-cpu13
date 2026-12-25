@@ -7,7 +7,10 @@
 // tests/yr_warhead_test.cpp.
 #pragma once
 
+#include <cctype>
+#include <cstdlib>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "yr_ext.hpp"
@@ -86,32 +89,114 @@ inline bool VersusTable::flag_at(int armor, int which) const
     return which == 0 ? d.force_fire : (which == 1 ? d.retaliate : d.passive_acquire);
 }
 
-// Reads [<warhead>] Versus.<armor>=<value> for every armor type of the registry
+// Reads [<warhead>] Versus.<armor>=<value> in a single pass over ini.entries(section)
 // ("50%" is the fraction 0.5, as Promotable reads it) into the table, which is
 // resized to the registry first (so each armor has its neutral entry). Also reads
 // optional Ares explicit flags .ForceFire, .Retaliate, and .PassiveAcquire.
-inline void load_versus(IniSource const &ini, std::string const &section, VersusTable &table)
+// Unset engine armors seed from engine_verses[0..engine_verse_count-1]; unset
+// custom armors resolve literal percent defaults or walk the inheritance chain.
+inline void load_versus(IniSource const &ini, std::string const &section, VersusTable &table,
+                        double const *engine_verses = nullptr, int engine_verse_count = 0)
 {
     Enumerable<ArmorType> const &armor = registries().armor_types;
-    table.values.assign(armor.size(), 1.0);
-    table.force_fire.assign(armor.size(), -1);
-    table.retaliate.assign(armor.size(), -1);
-    table.passive_acquire.assign(armor.size(), -1);
-    for (size_t i = 0; i < armor.size(); ++i) {
-        std::string const base = "Versus." + armor.at(i).name;
-        std::string text = ini.read(section, base);
-        if (!text.empty()) {
-            bool percent = text.back() == '%';
-            if (percent) text.pop_back();
-            double value = parse_double(text, table.values[i]);
-            table.set((int)i, percent ? value / 100.0 : value);
+    size_t const count = armor.size();
+    table.values.assign(count, 1.0);
+    table.force_fire.assign(count, -1);
+    table.retaliate.assign(count, -1);
+    table.passive_acquire.assign(count, -1);
+    std::vector<bool> explicit_val(count, false);
+
+    auto lower_str = [](std::string const &s) {
+        std::string out = s;
+        for (char &ch : out) {
+            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         }
-        std::string ff = ini.read(section, base + ".ForceFire");
-        if (!ff.empty()) table.set_flag((int)i, 0, parse_bool(ff, true) ? 1 : 0);
-        std::string ret = ini.read(section, base + ".Retaliate");
-        if (!ret.empty()) table.set_flag((int)i, 1, parse_bool(ret, true) ? 1 : 0);
-        std::string pa = ini.read(section, base + ".PassiveAcquire");
-        if (!pa.empty()) table.set_flag((int)i, 2, parse_bool(pa, true) ? 1 : 0);
+        return out;
+    };
+
+    std::unordered_map<std::string, int> armor_index;
+    armor_index.reserve(count * 2 + 1);
+    for (size_t i = 0; i < count; ++i) {
+        armor_index[lower_str(armor.at(i).name)] = (int)i;
+    }
+
+    for (std::string const &key : ini.entries(section)) {
+        if (key.size() <= 7) continue;
+        std::string lk = lower_str(key);
+        if (lk.compare(0, 7, "versus.") != 0) continue;
+        std::string rest = lk.substr(7);
+        int which = -1;
+        if (rest.size() > 10 && rest.compare(rest.size() - 10, 10, ".forcefire") == 0) {
+            rest.resize(rest.size() - 10);
+            which = 0;
+        } else if (rest.size() > 10 && rest.compare(rest.size() - 10, 10, ".retaliate") == 0) {
+            rest.resize(rest.size() - 10);
+            which = 1;
+        } else if (rest.size() > 15 && rest.compare(rest.size() - 15, 15, ".passiveacquire") == 0) {
+            rest.resize(rest.size() - 15);
+            which = 2;
+        }
+        auto it = armor_index.find(rest);
+        if (it == armor_index.end()) continue;
+        int idx = it->second;
+        std::string text = ini.read(section, key);
+        if (text.empty()) continue;
+        if (which >= 0) {
+            table.set_flag(idx, which, parse_bool(text, true) ? 1 : 0);
+        } else {
+            bool percent = text.back() == '%';
+            std::string num_text = percent ? text.substr(0, text.size() - 1) : text;
+            if (!num_text.empty()) {
+                char *end = nullptr;
+                double parsed = std::strtod(num_text.c_str(), &end);
+                if (end && end != num_text.c_str() && *end == '\0') {
+                    table.set(idx, percent ? parsed / 100.0 : parsed);
+                    explicit_val[(size_t)idx] = true;
+                }
+            }
+        }
+    }
+
+    if (engine_verses && engine_verse_count > 0) {
+        size_t lim = (size_t)engine_verse_count < count ? (size_t)engine_verse_count : count;
+        for (size_t i = 0; i < lim; ++i) {
+            if (!explicit_val[i]) table.values[i] = engine_verses[i];
+        }
+    }
+
+    for (size_t i = 0; i < count; ++i) {
+        if (explicit_val[i]) continue;
+        ArmorType const &a = armor.at(i);
+        if (a.has_default_percent) {
+            table.values[i] = a.default_percent;
+        } else if (a.default_index >= 0) {
+            int cur = a.default_index;
+            for (int hops = 0; hops < 32 && cur >= 0 && (size_t)cur < count; ++hops) {
+                if (explicit_val[(size_t)cur]) {
+                    table.values[i] = table.values[(size_t)cur];
+                    for (int w = 0; w < 3; ++w) {
+                        int cf = table.explicit_flag_at(cur, w);
+                        if (table.explicit_flag_at((int)i, w) < 0 && cf >= 0) {
+                            table.set_flag((int)i, w, (signed char)cf);
+                        }
+                    }
+                    break;
+                }
+                ArmorType const &base = armor.at((size_t)cur);
+                if (base.has_default_percent) {
+                    table.values[i] = base.default_percent;
+                    break;
+                }
+                if (base.default_index >= 0) {
+                    cur = base.default_index;
+                    continue;
+                }
+                if (engine_verses && cur < engine_verse_count) {
+                    table.values[i] = engine_verses[cur];
+                }
+                break;
+            }
+        }
     }
 }
 

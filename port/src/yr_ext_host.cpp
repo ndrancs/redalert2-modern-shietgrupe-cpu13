@@ -14,6 +14,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -92,15 +93,84 @@ public:
         : base_(read, entries, context, overlay) {}
     std::string read(std::string const &section, std::string const &key) const override
     {
-        return yr_ext::IniView(base_).read(section, key);
+        std::string lk = to_lower_key(key);
+        for (std::string const &at : chain(section)) {
+            CachedSection const &sec = raw_section(at);
+            auto it = sec.kv.find(lk);
+            if (it != sec.kv.end() && !it->second.empty()) return it->second;
+        }
+        return std::string();
     }
     std::vector<std::string> entries(std::string const &section) const override
     {
-        return yr_ext::IniView(base_).entries(section);
+        std::vector<std::string> all;
+        std::unordered_map<std::string, bool> seen;
+        for (std::string const &at : chain(section)) {
+            CachedSection const &sec = raw_section(at);
+            for (std::string const &k : sec.order) {
+                std::string lk = to_lower_key(k);
+                if (lk == "$inherits") continue;
+                if (seen.emplace(lk, true).second) all.push_back(k);
+            }
+        }
+        return all;
     }
 
 private:
+    struct CachedSection {
+        std::vector<std::string> order;
+        std::unordered_map<std::string, std::string> kv;
+    };
+
+    static std::string to_lower_key(std::string const &s)
+    {
+        std::string out = s;
+        for (char &ch : out) {
+            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        }
+        return out;
+    }
+
+    CachedSection const &raw_section(std::string const &section) const
+    {
+        std::string ls = to_lower_key(section);
+        auto it = raw_cache_.find(ls);
+        if (it != raw_cache_.end()) return it->second;
+        CachedSection &sec = raw_cache_[ls];
+        std::vector<std::string> raw_keys = base_.entries(section);
+        sec.order.reserve(raw_keys.size());
+        sec.kv.reserve(raw_keys.size() * 2 + 1);
+        for (std::string const &k : raw_keys) {
+            sec.order.push_back(k);
+            sec.kv[to_lower_key(k)] = base_.read(section, k);
+        }
+        return sec;
+    }
+
+    std::vector<std::string> const &chain(std::string const &section) const
+    {
+        std::string ls = to_lower_key(section);
+        auto it = chain_cache_.find(ls);
+        if (it != chain_cache_.end()) return it->second;
+        std::vector<std::string> list;
+        std::unordered_map<std::string, bool> visited;
+        std::string at = section;
+        while (!at.empty()) {
+            std::string lat = to_lower_key(at);
+            if (!visited.emplace(lat, true).second) break;
+            list.push_back(at);
+            CachedSection const &sec = raw_section(at);
+            auto inh = sec.kv.find("$inherits");
+            if (inh == sec.kv.end() || inh->second.empty()) break;
+            at = inh->second;
+        }
+        auto ins = chain_cache_.emplace(ls, std::move(list));
+        return ins.first->second;
+    }
+
     EngineIniSource base_;
+    mutable std::unordered_map<std::string, CachedSection> raw_cache_;
+    mutable std::unordered_map<std::string, std::vector<std::string>> chain_cache_;
 };
 
 // The layer's state for this run (PLANTOMODS M0.2): an explicit configuration
@@ -676,7 +746,13 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     yr_ext::Enumerable<yr_ext::ArmorType> const &armor = yr_ext::registries().armor_types;
     std::fprintf(stderr, "ext: armor types %d (%d from [ArmorTypes]", (int)armor.size(), added);
     for (size_t i = engine_names.size(); i < armor.size(); ++i) {
-        std::fprintf(stderr, ", %s->%d", armor.at(i).name.c_str(), armor.at(i).default_index);
+        if (armor.at(i).has_default_percent) {
+            std::fprintf(stderr, ", %s=%.0f%%", armor.at(i).name.c_str(),
+                         armor.at(i).default_percent * 100.0);
+        } else {
+            std::fprintf(stderr, ", %s->%d", armor.at(i).name.c_str(),
+                         armor.at(i).default_index);
+        }
     }
     std::fprintf(stderr, ")\n");
     std::fprintf(stderr, "ext: attach effect types %d", (int)yr_ext::registries().attach_effects.size());
@@ -773,15 +849,22 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
         type_crit_immune().insert(type_key);
 }
 
-void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
+void yr_ext_cache_warhead_ex(void const *warhead_key, char const *warhead_name,
+                             double const *verses, int verse_count)
 {
     if (!warhead_key || !warhead_name || !rules_source()) return;
-    yr_ext::load_versus(*rules_source(), warhead_name, warhead_versus()[warhead_key]);
+    yr_ext::load_versus(*rules_source(), warhead_name, warhead_versus()[warhead_key],
+                        verses, verse_count);
     yr_ext::WarheadExtData ext;
     yr_ext::load_warhead_ext(*rules_source(), warhead_name, ext);
     if (ext.has_any()) warhead_ext()[warhead_key] = std::move(ext);
     // A RadType names its site warhead by name; the engine may re-create it.
     warhead_pointers()[warhead_name] = const_cast<void *>(warhead_key);
+}
+
+void yr_ext_cache_warhead(void const *warhead_key, char const *warhead_name)
+{
+    yr_ext_cache_warhead_ex(warhead_key, warhead_name, nullptr, 0);
 }
 
 int yr_ext_build_limit_group(void const *type_key, void *context,

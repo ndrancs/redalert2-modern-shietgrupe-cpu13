@@ -68,6 +68,66 @@ std::string read_small_text_file(const std::string &path)
     return out;
 }
 
+bool is_valid_png_file(const std::string &path)
+{
+    if (path.empty()) return false;
+    struct stat st;
+    if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 8) return false;
+    FILE *f = fopen(path.c_str(), "rb");
+    if (!f) return false;
+    unsigned char hdr[8];
+    size_t n = fread(hdr, 1, sizeof(hdr), f);
+    fclose(f);
+    return ra2port::mod_menu::is_valid_png_header(hdr, n);
+}
+
+// Scans a directory for the largest valid .png file starting with prefix (case-insensitive).
+std::string find_largest_png_prefix(const std::string &dir, const std::string &prefix)
+{
+    if (dir.empty()) return "";
+    DIR *dp = opendir(dir.c_str());
+    if (!dp) return "";
+    std::string best;
+    long long best_size = -1;
+    while (struct dirent *ent = readdir(dp)) {
+        if (!ent->d_name[0] || strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+        std::string name = ent->d_name;
+        if (!ra2port::mod_menu::starts_with_icase(name, prefix) ||
+            !ra2port::mod_menu::ends_with_icase(name, ".png")) {
+            continue;
+        }
+        std::string full = dir + "/" + name;
+        struct stat st;
+        if (stat(full.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 8) continue;
+        if (static_cast<long long>(st.st_size) > best_size && is_valid_png_file(full)) {
+            best = full;
+            best_size = static_cast<long long>(st.st_size);
+        }
+    }
+    closedir(dp);
+    return best;
+}
+
+std::string find_dir_icase(const std::string &root, const std::string &rel)
+{
+    std::string cur = root;
+    size_t pos = 0;
+    std::string norm = ra2port::mod_menu::normalize_rel_slashes(rel);
+    while (pos <= norm.size()) {
+        size_t slash = norm.find('/', pos);
+        std::string part = (slash == std::string::npos) ? norm.substr(pos) : norm.substr(pos, slash - pos);
+        if (!part.empty()) {
+            cur = find_child_icase(cur, part);
+            if (cur.empty()) return "";
+        }
+        if (slash == std::string::npos) break;
+        pos = slash + 1;
+    }
+    struct stat st;
+    if (stat(cur.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return "";
+    return cur;
+}
+
 }  // namespace
 
 extern "C" char const *ra2port_mod_menu_bg_path(void)
@@ -95,15 +155,32 @@ extern "C" char const *ra2port_mod_menu_bg_path(void)
     std::vector<std::string> cands = ra2port::mod_menu::candidate_bg_paths(theme_folder);
     for (const std::string &rel : cands) {
         std::string hit = find_path_icase(root, rel);
-        if (!hit.empty()) {
+        if (is_valid_png_file(hit)) {
             cached_path = hit;
             fprintf(stderr, "mod: menu theme background %s\n", cached_path.c_str());
             return cached_path.c_str();
         }
     }
 
-    // Fallback: scan one level inside Resources/ for any subfolder containing MainMenu/mainmenubg.png
-    // (handles mods whose ClientDefinitions.ini points at a subfolder with spaces or alternate naming).
+    // Fallback: search for variant mainmenubg*.png files (skips 0-byte placeholders like RotE's).
+    std::vector<std::string> dirs;
+    std::string norm_theme = ra2port::mod_menu::normalize_rel_slashes(theme_folder);
+    if (!norm_theme.empty() && norm_theme.find("..") == std::string::npos) {
+        dirs.push_back("Resources/" + norm_theme + "/MainMenu");
+        dirs.push_back("Resources/" + norm_theme);
+    }
+    dirs.push_back("Resources/MainMenu");
+    dirs.push_back("Resources");
+    for (const std::string &drel : dirs) {
+        std::string hit = find_largest_png_prefix(find_dir_icase(root, drel), "mainmenubg");
+        if (!hit.empty()) {
+            cached_path = hit;
+            fprintf(stderr, "mod: menu theme background (variant) %s\n", cached_path.c_str());
+            return cached_path.c_str();
+        }
+    }
+
+    // Fallback: scan one level inside Resources/ for any subfolder containing valid mainmenubg*.png.
     std::string res_dir = find_child_icase(root, "Resources");
     if (!res_dir.empty()) {
         if (DIR *dp = opendir(res_dir.c_str())) {
@@ -112,9 +189,12 @@ extern "C" char const *ra2port_mod_menu_bg_path(void)
                 std::string sub = res_dir + "/" + ent->d_name;
                 struct stat st;
                 if (stat(sub.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) continue;
+                std::string mm_sub = find_child_icase(sub, "MainMenu");
                 std::string hit = find_path_icase(sub, "MainMenu/mainmenubg.png");
-                if (hit.empty()) hit = find_path_icase(sub, "mainmenubg.png");
-                if (!hit.empty()) {
+                if (!is_valid_png_file(hit)) hit = find_path_icase(sub, "mainmenubg.png");
+                if (!is_valid_png_file(hit) && !mm_sub.empty()) hit = find_largest_png_prefix(mm_sub, "mainmenubg");
+                if (!is_valid_png_file(hit)) hit = find_largest_png_prefix(sub, "mainmenubg");
+                if (is_valid_png_file(hit)) {
                     cached_path = hit;
                     fprintf(stderr, "mod: menu theme background (discovered) %s\n", cached_path.c_str());
                     break;
@@ -151,14 +231,34 @@ extern "C" char const *ra2port_mod_loading_bg_path(void)
     std::vector<std::string> cands = ra2port::mod_menu::candidate_loading_paths(theme_folder);
     for (const std::string &rel : cands) {
         std::string hit = find_path_icase(root, rel);
-        if (!hit.empty()) {
+        if (is_valid_png_file(hit)) {
             cached_path = hit;
             fprintf(stderr, "mod: loading screen background %s\n", cached_path.c_str());
             return cached_path.c_str();
         }
     }
 
-    // Fallback: scan one level inside Resources/ for any subfolder containing loadingscreen.png.
+    // Fallback: loading.png or loadingscreen*.png in theme/Resources folders.
+    std::vector<std::string> dirs;
+    std::string norm_theme = ra2port::mod_menu::normalize_rel_slashes(theme_folder);
+    if (!norm_theme.empty() && norm_theme.find("..") == std::string::npos) {
+        dirs.push_back("Resources/" + norm_theme);
+        dirs.push_back("Resources/" + norm_theme + "/MainMenu");
+    }
+    dirs.push_back("Resources");
+    dirs.push_back("Resources/MainMenu");
+    for (const std::string &drel : dirs) {
+        std::string dir_abs = find_dir_icase(root, drel);
+        std::string hit = find_path_icase(dir_abs, "loading.png");
+        if (!is_valid_png_file(hit)) hit = find_largest_png_prefix(dir_abs, "loadingscreen");
+        if (is_valid_png_file(hit)) {
+            cached_path = hit;
+            fprintf(stderr, "mod: loading screen background (variant) %s\n", cached_path.c_str());
+            return cached_path.c_str();
+        }
+    }
+
+    // Fallback: scan one level inside Resources/ for any subfolder containing valid loadingscreen*.png / loading.png.
     std::string res_dir = find_child_icase(root, "Resources");
     if (!res_dir.empty()) {
         if (DIR *dp = opendir(res_dir.c_str())) {
@@ -168,8 +268,10 @@ extern "C" char const *ra2port_mod_loading_bg_path(void)
                 struct stat st;
                 if (stat(sub.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) continue;
                 std::string hit = find_path_icase(sub, "loadingscreen.png");
-                if (hit.empty()) hit = find_path_icase(sub, "MainMenu/loadingscreen.png");
-                if (!hit.empty()) {
+                if (!is_valid_png_file(hit)) hit = find_path_icase(sub, "MainMenu/loadingscreen.png");
+                if (!is_valid_png_file(hit)) hit = find_path_icase(sub, "loading.png");
+                if (!is_valid_png_file(hit)) hit = find_largest_png_prefix(sub, "loadingscreen");
+                if (is_valid_png_file(hit)) {
                     cached_path = hit;
                     fprintf(stderr, "mod: loading screen background (discovered) %s\n", cached_path.c_str());
                     break;

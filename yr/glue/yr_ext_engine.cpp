@@ -203,7 +203,7 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 			}
 		}
 	}
-	for (int i = 0; i < Warheads.Count(); ++i) if (Warheads[i]) yr_ext_cache_warhead(Warheads[i], Warheads[i]->Name());
+	for (int i = 0; i < Warheads.Count(); ++i) if (Warheads[i]) yr_ext_cache_warhead_ex(Warheads[i], Warheads[i]->Name(), Warheads[i]->Modifier, ARMOR_COUNT);
 	for (int i = 0; i < BulletTypes.Count(); ++i) if (BulletTypes[i]) yr_ext_cache_bullet_type(BulletTypes[i], BulletTypes[i]->Name());
 	for (int i = 0; i < Weapons.Count(); ++i) if (Weapons[i]) yr_ext_cache_weapon_type(Weapons[i], Weapons[i]->Name());
 	yr_ext_source_release();

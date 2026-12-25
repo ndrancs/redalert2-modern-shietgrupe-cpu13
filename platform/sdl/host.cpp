@@ -2335,11 +2335,33 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
     // (nanoseconds); scripted fingers carry none.
     Uint64 now = SDL_GetTicks();
     if (f.timestamp && f.timestamp / 1000000 <= now) {
+        Uint64 lag = now - f.timestamp / 1000000;
+        // Drop stale touches queued during a long loading frame so they cannot
+        // fire phantom clicks once gameplay or a menu appears; let lifts for an
+        // already-tracked finger pass through so it never gets stuck.
+        if (!scripted && lag > 1500) {
+            bool tracked = false;
+            if (type != SDL_EVENT_FINGER_DOWN) {
+                uint64_t held[10];
+                int n = touch::finger_list(held, 10);
+                for (int i = 0; i < n; ++i) {
+                    if (held[i] == (uint64_t)f.fingerID) { tracked = true; break; }
+                }
+            }
+            if (!tracked) {
+                if (type != SDL_EVENT_FINGER_MOTION) {
+                    fprintf(stderr, "touch: dropped stale %s (%llu ms late)\n",
+                            type == SDL_EVENT_FINGER_DOWN ? "down" : type == SDL_EVENT_FINGER_UP ? "lift" : "cancel",
+                            (unsigned long long)lag);
+                }
+                return;
+            }
+        }
         // A touch read late (a long frame: loading, the first frame of a game) is logged
         // with its lag, so a gesture decided on these times can be checked (Scout1281).
-        if (type != SDL_EVENT_FINGER_MOTION && now - f.timestamp / 1000000 > 150)
+        if (type != SDL_EVENT_FINGER_MOTION && lag > 150)
             fprintf(stderr, "touch: %s read %llu ms late\n", type == SDL_EVENT_FINGER_DOWN ? "down" : "lift",
-                    (unsigned long long)(now - f.timestamp / 1000000));
+                    (unsigned long long)lag);
         now = f.timestamp / 1000000;
     }
     if (type != SDL_EVENT_FINGER_MOTION)

@@ -139,8 +139,11 @@ ConvertClass *load_or_find_palette(char const *filename)
 
 }  // namespace
 
+static int g_custom_foundation_logged = 0;
+
 void Yr_Mod_Building_Clear(void)
 {
+    g_custom_foundation_logged = 0;
     for (int i = 0; i < g_pal_cache_count; ++i) {
         if (g_pal_cache[i].convert) {
             delete g_pal_cache[i].convert;
@@ -281,8 +284,11 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
 
         btype->OccupyList = slot->occupy;
         btype->ExitList = slot->outline;
-        fprintf(stderr, "mod: custom foundation [%s] %dx%d (%d cells, %d outline)\n",
-                (char const *)btype->IniName, custom_w, custom_h, occ_count, out_count);
+        if (g_custom_foundation_logged < 5) {
+            ++g_custom_foundation_logged;
+            fprintf(stderr, "mod: custom foundation [%s] %dx%d (%d cells, %d outline)\n",
+                    (char const *)btype->IniName, custom_w, custom_h, occ_count, out_count);
+        }
     }
 
     if (buildup_time >= 0.0) slot->buildup_time = buildup_time;

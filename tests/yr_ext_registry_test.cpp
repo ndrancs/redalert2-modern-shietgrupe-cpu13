@@ -261,6 +261,30 @@ void test_attach_effect_and_shield_fields()
     }
 }
 
+void test_two_pass_and_percent_defaults()
+{
+    registries().armor_types.clear();
+    MapIni ini;
+    ini.put("ArmorTypes", "super3", "super2");   // forward reference
+    ini.put("ArmorTypes", "super2", "25%");      // literal percent default
+    ini.put("ArmorTypes", "immune", "0%");       // literal zero default
+    ini.put("ArmorTypes", "selfref", "selfref"); // self reference ignored
+    ini.put("ArmorTypes", "decval", "0.75");     // literal numeric default
+    int added = load_armor_types(ini, engine_names());
+    Enumerable<ArmorType> &armor = registries().armor_types;
+    CHECK(added == 5);
+    ArmorType *s2 = armor.find("super2");
+    ArmorType *s3 = armor.find("super3");
+    ArmorType *im = armor.find("immune");
+    ArmorType *sr = armor.find("selfref");
+    ArmorType *dv = armor.find("decval");
+    CHECK(s2 != nullptr && s2->has_default_percent && s2->default_percent > 0.249 && s2->default_percent < 0.251);
+    CHECK(s3 != nullptr && !s3->has_default_percent && s3->default_index >= 0 && &armor.at((size_t)s3->default_index) == s2);
+    CHECK(im != nullptr && im->has_default_percent && im->default_percent == 0.0);
+    CHECK(sr != nullptr && !sr->has_default_percent && sr->default_index == -1);
+    CHECK(dv != nullptr && dv->has_default_percent && dv->default_percent > 0.749 && dv->default_percent < 0.751);
+}
+
 }  // namespace
 
 int main()
@@ -272,6 +296,7 @@ int main()
     test_engine_update();
     test_ini_file();
     test_attach_effect_and_shield_fields();
+    test_two_pass_and_percent_defaults();
     if (failures) {
         std::fprintf(stderr, "yr ext registry: %d check(s) failed\n", failures);
         return 1;

@@ -176,6 +176,29 @@ inline std::vector<std::string> candidate_loading_paths(const std::string &theme
     return out;
 }
 
+// Returns true when bytes starts with the 8-byte PNG signature.
+inline bool is_valid_png_header(const unsigned char *bytes, size_t len)
+{
+    if (!bytes || len < 8) return false;
+    static const unsigned char kPngSig[8] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+    for (size_t i = 0; i < 8; ++i) {
+        if (bytes[i] != kPngSig[i]) return false;
+    }
+    return true;
+}
+
+inline bool starts_with_icase(const std::string &s, const std::string &prefix)
+{
+    if (s.size() < prefix.size()) return false;
+    return lower_ascii(s.substr(0, prefix.size())) == lower_ascii(prefix);
+}
+
+inline bool ends_with_icase(const std::string &s, const std::string &suffix)
+{
+    if (s.size() < suffix.size()) return false;
+    return lower_ascii(s.substr(s.size() - suffix.size())) == lower_ascii(suffix);
+}
+
 }  // namespace mod_menu
 }  // namespace ra2port
 

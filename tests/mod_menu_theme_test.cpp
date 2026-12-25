@@ -54,6 +54,18 @@ int main()
     assert(load_plain.size() == 3);
     assert(load_plain[0] == "Resources/loadingscreen.png");
 
+    const unsigned char good_png[8] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+    const unsigned char bad_png[8] = {0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46};
+    assert(is_valid_png_header(good_png, sizeof(good_png)));
+    assert(!is_valid_png_header(good_png, 4));
+    assert(!is_valid_png_header(bad_png, sizeof(bad_png)));
+    assert(!is_valid_png_header(nullptr, 8));
+
+    assert(starts_with_icase("MainMenuBG3.PNG", "mainmenubg"));
+    assert(!starts_with_icase("menu.png", "mainmenubg"));
+    assert(ends_with_icase("MainMenuBG3.PNG", ".png"));
+    assert(!ends_with_icase("MainMenuBG3.jpg", ".png"));
+
     std::puts("mod_menu_theme_test: all checks passed");
     return 0;
 }
