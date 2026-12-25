@@ -850,6 +850,21 @@ extern "C" int ra2port_top_dialog_controls(int (*r)[4], int max)
     }
     return n;
 }
+extern "C" int ra2port_menu_is_sidebar_only(void)
+{
+    Window *d = win((HWND)ra2port_top_dialog());
+    if (!d) return 0;
+    int interactive = 0;
+    for (HWND h : d->children) {
+        RECT rc;
+        Window *c = win(h);
+        if (!c || !c->visible || !GetWindowRect(h, &rc)) continue;
+        if (!strcasecmp(c->cls.c_str(), "STATIC")) continue;
+        ++interactive;
+        if (rc.left < 590) return 0;
+    }
+    return interactive > 0 ? 1 : 0;
+}
 // The centre of the topmost shown dialog's visible control with this id, in game pixels; 0 when
 // there is none (lane C22: input scripts click menu buttons by id, "@ctl=<id>", whatever the
 // screen size, as on the iOS Simulator).

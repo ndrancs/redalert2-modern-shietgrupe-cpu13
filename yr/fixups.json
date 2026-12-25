@@ -2229,6 +2229,12 @@
    "why": "Wave 10 (Phobos Weapon CanTarget/CanTargetHouses/health/veterancy/IronCurtained): enforce weapon targeting filter in Can_Fire."
   },
   {
+   "file": "src/object.cpp",
+   "old": "\t\t\t\t\tif (Class_Of()->UseLineTrail) {",
+   "new": "\t\t\t\t\tif (objclass != NULL && objclass->UseLineTrail) {",
+   "why": "Wave 12: guard NULL Class_Of() in ObjectClass::Unlimbo before reading UseLineTrail (fixes SIGSEGV fault=0x392 when BuildingLightClass::Unlimbo runs for HasSpotlight=yes buildings)."
+  },
+  {
    "file": "src/weapon.cpp",
    "old": "\t\tdouble gravity = Rule->Gravity;\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = Get_Floater_Gravity();\n\t\t}",
    "new": "\t\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n\t\tdouble gravity = YR_Ext_Bullet_Gravity(Bullet, Rule->Gravity, 0);\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = YR_Ext_Bullet_Gravity(Bullet, Get_Floater_Gravity(), 1);\n\t\t}",

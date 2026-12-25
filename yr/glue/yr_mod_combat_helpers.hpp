@@ -234,4 +234,17 @@ inline int select_no_ammo_weapon(int ammo, int no_ammo_amount, int no_ammo_weapo
     return -1;
 }
 
+// Ares SelfHealing helper: clamps healed HP to [strength, floor(max_strength * cap_fraction)].
+inline int compute_self_heal(int strength, int max_strength, int amount, double cap_fraction)
+{
+    if (strength <= 0 || max_strength <= 0 || amount <= 0) return strength;
+    if (cap_fraction <= 0.0) return strength;
+    if (cap_fraction > 1.0) cap_fraction = 1.0;
+    int cap = static_cast<int>(static_cast<double>(max_strength) * cap_fraction);
+    if (cap > max_strength) cap = max_strength;
+    if (strength >= cap) return strength;
+    int next = strength + amount;
+    return next > cap ? cap : next;
+}
+
 }  // namespace yr_mod_combat

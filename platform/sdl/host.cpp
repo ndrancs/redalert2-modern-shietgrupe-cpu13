@@ -73,6 +73,7 @@ extern "C" void ra2port_coverage_dump(void);      // port/src/run_progress.cpp (
 extern "C" uintptr_t ra2port_top_dialog(void);    // port/src/user32.cpp: the topmost shown dialog (0: none)
 extern "C" int ra2port_top_dialog_rect(int r[4]);   // its rectangle in game pixels (0: none; lane C16)
 extern "C" int ra2port_top_dialog_controls(int (*r)[4], int max);   // its visible controls' rectangles (lane C16)
+extern "C" int ra2port_menu_is_sidebar_only(void);
 extern "C" __attribute__((weak)) bool ra2port_presents_held(void);   // port/src/user32.cpp
 
 namespace {
@@ -3194,18 +3195,18 @@ std::string mod_menu_logo_for;
 SDL_Texture *mod_menu_logo_texture = nullptr;
 int mod_menu_logo_w = 0, mod_menu_logo_h = 0;
 
+bool mod_boot_loading()
+{
+    return !ra2port_menu_shown() && !ra2_enh_loading_shown() && !ra2port::movie_playing() &&
+           !ra2_enh_game_in_play() && pic_w == 800 && pic_h == 600;
+}
+
 bool mod_menu_sidebar_only()
 {
     if (!ra2port_menu_shown() || ra2_enh_loading_shown() || ra2port::movie_playing() || ra2_enh_game_in_play())
         return false;
     if (pic_w != 800 || pic_h != 600) return false;
-    int ctrl[64][4];
-    int nc = ra2port_top_dialog_controls(ctrl, 64);
-    if (nc <= 0) return false;
-    for (int i = 0; i < nc; ++i) {
-        if (ctrl[i][0] < 590) return false;
-    }
-    return true;
+    return ra2port_menu_is_sidebar_only() != 0;
 }
 
 void ensure_mod_menu_logo(const char *dir)
@@ -3237,7 +3238,8 @@ void ensure_mod_menu_logo(const char *dir)
 
 bool draw_mod_menu_bg(float density, bool dim)
 {
-    if ((!ra2port_menu_shown() && !ra2_enh_loading_shown()) || ra2port::movie_playing() || ra2_enh_game_in_play())
+    if ((!ra2port_menu_shown() && !ra2_enh_loading_shown() && !mod_boot_loading()) ||
+        ra2port::movie_playing() || ra2_enh_game_in_play())
         return false;
     const char *dir = ra2port::mod_dir();
     if (!dir || !*dir) return false;
@@ -3502,15 +3504,19 @@ void present_now(const void *pixels, int width, int height, int pitch)
                     SDL_RenderTexture(renderer, hd_texture, &src2, &to);
                 }
             }
-        } else if (texture && [&]() { bool so = mod_menu_sidebar_only(); if (!draw_mod_menu_bg(density, !so)) return false; if (so) {
-                SDL_FRect src = {628.0f, 0.0f, 172.0f, 600.0f};
-                SDL_FRect dst_strip = {dst.x + dst.w * (628.0f / 800.0f), dst.y, dst.w * (172.0f / 800.0f), dst.h};
-                SDL_RenderTexture(renderer, texture, &src, &dst_strip);
-                if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, &src, &dst_strip);
+        } else if (texture && [&]() { bool bl = mod_boot_loading(); bool so = !bl && mod_menu_sidebar_only(); if (!draw_mod_menu_bg(density, !so && !bl)) return false; if (bl || so) {
+                double avail_w = (double)dst.x + (double)dst.w;
+                if (so) {
+                    SDL_FRect src = {628.0f, 0.0f, 172.0f, 600.0f};
+                    SDL_FRect dst_strip = {dst.x + dst.w * (628.0f / 800.0f), dst.y, dst.w * (172.0f / 800.0f), dst.h};
+                    SDL_RenderTexture(renderer, texture, &src, &dst_strip);
+                    if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, &src, &dst_strip);
+                    avail_w = dst_strip.x;
+                }
                 if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
                     int ww = 0, wh = 0;
                     SDL_GetWindowSize(window, &ww, &wh);
-                    double avail_w = dst_strip.x;
+                    if (bl) avail_w = ww * density;
                     double max_w = avail_w * 0.72;
                     double max_h = wh * density * 0.36;
                     if (max_w > 1.0 && max_h > 1.0) {

@@ -101,6 +101,14 @@ int main()
     assert(select_no_ammo_weapon(2, 2, 1) == 1);
     assert(select_no_ammo_weapon(0, 0, -1) == -1);
 
+    // SelfHealing
+    assert(compute_self_heal(50, 100, 10, 1.0) == 60);
+    assert(compute_self_heal(95, 100, 10, 1.0) == 100);
+    assert(compute_self_heal(40, 100, 20, 0.5) == 50);
+    assert(compute_self_heal(60, 100, 20, 0.5) == 60);
+    assert(compute_self_heal(0, 100, 10, 1.0) == 0);
+    assert(compute_self_heal(50, 100, 0, 1.0) == 50);
+
     std::puts("yr_mod_combat_helpers_test: all checks passed");
     return 0;
 }

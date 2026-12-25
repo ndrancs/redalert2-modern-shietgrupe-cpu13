@@ -184,6 +184,21 @@ void Yr_Mod_Mount_Expansion_Mixes()
         if (RawFileClass(theme_mix).Is_Available()) {
             ra2port_add_mod_rename("THEMEMD.MIX", theme_mix);
         }
+        static const char *const kArchivePairs[][2] = {
+            {"AUDIOMD.BAG", "AUDIO%s.BAG"},
+            {"AUDIO.BAG",   "AUDIO%s.BAG"},
+            {"AUDIOMD.IDX", "AUDIO%s.IDX"},
+            {"AUDIO.IDX",   "AUDIO%s.IDX"},
+            {"AUDIOMD.MIX", "AUDIO%s.MIX"},
+            {"LANGMD.MIX",  "LANG%s.MIX"},
+        };
+        for (size_t a = 0; a < sizeof(kArchivePairs) / sizeof(kArchivePairs[0]); ++a) {
+            char alt_arch[64];
+            snprintf(alt_arch, sizeof(alt_arch), kArchivePairs[a][1], up);
+            if (RawFileClass(alt_arch).Is_Available() || CCFileClass(alt_arch).Is_Available(0)) {
+                ra2port_add_mod_rename(kArchivePairs[a][0], alt_arch);
+            }
+        }
     }
 }
 

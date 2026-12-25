@@ -89,6 +89,10 @@ struct TypeCombatData {
     double academy_veh_vet;
     double academy_air_vet;
     double academy_bld_vet;
+    int self_heal_amount;
+    double self_heal_rate;
+    double self_heal_max;
+    int cloakable_allowed;   // -1 unset, 0 false, 1 true
 };
 
 double g_berserk_rof_mult = 0.5;
@@ -218,6 +222,10 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->academy_veh_vet = 0.0;
     slot->academy_air_vet = 0.0;
     slot->academy_bld_vet = 0.0;
+    slot->self_heal_amount = 0;
+    slot->self_heal_rate = 0.0;
+    slot->self_heal_max = 1.0;
+    slot->cloakable_allowed = -1;
     return slot;
 }
 
@@ -260,6 +268,10 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     TechnoTypeClass const *pvet_type = NULL;
     TechnoTypeClass const *pelite_type = NULL;
     double acad_inf = 0.0, acad_veh = 0.0, acad_air = 0.0, acad_bld = 0.0;
+    int sh_amt = 0;
+    double sh_rate = 0.0;
+    double sh_max = 1.0;
+    int cloak_allow = -1;
 
     if (ini.Is_Present(sec, "ImmuneToEMP")) {
         buf[0] = '\0';
@@ -438,6 +450,27 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             if (acad_bld > 0.0) interesting = true;
         }
     }
+    if (ini.Is_Present(sec, "SelfHealing.Amount")) {
+        sh_amt = ini.Get_Int(sec, "SelfHealing.Amount", 0);
+        if (sh_amt > 0) interesting = true;
+    }
+    if (ini.Is_Present(sec, "SelfHealing.Rate")) {
+        sh_rate = ini.Get_Float(sec, "SelfHealing.Rate", 0.0);
+        if (sh_rate > 0.0) interesting = true;
+    }
+    if (ini.Is_Present(sec, "SelfHealing.Max")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SelfHealing.Max", "", buf, sizeof(buf));
+        sh_max = ini.Get_Float(sec, "SelfHealing.Max", 1.0);
+        if (strchr(buf, '%') && sh_max > 1.0) sh_max *= 0.01;
+        interesting = true;
+    }
+    if (ini.Is_Present(sec, "Cloakable.Allowed")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Cloakable.Allowed", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { cloak_allow = b; interesting = true; }
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -471,6 +504,10 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (acad_veh > 0.0) slot->academy_veh_vet = acad_veh;
     if (acad_air > 0.0) slot->academy_air_vet = acad_air;
     if (acad_bld > 0.0) slot->academy_bld_vet = acad_bld;
+    if (sh_amt > 0) slot->self_heal_amount = sh_amt;
+    if (sh_rate > 0.0) slot->self_heal_rate = sh_rate;
+    if (sh_max != 1.0) slot->self_heal_max = sh_max;
+    if (cloak_allow >= 0) slot->cloakable_allowed = cloak_allow;
 
     if (kind == 2 && ini.Is_Present(sec, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -991,5 +1028,28 @@ void Yr_Mod_Academy_Apply(TechnoClass *techno)
         if (best >= 2.0) techno->Veterancy.Set_Elite(true);
         else if (best >= 1.0) techno->Veterancy.Set_Veteran(true);
         else techno->Veterancy.Experience = (float)best;
+    }
+}
+
+void Yr_Mod_Self_Heal_Tick(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno || !techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    if (!tt) return;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    if (!tc) return;
+    if (tc->cloakable_allowed == 0 && techno->IsCloakable) {
+        techno->IsCloakable = false;
+    }
+    if (tc->self_heal_amount > 0 && tc->self_heal_rate > 0.0) {
+        int interval = (int)(tc->self_heal_rate * (double)TICKS_PER_MINUTE);
+        if (interval < 1) interval = 1;
+        if (Frame % interval == 0) {
+            int next = yr_mod_combat::compute_self_heal(techno->Strength, tt->MaxStrength,
+                                                        tc->self_heal_amount, tc->self_heal_max);
+            if (next > techno->Strength) {
+                techno->Strength = next;
+            }
+        }
     }
 }

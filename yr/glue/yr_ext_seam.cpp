@@ -155,6 +155,7 @@ void YR_Ext_Techno_AI_Tick(TechnoClass *techno)
 #endif
     { extern void Yr_Mod_Convert_Amphibious(TechnoClass *); Yr_Mod_Convert_Amphibious(techno); }
     { extern void Yr_Mod_Promote_Convert(TechnoClass *); Yr_Mod_Promote_Convert(techno); }
+    { extern void Yr_Mod_Self_Heal_Tick(TechnoClass *); Yr_Mod_Self_Heal_Tick(techno); }
     YR_Ext_Techno_AI(techno);
 #ifdef RA2_HAVE_ARES
     if (ares_on()) ares::attach_update(techno);
