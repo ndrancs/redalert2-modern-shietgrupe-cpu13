@@ -3448,6 +3448,66 @@
    "old": "\t} else {\n\t\tif (FrameTimer) {\n\t\t\tWait_Blit();\n\t\t\twhile (FrameTimer) {\n\t\t\t\tSleep(FrameTimer);\n\t\t\t}\n\t\t}\n\t}",
    "new": "\t} else {\n\t\tif (FrameTimer) {\n\t\t\tWait_Blit();\n\t\t\twhile (FrameTimer) {\n\t\t\t\tSleep(FrameTimer);\n\t\t\t}\n\t\t} else if (Options.GameSpeed == 0 && !Session.Play && !Session.Record) {\n\t\t\textern int Yr_Mod_Active();\n\t\t\tif (Yr_Mod_Active()) {\n\t\t\t\tstatic DWORD last_90tps = 0;\n\t\t\t\tDWORD now_ms = timeGetTime();\n\t\t\t\tDWORD elapsed_ms = now_ms - last_90tps;\n\t\t\t\tif (last_90tps != 0 && elapsed_ms < 11) {\n\t\t\t\t\tSleep(11 - elapsed_ms);\n\t\t\t\t\tnow_ms = timeGetTime();\n\t\t\t\t}\n\t\t\t\tlast_90tps = now_ms;\n\t\t\t}\n\t\t}\n\t}",
    "why": "Wave 8: smoothly pace max GameSpeed (0) to ~90 TPS (11 ms/frame) for active mods during live skirmish/campaign instead of spinning uncapped."
+  },
+  {
+   "file": "src/mixfile.cpp",
+   "old": "\treturn(false);\n}\n\n// FUNCTION: GAMEMD 0x005B4590",
+   "new": "\treturn(false);\n}\n\nstruct YrModAudioBagDesc {\n\tchar mix_filename[260];\n\tint idx_start;\n\tint idx_size;\n\tint bag_start;\n\tint bag_size;\n};\n\nint Yr_Mod_Mix_Enum_Audio_Bags(YrModAudioBagDesc * out, int max_count)\n{\n\tif (!out || max_count <= 0) return 0;\n\tCRCEngine crc_eng1;\n\tint idx_crc = crc_eng1(\"AUDIO.IDX\", 9);\n\tCRCEngine crc_eng2;\n\tint bag_crc = crc_eng2(\"AUDIO.BAG\", 9);\n\tSubBlock idx_key; idx_key.CRC = idx_crc;\n\tSubBlock bag_key; bag_key.CRC = bag_crc;\n\tint count = 0;\n\tMixFileClass * ptr = MixFileClass::List.First();\n\twhile (ptr->Is_Valid() && count < max_count) {\n\t\tif (ptr->Data == NULL && ptr->HeaderBuffer != NULL && ptr->Count > 0 && ptr->Filename != NULL) {\n\t\t\tSubBlock * idx_blk = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, idx_key);\n\t\t\tSubBlock * bag_blk = Binary_Search<SubBlock>(ptr->HeaderBuffer, ptr->Count, bag_key);\n\t\t\tif (idx_blk != NULL && bag_blk != NULL && idx_blk->Size >= 12 && bag_blk->Size > 0) {\n\t\t\t\tstrncpy(out[count].mix_filename, ptr->Filename, sizeof(out[count].mix_filename) - 1);\n\t\t\t\tout[count].mix_filename[sizeof(out[count].mix_filename) - 1] = '\\0';\n\t\t\t\tout[count].idx_start = idx_blk->Offset + ptr->DataStart;\n\t\t\t\tout[count].idx_size = idx_blk->Size;\n\t\t\t\tout[count].bag_start = bag_blk->Offset + ptr->DataStart;\n\t\t\t\tout[count].bag_size = bag_blk->Size;\n\t\t\t\t++count;\n\t\t\t}\n\t\t}\n\t\tptr = ptr->Next();\n\t}\n\treturn count;\n}\n\n// FUNCTION: GAMEMD 0x005B4590",
+   "why": "Wave 15 (Ares multi-bag audio): enumerate every non-resident MIX containing both AUDIO.IDX and AUDIO.BAG with raw file offsets."
+  },
+  {
+   "file": "src/wpaudio/audbag.cpp",
+   "old": "\treturn idx;\n\nfail:",
+   "new": "\t{ extern void Yr_Mod_Audio_Init(AudioIDXData *); Yr_Mod_Audio_Init(idx); }\n\treturn idx;\n\nfail:",
+   "why": "Wave 15 (Ares multi-bag + loose WAV audio): initialize extra mod/stock audio bags after primary AudioIDX loads."
+  },
+  {
+   "file": "src/wpaudio/audbag.cpp",
+   "old": "void AudioIDXData::Destroy(void)\n{",
+   "new": "void AudioIDXData::Destroy(void)\n{\n\t{ extern void Yr_Mod_Audio_Shutdown(); Yr_Mod_Audio_Shutdown(); }",
+   "why": "Wave 15: release extra mod audio bags and loose WAV state when AudioIDXData is destroyed."
+  },
+  {
+   "file": "src/wpaudio/audbag.cpp",
+   "old": "int __fastcall AudioIDXData::FindSampleIndex(char const * name)\n{\n\tAudioIDXEntry * found = (AudioIDXEntry *)bsearch(name, Samples, SampleCount, sizeof(AudioIDXEntry), (int (__cdecl *)(void const *, void const *))_strcmpi);",
+   "new": "int __fastcall AudioIDXData::FindSampleIndex(char const * name)\n{\n\t{\n\t\textern \"C\" int ra2port_mod_active();\n\t\tif (ra2port_mod_active()) {\n\t\t\textern int Yr_Mod_Audio_Find_Sample(AudioIDXData *, char const *);\n\t\t\treturn Yr_Mod_Audio_Find_Sample(this, name);\n\t\t}\n\t}\n\tAudioIDXEntry * found = (AudioIDXEntry *)bsearch(name, Samples, SampleCount, sizeof(AudioIDXEntry), (int (__cdecl *)(void const *, void const *))_strcmpi);",
+   "why": "Wave 15: route sample lookup across mod expansion bags, MIX .wav, primary bag, stock fallback bags, and loose disk .wav when a mod is active."
+  },
+  {
+   "file": "src/wpaudio/audbag.cpp",
+   "old": "char const * __fastcall AudioIDXData::GetSampleName(int index)\n{\n\tif (index < 0 || index >= SampleCount) {",
+   "new": "char const * __fastcall AudioIDXData::GetSampleName(int index)\n{\n\tif (index >= 0x100000) {\n\t\textern char const * Yr_Mod_Audio_Get_Sample_Name(int);\n\t\treturn Yr_Mod_Audio_Get_Sample_Name(index);\n\t}\n\tif (index < 0 || index >= SampleCount) {",
+   "why": "Wave 15: return sample name for extra bag and loose/MIX .wav sample indices."
+  },
+  {
+   "file": "src/wpaudio/audbag.cpp",
+   "old": "int __fastcall AudioIDXData::GetSampleSize(int index)\n{\n\tif (index < 0 || index >= SampleCount) {",
+   "new": "int __fastcall AudioIDXData::GetSampleSize(int index)\n{\n\tif (index >= 0x100000) {\n\t\textern int Yr_Mod_Audio_Get_Sample_Size(int);\n\t\treturn Yr_Mod_Audio_Get_Sample_Size(index);\n\t}\n\tif (index < 0 || index >= SampleCount) {",
+   "why": "Wave 15: return sample byte size for extra bag and loose/MIX .wav sample indices."
+  },
+  {
+   "file": "src/wpaudio/audbag.cpp",
+   "old": "AudioFormat * __fastcall AudioIDXData::GetSampleInformation(int index, AudioFormat * format)\n{\n\tAudioIDXEntry * entry = &Samples[index];",
+   "new": "AudioFormat * __fastcall AudioIDXData::GetSampleInformation(int index, AudioFormat * format)\n{\n\tif (index >= 0x100000) {\n\t\textern AudioFormat * Yr_Mod_Audio_Get_Sample_Info(int, AudioFormat *);\n\t\treturn Yr_Mod_Audio_Get_Sample_Info(index, format);\n\t}\n\tAudioIDXEntry * entry = &Samples[index];",
+   "why": "Wave 15: return AudioFormat for extra bag and loose/MIX .wav sample indices."
+  },
+  {
+   "file": "src/wpaudio/audbag.cpp",
+   "old": "int __fastcall AudioIDXData::OpenSample(int index)\n{\n\tAudioIDXEntry * entry = &Samples[index];",
+   "new": "int __fastcall AudioIDXData::OpenSample(int index)\n{\n\tif (index >= 0x100000) {\n\t\textern int Yr_Mod_Audio_Open_Sample(AudioIDXData *, int);\n\t\treturn Yr_Mod_Audio_Open_Sample(this, index);\n\t}\n\tAudioIDXEntry * entry = &Samples[index];",
+   "why": "Wave 15: open extra bag or loose/MIX .wav sample stream for playback."
+  },
+  {
+   "file": "src/wpaudio/audevent.cpp",
+   "old": "\t\tif (index != -1) {\n\t\t\tSampleIndex[NumSamples] = index;\n\t\t\tNumSamples++;\n\t\t\treturn 1;\n\t\t}\n\t\tDebugString(\"Missing sample %s\\n\", sample);\n\t\tSamplesOK = 0;",
+   "new": "\t\textern \"C\" int ra2port_mod_active();\n\t\tif (index != -1) {\n\t\t\tSampleIndex[NumSamples] = index;\n\t\t\tNumSamples++;\n\t\t\tif (ra2port_mod_active()) {\n\t\t\t\tSamplesOK = 1;\n\t\t\t}\n\t\t\treturn 1;\n\t\t}\n\t\tDebugString(\"Missing sample %s\\n\", sample);\n\t\tif (!ra2port_mod_active() || NumSamples == 0) {\n\t\t\tSamplesOK = 0;\n\t\t}",
+   "why": "Wave 15: in mod mode, do not let one missing sample variant silence valid samples in the same VocEvent."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tFree_Vocs();\n\tFUN_007510D0(voc_ini);",
+   "new": "\tFree_Vocs();\n\tFUN_007510D0(voc_ini);\n\t{ extern void Yr_Mod_Audio_Log_Summary(); Yr_Mod_Audio_Log_Summary(); }",
+   "why": "Wave 15: log mod audio resolution summary (mod_bag, primary, stock_bag, wav, missing) after reading SOUNDMD.INI."
   }
  ]
 }

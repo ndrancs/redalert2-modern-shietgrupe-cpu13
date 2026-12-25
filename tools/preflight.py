@@ -72,6 +72,7 @@ TESTS = [
     dict(name='yr_mod_sides_helpers_test'),
     dict(name='yr_mod_combat_helpers_test'),
     dict(name='yr_mod_sw_helpers_test'),
+    dict(name='yr_mod_audio_helpers_test'),
     dict(name='mod_menu_theme_test'),
     dict(name='yr_ext_map_test'),
     dict(name='yr_ext_save_test'),
