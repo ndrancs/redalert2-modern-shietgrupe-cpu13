@@ -865,6 +865,44 @@ extern "C" int ra2port_menu_is_sidebar_only(void)
     }
     return interactive > 0 ? 1 : 0;
 }
+extern "C" int ra2port_menu_sidebar_buttons(int *ids, int (*rects)[4], int *states, int max_out, int *is_main_menu)
+{
+    if (is_main_menu) *is_main_menu = 0;
+    Window *d = win((HWND)ra2port_top_dialog());
+    if (!d) return 0;
+    bool main_menu = false;
+    for (HWND h : d->children) {
+        Window *c = win(h);
+        if (c && c->visible && c->id == 0x3EE) { main_menu = true; break; }
+    }
+    if (is_main_menu) *is_main_menu = main_menu ? 1 : 0;
+    int n = 0;
+    for (HWND h : d->children) {
+        RECT rc;
+        Window *c = win(h);
+        if (n >= max_out || !c || !c->visible || !GetWindowRect(h, &rc)) continue;
+        if (!strcasecmp(c->cls.c_str(), "STATIC")) continue;
+        int w = rc.right - rc.left;
+        int hh = rc.bottom - rc.top;
+        if (w <= 0 || hh <= 0) continue;
+        if (ids) ids[n] = (int)c->id;
+        if (rects) {
+            rects[n][0] = rc.left;
+            rects[n][1] = rc.top;
+            rects[n][2] = w;
+            rects[n][3] = hh;
+        }
+        if (states) {
+            int st = 0;
+            if (c->pushed) st |= 1;
+            if (cursor.x >= rc.left && cursor.x < rc.right && cursor.y >= rc.top && cursor.y < rc.bottom) st |= 2;
+            if (!c->enabled) st |= 4;
+            states[n] = st;
+        }
+        ++n;
+    }
+    return n;
+}
 // The centre of the topmost shown dialog's visible control with this id, in game pixels; 0 when
 // there is none (lane C22: input scripts click menu buttons by id, "@ctl=<id>", whatever the
 // screen size, as on the iOS Simulator).

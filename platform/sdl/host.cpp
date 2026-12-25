@@ -74,6 +74,7 @@ extern "C" uintptr_t ra2port_top_dialog(void);    // port/src/user32.cpp: the to
 extern "C" int ra2port_top_dialog_rect(int r[4]);   // its rectangle in game pixels (0: none; lane C16)
 extern "C" int ra2port_top_dialog_controls(int (*r)[4], int max);   // its visible controls' rectangles (lane C16)
 extern "C" int ra2port_menu_is_sidebar_only(void);
+extern "C" int ra2port_menu_sidebar_buttons(int *ids, int (*rects)[4], int *states, int max_out, int *is_main_menu);
 extern "C" __attribute__((weak)) bool ra2port_presents_held(void);   // port/src/user32.cpp
 
 namespace {
@@ -3226,6 +3227,143 @@ std::string mod_loading_bg_for;
 SDL_Texture *mod_loading_bg_texture = nullptr;
 int mod_loading_bg_w = 0, mod_loading_bg_h = 0;
 
+struct ModMenuButtonTex {
+    SDL_Texture *tex = nullptr;
+    int w = 0, h = 0;
+};
+int mod_menu_btns_state = 0;  // 0: not loaded, 1: ready, 2: absent
+std::string mod_menu_btns_for;
+ModMenuButtonTex mod_menu_btn_tex[ra2port::mod_menu::BTN_COUNT][2];
+unsigned char mod_menu_accent[3] = {220, 190, 96};
+
+void ensure_mod_menu_buttons(const char *dir)
+{
+    if (!dir || !*dir) return;
+    if (mod_menu_btns_state != 0 && mod_menu_btns_for == dir) return;
+    for (int i = 0; i < ra2port::mod_menu::BTN_COUNT; ++i) {
+        for (int s = 0; s < 2; ++s) {
+            if (mod_menu_btn_tex[i][s].tex) {
+                SDL_DestroyTexture(mod_menu_btn_tex[i][s].tex);
+                mod_menu_btn_tex[i][s].tex = nullptr;
+            }
+            mod_menu_btn_tex[i][s].w = 0;
+            mod_menu_btn_tex[i][s].h = 0;
+        }
+    }
+    mod_menu_btns_for = dir;
+    mod_menu_btns_state = 2;
+    mod_menu_accent[0] = 220;
+    mod_menu_accent[1] = 190;
+    mod_menu_accent[2] = 96;
+    ra2port_mod_menu_accent_rgb(&mod_menu_accent[0], &mod_menu_accent[1], &mod_menu_accent[2]);
+
+    int loaded = 0;
+    for (int i = 0; i < ra2port::mod_menu::BTN_COUNT; ++i) {
+        for (int s = 0; s < 2; ++s) {
+            const char *path = ra2port_mod_menu_button_path(i, s);
+            if (!path || !*path) continue;
+            SDL_Surface *surf = SDL_LoadPNG(path);
+            if (!surf) continue;
+            SDL_Texture *t = SDL_CreateTextureFromSurface(renderer, surf);
+            int w = surf->w, h = surf->h;
+            SDL_DestroySurface(surf);
+            if (!t || w <= 0 || h <= 0) {
+                if (t) SDL_DestroyTexture(t);
+                continue;
+            }
+            SDL_SetTextureScaleMode(t, SDL_SCALEMODE_LINEAR);
+            SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+            mod_menu_btn_tex[i][s].tex = t;
+            mod_menu_btn_tex[i][s].w = w;
+            mod_menu_btn_tex[i][s].h = h;
+            if (s == 0) ++loaded;
+        }
+    }
+    if (loaded > 0) {
+        mod_menu_btns_state = 1;
+        fprintf(stderr, "host: mod menu button textures ready (%d buttons)\n", loaded);
+    }
+}
+
+bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use_hd, const SDL_FRect &dst)
+{
+    const char *dir = ra2port::mod_dir();
+    if (!dir || !*dir) return false;
+    ensure_mod_menu_buttons(dir);
+    if (mod_menu_btns_state != 1) return false;
+
+    int ids[24] = {};
+    int rects[24][4] = {};
+    int states[24] = {};
+    int is_main = 0;
+    int count = ra2port_menu_sidebar_buttons(ids, rects, states, 24, &is_main);
+    if (count <= 0) return false;
+
+    int matched = 0;
+    for (int i = 0; i < count; ++i) {
+        int kind = ra2port::mod_menu::map_yr_button_to_menu_kind(ids[i], is_main != 0);
+        if (kind >= 0 && mod_menu_btn_tex[kind][0].tex) ++matched;
+    }
+    if (matched < 2) return false;
+
+    // Sleek dark translucent glass sidebar panel aligned to YR's right button column,
+    // replacing the stock Yuri metallic sidebar slab while keeping every button hitbox exact.
+    float sx = dst.w / 800.0f;
+    float sy = dst.h / 600.0f;
+    SDL_FRect panel = {dst.x + 632.0f * sx, dst.y, 168.0f * sx, dst.h};
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 10, 12, 16, 182);
+    SDL_RenderFillRect(renderer, &panel);
+
+    SDL_FRect edge = {panel.x, panel.y, SDL_max(2.0f, 2.0f * sx), panel.h};
+    SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 160);
+    SDL_RenderFillRect(renderer, &edge);
+
+    for (int i = 0; i < count; ++i) {
+        SDL_FRect b_dst = {dst.x + rects[i][0] * sx, dst.y + rects[i][1] * sy,
+                           rects[i][2] * sx, rects[i][3] * sy};
+        int kind = ra2port::mod_menu::map_yr_button_to_menu_kind(ids[i], is_main != 0);
+        bool active = (states[i] & 3) != 0;
+        if (kind >= 0 && mod_menu_btn_tex[kind][0].tex) {
+            const ModMenuButtonTex &bt = (active && mod_menu_btn_tex[kind][1].tex)
+                ? mod_menu_btn_tex[kind][1] : mod_menu_btn_tex[kind][0];
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, active ? 140 : 88);
+            SDL_RenderFillRect(renderer, &b_dst);
+            if (active) {
+                SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 210);
+                SDL_RenderRect(renderer, &b_dst);
+            } else {
+                SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 70);
+                SDL_RenderRect(renderer, &b_dst);
+            }
+            float pad_x = b_dst.w * 0.05f;
+            float pad_y = b_dst.h * 0.06f;
+            float avail_w = SDL_max(1.0f, b_dst.w - 2.0f * pad_x);
+            float avail_h = SDL_max(1.0f, b_dst.h - 2.0f * pad_y);
+            float fit = SDL_min(avail_w / (float)bt.w, avail_h / (float)bt.h);
+            float tw = bt.w * fit;
+            float th = bt.h * fit;
+            SDL_FRect tex_dst = {b_dst.x + (b_dst.w - tw) * 0.5f,
+                                 b_dst.y + (b_dst.h - th) * 0.5f, tw, th};
+            SDL_RenderTexture(renderer, bt.tex, nullptr, &tex_dst);
+        } else {
+            // Unmapped buttons (e.g. Single Player, Play Red Alert 2): composite only their exact
+            // native button rectangle so their real text stays readable without the stock sidebar slab.
+            SDL_FRect src = {(float)rects[i][0], (float)rects[i][1],
+                             (float)rects[i][2], (float)rects[i][3]};
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+            SDL_RenderTexture(renderer, game_tex, &src, &b_dst);
+            if (use_hd && game_hd) SDL_RenderTexture(renderer, game_hd, &src, &b_dst);
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2],
+                                   active ? 210 : 95);
+            SDL_RenderRect(renderer, &b_dst);
+        }
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    return true;
+}
+
 bool mod_boot_loading()
 {
     return !ra2port_menu_shown() && !ra2_enh_loading_shown() && !ra2port::movie_playing() &&
@@ -3625,10 +3763,12 @@ void present_now(const void *pixels, int width, int height, int pitch)
                 bool so = mod_menu_sidebar_only();
                 if (!draw_mod_menu_bg(density, !so)) return false;
                 if (so) {
-                    SDL_FRect src = {628.0f, 0.0f, 172.0f, 600.0f};
-                    SDL_FRect dst_strip = {dst.x + dst.w * (628.0f / 800.0f), dst.y, dst.w * (172.0f / 800.0f), dst.h};
-                    SDL_RenderTexture(renderer, texture, &src, &dst_strip);
-                    if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, &src, &dst_strip);
+                    if (!draw_mod_menu_sidebar(texture, hd_texture, hd_shown, dst)) {
+                        SDL_FRect src = {628.0f, 0.0f, 172.0f, 600.0f};
+                        SDL_FRect dst_strip = {dst.x + dst.w * (628.0f / 800.0f), dst.y, dst.w * (172.0f / 800.0f), dst.h};
+                        SDL_RenderTexture(renderer, texture, &src, &dst_strip);
+                        if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, &src, &dst_strip);
+                    }
                 } else {
                     SDL_RenderTexture(renderer, texture, nullptr, &dst);
                     if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);

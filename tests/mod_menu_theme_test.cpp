@@ -66,6 +66,60 @@ int main()
     assert(ends_with_icase("MainMenuBG3.PNG", ".png"));
     assert(!ends_with_icase("MainMenuBG3.jpg", ".png"));
 
+    // MainMenu.ini button texture parsing (Wave 28): self-labeled PNG buttons vs blank frames.
+    const std::string self_labeled_ini =
+        "[btnNewCampaign]\n"
+        ";Text=New Campaign\n"
+        "IdleTexture=MainMenu/campaignbutton.png\n"
+        "HoverTexture=MainMenu/campaignbutton_c.png\n"
+        "[btnSkirmish]\n"
+        "IdleTexture=MainMenu/skirmish.png\n"
+        "HoverTexture=MainMenu/skirmish_c.png\n"
+        "[btnOptions]\n"
+        "IdleTexture=MainMenu/options.png\n"
+        "HoverTexture=MainMenu/options_c.png\n"
+        "[btnExit]\n"
+        "IdleTexture=MainMenu/exitbutton.png\n"
+        "HoverTexture=MainMenu/exitbutton_c.png\n";
+    MenuButtonSpec specs[BTN_COUNT];
+    parse_main_menu_buttons(self_labeled_ini, specs);
+    assert(specs[BTN_CAMPAIGN].idle_rel == "MainMenu/campaignbutton.png");
+    assert(specs[BTN_CAMPAIGN].hover_rel == "MainMenu/campaignbutton_c.png");
+    assert(!specs[BTN_CAMPAIGN].has_explicit_text);
+    assert(is_self_labeled_button_texture(specs[BTN_CAMPAIGN]));
+    assert(is_self_labeled_button_texture(specs[BTN_SKIRMISH]));
+    assert(is_self_labeled_button_texture(specs[BTN_OPTIONS]));
+    assert(is_self_labeled_button_texture(specs[BTN_EXIT]));
+
+    // Blank frame + explicit Text= must NOT be treated as self-labeled (preserves native labels).
+    const std::string blank_frame_ini =
+        "[btnSkirmish]\n"
+        "Text=Skirmish\n"
+        "IdleTexture=MainMenu/button.png\n"
+        "HoverTexture=MainMenu/button_c.png\n"
+        "[btnOptions]\n"
+        "IdleTexture=MainMenu/button.png\n";
+    MenuButtonSpec blank_specs[BTN_COUNT];
+    parse_main_menu_buttons(blank_frame_ini, blank_specs);
+    assert(blank_specs[BTN_SKIRMISH].has_explicit_text);
+    assert(!is_self_labeled_button_texture(blank_specs[BTN_SKIRMISH]));
+    assert(!is_self_labeled_button_texture(blank_specs[BTN_OPTIONS]));
+    assert(is_generic_button_frame_name("MainMenu/Button.PNG"));
+    assert(!is_generic_button_frame_name("MainMenu/skirmish.png"));
+
+    // YR sidebar button ID -> CnCNet button kind mapping.
+    assert(map_yr_button_to_menu_kind(0x683, true) == -1); // Single Player stays native
+    assert(map_yr_button_to_menu_kind(0x7F5E, true) == -1); // Play RA2 toggle stays native
+    assert(map_yr_button_to_menu_kind(0x684, true) == BTN_ONLINE);
+    assert(map_yr_button_to_menu_kind(0x578, true) == BTN_LAN);
+    assert(map_yr_button_to_menu_kind(0x686, true) == BTN_EXTRAS);
+    assert(map_yr_button_to_menu_kind(0x55C, true) == BTN_OPTIONS);
+    assert(map_yr_button_to_menu_kind(0x3EE, true) == BTN_EXIT);
+    assert(map_yr_button_to_menu_kind(0x688, false) == BTN_CAMPAIGN);
+    assert(map_yr_button_to_menu_kind(0x689, false) == BTN_LOAD_GAME);
+    assert(map_yr_button_to_menu_kind(0x579, false) == BTN_SKIRMISH);
+    assert(map_yr_button_to_menu_kind(0x686, false) == BTN_BACK);
+
     std::puts("mod_menu_theme_test: all checks passed");
     return 0;
 }

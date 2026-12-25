@@ -41,6 +41,8 @@ final class ModsCatalog {
         String requires = "";
         /** The requirement names this build does not provide (empty: it can run). */
         final List<String> missing = new ArrayList<>();
+        /** File integrity / placement warnings (empty when healthy; never includes full paths). */
+        final List<String> issues = new ArrayList<>();
         /** Whether the mod's Game= allows the game the list was asked about. */
         boolean runsHere = true;
         /** Whether Game= was a value the catalog understands (an unknown one runs nowhere). */
@@ -80,7 +82,7 @@ final class ModsCatalog {
                 boolean listed = false;
                 for (Entry e : out) listed = listed || e.folder.equalsIgnoreCase(child.getName());
                 if (listed) continue;
-                Entry entry = read(child, phobos, ares);
+                Entry entry = read(child, gameDir, phobos, ares);
                 entry.gameKnown = knownGame(entry.game);
                 entry.runsHere = runsIn(entry.game, yuri);
                 out.add(entry);
@@ -192,8 +194,11 @@ final class ModsCatalog {
                     .append(" requires=").append(entry.requires.isEmpty() ? "-" : entry.requires)
                     .append(" needs_layer=").append(entry.needsExtension() ? "yes" : "no")
                     .append(" runs_here=").append(entry.runsHere ? "yes" : "no")
-                    .append(" missing=").append(entry.missing.isEmpty() ? "none" : joinNames(entry.missing))
-                    .append('\n');
+                    .append(" missing=").append(entry.missing.isEmpty() ? "none" : joinNames(entry.missing));
+            if (!entry.issues.isEmpty()) {
+                text.append(" issues=").append(joinNames(entry.issues));
+            }
+            text.append('\n');
         }
         text.append("pending mod archives (.zip): ").append(pendingZips).append('\n');
         return text.toString();
@@ -209,7 +214,7 @@ final class ModsCatalog {
         return text.toString();
     }
 
-    private static Entry read(File folder, boolean phobos, boolean ares) {
+    private static Entry read(File folder, File gameDir, boolean phobos, boolean ares) {
         Entry entry = new Entry(folder.getName());
         entry.path = folder;
         File root = realRoot(folder);
@@ -224,7 +229,224 @@ final class ModsCatalog {
                 containsAnyCase(root, "ares.dll"), containsAnyCase(root, "phobos.dll"));
         entry.needsLayer = names(entry.requires, "phobos") || names(entry.requires, "ares");
         for (String name : requirementNames(entry.requires)) if (!offered(name, phobos, ares)) entry.missing.add(name);
+        auditHealth(entry, root, gameDir);
         return entry;
+    }
+
+    /** Known intentional 0-byte stub overrides mods ship to silence stock archives. */
+    private static boolean isIntentionalZeroMix(String lowerName) {
+        return lowerName.equals("movies01.mix") || lowerName.equals("movmd03.mix")
+                || lowerName.equals("maps01.mix") || lowerName.equals("mapsmd03.mix")
+                || lowerName.equals("multi.mix") || lowerName.equals("multimd.mix")
+                || lowerName.equals("cache.mix") || lowerName.equals("cachemd.mix")
+                || lowerName.equals("local.mix") || lowerName.equals("localmd.mix")
+                || lowerName.equals("ra2.mix") || lowerName.equals("ra2md.mix")
+                || lowerName.equals("language.mix") || lowerName.equals("langmd.mix");
+    }
+
+    private static boolean isModPayloadFile(String lowerName) {
+        if (lowerName.equals("mod.ini")) return false;
+        return lowerName.endsWith(".mix") || lowerName.endsWith(".ini") || lowerName.endsWith(".csf");
+    }
+
+    private static boolean dirHasModPayload(File dir) {
+        File[] children = dir == null ? null : dir.listFiles();
+        if (children == null) return false;
+        for (File f : children) {
+            String low = f.getName().toLowerCase(Locale.ROOT);
+            if (f.isFile() && isModPayloadFile(low)) return true;
+            if (f.isDirectory() && (low.equals("ini") || low.equals("resources"))) return true;
+        }
+        return false;
+    }
+
+    /** Resolves a relative slash-separated path under `root` case-insensitively. */
+    private static File resolveRelativeAnyCase(File root, String rel) {
+        if (root == null || rel == null || rel.isEmpty()) return null;
+        String norm = rel.replace('\\', '/');
+        File cur = root;
+        for (String part : norm.split("/")) {
+            String p = part.trim();
+            if (p.isEmpty() || p.equals(".")) continue;
+            if (p.equals("..")) return null;
+            cur = childNamed(cur, p);
+            if (cur == null) return null;
+        }
+        return cur;
+    }
+
+    /** Checks a single unencrypted MIX archive header for obvious truncation/corruption. */
+    static String inspectMixFile(File file) {
+        if (file == null || !file.isFile()) return null;
+        String name = file.getName();
+        String low = name.toLowerCase(Locale.ROOT);
+        long len = file.length();
+        if (len == 0) {
+            return isIntentionalZeroMix(low) ? null : (name + " is empty (0 B)");
+        }
+        if (len < 6) {
+            return name + " is truncated (" + len + " B)";
+        }
+        byte[] hdr = new byte[10];
+        int n = 0;
+        try (FileInputStream in = new FileInputStream(file)) {
+            while (n < hdr.length) {
+                int r = in.read(hdr, n, hdr.length - n);
+                if (r < 0) break;
+                n += r;
+            }
+        } catch (IOException ignored) {
+            return null;
+        }
+        if (n < 6) return name + " is truncated";
+        int first = (hdr[0] & 0xFF) | ((hdr[1] & 0xFF) << 8);
+        long count;
+        long dataSize;
+        long hdrEnd;
+        if (first == 0) {
+            if (n < 10) return name + " is truncated";
+            long flags = (hdr[0] & 0xFFL) | ((hdr[1] & 0xFFL) << 8)
+                    | ((hdr[2] & 0xFFL) << 16) | ((hdr[3] & 0xFFL) << 24);
+            if ((flags & 0x00020000L) != 0) return null; // encrypted MIX: header cannot be read plaintext
+            count = (hdr[4] & 0xFFL) | ((hdr[5] & 0xFFL) << 8);
+            dataSize = (hdr[6] & 0xFFL) | ((hdr[7] & 0xFFL) << 8)
+                    | ((hdr[8] & 0xFFL) << 16) | ((hdr[9] & 0xFFL) << 24);
+            hdrEnd = 10L + count * 12L;
+        } else {
+            count = first;
+            dataSize = (hdr[2] & 0xFFL) | ((hdr[3] & 0xFFL) << 8)
+                    | ((hdr[4] & 0xFFL) << 16) | ((hdr[5] & 0xFFL) << 24);
+            hdrEnd = 6L + count * 12L;
+        }
+        if (count == 0 || hdrEnd > len) {
+            return name + " has a corrupt or truncated MIX header";
+        }
+        long expected = hdrEnd + dataSize;
+        // Allow small XCC Mixer compaction slack (<1 MB and >=95% present) while flagging partial transfers.
+        if (expected > len + 1024L * 1024L && len * 100L < expected * 95L) {
+            long gotMb = len / (1024L * 1024L);
+            long expMb = expected / (1024L * 1024L);
+            return name + " is truncated (" + gotMb + " MB of " + expMb + " MB)";
+        }
+        return null;
+    }
+
+    /**
+     * Generic mod file health audit (no Android APIs, no full paths): flags empty/truncated
+     * .mix archives, misplaced nested folders (e.g. alongside .nomedia), empty INI/MPMaps files,
+     * and missing base-game files listed in ClientDefinitions.ini RequiredFiles=.
+     */
+    static void auditHealth(Entry entry, File root, File gameDir) {
+        if (entry == null || root == null || !root.isDirectory()) return;
+        File[] children = root.listFiles();
+        if (children == null) return;
+
+        boolean hasPayload = false;
+        File nestedCandidate = null;
+        int mixIssues = 0;
+        for (File f : children) {
+            String name = f.getName();
+            if (name.startsWith(".")) continue;
+            String low = name.toLowerCase(Locale.ROOT);
+            if (f.isFile()) {
+                if (isModPayloadFile(low)) hasPayload = true;
+                if (low.endsWith(".mix")) {
+                    String err = inspectMixFile(f);
+                    if (err != null) {
+                        if (mixIssues < 4) entry.issues.add(err);
+                        ++mixIssues;
+                    }
+                }
+            } else if (f.isDirectory()) {
+                if (low.equals("ini") || low.equals("resources")) hasPayload = true;
+                if (nestedCandidate == null && dirHasModPayload(f)) nestedCandidate = f;
+            }
+        }
+        if (mixIssues > 4) {
+            entry.issues.add((mixIssues - 4) + " more .mix file issue(s)");
+        }
+        if (!hasPayload && nestedCandidate != null) {
+            entry.issues.add("mod files are nested inside '" + nestedCandidate.getName() + "/'");
+            return;
+        }
+
+        // Check INI/ for 0-byte .ini files (e.g. truncated MPMaps.ini / SPMaps.ini).
+        File iniDir = childNamed(root, "INI");
+        if (iniDir != null && iniDir.isDirectory()) {
+            File[] iniFiles = iniDir.listFiles();
+            if (iniFiles != null) {
+                int emptyInis = 0;
+                for (File f : iniFiles) {
+                    if (f.isFile() && f.getName().toLowerCase(Locale.ROOT).endsWith(".ini") && f.length() == 0) {
+                        if (emptyInis < 2) entry.issues.add("INI/" + f.getName() + " is empty (0 B)");
+                        ++emptyInis;
+                    }
+                }
+                if (emptyInis > 2) entry.issues.add((emptyInis - 2) + " more empty INI file(s)");
+            }
+        }
+
+        // Check CnCNet ClientDefinitions.ini [Settings] MPMapsPath= and RequiredFiles=.
+        File clientDefs = resolveRelativeAnyCase(root, "Resources/ClientDefinitions.ini");
+        if (clientDefs != null && clientDefs.isFile()) {
+            String text = readText(clientDefs);
+            String mpMaps = readIniValue(text, "Settings", "MPMapsPath");
+            if (mpMaps.isEmpty()) mpMaps = "INI/MPMaps.ini";
+            File mpFile = resolveRelativeAnyCase(root, mpMaps);
+            if (mpFile == null || !mpFile.isFile()) {
+                entry.issues.add("missing client maps list (" + mpMaps + ")");
+            } else if (mpFile.length() == 0) {
+                // Only add if INI/ check didn't already report this exact file.
+                String already = "INI/" + mpFile.getName() + " is empty (0 B)";
+                if (!entry.issues.contains(already)) {
+                    entry.issues.add(mpMaps + " is empty (0 B)");
+                }
+            }
+            if (gameDir != null && gameDir.isDirectory()) {
+                String req = readIniValue(text, "Settings", "RequiredFiles");
+                if (!req.isEmpty()) {
+                    int missingReq = 0;
+                    for (String part : req.split(",")) {
+                        String reqName = part.trim();
+                        if (reqName.isEmpty()) continue;
+                        String lowReq = reqName.toLowerCase(Locale.ROOT);
+                        if (lowReq.endsWith(".dll")) continue; // Windows-only DLLs not needed on Android
+                        File inGame = childNamed(gameDir, reqName);
+                        File inMod = childNamed(root, reqName);
+                        boolean ok = (inGame != null && inGame.isFile() && inGame.length() > 0)
+                                || (inMod != null && inMod.isFile() && inMod.length() > 0);
+                        if (!ok) {
+                            if (missingReq < 2) entry.issues.add("missing base file " + reqName);
+                            ++missingReq;
+                        }
+                    }
+                    if (missingReq > 2) entry.issues.add((missingReq - 2) + " more missing base file(s)");
+                }
+            }
+        }
+    }
+
+    private static String readIniValue(String text, String targetSection, String targetKey) {
+        if (text == null || text.isEmpty()) return "";
+        String section = "";
+        for (String raw : text.split("\r?\n")) {
+            String line = raw;
+            if (!line.isEmpty() && line.charAt(0) == '\uFEFF') line = line.substring(1);
+            int semi = line.indexOf(';');
+            if (semi >= 0) line = line.substring(0, semi);
+            line = line.trim();
+            if (line.isEmpty()) continue;
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.substring(1, line.length() - 1).trim();
+                continue;
+            }
+            if (!section.equalsIgnoreCase(targetSection)) continue;
+            int eq = line.indexOf('=');
+            if (eq <= 0) continue;
+            String key = line.substring(0, eq).trim();
+            if (key.equalsIgnoreCase(targetKey)) return line.substring(eq + 1).trim();
+        }
+        return "";
     }
 
     /**

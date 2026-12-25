@@ -199,8 +199,132 @@ inline bool ends_with_icase(const std::string &s, const std::string &suffix)
     return lower_ascii(s.substr(s.size() - suffix.size())) == lower_ascii(suffix);
 }
 
+enum MenuButtonKind {
+    BTN_CAMPAIGN = 0,
+    BTN_LOAD_GAME = 1,
+    BTN_SKIRMISH = 2,
+    BTN_ONLINE = 3,
+    BTN_LAN = 4,
+    BTN_EXTRAS = 5,
+    BTN_OPTIONS = 6,
+    BTN_EXIT = 7,
+    BTN_BACK = 8,
+    BTN_COUNT = 9
+};
+
+struct MenuButtonSpec {
+    std::string idle_rel;
+    std::string hover_rel;
+    bool has_explicit_text = false;
+};
+
+inline std::string path_basename_lower(const std::string &rel)
+{
+    std::string norm = normalize_rel_slashes(rel);
+    size_t slash = norm.rfind('/');
+    return lower_ascii(slash == std::string::npos ? norm : norm.substr(slash + 1));
+}
+
+// Generic blank button frames (where the PC client draws text on top) must NOT
+// replace YR's labeled buttons, or button labels would disappear.
+inline bool is_generic_button_frame_name(const std::string &rel)
+{
+    std::string base = path_basename_lower(rel);
+    return base == "button.png" || base == "button_c.png"
+        || base == "buttondis.png" || base == "buttondis_c.png"
+        || base == "btn.png" || base == "btn_c.png";
+}
+
+// True when a MainMenu.ini button specifies a self-labeled texture (no Text= overlay
+// and not a shared blank button frame).
+inline bool is_self_labeled_button_texture(const MenuButtonSpec &spec)
+{
+    return !spec.idle_rel.empty()
+        && !spec.has_explicit_text
+        && !is_generic_button_frame_name(spec.idle_rel);
+}
+
+inline int main_menu_section_to_kind(const std::string &section_lower)
+{
+    if (section_lower == "btnnewcampaign") return BTN_CAMPAIGN;
+    if (section_lower == "btnloadgame") return BTN_LOAD_GAME;
+    if (section_lower == "btnskirmish") return BTN_SKIRMISH;
+    if (section_lower == "btncncnet") return BTN_ONLINE;
+    if (section_lower == "btnlan") return BTN_LAN;
+    if (section_lower == "btnextras") return BTN_EXTRAS;
+    if (section_lower == "btnoptions") return BTN_OPTIONS;
+    if (section_lower == "btnexit") return BTN_EXIT;
+    if (section_lower == "btnback") return BTN_BACK;
+    return -1;
+}
+
+// Parses CnCNet MainMenu.ini button sections ([btnSkirmish], [btnOptions], etc.).
+inline void parse_main_menu_buttons(const std::string &main_menu_ini, MenuButtonSpec out[BTN_COUNT])
+{
+    for (int i = 0; i < BTN_COUNT; ++i) out[i] = MenuButtonSpec{};
+    int cur = -1;
+    size_t pos = 0;
+    while (pos <= main_menu_ini.size()) {
+        size_t nl = main_menu_ini.find('\n', pos);
+        std::string raw = (nl == std::string::npos)
+            ? main_menu_ini.substr(pos)
+            : main_menu_ini.substr(pos, nl - pos);
+        std::string line = trim_ascii(strip_comment(raw));
+        if (!line.empty()) {
+            if (line.front() == '[' && line.back() == ']') {
+                std::string sec = lower_ascii(trim_ascii(line.substr(1, line.size() - 2)));
+                cur = main_menu_section_to_kind(sec);
+            } else if (cur >= 0 && cur < BTN_COUNT) {
+                size_t eq = line.find('=');
+                if (eq != std::string::npos) {
+                    std::string key = lower_ascii(trim_ascii(line.substr(0, eq)));
+                    std::string val = trim_ascii(line.substr(eq + 1));
+                    if (key == "idletexture") {
+                        std::string norm = normalize_rel_slashes(val);
+                        if (norm.find("..") == std::string::npos) out[cur].idle_rel = norm;
+                    } else if (key == "hovertexture") {
+                        std::string norm = normalize_rel_slashes(val);
+                        if (norm.find("..") == std::string::npos) out[cur].hover_rel = norm;
+                    } else if (key == "text") {
+                        if (!val.empty()) out[cur].has_explicit_text = true;
+                    }
+                }
+            }
+        }
+        if (nl == std::string::npos) break;
+        pos = nl + 1;
+    }
+}
+
+// Maps a YR sidebar dialog control ID to its CnCNet button kind, or -1 to keep
+// the native YR button graphic (e.g. 0x683 "Single Player" and 0x7F5E one-game toggle).
+inline int map_yr_button_to_menu_kind(int ctrl_id, bool is_main_menu)
+{
+    if (is_main_menu) {
+        switch (ctrl_id) {
+            case 0x684: return BTN_ONLINE;
+            case 0x578: return BTN_LAN;
+            case 0x686: return BTN_EXTRAS;
+            case 0x55C: return BTN_OPTIONS;
+            case 0x3EE: return BTN_EXIT;
+            default: return -1;
+        }
+    }
+    switch (ctrl_id) {
+        case 0x688: return BTN_CAMPAIGN;
+        case 0x689: return BTN_LOAD_GAME;
+        case 0x579: return BTN_SKIRMISH;
+        case 0x686: return BTN_BACK;
+        case 0x55C: return BTN_OPTIONS;
+        case 0x3EE: return BTN_EXIT;
+        default: return -1;
+    }
+}
+
 }  // namespace mod_menu
 }  // namespace ra2port
 
 extern "C" char const *ra2port_mod_menu_bg_path(void);
 extern "C" char const *ra2port_mod_loading_bg_path(void);
+extern "C" int ra2port_mod_menu_accent_rgb(unsigned char *r, unsigned char *g, unsigned char *b);
+extern "C" char const *ra2port_mod_menu_button_path(int kind, int hovered);

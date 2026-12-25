@@ -36,5 +36,27 @@ Rolling wave log continuing from [PROGRESS.md](PROGRESS.md) (baseline: `integrat
 - **Verification:**
   - `python tools/preflight.py --python`: `preflight: ok`.
   - `python yr/tools/check_fixups.py`: exit 0, all 8 new rows matched cleanly (`ok 1`).
-  - Android CI (`arm64`, `combined`, `apk`): pending push.
-  - On-device verification (Rise of the East + Mental Omega): pending CI APK sideload.
+  - Android CI run `51817771909` (`4a15275`): `arm64`, `combined`, and `apk` all green (including host & ASan/UBSan `yr_mod_weapons_helpers_test`); uploaded `RA2Native-phobos-4a15275c2cad.apk` to `RA2ModernFiles` `nightly`.
+  - **On-device verified (`Xiaomi 2412DPC0AG`):** Rise of the East loaded `GRINDER.MAP` (`Maps/Yuri's Revenge/RiseoftheEast/grinder`), 444 client maps, 207 ArmorTypes, 29 ShieldTypes, 9 RadiationTypes, and ran live in-game at **71–84 FPS** with zero crashes.
+
+---
+
+## Wave 28 — Generic Mod Health/Integrity Checker & CnCNet Mod Menu Button Theming
+
+- **Audit & Motivation:**
+  - During Wave 26–27 device testing, a partially truncated copy of Rise of the East (`expandmd82.mix` 0 B, `expandmd80/81/91.mix` truncated, `INI/mpmaps.ini` 0 B) gave zero warning in the Android launcher, causing silent missing maps/assets.
+  - Audited Rise of the East MIX archives (`expandmd80–98.mix`) and `Resources/RotE Theme/MainMenu.ini`: confirmed the 81 missing sound warnings are dead entries in the mod's own `soundmd.ini`, while all 3,432 real WAV samples load cleanly; also confirmed CnCNet themes ship self-labeled button PNGs (`skirmish.png`/`skirmish_c.png`, `campaignbutton.png`, `loadgame.png`, `playonline.png`, `localnetwork.png`, `extras.png`, `options.png`, `exitbutton.png`, `back.png`) + `ForeColor` accent RGB.
+- **Changes (100% generic, zero mod hardcoding, GPL-3.0 safe):**
+  - **Launcher Mod Health Audit (`ModsCatalog.java`, `LauncherActivity.java`, `tests/ModsCatalogTest.java`):**
+    - Added `ModsCatalog.auditHealth` + `inspectMixFile` to detect: (1) 0-byte non-stub `.mix` archives (ignoring intentional 0-byte stub overrides like `movies01.mix`/`maps01.mix`/`multi.mix`), (2) truncated/corrupt unencrypted MIX headers (`expected > len + 1 MB && len < 95%`), (3) misplaced double-nested mod folders (including folders with `.nomedia` beside an inner subfolder), (4) 0-byte `.ini` files in `INI/`, (5) missing/empty `ClientDefinitions.ini` `MPMapsPath=`, and (6) missing base-game files listed in `ClientDefinitions.ini` `RequiredFiles=` (skipping Windows `.dll`s).
+    - Surfaced non-blocking `CHECK FILES (N)` badges, detailed `modStatus` warnings, Play-button `runSummary` warnings, and `issues=` in `Diagnostics` `startupSummary` (no full paths leaked).
+    - Extended `tests/ModsCatalogTest.java` with full coverage of all health-check cases.
+  - **Generic CnCNet/DTA Main Menu Button Theming (`mod_menu_theme.hpp`, `mod_menu_theme.cpp`, `user32.cpp`, `host.cpp`, `tests/mod_menu_theme_test.cpp`):**
+    - Parsed `[btnNewCampaign]`, `[btnLoadGame]`, `[btnSkirmish]`, `[btnCnCNet]`, `[btnLan]`, `[btnExtras]`, `[btnOptions]`, `[btnExit]`, `[btnBack]` from each mod's `MainMenu.ini` (plus `MainMenu/back.png` fallback and `ForeColor` accent RGB).
+    - Distinguished self-labeled mod button PNGs (no `Text=` overlay and not generic blank `button.png` frames) from blank-frame themes so mods like Mental Omega keep crisp native labels while mods with custom button art (like Rise of the East) render their own idle/hover PNG buttons on a sleek dark-glass accented sidebar panel (hiding the stock Yuri red sidebar chrome while preserving every native hitbox and keeping `Single Player` / `Play Red Alert 2` cleanly readable).
+    - Exposed `ra2port_menu_sidebar_buttons` in `port/src/user32.cpp` and extended `tests/mod_menu_theme_test.cpp`.
+- **Verification:**
+  - `python tools/preflight.py --python`: `preflight: ok`.
+  - `python yr/tools/check_fixups.py`: exit 0.
+  - Android CI (`arm64`, `combined`, `apk`, Java `ModsCatalogTest`, C++ `mod_menu_theme_test`): pending push.
+

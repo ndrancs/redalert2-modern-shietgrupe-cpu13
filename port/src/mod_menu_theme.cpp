@@ -282,3 +282,120 @@ extern "C" char const *ra2port_mod_loading_bg_path(void)
     }
     return cached_path.c_str();
 }
+
+namespace {
+
+struct ModMenuThemeCache {
+    bool loaded = false;
+    std::string root;
+    bool has_accent = false;
+    unsigned char accent_r = 220;
+    unsigned char accent_g = 190;
+    unsigned char accent_b = 96;
+    std::string button_idle[ra2port::mod_menu::BTN_COUNT];
+    std::string button_hover[ra2port::mod_menu::BTN_COUNT];
+};
+
+ModMenuThemeCache g_menu_theme;
+
+std::string resolve_theme_png(const std::string &root, const std::string &norm_theme, const std::string &rel)
+{
+    if (rel.empty() || rel.find("..") != std::string::npos) return "";
+    if (!norm_theme.empty() && norm_theme.find("..") == std::string::npos) {
+        std::string hit = find_path_icase(root, "Resources/" + norm_theme + "/" + rel);
+        if (is_valid_png_file(hit)) return hit;
+    }
+    std::string hit = find_path_icase(root, "Resources/" + rel);
+    if (is_valid_png_file(hit)) return hit;
+    return "";
+}
+
+void ensure_menu_theme_loaded(const char *dir)
+{
+    std::string root = (dir && *dir) ? dir : "";
+    if (g_menu_theme.loaded && g_menu_theme.root == root) return;
+    g_menu_theme = ModMenuThemeCache{};
+    g_menu_theme.loaded = true;
+    g_menu_theme.root = root;
+    if (root.empty()) return;
+
+    std::string defs_path = find_path_icase(root, "Resources/ClientDefinitions.ini");
+    std::string theme_folder;
+    if (!defs_path.empty()) {
+        theme_folder = ra2port::mod_menu::parse_default_theme_folder(read_small_text_file(defs_path));
+    }
+    std::string norm_theme = ra2port::mod_menu::normalize_rel_slashes(theme_folder);
+
+    std::vector<std::string> mm_cands;
+    if (!norm_theme.empty() && norm_theme.find("..") == std::string::npos) {
+        mm_cands.push_back("Resources/" + norm_theme + "/MainMenu.ini");
+        mm_cands.push_back("Resources/" + norm_theme + "/MainMenu/MainMenu.ini");
+    }
+    mm_cands.push_back("Resources/MainMenu.ini");
+    mm_cands.push_back("Resources/MainMenu/MainMenu.ini");
+
+    std::string mm_text;
+    for (const std::string &rel : mm_cands) {
+        std::string hit = find_path_icase(root, rel);
+        if (!hit.empty()) {
+            mm_text = read_small_text_file(hit);
+            if (!mm_text.empty()) break;
+        }
+    }
+    if (mm_text.empty()) return;
+
+    g_menu_theme.has_accent = ra2port::mod_menu::parse_menu_accent_rgb(
+        mm_text, g_menu_theme.accent_r, g_menu_theme.accent_g, g_menu_theme.accent_b);
+
+    ra2port::mod_menu::MenuButtonSpec specs[ra2port::mod_menu::BTN_COUNT];
+    ra2port::mod_menu::parse_main_menu_buttons(mm_text, specs);
+
+    int resolved_buttons = 0;
+    for (int i = 0; i < ra2port::mod_menu::BTN_COUNT; ++i) {
+        if (!ra2port::mod_menu::is_self_labeled_button_texture(specs[i])) continue;
+        std::string idle = resolve_theme_png(root, norm_theme, specs[i].idle_rel);
+        if (idle.empty()) continue;
+        g_menu_theme.button_idle[i] = idle;
+        std::string hover = resolve_theme_png(root, norm_theme, specs[i].hover_rel);
+        g_menu_theme.button_hover[i] = hover.empty() ? idle : hover;
+        ++resolved_buttons;
+    }
+
+    // If the mod ships self-labeled MainMenu button PNGs and has a matching MainMenu/back.png
+    // (common in CnCNet themes even when [btnBack] lives in a sub-window INI), resolve it for Back.
+    if (resolved_buttons > 0 && g_menu_theme.button_idle[ra2port::mod_menu::BTN_BACK].empty()) {
+        std::string back_idle = resolve_theme_png(root, norm_theme, "MainMenu/back.png");
+        if (!back_idle.empty()) {
+            g_menu_theme.button_idle[ra2port::mod_menu::BTN_BACK] = back_idle;
+            std::string back_hover = resolve_theme_png(root, norm_theme, "MainMenu/back_c.png");
+            g_menu_theme.button_hover[ra2port::mod_menu::BTN_BACK] = back_hover.empty() ? back_idle : back_hover;
+            ++resolved_buttons;
+        }
+    }
+
+    if (resolved_buttons > 0) {
+        fprintf(stderr, "mod: menu theme buttons ready (%d themed button graphics, accent=%u,%u,%u)\n",
+                resolved_buttons, (unsigned)g_menu_theme.accent_r,
+                (unsigned)g_menu_theme.accent_g, (unsigned)g_menu_theme.accent_b);
+    }
+}
+
+}  // namespace
+
+extern "C" int ra2port_mod_menu_accent_rgb(unsigned char *r, unsigned char *g, unsigned char *b)
+{
+    ensure_menu_theme_loaded(ra2port::mod_dir());
+    if (!g_menu_theme.has_accent) return 0;
+    if (r) *r = g_menu_theme.accent_r;
+    if (g) *g = g_menu_theme.accent_g;
+    if (b) *b = g_menu_theme.accent_b;
+    return 1;
+}
+
+extern "C" char const *ra2port_mod_menu_button_path(int kind, int hovered)
+{
+    ensure_menu_theme_loaded(ra2port::mod_dir());
+    if (kind < 0 || kind >= ra2port::mod_menu::BTN_COUNT) return "";
+    return hovered ? g_menu_theme.button_hover[kind].c_str()
+                   : g_menu_theme.button_idle[kind].c_str();
+}

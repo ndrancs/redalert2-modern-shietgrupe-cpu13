@@ -229,6 +229,63 @@ public final class ModsCatalogTest {
         check(notFound.contains("mod: 'Nowhere' (not found"), "a missing selection falls back to vanilla");
         check(notFound.contains("Ares layer: on"), "a present layer switched on is on");
 
+        // Generic mod health audit (Wave 28): catches 0-byte/truncated MIXes, empty INI/MPMaps,
+        // missing base prerequisites, and misplaced nested folders, while allowing intentional 0-byte stubs.
+        File healthRoot = Files.createTempDirectory("ra2-health-test").toFile();
+        File healthMods = dir(healthRoot, "Mods");
+        File healthGame = Files.createTempDirectory("ra2-health-game").toFile();
+        write(healthGame, "gamemd.exe", "MZ");
+        write(healthGame, "ra2md.mix", "123456");
+
+        // 1. Broken mod: 0-byte expandmd82.mix, intentional 0-byte movies01.mix, truncated expandmd80.mix,
+        //    empty INI/MPMaps.ini, and missing RequiredFiles entry langmd.mix (DLLs ignored).
+        File broken = dir(healthMods, "BrokenMod");
+        write(broken, "mod.ini", "[Mod]\nName=Broken\n");
+        write(broken, "expandmd82.mix", "");
+        write(broken, "movies01.mix", "");
+        // Unencrypted new-format MIX claiming count=1, dataSize=50MB but file is only 22 bytes.
+        byte[] truncMix = new byte[22];
+        truncMix[4] = 1; // count = 1
+        truncMix[9] = 0x03; // dataSize = 0x03000000 (~50 MB)
+        Files.write(new File(broken, "expandmd80.mix").toPath(), truncMix);
+        // Valid small old-format MIX: count=1, dataSize=4, total = 6 + 12 + 4 = 22 bytes.
+        byte[] goodMix = new byte[22];
+        goodMix[0] = 1; goodMix[2] = 4;
+        Files.write(new File(broken, "expandmd99.mix").toPath(), goodMix);
+        File brokenIni = dir(broken, "INI");
+        write(brokenIni, "MPMaps.ini", "");
+        File brokenRes = dir(broken, "Resources");
+        write(brokenRes, "ClientDefinitions.ini",
+                "[Settings]\nMPMapsPath=INI/MPMaps.ini\nRequiredFiles=gamemd.exe,BINKW32.dll,ra2md.mix,langmd.mix\n");
+
+        // 2. Misplaced nested mod folder (has .nomedia beside inner subfolder so realRoot cannot unwrap).
+        File nested = dir(healthMods, "NestedMod");
+        write(nested, ".nomedia", "");
+        File inner = dir(nested, "InnerMod");
+        Files.write(new File(inner, "expandmd01.mix").toPath(), goodMix);
+
+        List<ModsCatalog.Entry> healthList = ModsCatalog.scan(healthRoot, healthGame, true, true, false);
+        ModsCatalog.Entry brokenEntry = find(healthList, "BrokenMod");
+        check(brokenEntry != null, "BrokenMod scanned");
+        if (brokenEntry != null) {
+            String joined = String.join(" | ", brokenEntry.issues);
+            check(joined.contains("expandmd82.mix is empty"), "0-byte expandmd82.mix flagged: " + joined);
+            check(!joined.contains("movies01.mix"), "intentional 0-byte movies01.mix ignored: " + joined);
+            check(joined.contains("expandmd80.mix is truncated"), "truncated expandmd80.mix flagged: " + joined);
+            check(!joined.contains("expandmd99.mix"), "valid expandmd99.mix clean: " + joined);
+            check(joined.contains("MPMaps.ini is empty"), "0-byte MPMaps.ini flagged: " + joined);
+            check(joined.contains("missing base file langmd.mix"), "missing langmd.mix flagged: " + joined);
+            check(!joined.contains("BINKW32.dll"), "Windows DLL skipped: " + joined);
+            check(!joined.contains("ra2md.mix"), "present ra2md.mix clean: " + joined);
+        }
+        ModsCatalog.Entry nestedEntry = find(healthList, "NestedMod");
+        check(nestedEntry != null && nestedEntry.issues.size() == 1
+                && nestedEntry.issues.get(0).contains("nested inside 'InnerMod/'"),
+                "nested folder beside .nomedia flagged");
+        String healthSummary = ModsCatalog.startupSummary("yr", "BrokenMod", healthList, 0, true, false, true, false);
+        check(healthSummary.contains("issues="), "diagnostics startupSummary includes issues");
+        check(!healthSummary.contains(healthRoot.getAbsolutePath()), "health summary leaks no full path");
+
         if (failures == 0) System.out.println("mods catalog (java): all checks passed");
         else {
             System.err.println(failures + " check(s) failed");

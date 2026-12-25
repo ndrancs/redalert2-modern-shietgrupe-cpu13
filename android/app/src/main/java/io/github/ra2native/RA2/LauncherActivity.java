@@ -441,6 +441,7 @@ public class LauncherActivity extends Activity {
             for (String name : ModsCatalog.requirementNames(entry.requires))
                 if (!name.equalsIgnoreCase("base")) needs.add(name);
             if (!needs.isEmpty()) sub.add("needs " + join(needs, ", "));
+            if (!entry.issues.isEmpty()) sub.add("check files: " + join(entry.issues, "; "));
             if (!entry.runsHere) sub.add(entry.gameKnown ? "for " + gameName(entry.game) + " only" : "unknown Game=");
 
             String state = "";
@@ -448,6 +449,9 @@ public class LauncherActivity extends Activity {
             if (!entry.runsHere) {
                 state = entry.gameKnown ? "FOR " + upper(gameName(entry.game)) : "UNKNOWN GAME";
                 color = YR_ACCENT;
+            } else if (!entry.issues.isEmpty()) {
+                state = "CHECK FILES (" + entry.issues.size() + ")";
+                color = WARN;
             } else if (!entry.missing.isEmpty()) {
                 state = "TEST: MISSING " + upper(join(entry.missing, ", "));
                 color = WARN;
@@ -823,6 +827,13 @@ public class LauncherActivity extends Activity {
                     : entry.title() + " has an unknown Game= value '" + entry.game + "': not started.");
             return;
         }
+        if (!entry.issues.isEmpty()) {
+            selectMod(entry.folder);
+            modStatus.setTextColor(WARN);
+            modStatus.setText(entry.title() + " has file issues: " + join(entry.issues, "; ") + ".");
+            SessionLog.i(this, "mods: " + entry.folder + " file issues: " + join(entry.issues, "; "));
+            return;
+        }
         if (!entry.missing.isEmpty()) {
             selectMod(entry.folder);
             modStatus.setTextColor(WARN);
@@ -851,7 +862,14 @@ public class LauncherActivity extends Activity {
     // refresh the visible missing-layer warning rather than silently falling back.
     private void reconcileSelection() {
         ModsCatalog.Entry mod = selectedMod();
-        if (mod == null || mod.missing.isEmpty()) return;
+        if (mod == null) return;
+        if (!mod.issues.isEmpty()) {
+            modStatus.setTextColor(WARN);
+            modStatus.setText(mod.title() + " has file issues: " + join(mod.issues, "; ") + ".");
+            refreshRunSummary();
+            return;
+        }
+        if (mod.missing.isEmpty()) return;
         modStatus.setTextColor(WARN);
         modStatus.setText(mod.title() + " needs " + join(mod.missing, ", ")
                 + ", not provided by this build. It will still start for compatibility testing.");
@@ -866,6 +884,7 @@ public class LauncherActivity extends Activity {
         String text;
         if (mod != null) {
             text = game + " \u00B7 " + mod.title();
+            if (!mod.issues.isEmpty()) text += " \u00B7 " + mod.issues.size() + " file issue" + (mod.issues.size() == 1 ? "" : "s");
             if (!mod.missing.isEmpty()) text += " \u00B7 testing without: " + join(mod.missing, ", ");
             if (layersForSelection()) {
                 List<String> on = new ArrayList<>();
@@ -881,7 +900,7 @@ public class LauncherActivity extends Activity {
             text = game + " \u00B7 no mod";
         }
         runSummary.setText("Starting: " + text);
-        runSummary.setTextColor(mod != null && !mod.missing.isEmpty() ? WARN : MUTED);
+        runSummary.setTextColor(mod != null && (!mod.missing.isEmpty() || !mod.issues.isEmpty()) ? WARN : MUTED);
     }
 
     // ---- diagnostics ---------------------------------------------------------------------
