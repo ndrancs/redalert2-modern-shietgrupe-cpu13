@@ -3802,6 +3802,78 @@
    "old": "void Clear_Scenario(void)\n{\n\tint index;\n\n\tScen->UniqueID = 1000 * 1000;",
    "new": "void Clear_Scenario(void)\n{\n\t{ extern void Yr_Mod_Building_Clear(void); Yr_Mod_Building_Clear(); }\n\tint index;\n\n\tScen->UniqueID = 1000 * 1000;",
    "why": "Wave 19: release cached CustomPalette ConvertClass instances on scenario clear."
+  },
+  {
+   "file": "hdr/findmake.h",
+   "old": "TypeList<T const *> TGet_TypeList(CCINIClass const & ini, char const * section, char const * entry, TypeList<T const *> const & defvalue)\n{\n\tchar buffer[128];",
+   "new": "TypeList<T const *> TGet_TypeList(CCINIClass const & ini, char const * section, char const * entry, TypeList<T const *> const & defvalue)\n{\n\tchar buffer[2048];",
+   "why": "Wave 20 (Ares Bugfixes.Buffer): widen TGet_TypeList buffer from 128 to 2048 bytes so long mod [General]/[AI]/Techno/Warhead/Weapon lists are not truncated."
+  },
+  {
+   "file": "hdr/ccini.h",
+   "old": "inline TypeList<int> CCINIClass::Get_VocType_List(CCINIClass const & ini, const char * section, const char * entry, TypeList<int> defvalue)\n{\n\tchar buffer[128];",
+   "new": "inline TypeList<int> CCINIClass::Get_VocType_List(CCINIClass const & ini, const char * section, const char * entry, TypeList<int> defvalue)\n{\n\tchar buffer[2048];",
+   "why": "Wave 20 (Ares Bugfixes.Buffer): widen Get_VocType_List buffer from 128 to 2048 bytes."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "int CCINIClass::Get_Houses(char const * section, char const * entry, int defvalue) const\n{\n\tchar buffer[128];",
+   "new": "int CCINIClass::Get_Houses(char const * section, char const * entry, int defvalue) const\n{\n\tchar buffer[2048];",
+   "why": "Wave 20 (Ares Bugfixes.Buffer): widen Get_Houses buffer from 128 to 2048 bytes."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "bool CCINIClass::Put_Houses(char const * section, char const * entry, int value)\n{\n\tchar buffer[128];",
+   "new": "bool CCINIClass::Put_Houses(char const * section, char const * entry, int value)\n{\n\tchar buffer[2048];",
+   "why": "Wave 20 (Ares Bugfixes.Buffer): widen Put_Houses buffer from 128 to 2048 bytes to prevent unchecked strcat overflow."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "TypeList<int> CCINIClass::Get_House_List(const char * section, const char * entry, TypeList<int> defvalue) const\n{\n\tchar buffer[128];",
+   "new": "TypeList<int> CCINIClass::Get_House_List(const char * section, const char * entry, TypeList<int> defvalue) const\n{\n\tchar buffer[2048];",
+   "why": "Wave 20 (Ares Bugfixes.Buffer): widen Get_House_List buffer from 128 to 2048 bytes."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "bool CCINIClass::Put_House_List(char const * section, char const * entry, TypeList<HousesType> value)\n{\n\tchar buffer[128] = \"\";",
+   "new": "bool CCINIClass::Put_House_List(char const * section, char const * entry, TypeList<HousesType> value)\n{\n\tchar buffer[2048] = \"\";",
+   "why": "Wave 20 (Ares Bugfixes.Buffer): widen Put_House_List buffer from 128 to 2048 bytes to prevent unchecked strcat overflow."
+  },
+  {
+   "file": "src/map.cpp",
+   "old": "int MapClass::Cell_Region(Cell const & cell)\n{\n\treturn((cell.X / REGION_WIDTH) + 1) + (((cell.Y / REGION_HEIGHT) + 1) * MAP_REGION_WIDTH);\n}",
+   "new": "int MapClass::Cell_Region(Cell const & cell)\n{\n\tint yr_reg = ((cell.X / REGION_WIDTH) + 1) + (((cell.Y / REGION_HEIGHT) + 1) * MAP_REGION_WIDTH);\n\tif (yr_reg < 0) yr_reg = 0;\n\telse if (yr_reg >= MAP_TOTAL_REGIONS) yr_reg = MAP_TOTAL_REGIONS - 1;\n\treturn(yr_reg);\n}",
+   "why": "Wave 20 (Ares Bugfixes.cpp 0x56BC54): clamp MapClass::Cell_Region index to [0, MAP_TOTAL_REGIONS - 1]."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tint shakes = Class->Cost_Of(House) / Rule->ShakeScreen;",
+   "new": "\tint shakes = (Rule->ShakeScreen > 0) ? (Class->Cost_Of(House) / Rule->ShakeScreen) : 0;",
+   "why": "Wave 20 (Ares Bugfixes.cpp 0x441C21): guard BuildingClass explosion screen shake against ShakeScreen <= 0 divide-by-zero."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\tif (strength > Rule->ShakeScreen) {\n\t\tint shakes = strength / (Rule->ShakeScreen / 2) + 3;",
+   "new": "\tif (Rule->ShakeScreen >= 2 && strength > Rule->ShakeScreen) {\n\t\tint shakes = strength / (Rule->ShakeScreen / 2) + 3;",
+   "why": "Wave 20 (Ares Bugfixes.cpp 0x7387D1): guard UnitClass Shake_On_Explosion against ShakeScreen < 2 divide-by-zero."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);",
+   "new": "if (TarCom != NULL) Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);",
+   "why": "Wave 20 (Ares Bugfixes.cpp 0x418478..0x418B40): guard all 6 AircraftClass Incoming() calls against NULL TarCom after target destruction."
+  },
+  {
+   "file": "src/factory.cpp",
+   "old": "#include \"super.hh\"",
+   "new": "#include \"super.hh\"\n#include \"_map.h\"\n#include \"map.h\"",
+   "why": "Wave 20 (Ares Bugfixes.cpp 0x4CA0E3): include Map declaration so FactoryClass::Abandon can clear dangling PendingObject pointers."
+  },
+  {
+   "file": "src/factory.cpp",
+   "old": "\t\tScenarioInit++;\n\t\tdelete Object;\n\t\tObject = NULL;\n\t\tScenarioInit--;",
+   "new": "\t\tif (Map.PendingObjectPtr == Object) {\n\t\t\tMap.PendingObjectPtr = NULL;\n\t\t\tMap.PendingObject = NULL;\n\t\t\tMap.PendingHouse = HOUSE_NONE;\n\t\t\tMap.Set_Cursor_Shape(NULL);\n\t\t}\n\t\tScenarioInit++;\n\t\tdelete Object;\n\t\tObject = NULL;\n\t\tScenarioInit--;",
+   "why": "Wave 20 (Ares Bugfixes.cpp 0x4CA0E3): clear dangling Map.PendingObject* pointers before deleting an abandoned factory product."
   }
  ]
 }

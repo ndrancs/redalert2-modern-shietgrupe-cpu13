@@ -725,12 +725,92 @@ void on_crash(int sig, siginfo_t *si, void *context)
 {
     static volatile sig_atomic_t entered = 0;
     if (entered++) _exit(128 + sig);
+    char line[1024];
+    uintptr_t pc = 0;
+    void *fault_addr = si ? si->si_addr : nullptr;
+    if (sig != SIGABRT) hostos::fault_pc(context, &pc);
+#if defined(__aarch64__) && defined(__ANDROID__)
+    {
+        uintptr_t sp = 0, fp = 0, lr = 0;
+        uintptr_t x0 = 0, x1 = 0, x2 = 0, x3 = 0;
+        if (context) {
+            ucontext_t *uc = (ucontext_t *)context;
+            sp = (uintptr_t)uc->uc_mcontext.sp;
+            fp = (uintptr_t)uc->uc_mcontext.regs[29];
+            lr = (uintptr_t)uc->uc_mcontext.regs[30];
+            x0 = (uintptr_t)uc->uc_mcontext.regs[0];
+            x1 = (uintptr_t)uc->uc_mcontext.regs[1];
+            x2 = (uintptr_t)uc->uc_mcontext.regs[2];
+            x3 = (uintptr_t)uc->uc_mcontext.regs[3];
+        }
+        const char *pc_base = "lib";
+        unsigned long pc_off = 0;
+        Dl_info pc_info = {};
+        if (pc && dladdr((void *)pc, &pc_info) && pc_info.dli_fname) {
+            const char *slash = strrchr(pc_info.dli_fname, '/');
+            pc_base = slash ? slash + 1 : pc_info.dli_fname;
+            pc_off = (unsigned long)((char *)pc - (char *)pc_info.dli_fbase);
+        }
+        const char *lr_base = "lib";
+        unsigned long lr_off = 0;
+        Dl_info lr_info = {};
+        if (lr && dladdr((void *)lr, &lr_info) && lr_info.dli_fname) {
+            const char *slash = strrchr(lr_info.dli_fname, '/');
+            lr_base = slash ? slash + 1 : lr_info.dli_fname;
+            lr_off = (unsigned long)((char *)lr - (char *)lr_info.dli_fbase);
+        }
+        int hlen = snprintf(line, sizeof line,
+                            "ra2-native: crash: signal %d (%s) [pc=%p %s+%#lx lr=%p %s+%#lx fault=%p]\n",
+                            sig, signal_name(sig), (void *)pc, pc_base, pc_off,
+                            (void *)lr, lr_base, lr_off, fault_addr);
+        if (hlen > 0) write(2, line, (size_t)hlen < sizeof line ? (size_t)hlen : sizeof line - 1);
+        const char *note = ra2port_crash_note();
+        if (note && *note) {
+            int nlen = snprintf(line, sizeof line, "  note: %s\n", note);
+            if (nlen > 0) write(2, line, (size_t)nlen < sizeof line ? (size_t)nlen : sizeof line - 1);
+        }
+        if (context) {
+            int rlen = snprintf(line, sizeof line,
+                                "  regs: sp=%p fp=%p lr=%p x0=%p x1=%p x2=%p x3=%p\n",
+                                (void *)sp, (void *)fp, (void *)lr,
+                                (void *)x0, (void *)x1, (void *)x2, (void *)x3);
+            if (rlen > 0) write(2, line, (size_t)rlen < sizeof line ? (size_t)rlen : sizeof line - 1);
+            // Safe frame-pointer walk before backtrace() so a smashed stack cannot silence the log.
+            if (sp > 0x10000 && fp >= sp && (fp - sp) < 0x40000 && (fp & 7) == 0) {
+                uintptr_t cur_fp = fp;
+                for (int i = 0; i < 16; ++i) {
+                    uintptr_t addr = (i == 0) ? lr : 0;
+                    if (i > 0) {
+                        if (cur_fp < sp || (cur_fp - sp) >= 0x40000 || (cur_fp & 7) != 0) break;
+                        uintptr_t *pair = (uintptr_t *)cur_fp;
+                        addr = pair[1];
+                        uintptr_t next_fp = pair[0];
+                        if (next_fp <= cur_fp || (next_fp - cur_fp) >= 0x40000) cur_fp = 0;
+                        else cur_fp = next_fp;
+                    }
+                    if (!addr) break;
+                    Dl_info fi = {};
+                    if (dladdr((void *)addr, &fi) && fi.dli_fname) {
+                        const char *slash = strrchr(fi.dli_fname, '/');
+                        const char *bname = slash ? slash + 1 : fi.dli_fname;
+                        unsigned long rel = (unsigned long)((char *)addr - (char *)fi.dli_fbase);
+                        int flen = snprintf(line, sizeof line, "  fp#%d %p %s+%#lx\n", i, (void *)addr, bname, rel);
+                        if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
+                    } else {
+                        int flen = snprintf(line, sizeof line, "  fp#%d %p\n", i, (void *)addr);
+                        if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
+                    }
+                    if (i > 0 && cur_fp == 0) break;
+                }
+            }
+        }
+    }
+#endif
     void *frames[64];
     int n = backtrace(frames, 64);
     void *candidates[66];
     int count = 0;
-    uintptr_t pc = 0;
-    if (sig != SIGABRT && hostos::fault_pc(context, &pc)) candidates[count++] = (void *)pc;
+    if (sig != SIGABRT && pc) candidates[count++] = (void *)pc;
     for (int i = 0; i < n; ++i) candidates[count++] = frames[i];
     const char *name = "an unknown function";
     unsigned long offset = 0;
@@ -750,14 +830,12 @@ void on_crash(int sig, siginfo_t *si, void *context)
         mod_off = (unsigned long)((char *)candidates[i] - (char *)info.dli_fbase);
         break;
     }
-    void *fault_addr = si ? si->si_addr : nullptr;
     Dl_info pc_info = {};
     if (pc && dladdr((void *)pc, &pc_info) && pc_info.dli_fname) {
         const char *slash = strrchr(pc_info.dli_fname, '/');
         mod_base = slash ? slash + 1 : pc_info.dli_fname;
         mod_off = (unsigned long)((char *)pc - (char *)pc_info.dli_fbase);
     }
-    char line[1024];
     int len = snprintf(line, sizeof line,
                        "ra2-native: crash: signal %d (%s) in %s+%#lx [pc=%p %s+%#lx fault=%p]\n",
                        sig, signal_name(sig), name, offset, (void *)pc, mod_base, mod_off, fault_addr);
@@ -777,51 +855,6 @@ void on_crash(int sig, siginfo_t *si, void *context)
             if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
         }
     }
-#if defined(__aarch64__) && defined(__ANDROID__)
-    {
-        const char *note = ra2port_crash_note();
-        if (note && *note) {
-            int nlen = snprintf(line, sizeof line, "  note: %s\n", note);
-            if (nlen > 0) write(2, line, (size_t)nlen < sizeof line ? (size_t)nlen : sizeof line - 1);
-        }
-    }
-    if (context) {
-        ucontext_t *uc = (ucontext_t *)context;
-        uintptr_t sp = (uintptr_t)uc->uc_mcontext.sp;
-        uintptr_t lr = (uintptr_t)uc->uc_mcontext.regs[30];
-        uintptr_t fp = (uintptr_t)uc->uc_mcontext.regs[29];
-        int rlen = snprintf(line, sizeof line,
-                            "  regs: sp=%p fp=%p lr=%p x0=%p x1=%p x2=%p x3=%p\n",
-                            (void *)sp, (void *)fp, (void *)lr,
-                            (void *)uc->uc_mcontext.regs[0], (void *)uc->uc_mcontext.regs[1],
-                            (void *)uc->uc_mcontext.regs[2], (void *)uc->uc_mcontext.regs[3]);
-        if (rlen > 0) write(2, line, (size_t)rlen < sizeof line ? (size_t)rlen : sizeof line - 1);
-        for (int i = 0; i < 16; ++i) {
-            uintptr_t addr = (i == 0) ? lr : 0;
-            if (i > 0) {
-                if (fp < 0x10000 || (fp & 7) != 0) break;
-                uintptr_t *pair = (uintptr_t *)fp;
-                addr = pair[1];
-                uintptr_t next_fp = pair[0];
-                if (next_fp <= fp || next_fp - fp > 0x100000) fp = 0;
-                else fp = next_fp;
-            }
-            if (!addr) break;
-            Dl_info fi = {};
-            if (dladdr((void *)addr, &fi) && fi.dli_fname) {
-                const char *slash = strrchr(fi.dli_fname, '/');
-                const char *bname = slash ? slash + 1 : fi.dli_fname;
-                unsigned long rel = (unsigned long)((char *)addr - (char *)fi.dli_fbase);
-                int flen = snprintf(line, sizeof line, "  fp#%d %p %s+%#lx\n", i, (void *)addr, bname, rel);
-                if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
-            } else {
-                int flen = snprintf(line, sizeof line, "  fp#%d %p\n", i, (void *)addr);
-                if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
-            }
-            if (i > 0 && fp == 0) break;
-        }
-    }
-#endif
     if (crash_dialog) {
         hostos::start_crash_report(self_path, log_path[0] ? log_path : "-");
     } else {
