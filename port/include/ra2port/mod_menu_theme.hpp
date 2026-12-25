@@ -161,7 +161,23 @@ inline std::vector<std::string> candidate_bg_paths(const std::string &theme_fold
     return out;
 }
 
+// Returns relative paths (from mod root) to search in priority order for loadingscreen.png.
+inline std::vector<std::string> candidate_loading_paths(const std::string &theme_folder)
+{
+    std::vector<std::string> out;
+    std::string folder = normalize_rel_slashes(theme_folder);
+    if (!folder.empty() && folder.find("..") == std::string::npos) {
+        out.push_back("Resources/" + folder + "/loadingscreen.png");
+        out.push_back("Resources/" + folder + "/MainMenu/loadingscreen.png");
+    }
+    out.push_back("Resources/loadingscreen.png");
+    out.push_back("Resources/MainMenu/loadingscreen.png");
+    out.push_back("loadingscreen.png");
+    return out;
+}
+
 }  // namespace mod_menu
 }  // namespace ra2port
 
 extern "C" char const *ra2port_mod_menu_bg_path(void);
+extern "C" char const *ra2port_mod_loading_bg_path(void);

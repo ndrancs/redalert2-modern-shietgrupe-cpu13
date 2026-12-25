@@ -125,3 +125,58 @@ extern "C" char const *ra2port_mod_menu_bg_path(void)
     }
     return cached_path.c_str();
 }
+
+extern "C" char const *ra2port_mod_loading_bg_path(void)
+{
+    static std::string cached_root;
+    static std::string cached_path;
+    static bool cached = false;
+
+    const char *dir = ra2port::mod_dir();
+    if (!dir || !*dir) return "";
+    std::string root = dir;
+    if (cached && cached_root == root) return cached_path.c_str();
+
+    cached = true;
+    cached_root = root;
+    cached_path.clear();
+
+    std::string defs_path = find_path_icase(root, "Resources/ClientDefinitions.ini");
+    std::string theme_folder;
+    if (!defs_path.empty()) {
+        std::string text = read_small_text_file(defs_path);
+        theme_folder = ra2port::mod_menu::parse_default_theme_folder(text);
+    }
+
+    std::vector<std::string> cands = ra2port::mod_menu::candidate_loading_paths(theme_folder);
+    for (const std::string &rel : cands) {
+        std::string hit = find_path_icase(root, rel);
+        if (!hit.empty()) {
+            cached_path = hit;
+            fprintf(stderr, "mod: loading screen background %s\n", cached_path.c_str());
+            return cached_path.c_str();
+        }
+    }
+
+    // Fallback: scan one level inside Resources/ for any subfolder containing loadingscreen.png.
+    std::string res_dir = find_child_icase(root, "Resources");
+    if (!res_dir.empty()) {
+        if (DIR *dp = opendir(res_dir.c_str())) {
+            while (struct dirent *ent = readdir(dp)) {
+                if (!ent->d_name[0] || strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+                std::string sub = res_dir + "/" + ent->d_name;
+                struct stat st;
+                if (stat(sub.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) continue;
+                std::string hit = find_path_icase(sub, "loadingscreen.png");
+                if (hit.empty()) hit = find_path_icase(sub, "MainMenu/loadingscreen.png");
+                if (!hit.empty()) {
+                    cached_path = hit;
+                    fprintf(stderr, "mod: loading screen background (discovered) %s\n", cached_path.c_str());
+                    break;
+                }
+            }
+            closedir(dp);
+        }
+    }
+    return cached_path.c_str();
+}

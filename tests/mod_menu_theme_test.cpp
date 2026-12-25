@@ -43,6 +43,17 @@ int main()
     assert(mo_cands.size() == 2);
     assert(mo_cands[0] == "Resources/MainMenu/mainmenubg.png");
 
+    auto load_themed = candidate_loading_paths("ThemeDefault/");
+    assert(load_themed.size() == 5);
+    assert(load_themed[0] == "Resources/ThemeDefault/loadingscreen.png");
+    assert(load_themed[1] == "Resources/ThemeDefault/MainMenu/loadingscreen.png");
+    assert(load_themed[2] == "Resources/loadingscreen.png");
+    assert(load_themed[4] == "loadingscreen.png");
+
+    auto load_plain = candidate_loading_paths("");
+    assert(load_plain.size() == 3);
+    assert(load_plain[0] == "Resources/loadingscreen.png");
+
     std::puts("mod_menu_theme_test: all checks passed");
     return 0;
 }

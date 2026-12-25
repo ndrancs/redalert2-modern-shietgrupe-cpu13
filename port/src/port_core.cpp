@@ -995,3 +995,22 @@ extern "C" bool ra2port_mod_skip_startup(void) { return ra2port::mod_skip_startu
 
 // The running mod's folder for the game's glue (yr/glue/yr_game_mode.cpp), or NULL without a mod.
 extern "C" const char *ra2port_mod_dir_c(void) { return ra2port::mod_dir(); }
+
+namespace {
+char g_crash_note[192] = "";
+}
+
+extern "C" void ra2port_set_crash_note(const char *phase, const char *detail)
+{
+    if (!phase) phase = "";
+    if (!detail || !*detail) {
+        snprintf(g_crash_note, sizeof(g_crash_note), "%s", phase);
+    } else {
+        snprintf(g_crash_note, sizeof(g_crash_note), "%s (%s)", phase, detail);
+    }
+}
+
+extern "C" const char *ra2port_crash_note(void)
+{
+    return g_crash_note;
+}

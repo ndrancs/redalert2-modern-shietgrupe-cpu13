@@ -777,10 +777,25 @@ void on_crash(int sig, siginfo_t *si, void *context)
         }
     }
 #if defined(__aarch64__) && defined(__ANDROID__)
+    {
+        extern "C" const char *ra2port_crash_note(void);
+        const char *note = ra2port_crash_note();
+        if (note && *note) {
+            int nlen = snprintf(line, sizeof line, "  note: %s\n", note);
+            if (nlen > 0) write(2, line, (size_t)nlen < sizeof line ? (size_t)nlen : sizeof line - 1);
+        }
+    }
     if (context) {
         ucontext_t *uc = (ucontext_t *)context;
+        uintptr_t sp = (uintptr_t)uc->uc_mcontext.sp;
         uintptr_t lr = (uintptr_t)uc->uc_mcontext.regs[30];
         uintptr_t fp = (uintptr_t)uc->uc_mcontext.regs[29];
+        int rlen = snprintf(line, sizeof line,
+                            "  regs: sp=%p fp=%p lr=%p x0=%p x1=%p x2=%p x3=%p\n",
+                            (void *)sp, (void *)fp, (void *)lr,
+                            (void *)uc->uc_mcontext.regs[0], (void *)uc->uc_mcontext.regs[1],
+                            (void *)uc->uc_mcontext.regs[2], (void *)uc->uc_mcontext.regs[3]);
+        if (rlen > 0) write(2, line, (size_t)rlen < sizeof line ? (size_t)rlen : sizeof line - 1);
         for (int i = 0; i < 16; ++i) {
             uintptr_t addr = (i == 0) ? lr : 0;
             if (i > 0) {

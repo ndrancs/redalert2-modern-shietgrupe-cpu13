@@ -3195,10 +3195,15 @@ std::string mod_menu_logo_for;
 SDL_Texture *mod_menu_logo_texture = nullptr;
 int mod_menu_logo_w = 0, mod_menu_logo_h = 0;
 
+int mod_loading_bg_state = 0;  // 0: not loaded, 1: ready, 2: absent/failed
+std::string mod_loading_bg_for;
+SDL_Texture *mod_loading_bg_texture = nullptr;
+int mod_loading_bg_w = 0, mod_loading_bg_h = 0;
+
 bool mod_boot_loading()
 {
     return !ra2port_menu_shown() && !ra2_enh_loading_shown() && !ra2port::movie_playing() &&
-           !ra2_enh_game_in_play() && pic_w == 800 && pic_h == 600;
+           !ra2_enh_game_in_play() && (pic_w == 0 || (pic_w == 800 && pic_h == 600));
 }
 
 bool mod_menu_sidebar_only()
@@ -3234,6 +3239,45 @@ void ensure_mod_menu_logo(const char *dir)
     SDL_SetTextureScaleMode(mod_menu_logo_texture, SDL_SCALEMODE_LINEAR);
     mod_menu_logo_state = 1;
     fprintf(stderr, "host: mod menu logo ready %s (%dx%d)\n", path.c_str(), mod_menu_logo_w, mod_menu_logo_h);
+}
+
+bool draw_mod_loading_bg(float density)
+{
+    const char *dir = ra2port::mod_dir();
+    if (!dir || !*dir) return false;
+    if (mod_loading_bg_state == 0 || mod_loading_bg_for != dir) {
+        if (mod_loading_bg_texture) {
+            SDL_DestroyTexture(mod_loading_bg_texture);
+            mod_loading_bg_texture = nullptr;
+        }
+        mod_loading_bg_for = dir;
+        mod_loading_bg_state = 2;
+        const char *path = ra2port_mod_loading_bg_path();
+        if (!path || !*path) return false;
+        SDL_Surface *surf = SDL_LoadPNG(path);
+        if (!surf) {
+            fprintf(stderr, "host: mod loading bg %s not read: %s\n", path, SDL_GetError());
+            return false;
+        }
+        mod_loading_bg_texture = SDL_CreateTextureFromSurface(renderer, surf);
+        mod_loading_bg_w = surf->w;
+        mod_loading_bg_h = surf->h;
+        SDL_DestroySurface(surf);
+        if (!mod_loading_bg_texture || mod_loading_bg_w <= 0 || mod_loading_bg_h <= 0) return false;
+        SDL_SetTextureScaleMode(mod_loading_bg_texture, SDL_SCALEMODE_LINEAR);
+        mod_loading_bg_state = 1;
+        fprintf(stderr, "host: mod loading bg ready %s (%dx%d)\n", path, mod_loading_bg_w, mod_loading_bg_h);
+    }
+    if (mod_loading_bg_state != 1 || !mod_loading_bg_texture) return false;
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(window, &ww, &wh);
+    if (ww <= 0 || wh <= 0) return false;
+    double cover = SDL_max(ww / (double)mod_loading_bg_w, wh / (double)mod_loading_bg_h);
+    double cw = mod_loading_bg_w * cover, ch = mod_loading_bg_h * cover;
+    SDL_FRect back = {(float)((ww - cw) / 2 * density), (float)((wh - ch) / 2 * density),
+                      (float)(cw * density), (float)(ch * density)};
+    SDL_RenderTexture(renderer, mod_loading_bg_texture, nullptr, &back);
+    return true;
 }
 
 bool draw_mod_menu_bg(float density, bool dim)
@@ -3489,7 +3533,35 @@ void present_now(const void *pixels, int width, int height, int pitch)
             }
         }
         int box_w = 0, box_h = 0;
-        if (texture && !regions.empty() && dialog_box_shown(&box_w, &box_h) && fill_menu_bands(density)) {
+        bool boot_drew = false;
+        if (mod_boot_loading() && ra2port::mod_dir() && *ra2port::mod_dir()) {
+            if (draw_mod_loading_bg(density) || draw_mod_menu_bg(density, false)) {
+                boot_drew = true;
+            } else {
+                ensure_mod_menu_logo(ra2port::mod_dir());
+                if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
+                    int ww = 0, wh = 0;
+                    SDL_GetWindowSize(window, &ww, &wh);
+                    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+                    SDL_RenderClear(renderer);
+                    double max_w = ww * density * 0.72;
+                    double max_h = wh * density * 0.42;
+                    if (max_w > 1.0 && max_h > 1.0) {
+                        double scale = SDL_min(max_w / mod_menu_logo_w, max_h / mod_menu_logo_h);
+                        double lw = mod_menu_logo_w * scale;
+                        double lh = mod_menu_logo_h * scale;
+                        SDL_FRect logo_dst = {(float)((ww * density - lw) * 0.5),
+                                              (float)((wh * density - lh) * 0.5),
+                                              (float)lw, (float)lh};
+                        SDL_RenderTexture(renderer, mod_menu_logo_texture, nullptr, &logo_dst);
+                    }
+                    boot_drew = true;
+                }
+            }
+        }
+        if (boot_drew) {
+            // Full-screen mod boot/loading art rendered cleanly (no stock splash/logo overlay).
+        } else if (texture && !regions.empty() && dialog_box_shown(&box_w, &box_h) && fill_menu_bands(density)) {
             // The in-play dialogs' box with Menu fill's Blurred backdrop (lane P100): drawn with its bands.
         } else if (texture && !regions.empty()) {
             // Split or zoomed: each region of the picture at its own scale (the map view larger
@@ -3505,30 +3577,6 @@ void present_now(const void *pixels, int width, int height, int pitch)
                 }
             }
         } else if (texture && [&]() {
-                bool bl = mod_boot_loading();
-                if (bl) {
-                    const char *dir = ra2port::mod_dir();
-                    ensure_mod_menu_logo(dir);
-                    if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
-                        int ww = 0, wh = 0;
-                        SDL_GetWindowSize(window, &ww, &wh);
-                        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-                        SDL_RenderClear(renderer);
-                        double max_w = ww * density * 0.72;
-                        double max_h = wh * density * 0.42;
-                        if (max_w > 1.0 && max_h > 1.0) {
-                            double scale = SDL_min(max_w / mod_menu_logo_w, max_h / mod_menu_logo_h);
-                            double lw = mod_menu_logo_w * scale;
-                            double lh = mod_menu_logo_h * scale;
-                            SDL_FRect logo_dst = {(float)((ww * density - lw) * 0.5),
-                                                  (float)((wh * density - lh) * 0.5),
-                                                  (float)lw, (float)lh};
-                            SDL_RenderTexture(renderer, mod_menu_logo_texture, nullptr, &logo_dst);
-                        }
-                        return true;
-                    }
-                    return false;
-                }
                 bool so = mod_menu_sidebar_only();
                 if (!draw_mod_menu_bg(density, !so)) return false;
                 if (so) {
@@ -3546,7 +3594,7 @@ void present_now(const void *pixels, int width, int height, int pitch)
             SDL_RenderTexture(renderer, texture, nullptr, &dst);
             if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
         }
-        if (splash) draw_splash(dst);
+        if (splash && !boot_drew) draw_splash(dst);
         draw_overlay(density);
         hd_shown = hd_was;
     };

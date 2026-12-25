@@ -3568,6 +3568,102 @@
    "old": "\t\tif (ReloadTimer == 0) {\n\t\t\tAmmo++;\n\t\t\tMark(MARK_CHANGE);",
    "new": "\t\tif (ReloadTimer == 0) {\n\t\t\textern int Yr_Mod_Techno_Reload_Step(TechnoClass const *, int, int);\n\t\t\tAmmo = Yr_Mod_Techno_Reload_Step(this, Ammo, max);\n\t\t\tMark(MARK_CHANGE);",
    "why": "Wave 16 (Ares ReloadAmount= / EmptyReloadAmount=): reload by configured step clamped to [0, max]."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "bool ObjectTypeClass::Fetch_Charger_Turret(char const * graphic, int index)\n{\n\tchar buffer[256];",
+   "new": "bool ObjectTypeClass::Fetch_Charger_Turret(char const * graphic, int index)\n{\n\tif (index < 0 || index >= 18) return(false);\n\tchar buffer[256];",
+   "why": "Wave 17 (RA20XX crash fix): bounds-check ChargerTurrets[18] index in Fetch_Charger_Turret."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "bool ObjectTypeClass::Fetch_Charger_Barrel(char const * graphic, int index)\n{\n\tchar buffer[256];\n\tchar name[260];\n\n\tif (index == 0) {\n\t\tsprintf(buffer, \"%sBARL\", graphic);\n\t} else {\n\t\tsprintf(buffer, \"%sBARL%d\", graphic, index);\n\t}\n\t_makepath(name, NULL, NULL, buffer, \".VXL\");\n\tCCFileClass vxl(name);\n\tif (!vxl.Is_Available()) {\n\t\treturn(true);\n\t}\n\n\tbool voxok = false;\n\tChargerBarrels[index].VoxLib = new VoxelLibrary(vxl);",
+   "new": "bool ObjectTypeClass::Fetch_Charger_Barrel(char const * graphic, int index)\n{\n\tif (index < 0 || index >= 18) return(false);\n\tchar buffer[256];\n\tchar name[260];\n\n\tif (index == 0) {\n\t\tsprintf(buffer, \"%sBARL\", graphic);\n\t} else {\n\t\tsprintf(buffer, \"%sBARL%d\", graphic, index);\n\t}\n\t_makepath(name, NULL, NULL, buffer, \".VXL\");\n\tCCFileClass vxl(name);\n\tif (!vxl.Is_Available()) {\n\t\treturn(true);\n\t}\n\n\tif (ChargerBarrels[index].VoxLib != NULL) {\n\t\tdelete ChargerBarrels[index].VoxLib;\n\t\tChargerBarrels[index].VoxLib = NULL;\n\t}\n\tbool voxok = false;\n\tChargerBarrels[index].VoxLib = new VoxelLibrary(vxl);",
+   "why": "Wave 17 (RA20XX crash fix): bounds-check ChargerBarrels[18] and free/null existing VoxLib before replacing."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\tbool motok = false;\n\tChargerBarrels[index].MotLib = new MotionLibrary(hva);\n\tif (ChargerBarrels[index].MotLib != NULL && !ChargerBarrels[index].MotLib->Load_Failed()) {\n\t\tmotok = true;\n\t}\n\n\tif (voxok && motok) {\n\t\tChargerBarrels[index].MotLib->Scale(ChargerBarrels[index].VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\treturn(true);\n\t}\n\tdelete ChargerBarrels[index].VoxLib;\n\tdelete ChargerBarrels[index].MotLib;\n\treturn(false);",
+   "new": "\tif (ChargerBarrels[index].MotLib != NULL) {\n\t\tdelete ChargerBarrels[index].MotLib;\n\t\tChargerBarrels[index].MotLib = NULL;\n\t}\n\tbool motok = false;\n\tChargerBarrels[index].MotLib = new MotionLibrary(hva);\n\tif (ChargerBarrels[index].MotLib != NULL && !ChargerBarrels[index].MotLib->Load_Failed()) {\n\t\tmotok = true;\n\t}\n\n\tif (voxok && motok) {\n\t\tChargerBarrels[index].MotLib->Scale(ChargerBarrels[index].VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\treturn(true);\n\t}\n\tif (ChargerBarrels[index].VoxLib != NULL) {\n\t\tdelete ChargerBarrels[index].VoxLib;\n\t\tChargerBarrels[index].VoxLib = NULL;\n\t}\n\tif (ChargerBarrels[index].MotLib != NULL) {\n\t\tdelete ChargerBarrels[index].MotLib;\n\t\tChargerBarrels[index].MotLib = NULL;\n\t}\n\treturn(false);",
+   "why": "Wave 17 (RA20XX crash fix): free/null existing MotLib and null both pointers on Fetch_Charger_Barrel failure to prevent double-free."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\tint count = ttype->TurretCount;\n\t\tint i = 0; for(; i < count; i++) {\n\t\t\tif (!Fetch_Charger_Turret((const char *)GraphicName, i)) {",
+   "new": "\t\tint count = ttype->TurretCount;\n\t\tif (count > 18) count = 18;\n\t\tint i = 0; for(; i < count; i++) {\n\t\t\tif (!Fetch_Charger_Turret((const char *)GraphicName, i)) {",
+   "why": "Wave 17 (RA20XX crash fix): clamp TurretCount loop to ChargerTurrets[18] capacity."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\tint count = ttype->TurretCount;\n\t\tint i = 0; for(; i < count; i++) {\n\t\t\tif (!Fetch_Charger_Barrel((const char *)GraphicName, i)) {",
+   "new": "\t\tint count = ttype->TurretCount;\n\t\tif (count > 18) count = 18;\n\t\tint i = 0; for(; i < count; i++) {\n\t\t\tif (!Fetch_Charger_Barrel((const char *)GraphicName, i)) {",
+   "why": "Wave 17 (RA20XX crash fix): clamp TurretCount loop to ChargerBarrels[18] capacity."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\tsprintf(buffer, \"%sW\", (const char *)GraphicName);\n\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\tCCFileClass whva(name);\n\n\t\t\tdelete AuxVoxel.MotLib;\n\t\t\tAuxVoxel.MotLib = new MotionLibrary(whva);\n\t\t\tif (AuxVoxel.MotLib == NULL || AuxVoxel.MotLib->Load_Failed()) {\n\t\t\t\tfailed = true;\n\t\t\t} else {\n\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "new": "\t\t\tsprintf(buffer, \"%sW\", (const char *)GraphicName);\n\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\tCCFileClass whva(name);\n\n\t\t\tdelete AuxVoxel.MotLib;\n\t\t\tAuxVoxel.MotLib = new MotionLibrary(whva);\n\t\t\tif (AuxVoxel.MotLib == NULL || AuxVoxel.MotLib->Load_Failed()) {\n\t\t\t\tfailed = true;\n\t\t\t} else if (AuxVoxel.VoxLib != NULL && !AuxVoxel.VoxLib->Load_Failed()) {\n\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "why": "Wave 17: guard AuxVoxel.VoxLib before Scale() for W voxel/HVA."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\t\tsprintf(buffer, \"%sWO\", (const char *)GraphicName);\n\t\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\t\tCCFileClass wohva(name);\n\n\t\t\t\tdelete AuxVoxel.MotLib;\n\t\t\t\tAuxVoxel.MotLib = new MotionLibrary(wohva);\n\t\t\t\tif (AuxVoxel.MotLib == NULL || AuxVoxel.MotLib->Load_Failed()) {\n\t\t\t\t\tfailed = true;\n\t\t\t\t} else {\n\t\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t\t}",
+   "new": "\t\t\t\tsprintf(buffer, \"%sWO\", (const char *)GraphicName);\n\t\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\t\tCCFileClass wohva(name);\n\n\t\t\t\tdelete AuxVoxel.MotLib;\n\t\t\t\tAuxVoxel.MotLib = new MotionLibrary(wohva);\n\t\t\t\tif (AuxVoxel.MotLib == NULL || AuxVoxel.MotLib->Load_Failed()) {\n\t\t\t\t\tfailed = true;\n\t\t\t\t} else if (AuxVoxel.VoxLib != NULL && !AuxVoxel.VoxLib->Load_Failed()) {\n\t\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t\t}",
+   "why": "Wave 17: guard AuxVoxel.VoxLib before Scale() for WO voxel/HVA."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\tsprintf(buffer, \"%sTUR\", (const char *)GraphicName);\n\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\tCCFileClass thva(name);\n\n\t\t\tdelete AuxVoxel.MotLib;\n\t\t\tAuxVoxel.MotLib = new MotionLibrary(thva);\n\t\t\tif (AuxVoxel.MotLib == NULL || AuxVoxel.MotLib->Load_Failed()) {\n\t\t\t\tfailed = true;\n\t\t\t} else {\n\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "new": "\t\t\tsprintf(buffer, \"%sTUR\", (const char *)GraphicName);\n\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\tCCFileClass thva(name);\n\n\t\t\tdelete AuxVoxel.MotLib;\n\t\t\tAuxVoxel.MotLib = new MotionLibrary(thva);\n\t\t\tif (AuxVoxel.MotLib == NULL || AuxVoxel.MotLib->Load_Failed()) {\n\t\t\t\tfailed = true;\n\t\t\t} else if (AuxVoxel.VoxLib != NULL && !AuxVoxel.VoxLib->Load_Failed()) {\n\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "why": "Wave 17: guard AuxVoxel.VoxLib before Scale() for TUR voxel/HVA."
+  },
+  {
+   "file": "src/motlib.cpp",
+   "old": "\tfile.Read(&header, sizeof(header));\n\tLayerCount = header.LayerCount;\n\tFrameCount = header.FrameCount;\n\tif (LayerMatrices != NULL) {\n\t\tdelete [] LayerMatrices;\n\t}\n\n\tint count = LayerCount * FrameCount;\n\tLayerMatrices = new Matrix3D[count];",
+   "new": "\tif (file.Read(&header, sizeof(header)) != sizeof(header)) {\n\t\tfile.Close();\n\t\treturn(false);\n\t}\n\tLayerCount = header.LayerCount;\n\tFrameCount = header.FrameCount;\n\tif (LayerCount == 0 || FrameCount == 0 || LayerCount > 256 || FrameCount > 4096) {\n\t\tLayerCount = 0;\n\t\tFrameCount = 0;\n\t\tfile.Close();\n\t\treturn(false);\n\t}\n\tif (LayerMatrices != NULL) {\n\t\tdelete [] LayerMatrices;\n\t\tLayerMatrices = NULL;\n\t}\n\n\tint count = LayerCount * FrameCount;\n\tLayerMatrices = new Matrix3D[count];",
+   "why": "Wave 17 (RA20XX crash fix): validate HVA header read and LayerCount/FrameCount bounds before allocating LayerMatrices."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\tif (Has_Turret_Weapons() && !Class->IsGattling) {\n\t\t\tcharger = FUN_0070DCF0();\n\t\t\ttkey |= charger << 24;",
+   "new": "\t\tif (Has_Turret_Weapons() && !Class->IsGattling) {\n\t\t\tcharger = FUN_0070DCF0();\n\t\t\tif (charger < 0 || charger >= 18) charger = 0;\n\t\t\ttkey |= charger << 24;",
+   "why": "Wave 17: clamp multi-turret charger index to ChargerTurrets[18]/ChargerBarrels[18] bounds in UnitClass::Draw_Voxel."
+  },
+  {
+   "file": "src/logic.cpp",
+   "old": "#include \"chronoscreen.h\"\n\n// FUNCTION: GAMEMD 0x0055AFB0\nvoid LogicClass::AI(void)\n{",
+   "new": "#include \"chronoscreen.h\"\n\nextern \"C\" void ra2port_set_crash_note(const char *phase, const char *detail);\n\n// FUNCTION: GAMEMD 0x0055AFB0\nvoid LogicClass::AI(void)\n{\n\tra2port_set_crash_note(\"Logic::AI tags\", \"\");",
+   "why": "Wave 17: record LogicClass::AI phase breadcrumb for crash diagnostics."
+  },
+  {
+   "file": "src/logic.cpp",
+   "old": "\tTiberiumClass::Tiberium_Growth();\n\tTiberiumClass::Tiberium_Spread();",
+   "new": "\tra2port_set_crash_note(\"Logic::AI tiberium/bombs\", \"\");\n\tTiberiumClass::Tiberium_Growth();\n\tTiberiumClass::Tiberium_Spread();",
+   "why": "Wave 17: record LogicClass::AI tiberium/bombs breadcrumb."
+  },
+  {
+   "file": "src/logic.cpp",
+   "old": "\tfor (index = 0; index < teams.Count(); index++) {\n\t\tteams[index]->AI();\n\t}",
+   "new": "\tra2port_set_crash_note(\"Logic::AI teams\", \"\");\n\tfor (index = 0; index < teams.Count(); index++) {\n\t\tif (teams[index]) teams[index]->AI();\n\t}",
+   "why": "Wave 17: record LogicClass::AI teams breadcrumb and null-guard team pointer."
+  },
+  {
+   "file": "src/logic.cpp",
+   "old": "\tfor (index = 0; index < Count(); index++) {\n\t\t(*this)[index]->AI();\n\t}",
+   "new": "\tfor (index = 0; index < Count(); index++) {\n\t\tObjectClass * yr_obj = (*this)[index];\n\t\tif (!yr_obj) continue;\n\t\tObjectTypeClass const * yr_ot = yr_obj->Class_Of();\n\t\tra2port_set_crash_note(\"Logic::AI object\", (yr_ot && yr_ot->IniName[0]) ? yr_ot->IniName : \"\");\n\t\tyr_obj->AI();\n\t}",
+   "why": "Wave 17: null-guard Logic object list and record active object IniName breadcrumb."
+  },
+  {
+   "file": "src/logic.cpp",
+   "old": "\tMap.Logic();\n\n\tTacticalMap->AI();",
+   "new": "\tra2port_set_crash_note(\"Logic::AI map\", \"\");\n\tMap.Logic();\n\n\tra2port_set_crash_note(\"Logic::AI tactical\", \"\");\n\tTacticalMap->AI();",
+   "why": "Wave 17: record LogicClass::AI map and tactical breadcrumbs."
+  },
+  {
+   "file": "src/logic.cpp",
+   "old": "\tfor (index = 0; index < Factories.Count(); index++) {\n\t\tFactories[index]->AI();\n\t}\n\n\tHousesType house = HOUSE_FIRST; for(; house < Houses.Count(); house++) {\n\t\tHouseClass * hptr = Houses[house];\n\t\tif (hptr) {\n\t\t\thptr->AI();\n\t\t}\n\t}",
+   "new": "\tra2port_set_crash_note(\"Logic::AI factories\", \"\");\n\tfor (index = 0; index < Factories.Count(); index++) {\n\t\tif (Factories[index]) Factories[index]->AI();\n\t}\n\n\tra2port_set_crash_note(\"Logic::AI houses\", \"\");\n\tHousesType house = HOUSE_FIRST; for(; house < Houses.Count(); house++) {\n\t\tHouseClass * hptr = Houses[house];\n\t\tif (hptr) {\n\t\t\thptr->AI();\n\t\t}\n\t}\n\tra2port_set_crash_note(\"Logic::AI done\", \"\");",
+   "why": "Wave 17: record LogicClass::AI factories/houses/done breadcrumbs and null-guard factories."
   }
  ]
 }
