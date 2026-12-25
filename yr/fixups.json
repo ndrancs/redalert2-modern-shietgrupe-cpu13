@@ -3326,7 +3326,7 @@
   {
    "file": "src/data.cpp",
    "old": "\tif (file.Is_Available()) {\n\t\tint size = file.Size();\n\n\t\tptr = new char[size];\n\t\tif (ptr != NULL) {\n\t\t\tfile.Read(ptr, size);\n\t\t}\n\t}",
-   "new": "\tif (file.Is_Available()) {\n\t\tint size = file.Size();\n\t\tif (size > 0) {\n\t\t\tptr = new char[size];\n\t\t\tif (ptr != NULL) {\n\t\t\t\tfile.Read(ptr, size);\n\t\t\t}\n\t\t} else {\n\t\t\tfprintf(stderr, \"mod: Load_Alloc_Data skipped bad size %d for %s\\n\", size, file.File_Name() ? file.File_Name() : \"(null)\");\n\t\t}\n\t}",
+   "new": "\tif (file.Is_Available()) {\n\t\tint size = file.Size();\n\t\tif (size > 0) {\n\t\t\tptr = new char[size];\n\t\t\tif (ptr != NULL) {\n\t\t\t\tfile.Read(ptr, size);\n\t\t\t}\n\t\t} else {\n\t\t\tfprintf(stderr, \"mod: Load_Alloc_Data skipped bad size %d\\n\", size);\n\t\t}\n\t}",
    "why": "Wave 8: prevent malloc(-1) / std::bad_alloc crash when a mod file reports invalid size <= 0."
   },
   {
