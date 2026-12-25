@@ -282,7 +282,7 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
         btype->OccupyList = slot->occupy;
         btype->ExitList = slot->outline;
         fprintf(stderr, "mod: custom foundation [%s] %dx%d (%d cells, %d outline)\n",
-                btype->IniName, custom_w, custom_h, occ_count, out_count);
+                (char const *)btype->IniName, custom_w, custom_h, occ_count, out_count);
     }
 
     if (buildup_time >= 0.0) slot->buildup_time = buildup_time;
