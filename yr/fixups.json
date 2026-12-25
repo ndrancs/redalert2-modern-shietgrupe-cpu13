@@ -4048,6 +4048,114 @@
    "old": "\tCount = fileheader.count;\n\tDataSize = fileheader.size;\n\tHeaderBuffer = new SubBlock [Count];",
    "new": "\tint yr_mix_count = (int)fileheader.count;\n\tif (yr_mix_count <= 0 || yr_mix_count > 32767 || fileheader.size < 0) {\n\t\tCount = 0;\n\t\tDataSize = 0;\n\t\tHeaderBuffer = NULL;\n\t\treturn;\n\t}\n\tCount = yr_mix_count;\n\tDataSize = fileheader.size;\n\tHeaderBuffer = new SubBlock [Count];",
    "why": "Wave 22 (Rise of the East std::bad_alloc): reject corrupt/negative MixFileHeader count or size before allocating SubBlock array."
+  },
+  {
+   "file": "src/voxlib.cpp",
+   "old": "void VoxelLibrary::Clear(void)\n{\n\tif (LayerHeaders != NULL) {\n\t\tdelete [] LayerHeaders;\n\t}\n\tLayerHeaders = NULL;\n\n\tif (LayerInfos != NULL) {\n\t\tdelete [] LayerInfos;\n\t}\n\tLayerInfos = NULL;\n\n\tif (Data != NULL) {\n\t\tdelete [] Data;\n\t}\n\tData = NULL;\n}",
+   "new": "void VoxelLibrary::Clear(void)\n{\n\tif (LayerHeaders != NULL) {\n\t\tdelete [] LayerHeaders;\n\t}\n\tLayerHeaders = NULL;\n\n\tif (LayerInfos != NULL) {\n\t\tdelete [] LayerInfos;\n\t}\n\tLayerInfos = NULL;\n\n\tif (Data != NULL) {\n\t\tdelete [] Data;\n\t}\n\tData = NULL;\n\tLayerCount = 0;\n\tLayerInfoCount = 0;\n\tDataSize = 0;\n}",
+   "why": "Wave 26: zero LayerCount, LayerInfoCount, and DataSize in VoxelLibrary::Clear so cleared instances never report stale counts."
+  },
+  {
+   "file": "src/voxlib.cpp",
+   "old": "\tVoxelHeaderStruct hdr;\n\tfile.Read(&hdr, sizeof(hdr));\n\n\tLayerCount = hdr.LayerCount;\n\tLayerInfoCount = hdr.LayerInfoCount;\n\tDataSize = hdr.DataSize;\n\n\tLayerHeaders = new LayerStruct[LayerCount];\n\tLayerInfos = new LayerInfoStruct[LayerInfoCount];\n\tData = new unsigned char[DataSize];",
+   "new": "\tVoxelHeaderStruct hdr;\n\tif (file.Read(&hdr, sizeof(hdr)) != sizeof(hdr)) {\n\t\tClear();\n\t\tfile.Close();\n\t\treturn(false);\n\t}\n\tif (hdr.LayerCount <= 0 || hdr.LayerInfoCount <= 0 || hdr.LayerCount > 256 || hdr.LayerInfoCount > 256 || hdr.DataSize <= 0 || hdr.DataSize > 64 * 1024 * 1024 || hdr.PaletteCount > 256) {\n\t\tClear();\n\t\tfile.Close();\n\t\treturn(false);\n\t}\n\n\tLayerCount = hdr.LayerCount;\n\tLayerInfoCount = hdr.LayerInfoCount;\n\tDataSize = hdr.DataSize;\n\n\tLayerHeaders = new LayerStruct[LayerCount];\n\tLayerInfos = new LayerInfoStruct[LayerInfoCount];\n\tData = new unsigned char[DataSize];",
+   "why": "Wave 26: validate VXL header read and reject zero/negative/oversized counts before allocating layer tables and voxel data."
+  },
+  {
+   "file": "src/voxlib.cpp",
+   "old": "\t\tLayerHeaders[i].InfoIndex = lyrhdr.InfoIndex;\n\t\tLayerHeaders[i].Unused1 = lyrhdr.Unused1;\n\t\tLayerHeaders[i].Unused2 = lyrhdr.Unused2;",
+   "new": "\t\tif (lyrhdr.InfoIndex < 0 || (unsigned int)lyrhdr.InfoIndex >= LayerInfoCount) {\n\t\t\tClear();\n\t\t\tfile.Close();\n\t\t\treturn(false);\n\t\t}\n\t\tLayerHeaders[i].InfoIndex = lyrhdr.InfoIndex;\n\t\tLayerHeaders[i].Unused1 = lyrhdr.Unused1;\n\t\tLayerHeaders[i].Unused2 = lyrhdr.Unused2;",
+   "why": "Wave 26: bounds-check VXL layer InfoIndex against LayerInfoCount while reading layer headers."
+  },
+  {
+   "file": "src/voxlib.cpp",
+   "old": "\t\tLayerInfos[i].StartOffset = (unsigned char *)(Data + layerinfo.StartOffset);\n\t\tLayerInfos[i].EndOffset = (unsigned char *)(Data + layerinfo.EndOffset);\n\t\tLayerInfos[i].DataOffset = (unsigned char *)(Data + layerinfo.DataOffset);",
+   "new": "\t\tif (layerinfo.StartOffset < 0 || layerinfo.StartOffset > DataSize || layerinfo.EndOffset < 0 || layerinfo.EndOffset > DataSize || layerinfo.DataOffset < 0 || layerinfo.DataOffset > DataSize) {\n\t\t\tClear();\n\t\t\tfile.Close();\n\t\t\treturn(false);\n\t\t}\n\t\tLayerInfos[i].StartOffset = (unsigned char *)(Data + layerinfo.StartOffset);\n\t\tLayerInfos[i].EndOffset = (unsigned char *)(Data + layerinfo.EndOffset);\n\t\tLayerInfos[i].DataOffset = (unsigned char *)(Data + layerinfo.DataOffset);",
+   "why": "Wave 26: bounds-check VXL layer StartOffset/EndOffset/DataOffset against DataSize before forming pointers."
+  },
+  {
+   "file": "src/voxlib.cpp",
+   "old": "VoxelLibrary::LayerStruct const & VoxelLibrary::Get_Layer(int layer)\n{\n\treturn(LayerHeaders[layer]);\n}\n\n// FUNCTION: GAMEMD 0x007564B0\nVoxelLibrary::LayerInfoStruct const & VoxelLibrary::Get_Layer_Info(int layer, int info)\n{\n\treturn(LayerInfos[LayerHeaders[layer].InfoIndex + info]);\n}",
+   "new": "VoxelLibrary::LayerStruct const & VoxelLibrary::Get_Layer(int layer)\n{\n\tif (LayerHeaders == NULL || layer < 0 || (unsigned int)layer >= LayerCount) {\n\t\tstatic LayerStruct yr_empty_layer = { 0, 0, 0 };\n\t\treturn(yr_empty_layer);\n\t}\n\treturn(LayerHeaders[layer]);\n}\n\n// FUNCTION: GAMEMD 0x007564B0\nVoxelLibrary::LayerInfoStruct const & VoxelLibrary::Get_Layer_Info(int layer, int info)\n{\n\tif (LayerHeaders == NULL || LayerInfos == NULL || layer < 0 || (unsigned int)layer >= LayerCount) {\n\t\tstatic LayerInfoStruct yr_empty_info;\n\t\tif (yr_empty_info.Scale == 0.0f) yr_empty_info.Scale = 1.0f;\n\t\treturn(yr_empty_info);\n\t}\n\tint yr_idx = LayerHeaders[layer].InfoIndex + info;\n\tif (yr_idx < 0 || (unsigned int)yr_idx >= LayerInfoCount) {\n\t\tstatic LayerInfoStruct yr_empty_info;\n\t\tif (yr_empty_info.Scale == 0.0f) yr_empty_info.Scale = 1.0f;\n\t\treturn(yr_empty_info);\n\t}\n\treturn(LayerInfos[yr_idx]);\n}",
+   "why": "Wave 26 (Rise of the East SIGSEGV at voxlib.cpp:341): null- and bounds-guard VoxelLibrary::Get_Layer and Get_Layer_Info."
+  },
+  {
+   "file": "src/voxlib.cpp",
+   "old": "\tunsigned char x_size = layerinfo.XSize;\n\tunsigned char y_size = layerinfo.YSize;\n\tunsigned char z_size = layerinfo.ZSize;",
+   "new": "\tunsigned char x_size = layerinfo.XSize;\n\tunsigned char y_size = layerinfo.YSize;\n\tunsigned char z_size = layerinfo.ZSize;\n\tif (LayerHeaders == NULL || LayerInfos == NULL || Data == NULL || x_size == 0 || y_size == 0 || z_size == 0 || layerinfo.StartOffset == NULL || layerinfo.EndOffset == NULL || layerinfo.DataOffset == NULL) {\n\t\treturn;\n\t}",
+   "why": "Wave 26: skip VoxelLibrary::Render_Object on failed/degenerate voxel layers."
+  },
+  {
+   "file": "src/voxlib.cpp",
+   "old": "\tunsigned char x_size = layerinfo.XSize;\n\tunsigned char y_size = layerinfo.YSize;\n\tunsigned char z_size = 1;",
+   "new": "\tunsigned char x_size = layerinfo.XSize;\n\tunsigned char y_size = layerinfo.YSize;\n\tunsigned char z_size = 1;\n\tif (LayerHeaders == NULL || LayerInfos == NULL || Data == NULL || x_size == 0 || y_size == 0 || layerinfo.EndOffset == NULL) {\n\t\treturn;\n\t}",
+   "why": "Wave 26: skip VoxelLibrary::Render_Shadow on failed/degenerate voxel layers."
+  },
+  {
+   "file": "src/motlib.cpp",
+   "old": "void MotionLibrary::Scale(float scale)\n{",
+   "new": "void MotionLibrary::Scale(float scale)\n{\n\tif (LayerMatrices == NULL || LayerCount == 0 || FrameCount == 0) return;",
+   "why": "Wave 26: guard MotionLibrary::Scale against null or empty LayerMatrices."
+  },
+  {
+   "file": "src/motlib.cpp",
+   "old": "void MotionLibrary::Clear()\n{\n\tif (LayerMatrices != NULL) {\n\t\tdelete [] LayerMatrices;\n\t}\n\tLayerMatrices = NULL;\n}",
+   "new": "void MotionLibrary::Clear()\n{\n\tif (LayerMatrices != NULL) {\n\t\tdelete [] LayerMatrices;\n\t}\n\tLayerMatrices = NULL;\n\tLayerCount = 0;\n\tFrameCount = 0;\n}",
+   "why": "Wave 26: zero LayerCount and FrameCount in MotionLibrary::Clear."
+  },
+  {
+   "file": "hdr/motlib.h",
+   "old": "\t\tMatrix3D const & Get_Layer_Matrix(int layer, unsigned frame) const {return(LayerMatrices[layer + Get_Layer_Count() * (frame % Get_Frame_Count())]);}",
+   "new": "\t\tMatrix3D const & Get_Layer_Matrix(int layer, unsigned frame) const { if (LayerMatrices == NULL || LayerCount == 0 || FrameCount == 0) { static Matrix3D yr_id(true); return(yr_id); } unsigned int yr_l = (layer < 0) ? 0u : ((unsigned int)layer >= LayerCount ? (LayerCount - 1u) : (unsigned int)layer); return(LayerMatrices[yr_l + LayerCount * (frame % FrameCount)]); }",
+   "why": "Wave 26: guard MotionLibrary::Get_Layer_Matrix against null LayerMatrices, zero FrameCount divide-by-zero, and out-of-range layer index."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t_makepath(name, 0, 0, (const char *)GraphicName, \".HVA\");\n\t\tCCFileClass hva(name);\n\t\tdelete Voxel.MotLib;\n\t\tVoxel.MotLib = new MotionLibrary(hva);\n\t\tif (Voxel.MotLib == NULL || Voxel.MotLib->Load_Failed()) {\n\t\t\tfailed = true;\n\t\t} else {\n\t\t\tVoxel.MotLib->Scale(Voxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t}",
+   "new": "\t\t_makepath(name, 0, 0, (const char *)GraphicName, \".HVA\");\n\t\tCCFileClass hva(name);\n\t\tdelete Voxel.MotLib;\n\t\tVoxel.MotLib = new MotionLibrary(hva);\n\t\tif (Voxel.MotLib == NULL || Voxel.MotLib->Load_Failed()) {\n\t\t\tfailed = true;\n\t\t} else if (Voxel.VoxLib != NULL && !Voxel.VoxLib->Load_Failed() && Voxel.VoxLib->Get_Layer_Count() > 0) {\n\t\t\tVoxel.MotLib->Scale(Voxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t}",
+   "why": "Wave 26 (Rise of the East SIGSEGV at objtype.cpp:440): guard main Voxel.VoxLib before calling Get_Layer_Info(0, 0) in Fetch_Voxel_Image."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\tsprintf(buffer, \"%sBARL\", (const char *)GraphicName);\n\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\tCCFileClass bhva(name);\n\n\t\t\tdelete AuxVoxel2.MotLib;\n\t\t\tAuxVoxel2.MotLib = new MotionLibrary(bhva);\n\t\t\tif (AuxVoxel2.MotLib == NULL || AuxVoxel2.MotLib->Load_Failed()) {\n\t\t\t\tfailed = true;\n\t\t\t} else {\n\t\t\t\tAuxVoxel2.MotLib->Scale(AuxVoxel2.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "new": "\t\t\tsprintf(buffer, \"%sBARL\", (const char *)GraphicName);\n\t\t\t_makepath(name, 0, 0, buffer, \".HVA\");\n\t\t\tCCFileClass bhva(name);\n\n\t\t\tdelete AuxVoxel2.MotLib;\n\t\t\tAuxVoxel2.MotLib = new MotionLibrary(bhva);\n\t\t\tif (AuxVoxel2.MotLib == NULL || AuxVoxel2.MotLib->Load_Failed()) {\n\t\t\t\tfailed = true;\n\t\t\t} else if (AuxVoxel2.VoxLib != NULL && !AuxVoxel2.VoxLib->Load_Failed() && AuxVoxel2.VoxLib->Get_Layer_Count() > 0) {\n\t\t\t\tAuxVoxel2.MotLib->Scale(AuxVoxel2.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "why": "Wave 26: guard AuxVoxel2.VoxLib before calling Get_Layer_Info(0, 0) for BARL voxel/HVA."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\tif (AuxVoxel.MotLib != NULL) {\n\t\t\t\tdelete AuxVoxel.MotLib;\n\t\t\t\tAuxVoxel.MotLib = NULL;\n\t\t\t}\n\t\t}\n\t} else {\n\t\tint largest = Voxel.VoxLib->Get_Layer_Info(0, 0).XSize;\n\t\tint i = 0; for(; i < (int)Voxel.VoxLib->Get_Layer_Count(); i++) {\n\t\t\tif (largest <= Voxel.VoxLib->Get_Layer_Info(i, 0).XSize) {\n\t\t\t\tlargest = Voxel.VoxLib->Get_Layer_Info(i, 0).XSize;\n\t\t\t}\n\t\t\tif (largest <= Voxel.VoxLib->Get_Layer_Info(i, 0).YSize) {\n\t\t\t\tlargest = Voxel.VoxLib->Get_Layer_Info(i, 0).YSize;\n\t\t\t}\n\t\t\tif (largest <= Voxel.VoxLib->Get_Layer_Info(i, 0).ZSize) {\n\t\t\t\tlargest = Voxel.VoxLib->Get_Layer_Info(i, 0).ZSize;\n\t\t\t}\n\t\t}\n\t\tMaxSize = max(largest, 8);\n\t\tClear_Voxel_Index();\n\t}",
+   "new": "\t\t\tif (AuxVoxel.MotLib != NULL) {\n\t\t\t\tdelete AuxVoxel.MotLib;\n\t\t\t\tAuxVoxel.MotLib = NULL;\n\t\t\t}\n\t\t\tif (AuxVoxel2.VoxLib != NULL) {\n\t\t\t\tdelete AuxVoxel2.VoxLib;\n\t\t\t\tAuxVoxel2.VoxLib = NULL;\n\t\t\t}\n\t\t\tif (AuxVoxel2.MotLib != NULL) {\n\t\t\t\tdelete AuxVoxel2.MotLib;\n\t\t\t\tAuxVoxel2.MotLib = NULL;\n\t\t\t}\n\t\t}\n\t} else if (Voxel.VoxLib != NULL && !Voxel.VoxLib->Load_Failed() && Voxel.VoxLib->Get_Layer_Count() > 0) {\n\t\tint largest = Voxel.VoxLib->Get_Layer_Info(0, 0).XSize;\n\t\tint i = 0; for(; i < (int)Voxel.VoxLib->Get_Layer_Count(); i++) {\n\t\t\tif (largest <= Voxel.VoxLib->Get_Layer_Info(i, 0).XSize) {\n\t\t\t\tlargest = Voxel.VoxLib->Get_Layer_Info(i, 0).XSize;\n\t\t\t}\n\t\t\tif (largest <= Voxel.VoxLib->Get_Layer_Info(i, 0).YSize) {\n\t\t\t\tlargest = Voxel.VoxLib->Get_Layer_Info(i, 0).YSize;\n\t\t\t}\n\t\t\tif (largest <= Voxel.VoxLib->Get_Layer_Info(i, 0).ZSize) {\n\t\t\t\tlargest = Voxel.VoxLib->Get_Layer_Info(i, 0).ZSize;\n\t\t\t}\n\t\t}\n\t\tMaxSize = max(largest, 8);\n\t\tClear_Voxel_Index();\n\t} else {\n\t\tMaxSize = 8;\n\t}",
+   "why": "Wave 26: also free AuxVoxel2 on Fetch_Voxel_Image failure and guard Voxel.VoxLib before computing MaxSize."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\t\tdelete AuxVoxel.MotLib;\n\t\t\t\tAuxVoxel.MotLib = new MotionLibrary(thva);\n\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);",
+   "new": "\t\t\t\tdelete AuxVoxel.MotLib;\n\t\t\t\tAuxVoxel.MotLib = new MotionLibrary(thva);\n\t\t\t\tif (AuxVoxel.MotLib != NULL && !AuxVoxel.MotLib->Load_Failed() && AuxVoxel.VoxLib->Get_Layer_Count() > 0) {\n\t\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t\t}",
+   "why": "Wave 26: guard AuxVoxel.MotLib and layer count before Scale in Fetch_Aux_Voxel_Image."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\t\tdelete AuxVoxel2.MotLib;\n\t\t\t\tAuxVoxel2.MotLib = new MotionLibrary(bhva);\n\t\t\t\tAuxVoxel2.MotLib->Scale(AuxVoxel2.VoxLib->Get_Layer_Info(0, 0).Scale);",
+   "new": "\t\t\t\tdelete AuxVoxel2.MotLib;\n\t\t\t\tAuxVoxel2.MotLib = new MotionLibrary(bhva);\n\t\t\t\tif (AuxVoxel2.MotLib != NULL && !AuxVoxel2.MotLib->Load_Failed() && AuxVoxel2.VoxLib->Get_Layer_Count() > 0) {\n\t\t\t\t\tAuxVoxel2.MotLib->Scale(AuxVoxel2.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t\t}",
+   "why": "Wave 26: guard AuxVoxel2.MotLib and layer count before Scale in Fetch_Aux_Voxel_Image."
+  },
+  {
+   "file": "src/builtype.cpp",
+   "old": "\t\t\t\tif (AuxVoxel.MotLib != NULL && !AuxVoxel.MotLib->Load_Failed()) {\n\t\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t\t}",
+   "new": "\t\t\t\tif (AuxVoxel.MotLib != NULL && !AuxVoxel.MotLib->Load_Failed() && AuxVoxel.VoxLib != NULL && !AuxVoxel.VoxLib->Load_Failed() && AuxVoxel.VoxLib->Get_Layer_Count() > 0) {\n\t\t\t\t\tAuxVoxel.MotLib->Scale(AuxVoxel.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t\t}",
+   "why": "Wave 26: guard AuxVoxel.VoxLib before Scale in BuildingTypeClass::Fetch_Building_Voxel_Image."
+  },
+  {
+   "file": "src/builtype.cpp",
+   "old": "\t\t\tif (AuxVoxel2.MotLib != NULL && !AuxVoxel2.MotLib->Load_Failed()) {\n\t\t\t\tAuxVoxel2.MotLib->Scale(AuxVoxel2.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "new": "\t\t\tif (AuxVoxel2.MotLib != NULL && !AuxVoxel2.MotLib->Load_Failed() && AuxVoxel2.VoxLib != NULL && !AuxVoxel2.VoxLib->Load_Failed() && AuxVoxel2.VoxLib->Get_Layer_Count() > 0) {\n\t\t\t\tAuxVoxel2.MotLib->Scale(AuxVoxel2.VoxLib->Get_Layer_Info(0, 0).Scale);\n\t\t\t}",
+   "why": "Wave 26: guard AuxVoxel2.VoxLib before Scale in BuildingTypeClass::Fetch_Building_Voxel_Image."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\t\tif (Voxel.VoxLib != NULL && FUN_00717AE0(Voxel.VoxLib)) {\n\t\t\tVoxelCenterY = Voxel.VoxLib->Get_Layer_Info(0, 0).YSize * 0.5f + 0.5;\n\t\t\tVoxelCenterX = Voxel.VoxLib->Get_Layer_Info(0, 0).XSize * 0.5f;\n\t\t}",
+   "new": "\t\tif (Voxel.VoxLib != NULL && FUN_00717AE0(Voxel.VoxLib) && Voxel.VoxLib->Get_Layer_Count() > 0) {\n\t\t\tVoxelCenterY = Voxel.VoxLib->Get_Layer_Info(0, 0).YSize * 0.5f + 0.5;\n\t\t\tVoxelCenterX = Voxel.VoxLib->Get_Layer_Info(0, 0).XSize * 0.5f;\n\t\t}",
+   "why": "Wave 26: require non-zero layer count before reading VoxelCenterX/Y in TechnoTypeClass::Read_INI."
   }
  ]
 }
