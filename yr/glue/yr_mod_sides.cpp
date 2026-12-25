@@ -614,3 +614,26 @@ AnimTypeClass const *Yr_Mod_Parachute_Anim(ObjectClass const *obj, AnimTypeClass
     }
     return fallback;
 }
+
+int Yr_Mod_Side_Sidebar_Mix_Index(int side_index)
+{
+    if (ra2port_mod_active() && side_index >= 0 && side_index < kMaxSides) {
+        if (g_sides[side_index].has_sidebar_mix_index && g_sides[side_index].sidebar_mix_index > 0) {
+            return g_sides[side_index].sidebar_mix_index;
+        }
+        if (side_index >= 3) {
+            return 1;
+        }
+    }
+    return side_index >= 0 ? side_index + 1 : 1;
+}
+
+int Yr_Mod_Side_Yuri_File_Names(int side_index)
+{
+    if (ra2port_mod_active() && side_index >= 0 && side_index < kMaxSides) {
+        if (g_sides[side_index].has_sidebar_yuri_names) {
+            return g_sides[side_index].sidebar_yuri_names ? 1 : 0;
+        }
+    }
+    return side_index == 2 ? 1 : 0;
+}

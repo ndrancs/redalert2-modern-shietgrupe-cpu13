@@ -21,8 +21,8 @@ extern "C" int ra2port_mod_active();
 
 namespace {
 
-static const int kMaxTechnoCameos = 1024;
-static const int kMaxSuperCameos = 128;
+static const int kMaxTechnoCameos = 4096;
+static const int kMaxSuperCameos = 512;
 
 struct TechnoCameoEntry {
     TechnoTypeClass const *type;

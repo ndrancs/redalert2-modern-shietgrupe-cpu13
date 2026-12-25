@@ -1335,13 +1335,16 @@ int YR_Ext_Bullet_AI(BulletClass *bullet)
 	bullet->Velocity.Z = vz;
 	if (!detonate) {
 		int subj = yr_ext_bullet_subject_flags(bullet->Class);
-		if (subj & 3) {
-			int ground = Map.Get_Height_GL(position);
-			if (position.Z - ground <= 20) {
-				CellClass *cptr = &Map[position.As_Cell()];
-				bool on_water = (cptr->Land_Type() == LAND_WATER || cptr->Land_Type() == LAND_BEACH);
-				if (((subj & 2) && on_water) || ((subj & 1) && !on_water)) {
-					detonate = 1;
+		if ((subj & 3) && position != COORD_NONE) {
+			Cell bcell = position.As_Cell();
+			if (Map.In_Radar(bcell)) {
+				int ground = Map.Get_Height_GL(position);
+				if (position.Z - ground <= 20) {
+					CellClass *cptr = &Map[bcell];
+					bool on_water = (cptr->Land_Type() == LAND_WATER || cptr->Land_Type() == LAND_BEACH);
+					if (((subj & 2) && on_water) || ((subj & 1) && !on_water)) {
+						detonate = 1;
+					}
 				}
 			}
 		}
@@ -1351,7 +1354,7 @@ int YR_Ext_Bullet_AI(BulletClass *bullet)
 
 void YR_Ext_Weapon_Feedback(TechnoClass *firer, WeaponTypeClass const *weapon)
 {
-	if (!firer || !weapon || !firer->IsActive || firer->IsInLimbo) return;
+	if (!firer || !weapon || !firer->IsActive || firer->IsInLimbo || firer->Strength <= 0 || firer->IsBeingWarpedOut()) return;
 	static int s_fb_depth = 0;
 	if (s_fb_depth >= 2) return;
 	char const *fb_name = yr_ext_ini_string(weapon, "FeedbackWeapon");

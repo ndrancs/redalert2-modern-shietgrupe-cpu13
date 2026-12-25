@@ -45,8 +45,8 @@ extern double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *, int);
 
 namespace {
 
-static const int kMaxWarheads = 256;
-static const int kMaxTypes = 2048;
+static const int kMaxWarheads = 512;
+static const int kMaxTypes = 4096;
 
 struct WarheadEMPData {
     WarheadTypeClass const *wh;
@@ -778,7 +778,8 @@ void Yr_Mod_Combat_EMP_Expired(TechnoClass *techno)
 void Yr_Mod_Convert_Amphibious(TechnoClass *techno)
 {
     if (!ra2port_mod_active() || !techno) return;
-    if (!techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
+    if (!techno->IsActive || techno->IsInLimbo || techno->Strength <= 0 ||
+        techno->IsBeingWarpedOut() || techno->In_Air()) return;
 
     RTTIType rtti = techno->Fetch_RTTI();
     if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY) return;
@@ -985,7 +986,8 @@ int Yr_Mod_Build_Time(TechnoTypeClass const *type, int fallback)
 
 void Yr_Mod_Promote_Convert(TechnoClass *techno)
 {
-    if (!ra2port_mod_active() || !techno || !techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
+    if (!ra2port_mod_active() || !techno || !techno->IsActive || techno->IsInLimbo ||
+        techno->Strength <= 0 || techno->IsBeingWarpedOut() || techno->In_Air()) return;
     RTTIType rtti = techno->Fetch_RTTI();
     if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY) return;
     TechnoTypeClass const *cur = techno->Techno_Type_Class();
