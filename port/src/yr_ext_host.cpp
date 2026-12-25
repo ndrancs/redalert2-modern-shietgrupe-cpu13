@@ -93,6 +93,9 @@ public:
         : base_(read, entries, context, overlay) {}
     std::string read(std::string const &section, std::string const &key) const override
     {
+        if (to_lower_key(section) == "general") {
+            return base_.read(section, key);
+        }
         std::string lk = to_lower_key(key);
         for (std::string const &at : chain(section)) {
             CachedSection const &sec = raw_section(at);
@@ -103,6 +106,9 @@ public:
     }
     std::vector<std::string> entries(std::string const &section) const override
     {
+        if (to_lower_key(section) == "general") {
+            return base_.entries(section);
+        }
         std::vector<std::string> all;
         std::unordered_map<std::string, bool> seen;
         for (std::string const &at : chain(section)) {
