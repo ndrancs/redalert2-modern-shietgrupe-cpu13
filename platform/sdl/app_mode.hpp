@@ -719,6 +719,7 @@ const char *signal_name(int sig)
 // no process can be started, iOS, the next start shows it; never in a scripted
 // run, crash_dialog) and ends.
 // Async-signal-safe apart from dladdr/backtrace, as such handlers are.
+extern "C" const char *ra2port_crash_note(void);
 bool crash_dialog = true;      // install_crash_handler: false for a scripted run
 void on_crash(int sig, siginfo_t *si, void *context)
 {
@@ -778,7 +779,6 @@ void on_crash(int sig, siginfo_t *si, void *context)
     }
 #if defined(__aarch64__) && defined(__ANDROID__)
     {
-        extern "C" const char *ra2port_crash_note(void);
         const char *note = ra2port_crash_note();
         if (note && *note) {
             int nlen = snprintf(line, sizeof line, "  note: %s\n", note);
