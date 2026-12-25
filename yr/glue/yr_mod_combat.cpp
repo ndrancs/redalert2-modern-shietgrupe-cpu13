@@ -104,6 +104,7 @@ struct TypeCombatData {
     int reload_amount;
     bool has_empty_reload_amount;
     int empty_reload_amount;
+    bool no_manual_fire;
 };
 
 double g_berserk_rof_mult = 0.5;
@@ -250,6 +251,7 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->reload_amount = 1;
     slot->has_empty_reload_amount = false;
     slot->empty_reload_amount = 1;
+    slot->no_manual_fire = false;
     return slot;
 }
 
@@ -307,6 +309,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     int reload_amt = 1;
     bool has_empty_reload_amt = false;
     int empty_reload_amt = 1;
+    bool no_manual_fire = false;
 
     if (ini.Is_Present(sec, "ImmuneToEMP")) {
         buf[0] = '\0';
@@ -556,6 +559,14 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         has_empty_reload_amt = true;
         interesting = true;
     }
+    if (ini.Is_Present(sec, "NoManualFire")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "NoManualFire", "", buf, sizeof(buf));
+        if (yr_mod_combat::parse_optional_bool(buf) == 1) {
+            no_manual_fire = true;
+            interesting = true;
+        }
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -599,6 +610,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (has_decloak_snd) { slot->has_decloak_sound = true; slot->decloak_sound = decloak_snd; }
     if (has_reload_amt) { slot->has_reload_amount = true; slot->reload_amount = reload_amt; }
     if (has_empty_reload_amt) { slot->has_empty_reload_amount = true; slot->empty_reload_amount = empty_reload_amt; }
+    if (no_manual_fire) { slot->no_manual_fire = true; }
 
     if (kind == 2 && ini.Is_Present(sec, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -1214,4 +1226,11 @@ int Yr_Mod_Techno_Reload_Step(TechnoClass const *techno, int current_ammo, int m
     if (next < 0) next = 0;
     if (next > max_ammo) next = max_ammo;
     return next;
+}
+
+int Yr_Mod_Techno_No_Manual_Fire(TechnoTypeClass const *tt)
+{
+    if (!ra2port_mod_active() || !tt) return 0;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    return (tc && tc->no_manual_fire) ? 1 : 0;
 }
