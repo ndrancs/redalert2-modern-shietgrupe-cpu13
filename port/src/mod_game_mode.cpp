@@ -581,17 +581,18 @@ static std::string lower_ascii_str(const std::string &s)
     return out;
 }
 
-static void collect_dir_files_lower(const std::string &root, const std::string &rel_dir,
+static void collect_dir_files_lower(const std::string &root, const std::string &fs_rel,
+                                    const std::string &key_prefix,
                                     std::unordered_set<std::string> &out, int depth)
 {
     if (depth > 6) return;
-    std::string full = rel_dir.empty() ? root : (root + "/" + rel_dir);
+    std::string full = fs_rel.empty() ? root : (root + "/" + fs_rel);
     DIR *dp = opendir(full.c_str());
     if (!dp) return;
     while (struct dirent *ent = readdir(dp)) {
         if (!ent->d_name[0] || strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-        std::string child_rel = rel_dir.empty() ? ent->d_name : (rel_dir + "/" + ent->d_name);
-        std::string child_full = root + "/" + child_rel;
+        std::string child_fs_rel = fs_rel.empty() ? ent->d_name : (fs_rel + "/" + ent->d_name);
+        std::string child_full = root + "/" + child_fs_rel;
         bool is_dir = false;
 #ifdef DT_DIR
         if (ent->d_type == DT_DIR) is_dir = true;
@@ -603,9 +604,9 @@ static void collect_dir_files_lower(const std::string &root, const std::string &
             if (stat(child_full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) is_dir = true;
         }
         if (is_dir) {
-            collect_dir_files_lower(root, child_rel, out, depth + 1);
+            collect_dir_files_lower(root, child_fs_rel, key_prefix, out, depth + 1);
         } else {
-            out.insert(lower_ascii_str(child_rel));
+            out.insert(lower_ascii_str(key_prefix.empty() ? child_fs_rel : (key_prefix + "/" + child_fs_rel)));
         }
     }
     closedir(dp);
@@ -648,7 +649,7 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
             for (const std::string &prefix : dir_prefixes) {
                 std::string dir_path = mod_dir_in(root, prefix);
                 if (!dir_path.empty()) {
-                    collect_dir_files_lower(dir_path, prefix, known_files, 0);
+                    collect_dir_files_lower(dir_path, "", prefix, known_files, 0);
                     indexed_prefixes.insert(prefix);
                 }
             }

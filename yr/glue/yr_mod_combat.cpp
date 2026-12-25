@@ -76,7 +76,22 @@ struct TypeCombatData {
     bool bounty_enabled;
     bool bounty_has_value;
     int bounty_value;
+    int no_ammo_amount;
+    int no_ammo_weapon;
+    double berserk_rof_mult;
+    bool has_build_speed;
+    double build_speed;
+    bool has_build_cost;
+    int build_cost;
+    TechnoTypeClass const *promote_vet_type;
+    TechnoTypeClass const *promote_elite_type;
+    double academy_inf_vet;
+    double academy_veh_vet;
+    double academy_air_vet;
+    double academy_bld_vet;
 };
+
+double g_berserk_rof_mult = 0.5;
 
 struct BuildingSpyData {
     BuildingTypeClass const *type;
@@ -190,6 +205,19 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->bounty_enabled = false;
     slot->bounty_has_value = false;
     slot->bounty_value = 0;
+    slot->no_ammo_amount = 0;
+    slot->no_ammo_weapon = -1;
+    slot->berserk_rof_mult = -1.0;
+    slot->has_build_speed = false;
+    slot->build_speed = 1.0;
+    slot->has_build_cost = false;
+    slot->build_cost = 0;
+    slot->promote_vet_type = NULL;
+    slot->promote_elite_type = NULL;
+    slot->academy_inf_vet = 0.0;
+    slot->academy_veh_vet = 0.0;
+    slot->academy_air_vet = 0.0;
+    slot->academy_bld_vet = 0.0;
     return slot;
 }
 
@@ -220,6 +248,18 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     bool bounty_on = false;
     bool bounty_has_val = false;
     int bounty_val = 0;
+    bool has_no_ammo_amt = false;
+    int no_ammo_amt = 0;
+    int no_ammo_wpn = -1;
+    bool has_berserk_mult = false;
+    double berserk_mult = -1.0;
+    bool has_bspeed = false;
+    double bspeed = 1.0;
+    bool has_bcost = false;
+    int bcost = 0;
+    TechnoTypeClass const *pvet_type = NULL;
+    TechnoTypeClass const *pelite_type = NULL;
+    double acad_inf = 0.0, acad_veh = 0.0, acad_air = 0.0, acad_bld = 0.0;
 
     if (ini.Is_Present(sec, "ImmuneToEMP")) {
         buf[0] = '\0';
@@ -336,6 +376,68 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         bounty_has_val = true;
         interesting = true;
     }
+    if (ini.Is_Present(sec, "NoAmmoAmount")) {
+        no_ammo_amt = ini.Get_Int(sec, "NoAmmoAmount", 0);
+        has_no_ammo_amt = true;
+        interesting = true;
+    }
+    if (ini.Is_Present(sec, "NoAmmoWeapon")) {
+        no_ammo_wpn = ini.Get_Int(sec, "NoAmmoWeapon", -1);
+        if (no_ammo_wpn >= 0) interesting = true;
+    }
+    if (ini.Is_Present(sec, "Berserk.ROFMultiplier")) {
+        berserk_mult = ini.Get_Float(sec, "Berserk.ROFMultiplier", -1.0);
+        has_berserk_mult = true;
+        interesting = true;
+    }
+    if (ini.Is_Present(sec, "BuildTime.Speed")) {
+        bspeed = ini.Get_Float(sec, "BuildTime.Speed", 1.0);
+        has_bspeed = true;
+        interesting = true;
+    }
+    if (ini.Is_Present(sec, "BuildTime.Cost")) {
+        bcost = ini.Get_Int(sec, "BuildTime.Cost", 0);
+        has_bcost = true;
+        interesting = true;
+    }
+    if (kind == 0 || kind == 1) {
+        if (ini.Is_Present(sec, "Promote.VeteranType")) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "Promote.VeteranType", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+                pvet_type = (kind == 1) ? (TechnoTypeClass const *)find_unit_type(buf)
+                                        : (TechnoTypeClass const *)find_inf_type(buf);
+                if (pvet_type) interesting = true;
+            }
+        }
+        if (ini.Is_Present(sec, "Promote.EliteType")) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "Promote.EliteType", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+                pelite_type = (kind == 1) ? (TechnoTypeClass const *)find_unit_type(buf)
+                                          : (TechnoTypeClass const *)find_inf_type(buf);
+                if (pelite_type) interesting = true;
+            }
+        }
+    }
+    if (kind == 2) {
+        if (ini.Is_Present(sec, "Academy.InfantryVeterancy")) {
+            acad_inf = ini.Get_Float(sec, "Academy.InfantryVeterancy", 0.0);
+            if (acad_inf > 0.0) interesting = true;
+        }
+        if (ini.Is_Present(sec, "Academy.VehicleVeterancy")) {
+            acad_veh = ini.Get_Float(sec, "Academy.VehicleVeterancy", 0.0);
+            if (acad_veh > 0.0) interesting = true;
+        }
+        if (ini.Is_Present(sec, "Academy.AircraftVeterancy")) {
+            acad_air = ini.Get_Float(sec, "Academy.AircraftVeterancy", 0.0);
+            if (acad_air > 0.0) interesting = true;
+        }
+        if (ini.Is_Present(sec, "Academy.BuildingVeterancy")) {
+            acad_bld = ini.Get_Float(sec, "Academy.BuildingVeterancy", 0.0);
+            if (acad_bld > 0.0) interesting = true;
+        }
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -358,6 +460,17 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (imm_poi) slot->immune_poison = true;
     if (bounty_on) slot->bounty_enabled = true;
     if (bounty_has_val) { slot->bounty_has_value = true; slot->bounty_value = bounty_val; }
+    if (has_no_ammo_amt) slot->no_ammo_amount = no_ammo_amt;
+    if (no_ammo_wpn >= 0) slot->no_ammo_weapon = no_ammo_wpn;
+    if (has_berserk_mult) slot->berserk_rof_mult = berserk_mult;
+    if (has_bspeed) { slot->has_build_speed = true; slot->build_speed = bspeed; }
+    if (has_bcost) { slot->has_build_cost = true; slot->build_cost = bcost; }
+    if (pvet_type) slot->promote_vet_type = pvet_type;
+    if (pelite_type) slot->promote_elite_type = pelite_type;
+    if (acad_inf > 0.0) slot->academy_inf_vet = acad_inf;
+    if (acad_veh > 0.0) slot->academy_veh_vet = acad_veh;
+    if (acad_air > 0.0) slot->academy_air_vet = acad_air;
+    if (acad_bld > 0.0) slot->academy_bld_vet = acad_bld;
 
     if (kind == 2 && ini.Is_Present(sec, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -467,6 +580,9 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
     g_wh_emp_count = 0;
     g_type_combat_count = 0;
     g_spy_count = 0;
+    g_berserk_rof_mult = ini.Is_Present("CombatDamage", "BerserkROFMultiplier")
+        ? ini.Get_Float("CombatDamage", "BerserkROFMultiplier", 0.5)
+        : 0.5;
 
     char buf[128];
     for (int i = 0; i < Warheads.Count(); ++i) {
@@ -790,5 +906,90 @@ void Yr_Mod_Combat_Post_Hit(TechnoClass *target, WarheadTypeClass const *wh,
                                                              tc->bounty_has_value, tt->Raw_Cost());
             if (bounty > 0) source->House->Refund_Money(bounty);
         }
+    }
+}
+
+int Yr_Mod_No_Ammo_Weapon(TechnoClass const *techno)
+{
+    if (!ra2port_mod_active() || !techno) return -1;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    if (!tt) return -1;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    if (!tc) return -1;
+    return yr_mod_combat::select_no_ammo_weapon(techno->Ammo, tc->no_ammo_amount, tc->no_ammo_weapon);
+}
+
+int Yr_Mod_Berserk_ROF(TechnoClass const *techno, int rof)
+{
+    if (!ra2port_mod_active() || !techno || !techno->Berzerk) return rof;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    double mult = (tc && tc->berserk_rof_mult > 0.0) ? tc->berserk_rof_mult : g_berserk_rof_mult;
+    return yr_mod_combat::apply_berserk_rof(rof, true, mult);
+}
+
+int Yr_Mod_Build_Time(TechnoTypeClass const *type, int fallback)
+{
+    if (!ra2port_mod_active() || !type || !Rule) return fallback;
+    TypeCombatData *tc = get_type_combat(type, false);
+    if (!tc || (!tc->has_build_speed && !tc->has_build_cost)) return fallback;
+    return yr_mod_combat::compute_build_time(type->Raw_Cost(), tc->build_cost, tc->has_build_cost,
+                                             tc->build_speed, tc->has_build_speed,
+                                             Rule->BuildSpeedBias, (double)TICKS_PER_MINUTE);
+}
+
+void Yr_Mod_Promote_Convert(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno || !techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
+    RTTIType rtti = techno->Fetch_RTTI();
+    if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY) return;
+    TechnoTypeClass const *cur = techno->Techno_Type_Class();
+    if (!cur) return;
+    TypeCombatData *tc = get_type_combat(cur, false);
+    if (!tc) return;
+    TechnoTypeClass const *target = NULL;
+    if (techno->Veterancy.Is_Elite() && tc->promote_elite_type) target = tc->promote_elite_type;
+    else if (techno->Veterancy.Is_Veteran() && tc->promote_vet_type) target = tc->promote_vet_type;
+    if (!target || target == cur) return;
+    if (rtti == RTTI_UNIT) {
+        UnitClass *u = (UnitClass *)techno;
+        int old_max = cur->MaxStrength;
+        u->Class = (UnitTypeClass *)target;
+        u->Strength = yr_mod_combat::scale_strength_on_convert(u->Strength, old_max, target->MaxStrength);
+        u->EstimatedHealth = u->Strength;
+        u->Mark(MARK_CHANGE);
+    } else {
+        InfantryClass *inf = (InfantryClass *)techno;
+        int old_max = cur->MaxStrength;
+        inf->Class = (InfantryTypeClass *)target;
+        inf->Strength = yr_mod_combat::scale_strength_on_convert(inf->Strength, old_max, target->MaxStrength);
+        inf->EstimatedHealth = inf->Strength;
+        inf->Mark(MARK_CHANGE);
+    }
+}
+
+void Yr_Mod_Academy_Apply(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno || !techno->House) return;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    if (!tt || !tt->IsTrainable) return;
+    RTTIType rtti = techno->Fetch_RTTI();
+    double best = 0.0;
+    for (int i = 0; i < techno->House->Buildings.Count(); ++i) {
+        BuildingClass *b = techno->House->Buildings[i];
+        if (!b || !b->IsActive || b->IsInLimbo || !b->Class) continue;
+        TypeCombatData *tc = get_type_combat(b->Class, false);
+        if (!tc) continue;
+        double v = 0.0;
+        if (rtti == RTTI_INFANTRY) v = tc->academy_inf_vet;
+        else if (rtti == RTTI_UNIT) v = tc->academy_veh_vet;
+        else if (rtti == RTTI_AIRCRAFT) v = tc->academy_air_vet;
+        else if (rtti == RTTI_BUILDING) v = tc->academy_bld_vet;
+        if (v > best) best = v;
+    }
+    if (best > 0.0 && (double)techno->Veterancy.Experience < best) {
+        if (best >= 2.0) techno->Veterancy.Set_Elite(true);
+        else if (best >= 1.0) techno->Veterancy.Set_Veteran(true);
+        else techno->Veterancy.Experience = (float)best;
     }
 }

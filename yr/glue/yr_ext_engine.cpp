@@ -240,6 +240,7 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 		ArtINI.Get_String(type->Name(), "LaserTrail.Types", "", trail_types, sizeof(trail_types));
 		yr_ext_techno_trails_init(techno, trail_types);
 	}
+	{ extern void Yr_Mod_Academy_Apply(TechnoClass *); Yr_Mod_Academy_Apply(techno); }
 }
 
 // The AttachEffect animations: the host queues create/remove requests when an
@@ -1225,7 +1226,37 @@ char const *YR_Ext_Weapon_ExtraWarheadName(WeaponTypeClass const *weapon, int in
 
 int YR_Ext_Techno_ROF(TechnoClass const *techno, int rof)
 {
-	return techno ? yr_ext_techno_rof(const_cast<TechnoClass *>(techno), rof) : rof;
+	if (!techno) return rof;
+	rof = yr_ext_techno_rof(const_cast<TechnoClass *>(techno), rof);
+	{ extern int Yr_Mod_Berserk_ROF(TechnoClass const *, int); rof = Yr_Mod_Berserk_ROF(techno, rof); }
+	return rof;
+}
+
+int YR_Ext_Warhead_Penetrates_IC(WarheadTypeClass const *warhead, int force_shielded)
+{
+	if (!warhead) return 0;
+	int flags = yr_ext_warhead_hit_flags(warhead);
+	return (force_shielded ? (flags & 16) : (flags & 8)) ? 1 : 0;
+}
+
+int YR_Ext_Weapon_Can_Target(TechnoClass const *firer, WeaponTypeClass const *weapon, TechnoClass const *target)
+{
+	if (!firer || !weapon || !target) return 1;
+	int kind = -1;
+	switch (target->Fetch_RTTI()) {
+	case RTTI_INFANTRY: kind = 0; break;
+	case RTTI_UNIT: kind = 1; break;
+	case RTTI_BUILDING: kind = 2; break;
+	case RTTI_AIRCRAFT: kind = 3; break;
+	default: return 1;
+	}
+	int is_owner = (firer->House && target->House && firer->House == target->House) ? 1 : 0;
+	int is_ally = (is_owner || (firer->House && target->House && firer->House->Is_Ally(target->House))) ? 1 : 0;
+	int is_neutral = (target->House && target->House->Class && target->House->Class->IsMultiplayPassive) ? 1 : 0;
+	TechnoTypeClass const *tt = target->Techno_Type_Class();
+	double hp = (tt && tt->MaxStrength > 0) ? (double)target->Strength / (double)tt->MaxStrength : 1.0;
+	int vet = target->Veterancy.Is_Elite() ? 2 : (target->Veterancy.Is_Veteran() ? 1 : 0);
+	return yr_ext_weapon_can_target(weapon, kind, is_owner, is_ally, is_neutral, hp, vet, target->IsIronCurtained() ? 1 : 0);
 }
 
 int YR_Ext_Techno_Weapons_Disabled(TechnoClass const *techno)

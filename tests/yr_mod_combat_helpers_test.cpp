@@ -83,6 +83,24 @@ int main()
     assert(compute_bounty_value(true, 0, false, 1200) == 600);
     assert(compute_bounty_value(true, 0, false, 0) == 0);
 
+    // Berserk ROF
+    assert(apply_berserk_rof(60, false, 0.5) == 60);
+    assert(apply_berserk_rof(60, true, 0.5) == 30);
+    assert(apply_berserk_rof(1, true, 0.1) == 1);
+    assert(apply_berserk_rof(60, true, 0.0) == 60);
+
+    // BuildTime overrides
+    assert(compute_build_time(1000, 0, false, 0.0, false, 1.0, 900.0) == 900);
+    assert(compute_build_time(1000, 500, true, 0.0, false, 1.0, 900.0) == 450);
+    assert(compute_build_time(1000, 0, false, 0.5, true, 1.0, 900.0) == 450);
+    assert(compute_build_time(1000, 2000, true, 0.5, true, 1.0, 900.0) == 900);
+
+    // NoAmmoWeapon
+    assert(select_no_ammo_weapon(0, 0, 1) == 1);
+    assert(select_no_ammo_weapon(1, 0, 1) == -1);
+    assert(select_no_ammo_weapon(2, 2, 1) == 1);
+    assert(select_no_ammo_weapon(0, 0, -1) == -1);
+
     std::puts("yr_mod_combat_helpers_test: all checks passed");
     return 0;
 }

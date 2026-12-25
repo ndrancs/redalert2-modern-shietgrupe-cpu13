@@ -85,6 +85,10 @@ void yr_ext_weapon_rof_random_delay(void const *type_key, int *minimum, int *max
 double yr_ext_weapon_disk_laser_radius(void const *type_key, double fallback);
 /* OmniFire.TurnToTarget for a weapon that already has OmniFire=yes. */
 int yr_ext_weapon_omni_turn(void const *type_key);
+/* Phobos WeaponType CanTarget/CanTargetHouses/health/veterancy/IronCurtained gate. */
+int yr_ext_weapon_can_target(void const *weapon_key, int target_kind, int is_owner,
+                             int is_ally, int is_neutral, double health_frac,
+                             int vet_level, int iron_curtained);
 /* ChargeTurret.Delays for one burst shot (the last repeats): the engine's
  * rearm delay when the weapon names none or the entry is not positive. */
 int yr_ext_weapon_charge_turret(void const *type_key, int burst_index, int fallback);

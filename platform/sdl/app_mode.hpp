@@ -720,7 +720,7 @@ const char *signal_name(int sig)
 // run, crash_dialog) and ends.
 // Async-signal-safe apart from dladdr/backtrace, as such handlers are.
 bool crash_dialog = true;      // install_crash_handler: false for a scripted run
-void on_crash(int sig, siginfo_t *, void *context)
+void on_crash(int sig, siginfo_t *si, void *context)
 {
     static volatile sig_atomic_t entered = 0;
     if (entered++) _exit(128 + sig);
@@ -733,19 +733,80 @@ void on_crash(int sig, siginfo_t *, void *context)
     for (int i = 0; i < n; ++i) candidates[count++] = frames[i];
     const char *name = "an unknown function";
     unsigned long offset = 0;
+    const char *mod_base = "lib";
+    unsigned long mod_off = 0;
     for (int i = 0; i < count; ++i) {
         Dl_info info = {};
-        if (!dladdr(candidates[i], &info) || info.dli_fbase != main_image || !info.dli_sname) continue;
+        if (!dladdr(candidates[i], &info) || info.dli_fbase != main_image) continue;
+        if (!info.dli_sname) {
+            if (mod_off == 0) mod_off = (unsigned long)((char *)candidates[i] - (char *)info.dli_fbase);
+            continue;
+        }
         if (strstr(info.dli_sname, "on_crash") || strstr(info.dli_sname, "ra2_unrecovered") ||
             strstr(info.dli_sname, "ra2_trap_") || strstr(info.dli_sname, "ra2port_trap_reached")) continue;
         name = info.dli_sname;
         offset = (unsigned long)((char *)candidates[i] - (char *)info.dli_saddr);
+        mod_off = (unsigned long)((char *)candidates[i] - (char *)info.dli_fbase);
         break;
     }
+    void *fault_addr = si ? si->si_addr : nullptr;
+    Dl_info pc_info = {};
+    if (pc && dladdr((void *)pc, &pc_info) && pc_info.dli_fname) {
+        const char *slash = strrchr(pc_info.dli_fname, '/');
+        mod_base = slash ? slash + 1 : pc_info.dli_fname;
+        mod_off = (unsigned long)((char *)pc - (char *)pc_info.dli_fbase);
+    }
     char line[1024];
-    int len = snprintf(line, sizeof line, "ra2-native: crash: signal %d (%s) in %s+%#lx\n", sig, signal_name(sig), name, offset);
+    int len = snprintf(line, sizeof line,
+                       "ra2-native: crash: signal %d (%s) in %s+%#lx [pc=%p %s+%#lx fault=%p]\n",
+                       sig, signal_name(sig), name, offset, (void *)pc, mod_base, mod_off, fault_addr);
     if (len > 0) write(2, line, (size_t)len < sizeof line ? (size_t)len : sizeof line - 1);
-    backtrace_symbols_fd(frames, n, 2);
+    for (int i = 0; i < n; ++i) {
+        Dl_info fi = {};
+        if (dladdr(frames[i], &fi) && fi.dli_fname) {
+            const char *slash = strrchr(fi.dli_fname, '/');
+            const char *bname = slash ? slash + 1 : fi.dli_fname;
+            unsigned long rel = (unsigned long)((char *)frames[i] - (char *)fi.dli_fbase);
+            unsigned long soff = fi.dli_sname ? (unsigned long)((char *)frames[i] - (char *)fi.dli_saddr) : 0;
+            int flen = snprintf(line, sizeof line, "  #%d %p %s+%#lx (%s+%#lx)\n",
+                                i, frames[i], bname, rel, fi.dli_sname ? fi.dli_sname : "?", soff);
+            if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
+        } else {
+            int flen = snprintf(line, sizeof line, "  #%d %p\n", i, frames[i]);
+            if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
+        }
+    }
+#if defined(__aarch64__) && defined(__ANDROID__)
+    if (context) {
+        ucontext_t *uc = (ucontext_t *)context;
+        uintptr_t lr = (uintptr_t)uc->uc_mcontext.regs[30];
+        uintptr_t fp = (uintptr_t)uc->uc_mcontext.regs[29];
+        for (int i = 0; i < 16; ++i) {
+            uintptr_t addr = (i == 0) ? lr : 0;
+            if (i > 0) {
+                if (fp < 0x10000 || (fp & 7) != 0) break;
+                uintptr_t *pair = (uintptr_t *)fp;
+                addr = pair[1];
+                uintptr_t next_fp = pair[0];
+                if (next_fp <= fp || next_fp - fp > 0x100000) fp = 0;
+                else fp = next_fp;
+            }
+            if (!addr) break;
+            Dl_info fi = {};
+            if (dladdr((void *)addr, &fi) && fi.dli_fname) {
+                const char *slash = strrchr(fi.dli_fname, '/');
+                const char *bname = slash ? slash + 1 : fi.dli_fname;
+                unsigned long rel = (unsigned long)((char *)addr - (char *)fi.dli_fbase);
+                int flen = snprintf(line, sizeof line, "  fp#%d %p %s+%#lx\n", i, (void *)addr, bname, rel);
+                if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
+            } else {
+                int flen = snprintf(line, sizeof line, "  fp#%d %p\n", i, (void *)addr);
+                if (flen > 0) write(2, line, (size_t)flen < sizeof line ? (size_t)flen : sizeof line - 1);
+            }
+            if (i > 0 && fp == 0) break;
+        }
+    }
+#endif
     if (crash_dialog) {
         hostos::start_crash_report(self_path, log_path[0] ? log_path : "-");
     } else {

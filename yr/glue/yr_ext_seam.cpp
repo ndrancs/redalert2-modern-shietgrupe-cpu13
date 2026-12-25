@@ -154,6 +154,7 @@ void YR_Ext_Techno_AI_Tick(TechnoClass *techno)
     if (ares_on()) ares::technoart_update(techno);
 #endif
     { extern void Yr_Mod_Convert_Amphibious(TechnoClass *); Yr_Mod_Convert_Amphibious(techno); }
+    { extern void Yr_Mod_Promote_Convert(TechnoClass *); Yr_Mod_Promote_Convert(techno); }
     YR_Ext_Techno_AI(techno);
 #ifdef RA2_HAVE_ARES
     if (ares_on()) ares::attach_update(techno);

@@ -1416,6 +1416,33 @@ int yr_ext_weapon_omni_turn(void const *type_key)
     return found != weapon_ext().end() && found->second.omni_turn ? 1 : 0;
 }
 
+int yr_ext_weapon_can_target(void const *weapon_key, int target_kind, int is_owner,
+                             int is_ally, int is_neutral, double health_frac,
+                             int vet_level, int iron_curtained)
+{
+    if (!ext_enabled() || !weapon_key) return 1;
+    auto found = weapon_ext().find(weapon_key);
+    if (found == weapon_ext().end()) return 1;
+    yr_ext::TargetInfo info;
+    switch (target_kind) {
+    case 0: info.targets = yr_ext::target_flags::infantry; break;
+    case 1: info.targets = yr_ext::target_flags::unit; break;
+    case 2: info.targets = yr_ext::target_flags::building; break;
+    case 3: info.targets = yr_ext::target_flags::aircraft; break;
+    default: return 1;
+    }
+    if (is_neutral) info.houses = yr_ext::house_flags::neutral;
+    else if (is_owner) info.houses = yr_ext::house_flags::owner;
+    else if (is_ally) info.houses = yr_ext::house_flags::allies;
+    else info.houses = yr_ext::house_flags::enemies;
+    info.health_fraction = health_frac;
+    info.veterancy = (vet_level >= 2) ? yr_ext::veterancy_flags::elite
+                   : (vet_level == 1) ? yr_ext::veterancy_flags::veteran
+                   : yr_ext::veterancy_flags::rookie;
+    info.iron_curtained = (iron_curtained != 0);
+    return yr_ext::can_target(found->second.can_target, info) ? 1 : 0;
+}
+
 int yr_ext_weapon_extra_warhead(void const *type_key, int weapon_damage, double dice0, double dice1,
                                int *damage, int *full)
 {

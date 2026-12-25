@@ -2205,6 +2205,30 @@
    "why": "Wave 9 (Phobos Anim CreateUnit): spawn the named unit or infantry at the animation's center coordinate during AnimClass::Middle."
   },
   {
+   "file": "src/techno.cpp",
+   "old": "\tif (CanOccupyFire()) {\n\t\treturn(0);\n\t}",
+   "new": "\tif (CanOccupyFire()) {\n\t\treturn(0);\n\t}\n\t{ extern int Yr_Mod_No_Ammo_Weapon(TechnoClass const *); int no_ammo_wpn = Yr_Mod_No_Ammo_Weapon(this); if (no_ammo_wpn >= 0) return(no_ammo_wpn); }",
+   "why": "Wave 10 (Ares NoAmmoWeapon/NoAmmoAmount): select alternate weapon index when ammo is at or below threshold."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\treturn(Cost * Rule->BuildSpeedBias * (TICKS_PER_MINUTE / 1000.));",
+   "new": "\textern int Yr_Mod_Build_Time(TechnoTypeClass const *, int);\n\treturn(Yr_Mod_Build_Time(this, (int)(Cost * Rule->BuildSpeedBias * (TICKS_PER_MINUTE / 1000.))));",
+   "why": "Wave 10 (Ares BuildTime.Cost/BuildTime.Speed): override unit/building build time when configured."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (IsIronCurtained() && !forced && !negative) {",
+   "new": "\textern int YR_Ext_Warhead_Penetrates_IC(WarheadTypeClass const *, int);\n\tif (IsIronCurtained() && !forced && !negative && !YR_Ext_Warhead_Penetrates_IC(warhead, ForceShielded)) {",
+   "why": "Wave 10 (Phobos PenetratesIronCurtain/PenetratesForceShield): allow configured warheads to bypass IC/FS immunity."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (weapon->WarheadPtr->Parasite && techno->IsIronCurtained()) {",
+   "new": "\t\t{ extern int YR_Ext_Weapon_Can_Target(TechnoClass const *, WeaponTypeClass const *, TechnoClass const *); if (!YR_Ext_Weapon_Can_Target(this, weapon, techno)) return FIRE_ILLEGAL; }\n\t\tif (weapon->WarheadPtr->Parasite && techno->IsIronCurtained()) {",
+   "why": "Wave 10 (Phobos Weapon CanTarget/CanTargetHouses/health/veterancy/IronCurtained): enforce weapon targeting filter in Can_Fire."
+  },
+  {
    "file": "src/weapon.cpp",
    "old": "\t\tdouble gravity = Rule->Gravity;\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = Get_Floater_Gravity();\n\t\t}",
    "new": "\t\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n\t\tdouble gravity = YR_Ext_Bullet_Gravity(Bullet, Rule->Gravity, 0);\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = YR_Ext_Bullet_Gravity(Bullet, Get_Floater_Gravity(), 1);\n\t\t}",
