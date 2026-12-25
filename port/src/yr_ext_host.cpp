@@ -2349,6 +2349,18 @@ int yr_ext_bullet_aa_only(void const *type_key)
     return found != bullet_ext().end() && found->second.aa_only ? 1 : 0;
 }
 
+int yr_ext_bullet_subject_flags(void const *type_key)
+{
+    if (!ext_enabled() || !type_key) return 0;
+    auto found = bullet_ext().find(type_key);
+    if (found == bullet_ext().end()) return 0;
+    int flags = 0;
+    if (found->second.has_subject_to_land && found->second.subject_to_land) flags |= 1;
+    if (found->second.has_subject_to_water && found->second.subject_to_water) flags |= 2;
+    if (found->second.parachuted) flags |= 4;
+    return flags;
+}
+
 int yr_ext_bullet_safety_altitude(void const *type_key, int fallback)
 {
     if (!ext_enabled()) return fallback;

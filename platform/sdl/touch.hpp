@@ -45,6 +45,30 @@ void set_slop(int pixels);
 void set_pan_speed(int percent);
 void set_window_point(float wx, float wy);
 
+// A menu is shown (the top dialog is a game menu, not the battlefield): a held finger stays
+// a tap there, and taps are guarded against clicking through a menu transition (below).
+void set_menu(bool on);
+// The top menu screen changed: a tap that began in the previous one makes no click, and a
+// double tap at the same spot just after the change does not press a button of the new screen.
+// now_ms is the host's clock when the screen changed.
+void set_generation(uint64_t generation, uint64_t now_ms = 0);
+// A menu transition cancels the gesture in progress (a band box is released).
+void reset(Output const &out);
+
+// A queued pointer event's menu binding: the menu generation and the control under the finger
+// when it was made. A press may be delivered only while both still hold; releases always may.
+struct MenuBinding {
+    bool menu = false;
+    uint64_t generation = 0;
+    int control = 0;
+};
+inline bool press_may_deliver(MenuBinding const &made, bool button, bool down,
+                              uint64_t generation, int control)
+{
+    if (!made.menu || !button || !down) return true;
+    return made.generation == generation && made.control == control;
+}
+
 // The game picture's size in game pixels and the sidebar's left edge (no sidebar: <= 0).
 void set_screen(int width, int height, int sidebar_x);
 void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out);

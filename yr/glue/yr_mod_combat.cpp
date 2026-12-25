@@ -93,6 +93,7 @@ struct TypeCombatData {
     double self_heal_rate;
     double self_heal_max;
     int cloakable_allowed;   // -1 unset, 0 false, 1 true
+    int prism_max_support;   // -1 unset
 };
 
 double g_berserk_rof_mult = 0.5;
@@ -226,6 +227,7 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->self_heal_rate = 0.0;
     slot->self_heal_max = 1.0;
     slot->cloakable_allowed = -1;
+    slot->prism_max_support = -1;
     return slot;
 }
 
@@ -272,6 +274,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     double sh_rate = 0.0;
     double sh_max = 1.0;
     int cloak_allow = -1;
+    int prism_max = -1;
 
     if (ini.Is_Present(sec, "ImmuneToEMP")) {
         buf[0] = '\0';
@@ -449,6 +452,10 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             acad_bld = ini.Get_Float(sec, "Academy.BuildingVeterancy", 0.0);
             if (acad_bld > 0.0) interesting = true;
         }
+        if (ini.Is_Present(sec, "PrismForwarding.Targets")) {
+            prism_max = ini.Get_Int(sec, "PrismForwarding.Targets", -1);
+            if (prism_max >= 0) interesting = true;
+        }
     }
     if (ini.Is_Present(sec, "SelfHealing.Amount")) {
         sh_amt = ini.Get_Int(sec, "SelfHealing.Amount", 0);
@@ -508,6 +515,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (sh_rate > 0.0) slot->self_heal_rate = sh_rate;
     if (sh_max != 1.0) slot->self_heal_max = sh_max;
     if (cloak_allow >= 0) slot->cloakable_allowed = cloak_allow;
+    if (prism_max >= 0) slot->prism_max_support = prism_max;
 
     if (kind == 2 && ini.Is_Present(sec, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -1052,4 +1060,11 @@ void Yr_Mod_Self_Heal_Tick(TechnoClass *techno)
             }
         }
     }
+}
+
+int Yr_Mod_Prism_Max_Support(BuildingTypeClass const *bt, int fallback)
+{
+    if (!ra2port_mod_active() || !bt) return fallback;
+    TypeCombatData *tc = get_type_combat(bt, false);
+    return (tc && tc->prism_max_support >= 0) ? tc->prism_max_support : fallback;
 }

@@ -406,6 +406,8 @@ double yr_ext_bullet_gravity(void const *type_key, double fallback, int floater)
 void yr_ext_bullet_cluster_scatter_bounds(void const *type_key, int *minimum, int *maximum);
 /* BulletType AAOnly: this bullet may only engage air targets. */
 int yr_ext_bullet_aa_only(void const *type_key);
+/* Bitmask: 1=SubjectToLand, 2=SubjectToWater, 4=Parachuted. */
+int yr_ext_bullet_subject_flags(void const *type_key);
 /* BulletType MissileSafetyAltitude: the altitude below which a missile is not
  * force-detonated, or the engine's fallback. */
 int yr_ext_bullet_safety_altitude(void const *type_key, int fallback);

@@ -3504,37 +3504,44 @@ void present_now(const void *pixels, int width, int height, int pitch)
                     SDL_RenderTexture(renderer, hd_texture, &src2, &to);
                 }
             }
-        } else if (texture && [&]() { bool bl = mod_boot_loading(); bool so = !bl && mod_menu_sidebar_only(); if (!draw_mod_menu_bg(density, !so && !bl)) return false; if (bl || so) {
-                double avail_w = (double)dst.x + (double)dst.w;
+        } else if (texture && [&]() {
+                bool bl = mod_boot_loading();
+                if (bl) {
+                    const char *dir = ra2port::mod_dir();
+                    ensure_mod_menu_logo(dir);
+                    if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
+                        int ww = 0, wh = 0;
+                        SDL_GetWindowSize(window, &ww, &wh);
+                        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+                        SDL_RenderClear(renderer);
+                        double max_w = ww * density * 0.72;
+                        double max_h = wh * density * 0.42;
+                        if (max_w > 1.0 && max_h > 1.0) {
+                            double scale = SDL_min(max_w / mod_menu_logo_w, max_h / mod_menu_logo_h);
+                            double lw = mod_menu_logo_w * scale;
+                            double lh = mod_menu_logo_h * scale;
+                            SDL_FRect logo_dst = {(float)((ww * density - lw) * 0.5),
+                                                  (float)((wh * density - lh) * 0.5),
+                                                  (float)lw, (float)lh};
+                            SDL_RenderTexture(renderer, mod_menu_logo_texture, nullptr, &logo_dst);
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+                bool so = mod_menu_sidebar_only();
+                if (!draw_mod_menu_bg(density, !so)) return false;
                 if (so) {
                     SDL_FRect src = {628.0f, 0.0f, 172.0f, 600.0f};
                     SDL_FRect dst_strip = {dst.x + dst.w * (628.0f / 800.0f), dst.y, dst.w * (172.0f / 800.0f), dst.h};
                     SDL_RenderTexture(renderer, texture, &src, &dst_strip);
                     if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, &src, &dst_strip);
-                    avail_w = dst_strip.x;
+                } else {
+                    SDL_RenderTexture(renderer, texture, nullptr, &dst);
+                    if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
                 }
-                if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
-                    int ww = 0, wh = 0;
-                    SDL_GetWindowSize(window, &ww, &wh);
-                    if (bl) avail_w = ww * density;
-                    double max_w = avail_w * 0.72;
-                    double max_h = wh * density * 0.36;
-                    if (max_w > 1.0 && max_h > 1.0) {
-                        double scale = SDL_min(max_w / mod_menu_logo_w, max_h / mod_menu_logo_h);
-                        double lw = mod_menu_logo_w * scale;
-                        double lh = mod_menu_logo_h * scale;
-                        double bob = SDL_sin((double)SDL_GetTicks() * 0.0015) * 4.0 * density;
-                        SDL_FRect logo_dst = {(float)((avail_w - lw) * 0.5),
-                                              (float)((wh * density - lh) * 0.5 + bob),
-                                              (float)lw, (float)lh};
-                        SDL_RenderTexture(renderer, mod_menu_logo_texture, nullptr, &logo_dst);
-                    }
-                }
-            } else {
-                SDL_RenderTexture(renderer, texture, nullptr, &dst);
-                if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
-            }
-            return true; }()) {
+                return true;
+            }()) {
         } else if (texture && !fill_menu_bands(density)) {
             SDL_RenderTexture(renderer, texture, nullptr, &dst);
             if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);

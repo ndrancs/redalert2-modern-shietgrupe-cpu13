@@ -672,3 +672,12 @@ void Yr_Mod_SW_Post_Launch(SuperClass *super, Cell const &cell)
         }
     }
 }
+
+int Yr_Mod_SW_Psychic_Reveal_Radius(SuperWeaponTypeClass const *sw, int fallback)
+{
+    if (!ra2port_mod_active() || !sw) return fallback;
+    SWExtData *slot = get_sw(sw, false);
+    if (!slot || !slot->has_range) return fallback;
+    int r = (int)slot->range_x;
+    return r == 0 ? fallback : r;
+}

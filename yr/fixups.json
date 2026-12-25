@@ -2235,6 +2235,36 @@
    "why": "Wave 12: guard NULL Class_Of() in ObjectClass::Unlimbo before reading UseLineTrail (fixes SIGSEGV fault=0x392 when BuildingLightClass::Unlimbo runs for HasSpotlight=yes buildings)."
   },
   {
+   "file": "src/bullet.cpp",
+   "old": "BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright)\n{\n\tLPVOID unk = NULL;",
+   "new": "BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright)\n{\n\tif (type == NULL) return(NULL);\n\tLPVOID unk = NULL;",
+   "why": "Wave 13: guard NULL BulletTypeClass in Create_Bullet (fixes SIGSEGV fault=0x492 from BulletClass::Shrapnel -> Construct)."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\tWeaponTypeClass * weapon = Class->ShrapnelWeapon;\n\tBulletTypeClass const * type = weapon->Bullet;",
+   "new": "\tWeaponTypeClass * weapon = Class->ShrapnelWeapon;\n\tif (weapon == NULL || weapon->Bullet == NULL) return;\n\tBulletTypeClass const * type = weapon->Bullet;",
+   "why": "Wave 13: guard NULL ShrapnelWeapon/Bullet in BulletClass::Shrapnel."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\t\tMap.RevealArea2(&coord, Rule->PsychicRevealRadius, House, false, false, false, false, false);\n\t\t\t\tMap.RevealArea2(&coord, Rule->PsychicRevealRadius, House, false, false, false, false, true);",
+   "new": "\t\t\t\t{ extern int Yr_Mod_SW_Psychic_Reveal_Radius(SuperWeaponTypeClass const *, int); int yr_pr = Yr_Mod_SW_Psychic_Reveal_Radius(Class, Rule->PsychicRevealRadius); if (yr_pr < 0) { Map.Reveal(House); } else { Map.RevealArea2(&coord, yr_pr, House, false, false, false, false, false); Map.RevealArea2(&coord, yr_pr, House, false, false, false, false, true); } }",
+   "why": "Wave 13 (Ares PsychicReveal SW.Range=): support custom reveal radius and -1 full-map reveal."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\t\tif (SupportingPrisms < Rule->PrismSupportMax) {",
+   "new": "\t\t\t\textern int Yr_Mod_Prism_Max_Support(BuildingTypeClass const *, int);\n\t\t\t\tif (SupportingPrisms < Yr_Mod_Prism_Max_Support(Class, Rule->PrismSupportMax)) {",
+   "why": "Wave 13 (Ares PrismForwarding.Targets=): allow per-building prism support count."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\treturn(bullet);\n}",
+   "new": "\t{ extern void YR_Ext_Weapon_Feedback(TechnoClass *, WeaponTypeClass const *); YR_Ext_Weapon_Feedback(this, weapon); }\n\treturn(bullet);\n}",
+   "why": "Wave 13 (Phobos FeedbackWeapon=): detonate feedback weapon on firer after Fire_At."
+  },
+  {
    "file": "src/weapon.cpp",
    "old": "\t\tdouble gravity = Rule->Gravity;\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = Get_Floater_Gravity();\n\t\t}",
    "new": "\t\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n\t\tdouble gravity = YR_Ext_Bullet_Gravity(Bullet, Rule->Gravity, 0);\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = YR_Ext_Bullet_Gravity(Bullet, Get_Floater_Gravity(), 1);\n\t\t}",

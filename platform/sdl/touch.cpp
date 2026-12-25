@@ -23,6 +23,21 @@ constexpr uint64_t kSecondMs = 500;
 constexpr uint64_t kTwoLiftMs = 1000;
 constexpr float kTwoSlop = 40.0f;
 constexpr float kDoubleTapRadius = 15.0f;
+// Menu screens (as opposed to the battlefield): taps are guarded so a double tap meant for
+// the button that opened a new screen cannot click the button now under the finger.
+bool menu_mode = false;
+uint64_t current_generation = 0;         // bumped by the host on any menu screen change
+uint64_t gesture_generation = 0;         // ...when the tap began
+uint64_t generation_ms = 0;              // ...when the screen changed
+uint64_t last_event_ms = 0;              // the time of the touch event being handled
+constexpr uint64_t kDialogGuardMs = 350;   // a new menu settles this long before it takes taps
+constexpr uint64_t kMenuRepeatMs = 300;    // same screen: a second press on one spot is deliberate
+constexpr uint64_t kMenuRepeatAcrossMs = 1400;  // a double tap across a transition can be slow
+constexpr float kMenuRepeatRadius = 10.0f;
+constexpr float kMenuRepeatAcrossRadius = 48.0f;
+uint64_t last_menu_click_ms = 0;
+uint64_t last_menu_click_generation = 0;
+float last_menu_click_x = 0, last_menu_click_y = 0;
 float slop = 10.0f;                      // movement (game pixels) that makes a touch a swipe or a drag
 float pan_speed = 1.0f;                  // launcher camera speed, applied to one and two finger pans
 constexpr float kWheelStep = 40.0f;      // finger movement per wheel notch over the sidebar
@@ -42,7 +57,14 @@ enum class State {
     two_pan,     // two fingers moved past kTwoSlop: the map follows them (Scout1281)
     pinch,       // two fingers whose span changed (lane C16, Zoom gestures): they zoom the map
     tap_wait,    // a one-finger tap lifted: its left click waits kTapWaitMs for a second finger
+    tap_drag_armed, // quick second tap near first tap: drag draws selection box, lift completes double tap
 };
+
+constexpr uint64_t kTapDragMs = 320;
+constexpr float kTapDragRadius = 48.0f;
+uint64_t last_battle_tap_ms = 0;
+float last_battle_tap_x = 0, last_battle_tap_y = 0;
+bool tap_drag_pending_first = false;
 
 State state = State::idle;
 // A hold on a command-bar team button (lane Y15): its right click went out; the click follows
@@ -101,12 +123,55 @@ void edge(float &x, float &y)
     y = clamp(y, kEdge, (float)screen_h - 1 - kEdge);
 }
 bool over_sidebar(float x) { return sidebar_x > 0 && x >= (float)sidebar_x; }
-void click(Output const &out, int button, float x, float y)
+void click(Output const &out, int button, float x, float y, uint64_t ms)
 {
+    if (menu_mode && button == 0) {
+        // A tap begun before the menu changed belongs to the old screen.
+        if (gesture_generation != current_generation) {
+            fprintf(stderr, "touch: click dropped (the menu changed since the touch began)\n");
+            return;
+        }
+        // The new screen is still settling: neither the tap that opened it nor a queued
+        // tap may press a button of it. Event and host clocks share SDL_GetTicks, but a
+        // scripted or late-read event may predate the host's observation by a frame.
+        if (generation_ms) {
+            int64_t since = (int64_t)ms - (int64_t)generation_ms;
+            if (since > -50 && since < (int64_t)kDialogGuardMs) {
+                fprintf(stderr, "touch: click dropped (%lld ms after the menu changed)\n", (long long)since);
+                return;
+            }
+        }
+        // Double taps in menus: the first tap opens/transitions a screen, and the second
+        // tap at (roughly) the same place is meant for the button that was just pressed,
+        // not whatever now sits there. Across a screen change the window is wide (a
+        // slow double tap and a transition animation can take over a second) and the
+        // radius follows the picture's scale; on one screen it stays short, so pressing
+        // the same button twice deliberately still works.
+        if (last_menu_click_ms) {
+            uint64_t since = ms > last_menu_click_ms ? ms - last_menu_click_ms : 0;
+            float dx = fabsf(x - last_menu_click_x), dy = fabsf(y - last_menu_click_y);
+            bool across = last_menu_click_generation != current_generation ||
+                          gesture_generation != last_menu_click_generation;
+            float radius = across ? (kMenuRepeatAcrossRadius > 0.06f * screen_w ? kMenuRepeatAcrossRadius : 0.06f * screen_w)
+                                  : kMenuRepeatRadius;
+            uint64_t window = across ? kMenuRepeatAcrossMs : kMenuRepeatMs;
+            if (since < window && dx <= radius && dy <= radius) {
+                fprintf(stderr, "touch: click dropped (the same spot %llu ms after the last menu click%s)\n",
+                        (unsigned long long)since, across ? ", on the screen it opened" : "");
+                return;
+            }
+        }
+    }
     edge(x, y);
     out.move(x, y);
     out.button(button, true, x, y);
     out.button(button, false, x, y);
+    if (menu_mode && button == 0) {
+        last_menu_click_ms = ms;
+        last_menu_click_generation = current_generation;
+        last_menu_click_x = x;
+        last_menu_click_y = y;
+    }
 }
 // The waiting tap's left click goes out now.
 void flush_tap(Output const &out, uint64_t ms, const char *why)
@@ -117,12 +182,19 @@ void flush_tap(Output const &out, uint64_t ms, const char *why)
     float x = x0, y = y0;
     if (out.snap && out.snap(&x, &y))   // just off a command-bar button: onto it (lane P108)
         fprintf(stderr, "touch: tap at %.0f,%.0f snapped to the command bar button at %.0f,%.0f\n", x0, y0, x, y);
-    click(out, 0, x, y);
+    click(out, 0, x, y, ms);
+    if (!menu_mode && !over_sidebar(x0)) {
+        last_battle_tap_ms = up_ms;
+        last_battle_tap_x = x0;
+        last_battle_tap_y = y0;
+    }
     state = State::idle;
 }
 void start_two(uint64_t id, float x, float y, uint64_t ms)
 {
     state = State::two;
+    last_battle_tap_ms = 0;
+    tap_drag_pending_first = false;
     w2x = next_wx;
     w2y = next_wy;
     span0 = span_last = span();
@@ -153,6 +225,27 @@ void set_screen(int width, int height, int sidebar)
     screen_w = width > 2 * (int)kEdge ? width : 800;
     screen_h = height > 2 * (int)kEdge ? height : 600;
     sidebar_x = sidebar;
+}
+
+void set_menu(bool on) { menu_mode = on; }
+void set_generation(uint64_t generation, uint64_t now_ms)
+{
+    if (generation == current_generation) return;
+    current_generation = generation;
+    generation_ms = now_ms ? now_ms : last_event_ms;
+}
+void reset(Output const &out)
+{
+    // A menu changed: no gesture may continue into the other screen.
+    if (state == State::box) {
+        float px = last_x, py = last_y;
+        edge(px, py);
+        out.button(0, false, px, py);
+    }
+    state = State::idle;
+    team_click_ms = 0;
+    last_battle_tap_ms = 0;
+    tap_drag_pending_first = false;
 }
 
 bool active() { return fingers > 0; }
@@ -210,6 +303,7 @@ void forget_finger(uint64_t id, uint64_t ms, Output const &out)
 
 void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out)
 {
+    last_event_ms = ms;
     // A finger id the gestures still hold: its lift never came (UIKit reuses touch ids, so
     // the next touch arrives under the same id). The old touch is forgotten first; kept, it
     // stayed the gesture's first finger, its stale position and time turned the new touch
@@ -240,6 +334,24 @@ void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out)
         }
     add_finger(id);
     if (state == State::tap_wait) {
+        // Battlefield tap + drag box selection (Case A): second touch near first tap while still in tap_wait.
+        if (!menu_mode && !over_sidebar(x) && !over_sidebar(x0) &&
+            ms >= up_ms && (ms - up_ms) < kTapDragMs &&
+            hypotf(x - x0, y - y0) <= kTapDragRadius) {
+            state = State::tap_drag_armed;
+            tap_drag_pending_first = true;
+            last_battle_tap_x = x0;
+            last_battle_tap_y = y0;
+            last_battle_tap_ms = up_ms;
+            first_id = id;
+            second_down = false;
+            x0 = last_x = x;
+            y0 = last_y = y;
+            down_ms = ms;
+            wheel_rest = 0;
+            pan_x = pan_y = 0;
+            return;
+        }
         // A second finger soon after a one-finger tap: a two-finger tap whose first finger
         // lifted early, unless it lands where the first did (a double tap).
         if (ms - up_ms < kTapWaitMs && ms - down_ms < kSecondMs && hypotf(x - x0, y - y0) > kDoubleTapRadius) {
@@ -249,7 +361,26 @@ void finger_down(uint64_t id, float x, float y, uint64_t ms, Output const &out)
         flush_tap(out, ms, "next touch");
     }
     if (state == State::idle) {
+        // Battlefield tap + drag box selection (Case B): second touch shortly after a completed battlefield tap.
+        if (!menu_mode && !over_sidebar(x) && last_battle_tap_ms &&
+            ms >= last_battle_tap_ms && (ms - last_battle_tap_ms) <= kTapDragMs &&
+            hypotf(x - last_battle_tap_x, y - last_battle_tap_y) <= kTapDragRadius) {
+            state = State::tap_drag_armed;
+            tap_drag_pending_first = false;
+            gesture_generation = current_generation;
+            w1x = next_wx;
+            w1y = next_wy;
+            first_id = id;
+            second_down = false;
+            x0 = last_x = x;
+            y0 = last_y = y;
+            down_ms = ms;
+            wheel_rest = 0;
+            pan_x = pan_y = 0;
+            return;
+        }
         state = State::pending;
+        gesture_generation = current_generation;
         w1x = next_wx;
         w1y = next_wy;
         first_id = id;
@@ -347,6 +478,10 @@ void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
     case State::pending:
         if (hypotf(x - x0, y - y0) <= slop) return;
         state = over_sidebar(x0) ? State::wheel : State::pan;
+        if (state == State::pan) {
+            last_battle_tap_ms = 0;
+            tap_drag_pending_first = false;
+        }
         dx = x - x0;
         dy = y - y0;
         // fall through: the movement so far counts
@@ -399,6 +534,21 @@ void finger_move(uint64_t id, float x, float y, uint64_t ms, Output const &out)
             state = State::box;
         }
         [[fallthrough]];
+    case State::tap_drag_armed: {
+        if (hypotf(x - x0, y - y0) <= slop) return;
+        tap_drag_pending_first = false;
+        last_battle_tap_ms = 0;
+        fprintf(stderr, "touch: tap+drag selection box\n");
+        float px = x0, py = y0;
+        edge(px, py);
+        out.move(px, py);
+        out.button(0, true, px, py);
+        state = State::box;
+        float ex = x, ey = y;
+        edge(ex, ey);
+        out.move(ex, ey);
+        break;
+    }
     case State::box: {
         float px = x, py = y;
         edge(px, py);
@@ -434,7 +584,7 @@ void finger_up(uint64_t id, float x, float y, uint64_t ms, Output const &out)
             fprintf(stderr, "touch: two-finger tap %s (second +%llu ms, lifted %llu ms after the first touch%s)\n",
                     ok ? "right click" : "dropped", (unsigned long long)(second_ms - down_ms),
                     (unsigned long long)(ms - down_ms), moved_two ? ", moved" : "");
-            if (ok) click(out, 1, x0, y0);
+            if (ok) click(out, 1, x0, y0, ms);
             state = State::idle;
         }
         break;
@@ -458,7 +608,18 @@ void finger_up(uint64_t id, float x, float y, uint64_t ms, Output const &out)
                 break;
             }
             fprintf(stderr, "touch: hold released: right click (held %llu ms)\n", (unsigned long long)(ms - down_ms));
-            click(out, 1, x0, y0);   // held still and released on the map: right click
+            click(out, 1, x0, y0, ms);   // held still and released on the map: right click
+            state = State::idle;
+        }
+        break;
+    case State::tap_drag_armed:
+        if (id == first_id) {
+            if (tap_drag_pending_first) {
+                click(out, 0, last_battle_tap_x, last_battle_tap_y, ms);
+            }
+            click(out, 0, x0, y0, ms);
+            tap_drag_pending_first = false;
+            last_battle_tap_ms = 0;
             state = State::idle;
         }
         break;
@@ -482,7 +643,7 @@ void tick(uint64_t ms, Output const &out)
 {
     if (team_click_ms && ms - team_click_ms >= kTeamClickMs) {
         team_click_ms = 0;
-        click(out, 0, team_x, team_y);
+        click(out, 0, team_x, team_y, ms);
     }
     if (state == State::tap_wait && ms - up_ms >= kTapWaitMs) flush_tap(out, ms, "no second finger");
     if (state != State::pending || ms - down_ms < hold_ms) return;
@@ -496,7 +657,7 @@ void tick(uint64_t ms, Output const &out)
         if (hx != x0 || hy != y0)
             fprintf(stderr, "touch: hold at %.0f,%.0f snapped to the command bar button at %.0f,%.0f\n", x0, y0, hx, hy);
         fprintf(stderr, "touch: hold on team button %d: right click, then click (set the team)\n", team);
-        click(out, 1, hx, hy);
+        click(out, 1, hx, hy, ms);
         team_click_ms = ms ? ms : 1;
         team_x = hx;
         team_y = hy;
@@ -504,7 +665,7 @@ void tick(uint64_t ms, Output const &out)
         return;
     }
     if (over_sidebar(x0)) {
-        click(out, 1, x0, y0);       // held on a cameo: right click (cancel or put on hold)
+        click(out, 1, x0, y0, ms);   // held on a cameo: right click (cancel or put on hold)
         state = State::done;
     } else {
         float px = x0, py = y0;

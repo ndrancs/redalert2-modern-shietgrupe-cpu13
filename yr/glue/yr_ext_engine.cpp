@@ -1333,7 +1333,37 @@ int YR_Ext_Bullet_AI(BulletClass *bullet)
 	bullet->Velocity.X = vx;
 	bullet->Velocity.Y = vy;
 	bullet->Velocity.Z = vz;
+	if (!detonate) {
+		int subj = yr_ext_bullet_subject_flags(bullet->Class);
+		if (subj & 3) {
+			int ground = Map.Get_Height_GL(position);
+			if (position.Z - ground <= 20) {
+				CellClass *cptr = &Map[position.As_Cell()];
+				bool on_water = (cptr->Land_Type() == LAND_WATER || cptr->Land_Type() == LAND_BEACH);
+				if (((subj & 2) && on_water) || ((subj & 1) && !on_water)) {
+					detonate = 1;
+				}
+			}
+		}
+	}
 	return detonate;
+}
+
+void YR_Ext_Weapon_Feedback(TechnoClass *firer, WeaponTypeClass const *weapon)
+{
+	if (!firer || !weapon || !firer->IsActive || firer->IsInLimbo) return;
+	static int s_fb_depth = 0;
+	if (s_fb_depth >= 2) return;
+	char const *fb_name = yr_ext_ini_string(weapon, "FeedbackWeapon");
+	if (!fb_name || !*fb_name || stricmp(fb_name, "none") == 0 || stricmp(fb_name, "<none>") == 0) return;
+	WeaponTypeClass *fb = NULL;
+	for (int i = 0; i < Weapons.Count(); ++i) {
+		if (Weapons[i] && stricmp(Weapons[i]->Name(), fb_name) == 0) { fb = Weapons[i]; break; }
+	}
+	if (!fb || !fb->WarheadPtr || fb->Attack == 0) return;
+	++s_fb_depth;
+	Explosion_Damage(firer->Center_Coord(), fb->Attack, firer, fb->WarheadPtr, false, firer->House);
+	--s_fb_depth;
 }
 
 void YR_Ext_Bullet_Load_Begin(BulletClass *bullet)
