@@ -3189,9 +3189,55 @@ std::string mod_menu_bg_for;
 SDL_Texture *mod_menu_bg_texture = nullptr;
 int mod_menu_bg_w = 0, mod_menu_bg_h = 0;
 
-bool draw_mod_menu_bg(float density)
+int mod_menu_logo_state = 0;  // 0: not loaded, 1: ready, 2: absent/failed
+std::string mod_menu_logo_for;
+SDL_Texture *mod_menu_logo_texture = nullptr;
+int mod_menu_logo_w = 0, mod_menu_logo_h = 0;
+
+bool mod_menu_sidebar_only()
 {
     if (!ra2port_menu_shown() || ra2_enh_loading_shown() || ra2port::movie_playing() || ra2_enh_game_in_play())
+        return false;
+    if (pic_w != 800 || pic_h != 600) return false;
+    int ctrl[64][4];
+    int nc = ra2port_top_dialog_controls(ctrl, 64);
+    if (nc <= 0) return false;
+    for (int i = 0; i < nc; ++i) {
+        if (ctrl[i][0] < 590) return false;
+    }
+    return true;
+}
+
+void ensure_mod_menu_logo(const char *dir)
+{
+    if (!dir || !*dir) return;
+    if (mod_menu_logo_state != 0 && mod_menu_logo_for == dir) return;
+    if (mod_menu_logo_texture) {
+        SDL_DestroyTexture(mod_menu_logo_texture);
+        mod_menu_logo_texture = nullptr;
+    }
+    mod_menu_logo_for = dir;
+    mod_menu_logo_state = 2;
+    std::string path = mod_splash_path();
+    if (path.empty()) return;
+    SDL_Surface *surf = SDL_LoadPNG(path.c_str());
+    if (!surf) {
+        fprintf(stderr, "host: mod menu logo %s not read: %s\n", path.c_str(), SDL_GetError());
+        return;
+    }
+    mod_menu_logo_texture = SDL_CreateTextureFromSurface(renderer, surf);
+    mod_menu_logo_w = surf->w;
+    mod_menu_logo_h = surf->h;
+    SDL_DestroySurface(surf);
+    if (!mod_menu_logo_texture || mod_menu_logo_w <= 0 || mod_menu_logo_h <= 0) return;
+    SDL_SetTextureScaleMode(mod_menu_logo_texture, SDL_SCALEMODE_LINEAR);
+    mod_menu_logo_state = 1;
+    fprintf(stderr, "host: mod menu logo ready %s (%dx%d)\n", path.c_str(), mod_menu_logo_w, mod_menu_logo_h);
+}
+
+bool draw_mod_menu_bg(float density, bool dim)
+{
+    if ((!ra2port_menu_shown() && !ra2_enh_loading_shown()) || ra2port::movie_playing() || ra2_enh_game_in_play())
         return false;
     const char *dir = ra2port::mod_dir();
     if (!dir || !*dir) return false;
@@ -3219,6 +3265,7 @@ bool draw_mod_menu_bg(float density)
         fprintf(stderr, "host: mod menu bg ready %s (%dx%d)\n", path, mod_menu_bg_w, mod_menu_bg_h);
     }
     if (mod_menu_bg_state != 1 || !mod_menu_bg_texture) return false;
+    ensure_mod_menu_logo(dir);
     int ww = 0, wh = 0;
     SDL_GetWindowSize(window, &ww, &wh);
     if (ww <= 0 || wh <= 0) return false;
@@ -3226,12 +3273,14 @@ bool draw_mod_menu_bg(float density)
     double cw = mod_menu_bg_w * cover, ch = mod_menu_bg_h * cover;
     SDL_FRect back = {(float)((ww - cw) / 2 * density), (float)((wh - ch) / 2 * density),
                       (float)(cw * density), (float)(ch * density)};
-    SDL_FRect whole = {0, 0, (float)(ww * density), (float)(wh * density)};
     SDL_RenderTexture(renderer, mod_menu_bg_texture, nullptr, &back);
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 88);
-    SDL_RenderFillRect(renderer, &whole);
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    if (dim) {
+        SDL_FRect whole = {0, 0, (float)(ww * density), (float)(wh * density)};
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 88);
+        SDL_RenderFillRect(renderer, &whole);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    }
     return true;
 }
 // The display refresh period the present throttle reads (see present_now). Kept until the
@@ -3453,9 +3502,33 @@ void present_now(const void *pixels, int width, int height, int pitch)
                     SDL_RenderTexture(renderer, hd_texture, &src2, &to);
                 }
             }
-        } else if (texture && draw_mod_menu_bg(density)) {
-            SDL_RenderTexture(renderer, texture, nullptr, &dst);
-            if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
+        } else if (texture && [&]() { bool so = mod_menu_sidebar_only(); if (!draw_mod_menu_bg(density, !so)) return false; if (so) {
+                SDL_FRect src = {628.0f, 0.0f, 172.0f, 600.0f};
+                SDL_FRect dst_strip = {dst.x + dst.w * (628.0f / 800.0f), dst.y, dst.w * (172.0f / 800.0f), dst.h};
+                SDL_RenderTexture(renderer, texture, &src, &dst_strip);
+                if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, &src, &dst_strip);
+                if (mod_menu_logo_state == 1 && mod_menu_logo_texture && mod_menu_logo_w > 0 && mod_menu_logo_h > 0) {
+                    int ww = 0, wh = 0;
+                    SDL_GetWindowSize(window, &ww, &wh);
+                    double avail_w = dst_strip.x;
+                    double max_w = avail_w * 0.72;
+                    double max_h = wh * density * 0.36;
+                    if (max_w > 1.0 && max_h > 1.0) {
+                        double scale = SDL_min(max_w / mod_menu_logo_w, max_h / mod_menu_logo_h);
+                        double lw = mod_menu_logo_w * scale;
+                        double lh = mod_menu_logo_h * scale;
+                        double bob = SDL_sin((double)SDL_GetTicks() * 0.0015) * 4.0 * density;
+                        SDL_FRect logo_dst = {(float)((avail_w - lw) * 0.5),
+                                              (float)((wh * density - lh) * 0.5 + bob),
+                                              (float)lw, (float)lh};
+                        SDL_RenderTexture(renderer, mod_menu_logo_texture, nullptr, &logo_dst);
+                    }
+                }
+            } else {
+                SDL_RenderTexture(renderer, texture, nullptr, &dst);
+                if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
+            }
+            return true; }()) {
         } else if (texture && !fill_menu_bands(density)) {
             SDL_RenderTexture(renderer, texture, nullptr, &dst);
             if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
