@@ -55,7 +55,17 @@ struct WarheadEMPData {
     AnimTypeClass const *sparkles;
     bool has_sparkles;
     bool kill_driver;
+    int ae_duration;
+    int ae_cloakable;
+    int ae_force_decloak;
 };
+
+struct TempCloakEntry {
+    TechnoClass const *techno;
+    int remaining;  // >0 ticking down, -1 permanent
+};
+
+static const int kMaxTempCloak = 512;
 
 struct TypeCombatData {
     TechnoTypeClass const *type;
@@ -93,6 +103,11 @@ struct TypeCombatData {
     double self_heal_rate;
     double self_heal_max;
     int cloakable_allowed;   // -1 unset, 0 false, 1 true
+    int cloakable_stages;    // -1 unset, >0 override
+    int cloakable_powered;   // -1 unset, 0 false, 1 true
+    int cloakable_deployed;  // -1 unset, 0 false, 1 true
+    int ae_cloakable;        // -1 unset, 0 false, 1 true
+    int ae_duration;
     int prism_max_support;   // -1 unset
     bool has_slam_sound;
     int slam_sound;          // -1 = none/silent
@@ -110,6 +125,10 @@ struct TypeCombatData {
 double g_berserk_rof_mult = 0.5;
 bool g_has_decloak_sound = false;
 int g_decloak_sound = -1;
+bool g_has_cloak_height = false;
+int g_cloak_height = 0;
+TempCloakEntry g_temp_cloak[kMaxTempCloak];
+int g_temp_cloak_count = 0;
 
 struct BuildingSpyData {
     BuildingTypeClass const *type;
@@ -194,6 +213,9 @@ WarheadEMPData *get_wh_emp(WarheadTypeClass const *wh, bool create)
     slot->sparkles = NULL;
     slot->has_sparkles = false;
     slot->kill_driver = false;
+    slot->ae_duration = 0;
+    slot->ae_cloakable = -1;
+    slot->ae_force_decloak = -1;
     return slot;
 }
 
@@ -240,6 +262,11 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->self_heal_rate = 0.0;
     slot->self_heal_max = 1.0;
     slot->cloakable_allowed = -1;
+    slot->cloakable_stages = -1;
+    slot->cloakable_powered = -1;
+    slot->cloakable_deployed = -1;
+    slot->ae_cloakable = -1;
+    slot->ae_duration = 0;
     slot->prism_max_support = -1;
     slot->has_slam_sound = false;
     slot->slam_sound = -1;
@@ -298,6 +325,12 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     double sh_rate = 0.0;
     double sh_max = 1.0;
     int cloak_allow = -1;
+    int cloak_stages = -1;
+    int cloak_powered = -1;
+    int cloak_deployed = -1;
+    int ae_cloak = -1;
+    int ae_dur = 0;
+    bool has_ae_dur = false;
     int prism_max = -1;
     bool has_slam_snd = false;
     int slam_snd = -1;
@@ -513,6 +546,33 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { cloak_allow = b; interesting = true; }
     }
+    if (ini.Is_Present(sec, "Cloakable.Stages")) {
+        int st = ini.Get_Int(sec, "Cloakable.Stages", -1);
+        if (st > 0) { cloak_stages = st; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "Cloakable.Powered")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Cloakable.Powered", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { cloak_powered = b; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "Cloakable.Deployed")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Cloakable.Deployed", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { cloak_deployed = b; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "AttachEffect.Cloakable")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "AttachEffect.Cloakable", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { ae_cloak = b; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "AttachEffect.Duration")) {
+        ae_dur = ini.Get_Int(sec, "AttachEffect.Duration", 0);
+        has_ae_dur = true;
+        interesting = true;
+    }
     if (kind == 2 && ini.Is_Present(sec, "SlamSound")) {
         buf[0] = '\0';
         ini.Get_String(sec, "SlamSound", "", buf, sizeof(buf));
@@ -604,6 +664,11 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (sh_rate > 0.0) slot->self_heal_rate = sh_rate;
     if (sh_max != 1.0) slot->self_heal_max = sh_max;
     if (cloak_allow >= 0) slot->cloakable_allowed = cloak_allow;
+    if (cloak_stages > 0) slot->cloakable_stages = cloak_stages;
+    if (cloak_powered >= 0) slot->cloakable_powered = cloak_powered;
+    if (cloak_deployed >= 0) slot->cloakable_deployed = cloak_deployed;
+    if (ae_cloak >= 0) slot->ae_cloakable = ae_cloak;
+    if (has_ae_dur) slot->ae_duration = ae_dur;
     if (prism_max >= 0) slot->prism_max_support = prism_max;
     if (has_slam_snd) { slot->has_slam_sound = true; slot->slam_sound = slam_snd; }
     if (has_cloak_snd) { slot->has_cloak_sound = true; slot->cloak_sound = cloak_snd; }
@@ -712,14 +777,63 @@ bool type_keep_alive(TechnoTypeClass const *type, bool is_building)
     return yr_mod_combat::keep_alive_effective(ov, is_building, type->IsInsignificant, type->DontScore);
 }
 
+void remove_temp_cloak(TechnoClass const *techno)
+{
+    if (!techno) return;
+    for (int i = 0; i < g_temp_cloak_count; ++i) {
+        if (g_temp_cloak[i].techno == techno) {
+            g_temp_cloak[i] = g_temp_cloak[--g_temp_cloak_count];
+            return;
+        }
+    }
+}
+
+void set_temp_cloak(TechnoClass const *techno, int duration)
+{
+    if (!techno || duration == 0) return;
+    for (int i = 0; i < g_temp_cloak_count; ++i) {
+        if (g_temp_cloak[i].techno == techno) {
+            if (g_temp_cloak[i].remaining < 0 || duration < 0) {
+                g_temp_cloak[i].remaining = -1;
+            } else if (duration > g_temp_cloak[i].remaining) {
+                g_temp_cloak[i].remaining = duration;
+            }
+            return;
+        }
+    }
+    if (g_temp_cloak_count < kMaxTempCloak) {
+        g_temp_cloak[g_temp_cloak_count].techno = techno;
+        g_temp_cloak[g_temp_cloak_count].remaining = duration < 0 ? -1 : duration;
+        ++g_temp_cloak_count;
+    }
+}
+
+bool has_temp_cloak(TechnoClass const *techno)
+{
+    if (!techno) return false;
+    for (int i = 0; i < g_temp_cloak_count; ++i) {
+        if (g_temp_cloak[i].techno == techno && g_temp_cloak[i].remaining != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 }  // namespace
 
 void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
 {
+    g_temp_cloak_count = 0;
     if (!ra2port_mod_active()) return;
     g_wh_emp_count = 0;
     g_type_combat_count = 0;
     g_spy_count = 0;
+    g_has_cloak_height = false;
+    g_cloak_height = 0;
+    if (ini.Is_Present("General", "CloakHeight")) {
+        g_has_cloak_height = true;
+        g_cloak_height = ini.Get_Int("General", "CloakHeight", 0);
+    }
     g_berserk_rof_mult = ini.Is_Present("CombatDamage", "BerserkROFMultiplier")
         ? ini.Get_Float("CombatDamage", "BerserkROFMultiplier", 0.5)
         : 0.5;
@@ -753,7 +867,11 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
         bool has_cap = ini.Is_Present(sec, "EMP.Cap");
         bool has_spk = ini.Is_Present(sec, "EMP.Sparkles");
         bool has_kd = ini.Is_Present(sec, "KillDriver");
-        if (!has_dur && !has_cap && !has_spk && !has_kd) continue;
+        bool has_ae_dur = ini.Is_Present(sec, "AttachEffect.Duration");
+        bool has_ae_cloak = ini.Is_Present(sec, "AttachEffect.Cloakable");
+        bool has_ae_decloak = ini.Is_Present(sec, "AttachEffect.ForceDecloak");
+        if (!has_dur && !has_cap && !has_spk && !has_kd &&
+            !has_ae_dur && !has_ae_cloak && !has_ae_decloak) continue;
         WarheadEMPData *slot = get_wh_emp(wh, true);
         if (!slot) break;
         if (has_dur) slot->duration = ini.Get_Int(sec, "EMP.Duration", 0);
@@ -762,6 +880,19 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
             buf[0] = '\0';
             ini.Get_String(sec, "KillDriver", "", buf, sizeof(buf));
             slot->kill_driver = (yr_mod_combat::parse_optional_bool(buf) == 1);
+        }
+        if (has_ae_dur) slot->ae_duration = ini.Get_Int(sec, "AttachEffect.Duration", 0);
+        if (has_ae_cloak) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "AttachEffect.Cloakable", "", buf, sizeof(buf));
+            int b = yr_mod_combat::parse_optional_bool(buf);
+            if (b >= 0) slot->ae_cloakable = b;
+        }
+        if (has_ae_decloak) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "AttachEffect.ForceDecloak", "", buf, sizeof(buf));
+            int b = yr_mod_combat::parse_optional_bool(buf);
+            if (b >= 0) slot->ae_force_decloak = b;
         }
         if (has_spk) {
             buf[0] = '\0';
@@ -792,7 +923,7 @@ void Yr_Mod_Combat_Apply_EMP(ObjectClass *obj, WarheadTypeClass const *wh,
 {
     if (!ra2port_mod_active() || !obj || !wh) return;
     WarheadEMPData *whd = get_wh_emp(wh, false);
-    if (!whd || whd->duration == 0) return;
+    if (!whd) return;
     if (!obj->Is_Techno() || !obj->IsActive || obj->IsInLimbo || obj->Strength <= 0) return;
 
     TechnoClass *techno = (TechnoClass *)obj;
@@ -803,6 +934,18 @@ void Yr_Mod_Combat_Apply_EMP(ObjectClass *obj, WarheadTypeClass const *wh,
 
     double versus = YR_Ext_Warhead_Multiplier(wh, (int)type->Armor);
     if (versus < 0.001 && versus > -0.001) return;
+
+    if (whd->ae_force_decloak == 1) {
+        remove_temp_cloak(techno);
+        techno->Do_Uncloak(true);
+    } else if (whd->ae_cloakable == 1 && whd->ae_duration != 0) {
+        extern int Yr_Mod_Techno_Cloak_Disallowed(TechnoClass const *);
+        if (!Yr_Mod_Techno_Cloak_Disallowed(techno)) {
+            set_temp_cloak(techno, whd->ae_duration);
+        }
+    }
+
+    if (whd->duration == 0) return;
 
     TypeCombatData *tc = get_type_combat(type, false);
     int immune_ov = tc ? tc->immune_emp : -1;
@@ -1233,4 +1376,83 @@ int Yr_Mod_Techno_No_Manual_Fire(TechnoTypeClass const *tt)
     if (!ra2port_mod_active() || !tt) return 0;
     TypeCombatData *tc = get_type_combat(tt, false);
     return (tc && tc->no_manual_fire) ? 1 : 0;
+}
+
+void Yr_Mod_Combat_Clear_Temp_Cloak(void)
+{
+    g_temp_cloak_count = 0;
+}
+
+void Yr_Mod_Techno_Clear_Temp_Cloak(TechnoClass const *techno)
+{
+    remove_temp_cloak(techno);
+}
+
+void Yr_Mod_Techno_Tick_Cloak(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno) return;
+    for (int i = 0; i < g_temp_cloak_count; ++i) {
+        if (g_temp_cloak[i].techno == techno) {
+            int next = yr_mod_combat::tick_temp_cloak(g_temp_cloak[i].remaining);
+            if (next == 0) {
+                g_temp_cloak[i] = g_temp_cloak[--g_temp_cloak_count];
+            } else {
+                g_temp_cloak[i].remaining = next;
+            }
+            return;
+        }
+    }
+}
+
+int Yr_Mod_Techno_Has_Cloak_Grant(TechnoClass const *techno)
+{
+    if (!ra2port_mod_active() || !techno) return 0;
+    if (has_temp_cloak(techno)) return 1;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    return (tc && tc->ae_cloakable == 1) ? 1 : 0;
+}
+
+int Yr_Mod_Techno_Cloak_Disallowed(TechnoClass const *techno)
+{
+    if (!ra2port_mod_active() || !techno) return 0;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    if (!tc) return 0;
+    if (tc->cloakable_allowed == 0) return 1;
+    RTTIType rtti = techno->Fetch_RTTI();
+    if (tc->cloakable_powered == 1 && rtti == RTTI_BUILDING) {
+        if (!((BuildingClass const *)techno)->IsPowerOnline()) return 1;
+    }
+    if (tc->cloakable_deployed == 1) {
+        if (rtti == RTTI_INFANTRY) {
+            if (!((InfantryClass const *)techno)->IsDeployed()) return 1;
+        } else if (rtti == RTTI_UNIT) {
+            if (!((UnitClass const *)techno)->Deployed) return 1;
+        }
+    }
+    return 0;
+}
+
+int Yr_Mod_Techno_Can_Cloak_At_Height(TechnoClass const *techno, int height_agl,
+                                      int self_cloak, int in_cloak_cell)
+{
+    (void)techno;
+    if (!ra2port_mod_active()) return height_agl <= 0 ? 1 : 0;
+    int ceiling = g_has_cloak_height ? g_cloak_height : (Rule ? Rule->HoverHeight : 0);
+    return yr_mod_combat::can_cloak_at_height(
+        height_agl, self_cloak != 0, in_cloak_cell != 0, ceiling) ? 1 : 0;
+}
+
+int Yr_Mod_Techno_Cloak_Stages(TechnoClass const *techno, int rules_stages)
+{
+    if (!ra2port_mod_active() || !techno) return yr_mod_combat::effective_cloak_stages(-1, rules_stages);
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    return yr_mod_combat::effective_cloak_stages(tc ? tc->cloakable_stages : -1, rules_stages);
+}
+
+int Yr_Mod_Techno_Allow_Building_Visual(void)
+{
+    return ra2port_mod_active() ? 1 : 0;
 }

@@ -134,6 +134,27 @@ HandleObject *handle_get(HANDLE handle, int kind)
     return t[i];
 }
 
+HandleObject *handle_acquire(HANDLE handle, int kind)
+{
+    uintptr_t v = (uintptr_t)handle;
+    if (v < HANDLE_BASE || (v - HANDLE_BASE) % 4) return nullptr;
+    std::lock_guard<std::mutex> g(table_lock());
+    size_t i = (v - HANDLE_BASE) / 4;
+    auto &t = table();
+    if (i >= t.size() || t[i] == nullptr) return nullptr;
+    if (kind && t[i]->kind != kind) return nullptr;
+    t[i]->refs.fetch_add(1, std::memory_order_acq_rel);
+    return t[i];
+}
+
+void handle_release(HandleObject *object)
+{
+    if (!object) return;
+    if (object->refs.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+        delete object;
+    }
+}
+
 bool handle_close(HANDLE handle)
 {
     uintptr_t v = (uintptr_t)handle;
@@ -147,7 +168,7 @@ bool handle_close(HANDLE handle)
         object = t[i];
         t[i] = nullptr;
     }
-    delete object;
+    handle_release(object);
     return true;
 }
 

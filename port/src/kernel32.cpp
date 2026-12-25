@@ -169,11 +169,18 @@ DWORD thread_id()
     return (DWORD)id;
 }
 
+struct HandleGuard {
+    HandleObject *obj;
+    explicit HandleGuard(HandleObject *o) : obj(o) {}
+    ~HandleGuard() { handle_release(obj); }
+};
+
 // Waits on one object; deadline in ms (INFINITE_WAIT = no timeout).
 DWORD wait_one(HANDLE handle, DWORD ms)
 {
-    HandleObject *o = handle_get(handle);
+    HandleObject *o = handle_acquire(handle);
     if (!o) return WAIT_FAILED;
+    HandleGuard guard(o);
     auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms == INFINITE_WAIT ? 0 : ms);
     if (o->kind == H_EVENT) {
         Event *e = (Event *)o;
@@ -991,9 +998,10 @@ void set_launcher(const char *event_name, const char *message)
 
 BOOL SetEvent(HANDLE handle)
 {
-    Event *e = (Event *)handle_get(handle, H_EVENT);
+    Event *e = (Event *)handle_acquire(handle, H_EVENT);
     if (startup_trace()) fprintf(stderr, "launcher handoff: SetEvent handle=%p valid=%d\n", handle, e != nullptr);
     if (!e) return 0;
+    HandleGuard guard(e);
     {
         std::lock_guard<std::mutex> g(e->m);
         e->signaled = true;
@@ -1013,8 +1021,9 @@ BOOL SetEvent(HANDLE handle)
 
 BOOL ResetEvent(HANDLE handle)
 {
-    Event *e = (Event *)handle_get(handle, H_EVENT);
+    Event *e = (Event *)handle_acquire(handle, H_EVENT);
     if (!e) return 0;
+    HandleGuard guard(e);
     std::lock_guard<std::mutex> g(e->m);
     e->signaled = false;
     return 1;
@@ -1036,8 +1045,9 @@ HANDLE CreateMutexA(void *security, BOOL owned, const char *name)
 
 BOOL ReleaseMutex(HANDLE handle)
 {
-    Mutex *m = (Mutex *)handle_get(handle, H_MUTEX);
+    Mutex *m = (Mutex *)handle_acquire(handle, H_MUTEX);
     if (!m) return 0;
+    HandleGuard guard(m);
     m->m.unlock();
     return 1;
 }

@@ -109,6 +109,25 @@ int main()
     assert(compute_self_heal(0, 100, 10, 1.0) == 0);
     assert(compute_self_heal(50, 100, 0, 1.0) == 50);
 
+    // CloakHeight / airborne self-cloak
+    assert(can_cloak_at_height(500, true, false, 120));
+    assert(can_cloak_at_height(120, false, true, 120));
+    assert(!can_cloak_at_height(121, false, true, 120));
+    assert(can_cloak_at_height(0, false, false, 120));
+    assert(!can_cloak_at_height(10, false, false, 120));
+
+    // Cloakable.Stages
+    assert(effective_cloak_stages(3, 5) == 3);
+    assert(effective_cloak_stages(0, 5) == 5);
+    assert(effective_cloak_stages(-1, 5) == 5);
+    assert(effective_cloak_stages(-1, 0) == 1);
+
+    // Temp AttachEffect cloak countdown
+    assert(tick_temp_cloak(-1) == -1);
+    assert(tick_temp_cloak(0) == 0);
+    assert(tick_temp_cloak(1) == 0);
+    assert(tick_temp_cloak(10) == 9);
+
     std::puts("yr_mod_combat_helpers_test: all checks passed");
     return 0;
 }

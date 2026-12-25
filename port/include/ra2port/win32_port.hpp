@@ -10,6 +10,7 @@
 #ifndef RA2PORT_WIN32_PORT_HPP
 #define RA2PORT_WIN32_PORT_HPP
 
+#include <atomic>
 #include <stddef.h>
 #include <stdint.h>
 #include <utility>
@@ -73,9 +74,11 @@ void set_last_error(DWORD code);
 
 // Handle table. Each kind owns its payload; close() deletes it.
 enum HandleKind { H_FILE = 1, H_FIND, H_EVENT, H_MUTEX, H_THREAD, H_WINDOW, H_DC, H_GDI, H_MODULE, H_PROCESS, H_REGKEY, H_MAPPING };
-struct HandleObject { virtual ~HandleObject() {} int kind = 0; };
+struct HandleObject { virtual ~HandleObject() {} int kind = 0; std::atomic<int> refs{1}; };
 HANDLE handle_new(HandleObject *object);
 HandleObject *handle_get(HANDLE handle, int kind = 0);
+HandleObject *handle_acquire(HANDLE handle, int kind = 0);
+void handle_release(HandleObject *object);
 bool handle_close(HANDLE handle);
 
 // Paths: DOS-style game paths ("DATA\\RULES.INI", "C:\\WESTWOOD\\RA2\\...")

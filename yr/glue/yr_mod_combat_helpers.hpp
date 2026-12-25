@@ -247,4 +247,30 @@ inline int compute_self_heal(int strength, int max_strength, int amount, double 
     return next > cap ? cap : next;
 }
 
+// Ares CloakHeight / airborne self-cloak check (ares-cloak-power.md, 10043990):
+// Self-cloakers (and AttachEffect cloak grants) bypass the ground restriction.
+// Generator-cloaked units must be at or below CloakHeight (default HoverHeight).
+inline bool can_cloak_at_height(int height_agl, bool self_cloak,
+                                bool in_cloak_cell, int cloak_height)
+{
+    if (self_cloak) return true;
+    if (in_cloak_cell) return height_agl <= cloak_height;
+    return height_agl <= 0;
+}
+
+// Ares Cloakable.Stages= helper: falls back to [General]CloakingStages and clamps >= 1.
+inline int effective_cloak_stages(int type_stages, int rules_stages)
+{
+    int s = type_stages > 0 ? type_stages : rules_stages;
+    return s >= 1 ? s : 1;
+}
+
+// Temporary AttachEffect cloak countdown: -1 means permanent, 0 means expired/absent.
+inline int tick_temp_cloak(int remaining)
+{
+    if (remaining < 0) return -1;
+    if (remaining == 0) return 0;
+    return remaining - 1;
+}
+
 }  // namespace yr_mod_combat

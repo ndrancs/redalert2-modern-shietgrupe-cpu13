@@ -3800,8 +3800,8 @@
   {
    "file": "src/scenario.cpp",
    "old": "void Clear_Scenario(void)\n{\n\tint index;\n\n\tScen->UniqueID = 1000 * 1000;",
-   "new": "void Clear_Scenario(void)\n{\n\t{ extern void Yr_Mod_Building_Clear(void); Yr_Mod_Building_Clear(); }\n\tint index;\n\n\tScen->UniqueID = 1000 * 1000;",
-   "why": "Wave 19: release cached CustomPalette ConvertClass instances on scenario clear."
+   "new": "void Clear_Scenario(void)\n{\n\t{ extern void Yr_Mod_Building_Clear(void); Yr_Mod_Building_Clear(); } { extern void Yr_Mod_Combat_Clear_Temp_Cloak(void); Yr_Mod_Combat_Clear_Temp_Cloak(); }\n\tint index;\n\n\tScen->UniqueID = 1000 * 1000;",
+   "why": "Wave 19: release cached CustomPalette ConvertClass instances on scenario clear. Wave 22: also clear temporary AttachEffect cloak entries."
   },
   {
    "file": "hdr/findmake.h",
@@ -3934,6 +3934,120 @@
    "old": "void UnitTrackerClass::Populate_Unit_Count(int count)\n{\n\tUnitCount = 512;\n\tClear_Unit_Total();\n\tUnitCount = count;\n}",
    "new": "void UnitTrackerClass::Populate_Unit_Count(int count)\n{\n\tUnitCount = 512;\n\tClear_Unit_Total();\n\tif (count < 0) count = 0;\n\tif (count > 512) count = 512;\n\tUnitCount = count;\n}",
    "why": "Wave 21 (Ares 0x749088): clamp UnitTrackerClass::Populate_Unit_Count to [0, 512] so mods with >512 building/unit types do not smash past UnitTotals[512]."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\tAircraftTypeClass const * type = ((AircraftClass *)LinkedTo)->Class;\n\tRocketStruct const * data;\n\tif (type == Rule->V3Rocket.Type) {\n\t\tdata = &Rule->V3Rocket;\n\t} else if (type == Rule->CMisl.Type) {\n\t\tdata = &Rule->CMisl;\n\t} else {\n\t\tdata = &Rule->DMisl;\n\t}",
+   "new": "\tAircraftTypeClass const * type = ((AircraftClass *)LinkedTo)->Class;\n\textern RocketStruct const * Yr_Mod_Missile_Rocket_Data(AircraftTypeClass const *);\n\tRocketStruct const * data = Yr_Mod_Missile_Rocket_Data(type);",
+   "why": "Wave 22 (Ares Missile.Custom=yes): resolve custom RocketStruct parameters instead of falling through to Rule->DMisl."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\t\t\tif (data->Type == Rule->CMisl.Type) {\n\t\t\t\tif (TrailerTimer == 0) {\n\t\t\t\t\tnew AnimClass(AnimTypes[AnimTypeClass::From_Name(DAT_008399AC)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);\n\t\t\t\t\tTrailerTimer = 24;\n\t\t\t\t}",
+   "new": "\t\t\textern int Yr_Mod_Missile_Use_Raise_State(AircraftTypeClass const *, RocketStruct const *);\n\t\t\tif (Yr_Mod_Missile_Use_Raise_State(type, data)) {\n\t\t\t\tif (TrailerTimer == 0) {\n\t\t\t\t\textern AnimTypeClass const * Yr_Mod_Missile_TakeOff_Anim(AircraftTypeClass const *, char const *);\n\t\t\t\t\tAnimTypeClass const * yr_ta = Yr_Mod_Missile_TakeOff_Anim(type, DAT_008399AC);\n\t\t\t\t\tif (yr_ta != NULL) new AnimClass(yr_ta, LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);\n\t\t\t\t\tTrailerTimer = 24;\n\t\t\t\t}",
+   "why": "Wave 22 (Ares Missile.Custom=yes): use RaiseRate state check and null-safe custom TakeOffAnim in MissionState 1."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\t\t\tif (MissionTimer.Progress() == 1.0) {\n\t\t\t\tMissionState = (data->Type == Rule->CMisl.Type) ? 6 : 2;\n\t\t\t\tMissionTimer = data->TiltFrames;\n\t\t\t}",
+   "new": "\t\t\tif (MissionTimer.Progress() == 1.0) {\n\t\t\t\textern int Yr_Mod_Missile_Use_Raise_State(AircraftTypeClass const *, RocketStruct const *);\n\t\t\t\tMissionState = Yr_Mod_Missile_Use_Raise_State(type, data) ? 6 : 2;\n\t\t\t\tMissionTimer = data->TiltFrames;\n\t\t\t}",
+   "why": "Wave 22 (Ares Missile.Custom=yes): transition custom vertical-launch missiles into raise state 6."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\t\t\tnew AnimClass(AnimTypes[AnimTypeClass::From_Name(DAT_008399AC)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);",
+   "new": "\t\t\t{ extern AnimTypeClass const * Yr_Mod_Missile_TakeOff_Anim(AircraftTypeClass const *, char const *); AnimTypeClass const * yr_ta = Yr_Mod_Missile_TakeOff_Anim(type, DAT_008399AC); if (yr_ta != NULL) new AnimClass(yr_ta, LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false); }",
+   "why": "Wave 22 (Ares Missile.Custom=yes): null-safe custom TakeOffAnim in MissionState 6 and 2."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\t\t\tnew AnimClass(AnimTypes[AnimTypeClass::From_Name(DAT_008399B0)], LinkedTo->PositionCoord, 0, 1, ShapeFlags_Type(0x600), 0, false);\n\t\t\tTrailerTimer = 3;",
+   "new": "\t\t\t{ extern AnimTypeClass const * Yr_Mod_Missile_Trailer_Anim(AircraftTypeClass const *, char const *); extern int Yr_Mod_Missile_Trailer_Sep(AircraftTypeClass const *, int); AnimTypeClass const * yr_tr = Yr_Mod_Missile_Trailer_Anim(type, DAT_008399B0); if (yr_tr != NULL) new AnimClass(yr_tr, LinkedTo->PositionCoord, 0, 1, ShapeFlags_Type(0x600), 0, false); TrailerTimer = Yr_Mod_Missile_Trailer_Sep(type, 3); }",
+   "why": "Wave 22 (Ares Missile.Custom=yes): null-safe custom TrailerAnim and TrailerSeparation."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\tCoord coord = Position_At(data->BodyLength);\n\tCell cell = coord;\n\tint damage = IsElite ? data->EliteDamage : data->Damage;\n\tnew AnimClass(Combat_Anim(damage, warhead, Map[cell].Land_Type(), coord), coord, 0, 1, ShapeFlags_Type(0x2600), Get_Explosion_Z(coord), false);\n\tCombat_Lighting(coord, damage, warhead);\n\tExplosion_Damage(coord, damage, LinkedTo, warhead, true, NULL);\n\tLinkedTo->Delete_Me();",
+   "new": "\tCoord coord = Position_At(data->BodyLength);\n\textern int Yr_Mod_Missile_Detonate(TechnoClass *, AircraftTypeClass const *, int, Coord const &, RocketStruct const *);\n\tif (!Yr_Mod_Missile_Detonate(LinkedTo, type, IsElite ? 1 : 0, coord, data)) {\n\t\tLandType yr_land = LAND_CLEAR;\n\t\tCell cell = coord;\n\t\tif (Map.In_Radar(cell)) yr_land = Map[cell].Land_Type();\n\t\tint damage = IsElite ? data->EliteDamage : data->Damage;\n\t\tif (warhead != NULL) {\n\t\t\tAnimTypeClass const * yr_ca = Combat_Anim(damage, warhead, yr_land, coord);\n\t\t\tif (yr_ca != NULL) new AnimClass(yr_ca, coord, 0, 1, ShapeFlags_Type(0x2600), Get_Explosion_Z(coord), false);\n\t\t\tCombat_Lighting(coord, damage, warhead);\n\t\t\tExplosion_Damage(coord, damage, LinkedTo, warhead, true, NULL);\n\t\t}\n\t}\n\tLinkedTo->Delete_Me();",
+   "why": "Wave 22 (Ares Missile.Custom=yes): detonate custom missiles with Missile.Weapon/EliteWeapon/Warhead/EliteWarhead and guard NULL/off-map."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\t\tAircraftTypeClass const * type = ((AircraftClass *)LinkedTo)->Class;\n\t\tRocketStruct const * data;\n\t\tif (type == Rule->V3Rocket.Type) {\n\t\t\tdata = &Rule->V3Rocket;\n\t\t} else if (type == Rule->CMisl.Type) {\n\t\t\tdata = &Rule->CMisl;\n\t\t} else {\n\t\t\tdata = &Rule->DMisl;\n\t\t}",
+   "new": "\t\tAircraftTypeClass const * type = ((AircraftClass *)LinkedTo)->Class;\n\t\textern RocketStruct const * Yr_Mod_Missile_Rocket_Data(AircraftTypeClass const *);\n\t\tRocketStruct const * data = Yr_Mod_Missile_Rocket_Data(type);",
+   "why": "Wave 22 (Ares Missile.Custom=yes): resolve custom RocketStruct in Draw_Matrix."
+  },
+  {
+   "file": "src/rocket.cpp",
+   "old": "\t\tif (data->PauseFrames != 0) {\n\t\t\tMissionState = 1;\n\t\t\tMissionTimer = data->PauseFrames;\n\t\t} else {\n\t\t\tMissionState = 2;\n\t\t\tMissionTimer = data->TiltFrames;\n\t\t}",
+   "new": "\t\tif (data->PauseFrames != 0) {\n\t\t\tMissionState = 1;\n\t\t\tMissionTimer = data->PauseFrames;\n\t\t} else {\n\t\t\textern int Yr_Mod_Missile_Use_Raise_State(AircraftTypeClass const *, RocketStruct const *);\n\t\t\tMissionState = Yr_Mod_Missile_Use_Raise_State(type, data) ? 6 : 2;\n\t\t\tMissionTimer = data->TiltFrames;\n\t\t}",
+   "why": "Wave 22 (Ares Missile.Custom=yes): respect vertical raise state when PauseFrames == 0."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\tif (Class == Rule->V3Rocket.Type || Class == Rule->DMisl.Type) {",
+   "new": "\textern int Yr_Mod_Missile_Is_Custom(AircraftTypeClass const *);\n\tif (Class == Rule->V3Rocket.Type || Class == Rule->DMisl.Type || Class == Rule->CMisl.Type || Yr_Mod_Missile_Is_Custom(Class)) {",
+   "why": "Wave 22 (Ares Missile.Custom=yes): treat custom missiles as rockets in AircraftClass::In_Air and On_Ground."
+  },
+  {
+   "file": "src/bullet.cpp",
+   "old": "\t\tdistance = Projectile_Motion(coord, velocity, target_coord, DirType((Dir256)(IsLaunching == false ? rot : 0)), (bool &)is_aircraft, Class->IsAirburst, Class->IsVeryHigh, Class->Level);",
+   "new": "\t\tint yr_rot = (IsLaunching == false ? rot : 0);\n\t\tif (yr_rot < 0) yr_rot = 0;\n\t\tif (yr_rot > 255) yr_rot = 255;\n\t\tdistance = Projectile_Motion(coord, velocity, target_coord, DirType((Dir256)yr_rot), (bool &)is_aircraft, Class->IsAirburst, Class->IsVeryHigh, Class->Level);",
+   "why": "Wave 22: clamp missile turn rate to [0, 255] before Dir256 cast so high-ROT missiles (e.g. ROT=100/180) do not wrap modulo 256."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "void TechnoClass::Cloaking_AI(bool)\n{\n\tif (Cloak == UNCLOAKED) {\n\t\tif ((Is_Allowed_To_Recloak() && !Is_Immobilized()) || Has_Ability(ABILITY_CLOAK)) {",
+   "new": "void TechnoClass::Cloaking_AI(bool)\n{\n\textern void Yr_Mod_Techno_Tick_Cloak(TechnoClass *);\n\textern int Yr_Mod_Techno_Has_Cloak_Grant(TechnoClass const *);\n\textern int Yr_Mod_Techno_Cloak_Disallowed(TechnoClass const *);\n\tYr_Mod_Techno_Tick_Cloak(this);\n\tif (Cloak == UNCLOAKED) {\n\t\tif (!Yr_Mod_Techno_Cloak_Disallowed(this) && (((Is_Allowed_To_Recloak() || Yr_Mod_Techno_Has_Cloak_Grant(this)) && !Is_Immobilized()) || Has_Ability(ABILITY_CLOAK))) {",
+   "why": "Wave 22 (Ares cloaking + AttachEffect): tick temporary cloak grants and gate self-cloak on Cloakable.Allowed/Powered/Deployed."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "bool TechnoClass::Should_Uncloak(void) const\n{\n\tif (!(Is_Allowed_To_Recloak() || IsCloakable) || Is_Immobilized()) {",
+   "new": "bool TechnoClass::Should_Uncloak(void) const\n{\n\textern int Yr_Mod_Techno_Has_Cloak_Grant(TechnoClass const *);\n\textern int Yr_Mod_Techno_Cloak_Disallowed(TechnoClass const *);\n\tif (Yr_Mod_Techno_Cloak_Disallowed(this)) return(true);\n\tif (!(Is_Allowed_To_Recloak() || IsCloakable || Yr_Mod_Techno_Has_Cloak_Grant(this)) || Is_Immobilized()) {",
+   "why": "Wave 22 (Ares cloaking + AttachEffect): respect Cloakable.Allowed/Powered/Deployed and active AttachEffect cloak grants in Should_Uncloak."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "bool TechnoClass::Is_Ready_To_Cloak(void) const\n{\n\tif (!Is_Allowed_To_Recloak() && !Has_Ability(ABILITY_CLOAK)) {",
+   "new": "bool TechnoClass::Is_Ready_To_Cloak(void) const\n{\n\textern int Yr_Mod_Techno_Has_Cloak_Grant(TechnoClass const *);\n\textern int Yr_Mod_Techno_Cloak_Disallowed(TechnoClass const *);\n\tif (Yr_Mod_Techno_Cloak_Disallowed(this)) {\n\t\treturn(false);\n\t}\n\tif (!Is_Allowed_To_Recloak() && !Has_Ability(ABILITY_CLOAK) && !Yr_Mod_Techno_Has_Cloak_Grant(this)) {",
+   "why": "Wave 22 (Ares cloaking + AttachEffect): gate Is_Ready_To_Cloak on Cloakable.Allowed/Powered/Deployed and allow AttachEffect cloak grants."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tbool grounded = Get_Height_AGL() <= 0;\n\treturn(grounded);",
+   "new": "\textern int Yr_Mod_Techno_Has_Cloak_Grant(TechnoClass const *);\n\textern int Yr_Mod_Techno_Can_Cloak_At_Height(TechnoClass const *, int, int, int);\n\tbool yr_self_cloak = (IsCloakable || Has_Ability(ABILITY_CLOAK) || Yr_Mod_Techno_Has_Cloak_Grant(this));\n\tbool yr_in_cloak_cell = Map[Center_Coord().As_Cell()].Is_Cloaked(House->HeapID);\n\treturn(Yr_Mod_Techno_Can_Cloak_At_Height(this, Get_Height_AGL(), yr_self_cloak ? 1 : 0, yr_in_cloak_cell ? 1 : 0) != 0);",
+   "why": "Wave 22 (Ares 10043990 + CloakHeight=): allow airborne/hover self-cloakers and apply CloakHeight for cloak generators."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tCloakingDevice.Set_Stage(Rule->CloakingStages - 1);",
+   "new": "\t\textern int Yr_Mod_Techno_Cloak_Stages(TechnoClass const *, int);\n\t\tCloakingDevice.Set_Stage(Yr_Mod_Techno_Cloak_Stages(this, Rule->CloakingStages) - 1);",
+   "why": "Wave 22 (Ares Cloakable.Stages=): use per-type cloak stages on uncloak."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (Cloak == UNCLOAKED || Debug_Map || Fetch_RTTI() == RTTI_BUILDING) return(VISUAL_NORMAL);",
+   "new": "\textern int Yr_Mod_Techno_Allow_Building_Visual(void);\n\tif (Cloak == UNCLOAKED || Debug_Map || (!Yr_Mod_Techno_Allow_Building_Visual() && Fetch_RTTI() == RTTI_BUILDING)) return(VISUAL_NORMAL);",
+   "why": "Wave 22 (Ares cloaked buildings): allow cloaked buildings to report SHADOWY/HIDDEN in Visual_Character when a mod is active."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tstage = double(stage) / Rule->CloakingStages * 256;",
+   "new": "\textern int Yr_Mod_Techno_Cloak_Stages(TechnoClass const *, int);\n\tstage = double(stage) / Yr_Mod_Techno_Cloak_Stages(this, Rule->CloakingStages) * 256;",
+   "why": "Wave 22 (Ares Cloakable.Stages=): use per-type cloak stages in Visual_Character."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "void BuildingClass::Cloaking_AI(bool fast)\n{\n\tif (Class == NULL) {\n\t\treturn;\n\t}",
+   "new": "void BuildingClass::Cloaking_AI(bool fast)\n{\n\tif (Class == NULL) {\n\t\treturn;\n\t}\n\textern void Yr_Mod_Techno_Tick_Cloak(TechnoClass *);\n\tYr_Mod_Techno_Tick_Cloak(this);",
+   "why": "Wave 22 (AttachEffect.Cloakable=): tick temporary cloak grants inside BuildingClass::Cloaking_AI."
+  },
+  {
+   "file": "src/mixfile.cpp",
+   "old": "\tCount = fileheader.count;\n\tDataSize = fileheader.size;\n\tHeaderBuffer = new SubBlock [Count];",
+   "new": "\tint yr_mix_count = (int)fileheader.count;\n\tif (yr_mix_count <= 0 || yr_mix_count > 32767 || fileheader.size < 0) {\n\t\tCount = 0;\n\t\tDataSize = 0;\n\t\tHeaderBuffer = NULL;\n\t\treturn;\n\t}\n\tCount = yr_mix_count;\n\tDataSize = fileheader.size;\n\tHeaderBuffer = new SubBlock [Count];",
+   "why": "Wave 22 (Rise of the East std::bad_alloc): reject corrupt/negative MixFileHeader count or size before allocating SubBlock array."
   }
  ]
 }

@@ -209,6 +209,7 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	yr_ext_source_release();
 	{ extern void Yr_Mod_Prereq_Read_INI(CCINIClass const &); Yr_Mod_Prereq_Read_INI(ini); }
 	{ extern void Yr_Mod_Combat_Read_INI(CCINIClass const &); Yr_Mod_Combat_Read_INI(ini); }
+	{ extern void Yr_Mod_Missile_Read_INI(CCINIClass const &); Yr_Mod_Missile_Read_INI(ini); }
 	// The combined build's one armor-identity receipt (yr/glue/yr_ext_seam.cpp).
 	{ extern void YR_Ext_Check_Armor_Registry(void); YR_Ext_Check_Armor_Registry(); }
 }
@@ -1282,7 +1283,10 @@ int YR_Ext_Infantry_Consume_FireOnce(InfantryClass *infantry)
 
 void YR_Ext_Techno_Destroy(TechnoClass *techno)
 {
-	if (techno) yr_ext_techno_destroy(techno);
+	if (techno) {
+		{ extern void Yr_Mod_Techno_Clear_Temp_Cloak(TechnoClass const *); Yr_Mod_Techno_Clear_Temp_Cloak(techno); }
+		yr_ext_techno_destroy(techno);
+	}
 }
 
 // ---- projectile trajectories (Phobos Straight, first cut) ------------------------
@@ -1302,7 +1306,7 @@ bool bullet_takes_trajectory(BulletClass *bullet)
 void YR_Ext_Bullet_Unlimbo(BulletClass *bullet)
 {
 	if (!bullet_takes_trajectory(bullet)) return;
-	double gravity = bullet->Class->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity;
+	double gravity = YR_Ext_Bullet_Gravity(bullet->Class, bullet->Class->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity, bullet->Class->IsFloater ? 1 : 0);
 	double vx = bullet->Velocity.X, vy = bullet->Velocity.Y, vz = bullet->Velocity.Z;
 	int can_lead = bullet->TarCom && (bullet->TarCom->AbstractFlags & 4) ? 1 : 0;
 	Coord target = bullet->TargetCoords;
@@ -1318,7 +1322,7 @@ void YR_Ext_Bullet_Unlimbo(BulletClass *bullet)
 int YR_Ext_Bullet_AI(BulletClass *bullet)
 {
 	if (!bullet || !bullet->Class) return 0;
-	double gravity = bullet->Class->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity;
+	double gravity = YR_Ext_Bullet_Gravity(bullet->Class, bullet->Class->IsFloater ? Get_Floater_Gravity() : (double)Rule->Gravity, bullet->Class->IsFloater ? 1 : 0);
 	Coord position = bullet->PositionCoord;
 	Coord current = bullet->TarCom ? bullet->TarCom->As_Coord() : bullet->TargetCoords;
 	int tx = bullet->TargetCoords.X, ty = bullet->TargetCoords.Y, tz = bullet->TargetCoords.Z;
