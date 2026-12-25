@@ -1393,6 +1393,73 @@ int main(int argc, char **argv)
     // depend on the registries loaded above.
     reset_releases_state();
 
+    // Ares inline AttachEffect.* on TechnoType & Warhead (including ArmorMultiplier inversion).
+    {
+        auto saved_sections = sections;
+        sections.clear();
+        put("ARESUNIT", "AttachEffect.Duration", "-1");
+        put("ARESUNIT", "AttachEffect.Animation", "BUFFANIM");
+        put("ARESUNIT", "AttachEffect.SpeedMultiplier", "1.5");
+        put("ARESUNIT", "AttachEffect.FirepowerMultiplier", "2.0");
+        put("ARESUNIT", "AttachEffect.ArmorMultiplier", "2.0");   // halves incoming damage in Ares
+        put("ARESUNIT", "AttachEffect.ROFMultiplier", "0.5");
+
+        put("ARESWH", "AttachEffect.Duration", "5");
+        put("ARESWH", "AttachEffect.Animation", "DEBUFFANIM");
+        put("ARESWH", "AttachEffect.ArmorMultiplier", "0.5");     // doubles incoming damage in Ares
+        put("ARESWH", "AttachEffect.Cumulative", "yes");
+
+        // Phobos AttachTypes must take precedence and not double-synthesize.
+        put("AttachEffectTypes", "0", "PhobosOnly");
+        put("PhobosOnly", "Duration", "10");
+        put("PhobosOnly", "FirepowerMultiplier", "3.0");
+        put("PHOBOSUNIT", "AttachEffect.AttachTypes", "PhobosOnly");
+        put("PHOBOSUNIT", "AttachEffect.Duration", "10");
+        put("PHOBOSUNIT", "AttachEffect.FirepowerMultiplier", "2.0");
+
+        int ares_u_key = 501, ares_wh_key = 502, phobos_u_key = 503, plain_u_key = 504;
+        yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+        yr_ext_cache_type(&ares_u_key, "ARESUNIT");
+        yr_ext_cache_type(&phobos_u_key, "PHOBOSUNIT");
+        yr_ext_cache_type(&plain_u_key, "PLAINUNIT");
+        yr_ext_cache_warhead(&ares_wh_key, "ARESWH");
+        yr_ext_source_release();
+
+        void *au = (void *)510;
+        void *pu = (void *)511;
+        void *pl = (void *)512;
+        yr_ext_techno_init(au, &ares_u_key, "ARESUNIT");
+        yr_ext_techno_init(pu, &phobos_u_key, "PHOBOSUNIT");
+        yr_ext_techno_init(pl, &plain_u_key, "PLAINUNIT");
+
+        CHECK(yr_ext_techno_speed(au, 10) == 15);
+        CHECK(yr_ext_techno_rof(au, 20) == 10);
+        CHECK(yr_ext_techno_damage(au, nullptr, 100) == 50);      // Ares ArmorMultiplier=2.0 -> 0.5x dmg
+        CHECK(yr_ext_techno_damage(pl, au, 100) == 200);          // FirepowerMultiplier=2.0 -> 2.0x dmg
+        CHECK(yr_ext_techno_damage(pl, pu, 100) == 300);          // Phobos AttachTypes wins (not 600!)
+
+        // Zero-damage Ares warhead hit applies debuff + queues DEBUFFANIM.
+        while (yr_ext_pending_anim_count() > 0) {
+            yr_ext_pending_anim_take(nullptr, nullptr, 0, nullptr);
+        }
+        yr_ext_warhead_apply_ares_effects(pl, &ares_wh_key);
+        CHECK(yr_ext_techno_damage(pl, nullptr, 100) == 200);     // Ares ArmorMultiplier=0.5 -> 2.0x dmg
+        CHECK(yr_ext_pending_anim_count() == 1);
+        char anim_name[64] = {};
+        int rem = -1;
+        void *got = yr_ext_pending_anim_take(&rem, anim_name, sizeof(anim_name), nullptr);
+        CHECK(got == pl && rem == 0 && std::string(anim_name) == "DEBUFFANIM");
+
+        // Second cumulative application stacks (0.5^-2 = 4.0x dmg).
+        yr_ext_warhead_apply_ares_effects(pl, &ares_wh_key);
+        CHECK(yr_ext_techno_damage(pl, nullptr, 100) == 400);
+
+        yr_ext_techno_destroy(au);
+        yr_ext_techno_destroy(pu);
+        yr_ext_techno_destroy(pl);
+        sections = std::move(saved_sections);
+    }
+
     if (failures) {
         std::fprintf(stderr, "yr ext host: %d check(s) failed\n", failures);
         return 1;

@@ -194,6 +194,9 @@ int yr_ext_warhead_transact_money(void const *warhead);
 int yr_ext_warhead_can_affect_target(void const *warhead, double health_frac, int in_air, int is_neutral);
 double yr_ext_warhead_house_damage_mult(void const *warhead, int is_owner, int is_ally, int is_enemy, int is_berzerk);
 int yr_ext_warhead_hit_flags(void const *warhead);
+/* Applies an Ares inline AttachEffect.* defined directly on a warhead section
+ * (including zero-damage hits). No-op when the warhead has none. */
+void yr_ext_warhead_apply_ares_effects(void *techno, void const *warhead_key);
 int yr_ext_warhead_return_info(void const *warhead, char *name_out, int name_cap, int *damage_out, double *chance_out);
 int yr_ext_warhead_reveal_gap(void const *warhead, int *reveal_out, int *gap_out);
 int yr_ext_type_initial_strength(void const *type_key);

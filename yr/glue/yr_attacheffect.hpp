@@ -466,4 +466,54 @@ inline std::vector<std::string> effect_animations(AttachEffectList const &list)
     return names;
 }
 
+// Parses Ares inline AttachEffect.* keys directly on a TechnoType or Warhead
+// section (when Phobos AttachEffect.AttachTypes= is not used).
+// CRITICAL Ares semantics (ares-attach-effect.md): Ares ArmorMultiplier scales
+// armor strength (damage / ArmorMultiplier), whereas Phobos multiplies damage
+// directly (damage * armor). Firepower, Speed, and ROF keep their direction.
+inline bool read_ares_inline_attach_effect(IniSource const &ini, std::string const &section,
+                                           AttachEffectType &out)
+{
+    int duration = parse_int(ini.read(section, "AttachEffect.Duration"), 0);
+    if (duration == 0) return false;
+
+    std::string anim = ini.read(section, "AttachEffect.Animation");
+    if (same_name(anim, "none") || same_name(anim, "<none>")) anim.clear();
+
+    double fp = parse_double(ini.read(section, "AttachEffect.FirepowerMultiplier"), 1.0);
+    if (fp <= 0.0) fp = 1.0;
+
+    double arm_raw = parse_double(ini.read(section, "AttachEffect.ArmorMultiplier"), 1.0);
+    double arm = (arm_raw > 0.0 && arm_raw != 1.0) ? (1.0 / arm_raw) : 1.0;
+
+    double spd = parse_double(ini.read(section, "AttachEffect.SpeedMultiplier"), 1.0);
+    if (spd <= 0.0) spd = 1.0;
+
+    double rof = parse_double(ini.read(section, "AttachEffect.ROFMultiplier"), 1.0);
+    if (rof <= 0.0) rof = 1.0;
+
+    bool cumulative = parse_bool(ini.read(section, "AttachEffect.Cumulative"), false);
+    bool cloakable = parse_bool(ini.read(section, "AttachEffect.Cloakable"), false);
+    bool force_decloak = parse_bool(ini.read(section, "AttachEffect.ForceDecloak"), false);
+
+    bool has_effect = !anim.empty() || fp != 1.0 || arm != 1.0 || spd != 1.0 || rof != 1.0 ||
+                      cloakable || force_decloak;
+    if (!has_effect) return false;
+
+    out.duration = duration;
+    out.animation = std::move(anim);
+    out.firepower = fp;
+    out.armor = arm;
+    out.speed = spd;
+    out.rof = rof;
+    out.cumulative = cumulative;
+    if (cumulative) {
+        out.max_stack = 16;
+        out.cumulative_max_count = 16;
+    }
+    out.cloakable = cloakable;
+    out.force_decloak = force_decloak;
+    return true;
+}
+
 }  // namespace yr_ext

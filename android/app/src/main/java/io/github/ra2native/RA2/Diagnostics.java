@@ -58,9 +58,18 @@ public final class Diagnostics {
         new File(internalDir(c), "pending-crash.txt").delete();
     }
 
+    static File externalLogsDir(Context c) {
+        File ext = c.getExternalFilesDir(null);
+        return ext != null ? new File(ext, "Logs") : null;
+    }
+
     /** Whether the native log of the last session ends in a crash record. */
     static boolean logCrashed(Context c) {
-        File log = new File(c.getFilesDir(), "RA2Native/Logs/ra2-native.log");
+        File extLogs = externalLogsDir(c);
+        File log = (extLogs != null) ? new File(extLogs, "ra2-native.log") : null;
+        if (log == null || !log.isFile()) {
+            log = new File(c.getFilesDir(), "RA2Native/Logs/ra2-native.log");
+        }
         if (!log.isFile() || log.length() > (16 << 20)) {
             return false;
         }
@@ -122,6 +131,12 @@ public final class Diagnostics {
         File zip = new File(dir, uniqueName(dir, DiagnosticBundle.fileName(now)));
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
             add(out, new File(c.getFilesDir(), "RA2Native/Logs"), "Logs");
+            // On Android, hostos::log_dir() writes the live ra2-native.log under
+            // getExternalFilesDir(null)/Logs.
+            File nativeLogs = externalLogsDir(c);
+            if (nativeLogs != null && nativeLogs.isDirectory()) {
+                add(out, nativeLogs, "Logs-native");
+            }
             // SessionLog writes to shared storage when the app has all-files access.
             File sharedLogs = new File(Environment.getExternalStorageDirectory(), "Documents/Ra2Native/Logs");
             if (sharedLogs.isDirectory()) {

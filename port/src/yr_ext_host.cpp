@@ -238,6 +238,25 @@ std::map<void const *, std::vector<yr_ext::AttachEffectType *>> &type_effects()
     return all;
 }
 
+// Ares inline AttachEffect.* defined directly on a warhead section (no AttachTypes).
+std::map<void const *, yr_ext::AttachEffectType *> &ares_warhead_effects()
+{
+    static std::map<void const *, yr_ext::AttachEffectType *> all;
+    return all;
+}
+
+int &ares_inline_type_count()
+{
+    static int count = 0;
+    return count;
+}
+
+int &ares_inline_wh_count()
+{
+    static int count = 0;
+    return count;
+}
+
 // The effects on each techno, keyed by the object's pointer and freed with it.
 yr_ext::ExtMap<void *, yr_ext::AttachEffectList> &techno_effects()
 {
@@ -620,6 +639,9 @@ void ext_reset()
     activation() = ActivationState{};
     rules_source().reset();
     type_effects().clear();
+    ares_warhead_effects().clear();
+    ares_inline_type_count() = 0;
+    ares_inline_wh_count() = 0;
     type_shields().clear();
     type_initial_strength().clear();
     type_crit_immune().clear();
@@ -695,6 +717,9 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     // caches are read again for each type below. Warheads are recreated by the
     // engine, so their cached tables go.
     type_effects().clear();
+    ares_warhead_effects().clear();
+    ares_inline_type_count() = 0;
+    ares_inline_wh_count() = 0;
     type_shields().clear();
     type_initial_strength().clear();
     type_crit_immune().clear();
@@ -838,6 +863,17 @@ void yr_ext_cache_type(void const *type_key, char const *type_name)
             std::fprintf(stderr, "ext: %s attaches unknown effect %s\n", type_name, name.c_str());
         }
     }
+    if (list.empty()) {
+        yr_ext::AttachEffectType parsed;
+        if (yr_ext::read_ares_inline_attach_effect(*rules_source(), type_name, parsed)) {
+            std::string syn = std::string("__ares_tt_") + type_name;
+            yr_ext::AttachEffectType &slot = yr_ext::registries().attach_effects.find_or_create(syn);
+            parsed.name = syn;
+            slot = std::move(parsed);
+            list.push_back(&slot);
+            ++ares_inline_type_count();
+        }
+    }
     if (!list.empty()) type_effects()[type_key] = std::move(list);
     std::string shield_name = rules_source()->read(type_name, "ShieldType");
     if (yr_ext::ShieldType const *shield = yr_ext::registries().shield_types.find(shield_name)) {
@@ -863,6 +899,17 @@ void yr_ext_cache_warhead_ex(void const *warhead_key, char const *warhead_name,
                         verses, verse_count);
     yr_ext::WarheadExtData ext;
     yr_ext::load_warhead_ext(*rules_source(), warhead_name, ext);
+    if (ext.attach_effects.empty()) {
+        yr_ext::AttachEffectType parsed;
+        if (yr_ext::read_ares_inline_attach_effect(*rules_source(), warhead_name, parsed)) {
+            std::string syn = std::string("__ares_wh_") + warhead_name;
+            yr_ext::AttachEffectType &slot = yr_ext::registries().attach_effects.find_or_create(syn);
+            parsed.name = syn;
+            slot = std::move(parsed);
+            ares_warhead_effects()[warhead_key] = &slot;
+            ++ares_inline_wh_count();
+        }
+    }
     if (ext.has_any()) warhead_ext()[warhead_key] = std::move(ext);
     // A RadType names its site warhead by name; the engine may re-create it.
     warhead_pointers()[warhead_name] = const_cast<void *>(warhead_key);
@@ -985,7 +1032,21 @@ int yr_ext_warhead_versus_flag(void const *warhead, int armor, int which)
 
 void yr_ext_source_release(void)
 {
+    if (ares_inline_type_count() > 0 || ares_inline_wh_count() > 0) {
+        std::fprintf(stderr, "ext: ares inline attach effects (%d types, %d warheads)\n",
+                     ares_inline_type_count(), ares_inline_wh_count());
+    }
     rules_source().reset();
+}
+
+void yr_ext_warhead_apply_ares_effects(void *techno, void const *warhead_key)
+{
+    void sync_anim_effects(void *techno);
+    if (!ext_enabled() || !techno || !warhead_key) return;
+    auto it = ares_warhead_effects().find(warhead_key);
+    if (it == ares_warhead_effects().end() || !it->second) return;
+    techno_effects().find_or_make(techno).attach(it->second, it->second->duration);
+    sync_anim_effects(techno);
 }
 
 void yr_ext_techno_init(void *techno, void const *type_key, char const *type_name)

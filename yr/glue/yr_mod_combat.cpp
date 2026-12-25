@@ -41,6 +41,7 @@
 #include <string.h>
 
 extern "C" int ra2port_mod_active();
+extern "C" void yr_ext_warhead_apply_ares_effects(void *, void const *);
 extern double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *, int);
 
 namespace {
@@ -931,8 +932,6 @@ void Yr_Mod_Combat_Apply_EMP(ObjectClass *obj, WarheadTypeClass const *wh,
                              TechnoClass *source, HouseClass *house)
 {
     if (!ra2port_mod_active() || !obj || !wh) return;
-    WarheadEMPData *whd = get_wh_emp(wh, false);
-    if (!whd) return;
     if (!obj->Is_Techno() || !obj->IsActive || obj->IsInLimbo || obj->Strength <= 0) return;
 
     TechnoClass *techno = (TechnoClass *)obj;
@@ -943,6 +942,11 @@ void Yr_Mod_Combat_Apply_EMP(ObjectClass *obj, WarheadTypeClass const *wh,
 
     double versus = YR_Ext_Warhead_Multiplier(wh, (int)type->Armor);
     if (versus < 0.001 && versus > -0.001) return;
+
+    yr_ext_warhead_apply_ares_effects(techno, wh);
+
+    WarheadEMPData *whd = get_wh_emp(wh, false);
+    if (!whd) return;
 
     if (whd->ae_force_decloak == 1) {
         remove_temp_cloak(techno);
