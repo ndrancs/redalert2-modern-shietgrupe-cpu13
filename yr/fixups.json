@@ -3874,6 +3874,66 @@
    "old": "\t\tScenarioInit++;\n\t\tdelete Object;\n\t\tObject = NULL;\n\t\tScenarioInit--;",
    "new": "\t\tif (Map.PendingObjectPtr == Object) {\n\t\t\tMap.PendingObjectPtr = NULL;\n\t\t\tMap.PendingObject = NULL;\n\t\t\tMap.PendingHouse = HOUSE_NONE;\n\t\t\tMap.Set_Cursor_Shape(NULL);\n\t\t}\n\t\tScenarioInit++;\n\t\tdelete Object;\n\t\tObject = NULL;\n\t\tScenarioInit--;",
    "why": "Wave 20 (Ares Bugfixes.cpp 0x4CA0E3): clear dangling Map.PendingObject* pointers before deleting an abandoned factory product."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tint counter[100];\n\tint value[ARRAY_SIZE(counter)];",
+   "new": "\tint counter[2048];\n\tint value[ARRAY_SIZE(counter)];",
+   "why": "Wave 21 (RA20XX/MO stack-smash root cause in HouseClass::AI_Unit/AI_Infantry/AI_Aircraft): widen counter/value/bestlist from 100 to 2048 so mods with >100 unit/infantry/aircraft types do not overwrite saved fp/lr."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\t\t\t\tcounter[memtype->HeapID]++;\n\t\t\t\t\t\tif (val < value[memtype->HeapID]) {\n\t\t\t\t\t\t\tvalue[memtype->HeapID] = val;\n\t\t\t\t\t\t}",
+   "new": "\t\t\t\t\t\tif (memtype->HeapID >= 0 && memtype->HeapID < (int)ARRAY_SIZE(counter)) {\n\t\t\t\t\t\t\tcounter[memtype->HeapID]++;\n\t\t\t\t\t\t\tif (val < value[memtype->HeapID]) {\n\t\t\t\t\t\t\t\tvalue[memtype->HeapID] = val;\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}",
+   "why": "Wave 21: bounds-guard counter/value[memtype->HeapID] in AI_Unit/AI_Infantry/AI_Aircraft."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (obj != NULL && counter[obj->Class->HeapID] > 0 && obj->Is_Recruitable(this)) {\n\t\t\tcounter[obj->Class->HeapID]--;\n\t\t}",
+   "new": "\t\tif (obj != NULL && obj->Class != NULL && obj->Class->HeapID >= 0 && obj->Class->HeapID < (int)ARRAY_SIZE(counter) && counter[obj->Class->HeapID] > 0 && obj->Is_Recruitable(this)) {\n\t\t\tcounter[obj->Class->HeapID]--;\n\t\t}",
+   "why": "Wave 21: bounds-guard counter[obj->Class->HeapID]-- in AI_Unit/AI_Infantry/AI_Aircraft."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (counter[type] > 0 && Can_Build(UnitTypes[type], false, false) && UnitTypes[type]->Cost_Of(this) <= Available_Money()) {",
+   "new": "\t\tif ((int)type >= 0 && (int)type < (int)ARRAY_SIZE(counter) && counter[type] > 0 && Can_Build(UnitTypes[type], false, false) && UnitTypes[type]->Cost_Of(this) <= Available_Money()) {",
+   "why": "Wave 21: bounds-guard counter[type] in AI_Unit."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (counter[type] > 0 && Can_Build(InfantryTypes[type], false, false) && InfantryTypes[type]->Cost_Of(this) <= Available_Money()) {",
+   "new": "\t\tif ((int)type >= 0 && (int)type < (int)ARRAY_SIZE(counter) && counter[type] > 0 && Can_Build(InfantryTypes[type], false, false) && InfantryTypes[type]->Cost_Of(this) <= Available_Money()) {",
+   "why": "Wave 21: bounds-guard counter[type] in AI_Infantry."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (counter[type] > 0 && Can_Build(AircraftTypes[type], false, false) && AircraftTypes[type]->Cost_Of(this) <= Available_Money()) {",
+   "new": "\t\tif ((int)type >= 0 && (int)type < (int)ARRAY_SIZE(counter) && counter[type] > 0 && Can_Build(AircraftTypes[type], false, false) && AircraftTypes[type]->Cost_Of(this) <= Available_Money()) {",
+   "why": "Wave 21: bounds-guard counter[type] in AI_Aircraft."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\tbestlist[bestcount++] = type;",
+   "new": "\t\t\tif (bestcount < (int)ARRAY_SIZE(bestlist)) bestlist[bestcount++] = type;",
+   "why": "Wave 21: bounds-guard bestlist[bestcount++] in AI_Unit/AI_Infantry/AI_Aircraft."
+  },
+  {
+   "file": "src/utracker.cpp",
+   "old": "void UnitTrackerClass::Increment_Unit_Total(int unit_type)\n{\n\tif (unit_type < UnitCount) {\n\t\tUnitTotals[unit_type]++;\n\t}\n}",
+   "new": "void UnitTrackerClass::Increment_Unit_Total(int unit_type)\n{\n\tif (unit_type >= 0 && unit_type < UnitCount && unit_type < 512) {\n\t\tUnitTotals[unit_type]++;\n\t}\n}",
+   "why": "Wave 21 (Ares 0x749088): bounds-check UnitTrackerClass::Increment_Unit_Total against UnitTotals[512]."
+  },
+  {
+   "file": "src/utracker.cpp",
+   "old": "void UnitTrackerClass::Decrement_Unit_Total(int unit_type)\n{\n\tif (unit_type < UnitCount) {\n\t\tUnitTotals[unit_type]--;\n\t}\n}",
+   "new": "void UnitTrackerClass::Decrement_Unit_Total(int unit_type)\n{\n\tif (unit_type >= 0 && unit_type < UnitCount && unit_type < 512) {\n\t\tUnitTotals[unit_type]--;\n\t}\n}",
+   "why": "Wave 21 (Ares 0x749088): bounds-check UnitTrackerClass::Decrement_Unit_Total against UnitTotals[512]."
+  },
+  {
+   "file": "src/utracker.cpp",
+   "old": "void UnitTrackerClass::Populate_Unit_Count(int count)\n{\n\tUnitCount = 512;\n\tClear_Unit_Total();\n\tUnitCount = count;\n}",
+   "new": "void UnitTrackerClass::Populate_Unit_Count(int count)\n{\n\tUnitCount = 512;\n\tClear_Unit_Total();\n\tif (count < 0) count = 0;\n\tif (count > 512) count = 512;\n\tUnitCount = count;\n}",
+   "why": "Wave 21 (Ares 0x749088): clamp UnitTrackerClass::Populate_Unit_Count to [0, 512] so mods with >512 building/unit types do not smash past UnitTotals[512]."
   }
  ]
 }
