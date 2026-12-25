@@ -206,6 +206,7 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	for (int i = 0; i < BulletTypes.Count(); ++i) if (BulletTypes[i]) yr_ext_cache_bullet_type(BulletTypes[i], BulletTypes[i]->Name());
 	for (int i = 0; i < Weapons.Count(); ++i) if (Weapons[i]) yr_ext_cache_weapon_type(Weapons[i], Weapons[i]->Name());
 	yr_ext_source_release();
+	{ extern void Yr_Mod_Prereq_Read_INI(CCINIClass const &); Yr_Mod_Prereq_Read_INI(ini); }
 	{ extern void Yr_Mod_Combat_Read_INI(CCINIClass const &); Yr_Mod_Combat_Read_INI(ini); }
 	// The combined build's one armor-identity receipt (yr/glue/yr_ext_seam.cpp).
 	{ extern void YR_Ext_Check_Armor_Registry(void); YR_Ext_Check_Armor_Registry(); }
@@ -692,7 +693,31 @@ static int YR_Ext_Prerequisite_Building_Owned(void *context, char const *name)
 	HouseClass *house = (HouseClass *)context;
 	if (!house || !name || !*name) return -1;
 	StructType index = BuildingTypeClass::From_Name(name);
-	if (index == STRUCT_NONE || index < STRUCT_FIRST || index >= BuildingTypes.Count()) return -1;
+	if (index == STRUCT_NONE || index < STRUCT_FIRST || index >= BuildingTypes.Count()) {
+		extern int Yr_Mod_Prereq_Resolve_Any_Group(char const *);
+		extern int Yr_Mod_Prereq_House_Has_Group(HouseClass const *, int);
+		int gid = Yr_Mod_Prereq_Resolve_Any_Group(name);
+		if (gid < 0) {
+			TypeList<int> const *group = NULL;
+			switch (gid) {
+			case -1: group = &Rule->PrerequisitePower; break;
+			case -2: group = &Rule->PrerequisiteFactory; break;
+			case -3: group = &Rule->PrerequisiteBarracks; break;
+			case -4: group = &Rule->PrerequisiteRadar; break;
+			case -5: group = &Rule->PrerequisiteTech; break;
+			case -6: group = &Rule->PrerequisiteProc; break;
+			default: break;
+			}
+			if (group) {
+				for (int j = 0; j < group->Count(); ++j)
+					if (house->ABQuantity.Value((*group)[j]) > 0) return 1;
+				if (gid == -6 && Rule->PrerequisiteProcAlternate &&
+					house->AUQuantity.Value(Rule->PrerequisiteProcAlternate->HeapID) > 0) return 1;
+			}
+			return Yr_Mod_Prereq_House_Has_Group(house, gid) ? 1 : 0;
+		}
+		return -1;
+	}
 	BuildingTypeClass *required = BuildingTypes[index];
 	if (!required) return -1;
 	if (required->PowersUpBuilding[0] == '\0')

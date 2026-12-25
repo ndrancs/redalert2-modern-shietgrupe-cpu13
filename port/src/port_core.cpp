@@ -423,7 +423,9 @@ void add_mod_string_overrides(const std::string &ini_text)
     ++mod_strings_generation();
 }
 
-bool add_mod_csf(const void *data, size_t size, const char *source)
+static bool g_csf_dirty = false;
+
+static bool add_mod_csf_ex(const void *data, size_t size, const char *source, bool rebuild_now)
 {
     modres::StringTable incoming;
     std::string why;
@@ -435,10 +437,20 @@ bool add_mod_csf(const void *data, size_t size, const char *source)
         fprintf(stderr, "mod: CSF %s not merged: %s\n", source ? source : "(unnamed)", why.c_str());
         return false;
     }
-    rebuild_mod_strings();
-    ++mod_strings_generation();
+    if (rebuild_now) {
+        rebuild_mod_strings();
+        ++mod_strings_generation();
+        g_csf_dirty = false;
+    } else {
+        g_csf_dirty = true;
+    }
     fprintf(stderr, "mod: CSF %s merged (%zu labels)\n", source ? source : "(unnamed)", incoming.size());
     return true;
+}
+
+bool add_mod_csf(const void *data, size_t size, const char *source)
+{
+    return add_mod_csf_ex(data, size, source, true);
 }
 
 extern "C" int ra2port_mod_active()
@@ -463,7 +475,20 @@ extern "C" int ra2port_add_mod_rename(const char *from, const char *to)
 
 extern "C" int ra2port_add_mod_csf(const void *data, unsigned int size, const char *source)
 {
-    return add_mod_csf(data, static_cast<size_t>(size), source) ? 1 : 0;
+    return add_mod_csf_ex(data, static_cast<size_t>(size), source, true) ? 1 : 0;
+}
+
+extern "C" int ra2port_add_mod_csf_deferred(const void *data, unsigned int size, const char *source)
+{
+    return add_mod_csf_ex(data, static_cast<size_t>(size), source, false) ? 1 : 0;
+}
+
+extern "C" void ra2port_finish_mod_csf(void)
+{
+    if (!g_csf_dirty) return;
+    rebuild_mod_strings();
+    ++mod_strings_generation();
+    g_csf_dirty = false;
 }
 
 void set_mod_sources(const std::string &ini_text)

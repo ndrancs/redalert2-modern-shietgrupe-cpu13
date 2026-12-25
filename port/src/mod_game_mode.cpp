@@ -37,8 +37,10 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <chrono>
 #include <map>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -546,6 +548,48 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
 // mods keep their maps there rather than in the game's MISSIONSMD.PKT. index from
 // 0: false past the last. file: the map's game path ("Maps\Standard\x.map"); description: its Description= ("" when
 // unset); min/max players: MinPlayers=/MaxPlayers= when set (else left).
+static std::string lower_ascii_str(const std::string &s)
+{
+    std::string out;
+    out.reserve(s.size());
+    for (char c : s) {
+        char ch = (c == '\\') ? '/' : c;
+        if (ch >= 'A' && ch <= 'Z') ch = (char)(ch - 'A' + 'a');
+        out.push_back(ch);
+    }
+    return out;
+}
+
+static void collect_dir_files_lower(const std::string &root, const std::string &rel_dir,
+                                    std::unordered_set<std::string> &out, int depth)
+{
+    if (depth > 6) return;
+    std::string full = rel_dir.empty() ? root : (root + "/" + rel_dir);
+    DIR *dp = opendir(full.c_str());
+    if (!dp) return;
+    while (struct dirent *ent = readdir(dp)) {
+        if (!ent->d_name[0] || strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+        std::string child_rel = rel_dir.empty() ? ent->d_name : (rel_dir + "/" + ent->d_name);
+        std::string child_full = root + "/" + child_rel;
+        bool is_dir = false;
+#ifdef DT_DIR
+        if (ent->d_type == DT_DIR) is_dir = true;
+        else if (ent->d_type == DT_REG) is_dir = false;
+        else
+#endif
+        {
+            struct stat st;
+            if (stat(child_full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) is_dir = true;
+        }
+        if (is_dir) {
+            collect_dir_files_lower(root, child_rel, out, depth + 1);
+        } else {
+            out.insert(lower_ascii_str(child_rel));
+        }
+    }
+    closedir(dp);
+}
+
 extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *description, int desc_size, int *min_players,
                                 int *max_players)
 {
@@ -556,11 +600,22 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
     const char *root = ra2port::mod_dir();
     if (!root || index < 0) return false;
     if (!loaded || loaded_for != root) {
+        auto t0 = std::chrono::steady_clock::now();
         loaded = true;
         loaded_for = root;
         list.clear();
         ModFiles mf;
         mf.load(root);
+        // Single-pass directory index of the mod's root & Maps/ tree to avoid
+        // hundreds of FUSE stat() calls during startup.
+        std::unordered_set<std::string> known_files;
+        std::unordered_set<std::string> seen;
+        std::string maps_dir = mod_file_in(root, "Maps");
+        bool has_maps_dir = false;
+        if (!maps_dir.empty()) {
+            has_maps_dir = true;
+            collect_dir_files_lower(maps_dir, "", known_files, 0);
+        }
         int skipped = 0, coop = 0;
         if (const Ini::Section *mm = mf.client ? mf.maps.find("MultiMaps") : nullptr) {
             for (const auto &kv : mm->keys) {
@@ -568,19 +623,26 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
                 if (section.empty()) continue;
                 if (truthy(mf.maps.get(section, "IsCoopMission"))) { ++coop; continue; }
                 std::string rel = section + ".map";
-                if (mod_file(rel).empty()) { ++skipped; continue; }
-                bool dup = false;
-                for (const Entry &e : list) dup = dup || !strcasecmp(e.file.c_str(), rel.c_str());
-                if (dup) continue;
+                std::string rel_low = lower_ascii_str(rel);
+                if (seen.find(rel_low) != seen.end()) continue;
+                bool exists = false;
+                if (has_maps_dir && rel_low.rfind("maps/", 0) == 0) {
+                    exists = (known_files.find(rel_low.substr(5)) != known_files.end());
+                } else {
+                    exists = !mod_file(rel).empty();
+                }
+                if (!exists) { ++skipped; continue; }
+                seen.insert(rel_low);
                 std::string mn = mf.maps.get(section, "MinPlayers"), mx = mf.maps.get(section, "MaxPlayers");
                 for (char &c : rel) if (c == '/') c = '\\';
                 list.push_back({rel, mf.maps.get(section, "Description"), mn.empty() ? 0 : atoi(mn.c_str()),
                                 mx.empty() ? 0 : atoi(mx.c_str())});
             }
         }
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
         if (!list.empty() || skipped)
-            fprintf(stderr, "%s: %zu maps from the client's maps list %s (%d listed without their .map, %d coop missions left out)\n",
-                    log_tag, list.size(), mf.maps_rel.c_str(), skipped, coop);
+            fprintf(stderr, "%s: %zu maps from the client's maps list %s (%d listed without their .map, %d coop missions left out) [%lld ms]\n",
+                    log_tag, list.size(), mf.maps_rel.c_str(), skipped, coop, (long long)ms);
     }
     if (index >= (int)list.size()) return false;
     const Entry &e = list[(size_t)index];

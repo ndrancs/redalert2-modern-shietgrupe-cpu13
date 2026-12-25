@@ -9,6 +9,7 @@
 void Yr_Load_Mod_CSF_Layers()
 {
     if (!ra2port_mod_active()) return;
+    int loaded = 0;
     for (unsigned index = 0; index < 100; ++index) {
         char name[32];
         sprintf(name, "stringtable%02u.csf", index);
@@ -26,7 +27,9 @@ void Yr_Load_Mod_CSF_Layers()
             delete [] bytes;
             continue;
         }
-        ra2port_add_mod_csf(bytes, static_cast<unsigned int>(size), name);
+        if (ra2port_add_mod_csf_deferred(bytes, static_cast<unsigned int>(size), name)) ++loaded;
         delete [] bytes;
     }
+    ra2port_finish_mod_csf();
+    fprintf(stderr, "mod: CSF batch merge complete (%d layers)\n", loaded);
 }

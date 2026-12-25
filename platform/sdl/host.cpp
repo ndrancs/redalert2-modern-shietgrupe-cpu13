@@ -17,6 +17,7 @@
 #include <system_error>
 
 #include "ra2port/win32_port.hpp"
+#include "ra2port/mod_menu_theme.hpp"
 #include "host_os.hpp"
 #include "touch.hpp"
 #include "command_rail.hpp"
@@ -3182,6 +3183,57 @@ void draw_splash(const SDL_FRect &area)
                     splash_w * scale, splash_h * scale};
     SDL_RenderTexture(renderer, splash_texture, nullptr, &at);
 }
+
+int mod_menu_bg_state = 0;  // 0: not loaded, 1: ready, 2: absent/failed
+std::string mod_menu_bg_for;
+SDL_Texture *mod_menu_bg_texture = nullptr;
+int mod_menu_bg_w = 0, mod_menu_bg_h = 0;
+
+bool draw_mod_menu_bg(float density)
+{
+    if (!ra2port_menu_shown() || ra2_enh_loading_shown() || ra2port::movie_playing() || ra2_enh_game_in_play())
+        return false;
+    const char *dir = ra2port::mod_dir();
+    if (!dir || !*dir) return false;
+    if (mod_menu_bg_state == 0 || mod_menu_bg_for != dir) {
+        if (mod_menu_bg_texture) {
+            SDL_DestroyTexture(mod_menu_bg_texture);
+            mod_menu_bg_texture = nullptr;
+        }
+        mod_menu_bg_for = dir;
+        mod_menu_bg_state = 2;
+        const char *path = ra2port_mod_menu_bg_path();
+        if (!path || !*path) return false;
+        SDL_Surface *surf = SDL_LoadPNG(path);
+        if (!surf) {
+            fprintf(stderr, "host: mod menu bg %s not read: %s\n", path, SDL_GetError());
+            return false;
+        }
+        mod_menu_bg_texture = SDL_CreateTextureFromSurface(renderer, surf);
+        mod_menu_bg_w = surf->w;
+        mod_menu_bg_h = surf->h;
+        SDL_DestroySurface(surf);
+        if (!mod_menu_bg_texture || mod_menu_bg_w <= 0 || mod_menu_bg_h <= 0) return false;
+        SDL_SetTextureScaleMode(mod_menu_bg_texture, SDL_SCALEMODE_LINEAR);
+        mod_menu_bg_state = 1;
+        fprintf(stderr, "host: mod menu bg ready %s (%dx%d)\n", path, mod_menu_bg_w, mod_menu_bg_h);
+    }
+    if (mod_menu_bg_state != 1 || !mod_menu_bg_texture) return false;
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(window, &ww, &wh);
+    if (ww <= 0 || wh <= 0) return false;
+    double cover = SDL_max(ww / (double)mod_menu_bg_w, wh / (double)mod_menu_bg_h);
+    double cw = mod_menu_bg_w * cover, ch = mod_menu_bg_h * cover;
+    SDL_FRect back = {(float)((ww - cw) / 2 * density), (float)((wh - ch) / 2 * density),
+                      (float)(cw * density), (float)(ch * density)};
+    SDL_FRect whole = {0, 0, (float)(ww * density), (float)(wh * density)};
+    SDL_RenderTexture(renderer, mod_menu_bg_texture, nullptr, &back);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 88);
+    SDL_RenderFillRect(renderer, &whole);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    return true;
+}
 // The display refresh period the present throttle reads (see present_now). Kept until the
 // window's display or that display's current mode changes (pump_events resets it on
 // SDL_EVENT_WINDOW_DISPLAY_CHANGED and SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED), so a move
@@ -3401,6 +3453,9 @@ void present_now(const void *pixels, int width, int height, int pitch)
                     SDL_RenderTexture(renderer, hd_texture, &src2, &to);
                 }
             }
+        } else if (texture && draw_mod_menu_bg(density)) {
+            SDL_RenderTexture(renderer, texture, nullptr, &dst);
+            if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
         } else if (texture && !fill_menu_bands(density)) {
             SDL_RenderTexture(renderer, texture, nullptr, &dst);
             if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);

@@ -246,6 +246,14 @@ int Yr_Mod_Prereq_Find_Group(char const *token)
     return g_groups[slot].id;
 }
 
+int Yr_Mod_Prereq_Resolve_Any_Group(char const *token)
+{
+    if (!ra2port_mod_active() || !token || !*token) return 0;
+    int slot = find_group_slot(token);
+    if (slot < 0) return 0;
+    return g_groups[slot].id;
+}
+
 int Yr_Mod_Prereq_House_Has_Group(HouseClass const *house, int group_id)
 {
     if (!ra2port_mod_active() || !house || group_id >= 0) return 0;

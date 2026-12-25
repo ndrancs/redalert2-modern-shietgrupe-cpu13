@@ -3322,6 +3322,54 @@
    "old": "\tif (TarCom != NULL) {\n\t\tif (TarCom->In_Air()) {\n\t\t\tAssign_Target(NULL);\n\t\t} else if",
    "new": "\textern int Yr_Mod_Active();\n\tif (TarCom != NULL) {\n\t\tif (TarCom->In_Air() && !Yr_Mod_Active()) {\n\t\t\tAssign_Target(NULL);\n\t\t} else if",
    "why": "Wave 7 (Ares 0x414D36): let aircraft keep airborne targets instead of dropping TarCom every frame in a mod."
+  },
+  {
+   "file": "src/data.cpp",
+   "old": "\tif (file.Is_Available()) {\n\t\tint size = file.Size();\n\n\t\tptr = new char[size];\n\t\tif (ptr != NULL) {\n\t\t\tfile.Read(ptr, size);\n\t\t}\n\t}",
+   "new": "\tif (file.Is_Available()) {\n\t\tint size = file.Size();\n\t\tif (size > 0) {\n\t\t\tptr = new char[size];\n\t\t\tif (ptr != NULL) {\n\t\t\t\tfile.Read(ptr, size);\n\t\t\t}\n\t\t} else {\n\t\t\tfprintf(stderr, \"mod: Load_Alloc_Data skipped bad size %d for %s\\n\", size, file.File_Name() ? file.File_Name() : \"(null)\");\n\t\t}\n\t}",
+   "why": "Wave 8: prevent malloc(-1) / std::bad_alloc crash when a mod file reports invalid size <= 0."
+  },
+  {
+   "file": "src/data.cpp",
+   "old": "\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tptr = new char[size];\n\t\tif (ptr != NULL) {\n\t\t\tstream->Read(ptr, size);\n\t\t}\n\t}",
+   "new": "\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tif (size > 0) {\n\t\t\tptr = new char[size];\n\t\t\tif (ptr != NULL) {\n\t\t\t\tstream->Read(ptr, size);\n\t\t\t}\n\t\t} else {\n\t\t\tfprintf(stderr, \"mod: LoadWholeFileEx skipped bad size %d for %s\\n\", size, name ? name : \"(null)\");\n\t\t}\n\t}",
+   "why": "Wave 8: prevent malloc(-1) / std::bad_alloc crash in FileSystem::LoadWholeFileEx when a mod file reports invalid size <= 0."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "int CCINIClass::Get_Owners(char const * section, char const * entry, int defvalue) const\n{\n\tchar buffer[128];",
+   "new": "int CCINIClass::Get_Owners(char const * section, char const * entry, int defvalue) const\n{\n\tchar buffer[2048];",
+   "why": "Wave 8 (Ares Bugfixes.Buffer): expand Get_Owners buffer to 2048 bytes so long mod Owner=/RequiredHouses=/ForbiddenHouses= lists are not truncated."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "bool CCINIClass::Put_Owners(char const * section, char const * entry, int value)\n{\n\tchar buffer[128];",
+   "new": "bool CCINIClass::Put_Owners(char const * section, char const * entry, int value)\n{\n\tchar buffer[2048];",
+   "why": "Wave 8 (Ares Bugfixes.Buffer): expand Put_Owners buffer to 2048 bytes."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "TypeList<int> CCINIClass::Get_BuildingType_List(CCINIClass const & ini, char const * section, char const * entry, TypeList<int> defvalue)\n{\n\tchar buffer[128];",
+   "new": "TypeList<int> CCINIClass::Get_BuildingType_List(CCINIClass const & ini, char const * section, char const * entry, TypeList<int> defvalue)\n{\n\tchar buffer[2048];",
+   "why": "Wave 8 (Ares Bugfixes.Buffer): expand Get_BuildingType_List buffer to 2048 bytes so long Prerequisite= lists are not truncated."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (ttype->RequiredHouses != -1 && !((1 << Class->House) & ttype->RequiredHouses) &&\n\t\t\t!((InfantryAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_INFANTRYTYPE) &&\n\t\t\t!((UnitAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_UNITTYPE) &&\n\t\t\t!((AircraftAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_AIRCRAFTTYPE) &&\n\t\t\t!((BuildingAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_BUILDINGTYPE)) {\n\t\t\treturn(0);\n\t\t}",
+   "new": "\t\tif (ttype->RequiredHouses != -1 && !((1 << Class->House) & ttype->RequiredHouses) &&\n\t\t\t!((InfantryAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_INFANTRYTYPE) &&\n\t\t\t!((UnitAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_UNITTYPE) &&\n\t\t\t!((AircraftAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_AIRCRAFTTYPE) &&\n\t\t\t!((BuildingAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_BUILDINGTYPE)) {\n\t\t\tbool parent_ok = false;\n\t\t\textern int Yr_Mod_Active();\n\t\t\tif (Yr_Mod_Active()) {\n\t\t\t\textern int Yr_Mod_Country_Parent(int);\n\t\t\t\tint pcur = Yr_Mod_Country_Parent(Class->House);\n\t\t\t\tfor (int phop = 0; phop < 4 && pcur >= 0 && pcur < 32; ++phop) {\n\t\t\t\t\tif ((1 << pcur) & ttype->RequiredHouses) { parent_ok = true; break; }\n\t\t\t\t\tint pnext = Yr_Mod_Country_Parent(pcur);\n\t\t\t\t\tif (pnext == pcur) break;\n\t\t\t\t\tpcur = pnext;\n\t\t\t\t}\n\t\t\t}\n\t\t\tif (!parent_ok) return(0);\n\t\t}",
+   "why": "Wave 8: inherit RequiredHouses eligibility along ParentCountry chain (up to 4 hops) for mod subfactions."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\t\t\tif (btype->PowersUpBuilding[0] != '\\0') {\n\t\t\t\t\t\tBuildingClass * bptr;\n\t\t\t\t\t\tbool found = false;\n\t\t\t\t\t\tint j = Buildings.Count() - 1; for(; j >= 0; j--) {\n\t\t\t\t\t\t\tbptr = Buildings[j];\n\t\t\t\t\t\t\tif (!bptr->IsInLimbo && bptr->IsOn) {\n\t\t\t\t\t\t\t\tif (bptr->Get_Mission() != MISSION_DECONSTRUCTION && bptr->MissionQueue != MISSION_DECONSTRUCTION) {\n\t\t\t\t\t\t\t\t\tfound = true;\n\t\t\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t\tbool upgraded = false;\n\t\t\t\t\t\tif (found) {\n\t\t\t\t\t\t\tint k = 0; for(; k < 3; k++) {\n\t\t\t\t\t\t\t\tif (bptr->Upgrades[k] == btype) {\n\t\t\t\t\t\t\t\t\tupgraded = true;\n\t\t\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (!upgraded) return(0);",
+   "new": "\t\t\t\t\tif (btype->PowersUpBuilding[0] != '\\0') {\n\t\t\t\t\t\tbool upgraded = false;\n\t\t\t\t\t\tfor (int upg_i = Buildings.Count() - 1; upg_i >= 0 && !upgraded; upg_i--) {\n\t\t\t\t\t\t\tBuildingClass * upg_b = Buildings[upg_i];\n\t\t\t\t\t\t\tif (!upg_b || upg_b->IsInLimbo || !upg_b->IsOn) continue;\n\t\t\t\t\t\t\tif (upg_b->Get_Mission() == MISSION_DECONSTRUCTION || upg_b->MissionQueue == MISSION_DECONSTRUCTION) continue;\n\t\t\t\t\t\t\tfor (int upg_k = 0; upg_k < 3; upg_k++) {\n\t\t\t\t\t\t\t\tif (upg_b->Upgrades[upg_k] == btype) {\n\t\t\t\t\t\t\t\t\tupgraded = true;\n\t\t\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (!upgraded) return(0);",
+   "why": "Wave 8: fix stock Can_Build upgrade prerequisite bug that only checked Upgrades[0..2] on the last active building instead of scanning all active buildings."
+  },
+  {
+   "file": "src/mainloop.cpp",
+   "old": "\t} else {\n\t\tif (FrameTimer) {\n\t\t\tWait_Blit();\n\t\t\twhile (FrameTimer) {\n\t\t\t\tSleep(FrameTimer);\n\t\t\t}\n\t\t}\n\t}",
+   "new": "\t} else {\n\t\tif (FrameTimer) {\n\t\t\tWait_Blit();\n\t\t\twhile (FrameTimer) {\n\t\t\t\tSleep(FrameTimer);\n\t\t\t}\n\t\t} else if (Options.GameSpeed == 0 && !Session.Play && !Session.Record) {\n\t\t\textern int Yr_Mod_Active();\n\t\t\tif (Yr_Mod_Active()) {\n\t\t\t\tstatic DWORD last_90tps = 0;\n\t\t\t\tDWORD now_ms = timeGetTime();\n\t\t\t\tDWORD elapsed_ms = now_ms - last_90tps;\n\t\t\t\tif (last_90tps != 0 && elapsed_ms < 11) {\n\t\t\t\t\tSleep(11 - elapsed_ms);\n\t\t\t\t\tnow_ms = timeGetTime();\n\t\t\t\t}\n\t\t\t\tlast_90tps = now_ms;\n\t\t\t}\n\t\t}\n\t}",
+   "why": "Wave 8: smoothly pace max GameSpeed (0) to ~90 TPS (11 ms/frame) for active mods during live skirmish/campaign instead of spinning uncapped."
   }
  ]
 }

@@ -38,6 +38,7 @@ struct CountryPresentation {
     int list_index;
     int random_weight;
     int ai_random_weight;
+    int parent_index;
     bool has_flag;
     bool has_status;
     bool has_load_screen;
@@ -67,6 +68,7 @@ void ensure_initialized(int idx)
     c.list_index = 100;
     c.random_weight = 1;
     c.ai_random_weight = 1;
+    c.parent_index = -1;
 }
 
 bool read_nonempty_key(CCINIClass &ini, const char *section, const char *key,
@@ -85,6 +87,13 @@ bool read_nonempty_key(CCINIClass &ini, const char *section, const char *key,
 void Yr_Mod_Country_Reset()
 {
     memset(g_countries, 0, sizeof(g_countries));
+}
+
+int Yr_Mod_Country_Parent(int house_index)
+{
+    if (!ra2port_mod_active() || house_index < 0 || house_index >= kMaxCountries) return -1;
+    if (!g_countries[house_index].initialized) return -1;
+    return g_countries[house_index].parent_index;
 }
 
 void Yr_Mod_Country_Read_INI(HouseTypeClass *ht, CCINIClass &ini)
@@ -143,6 +152,7 @@ void Yr_Mod_Country_Read_INI(HouseTypeClass *ht, CCINIClass &ini)
     if (parent_name && *parent_name) {
         int pidx = static_cast<int>(HouseTypeClass::From_Name(parent_name));
         if (pidx >= 0 && pidx < kMaxCountries && pidx != idx) {
+            c.parent_index = pidx;
             ensure_initialized(pidx);
             const CountryPresentation &p = g_countries[pidx];
             if (!c.has_flag) {
