@@ -26,6 +26,7 @@
 #include "aircraft.h"
 #include "foot.h"
 #include "house.h"
+#include "houstype.h"
 #include "cell.h"
 #include "map.h"
 #include "anim.h"

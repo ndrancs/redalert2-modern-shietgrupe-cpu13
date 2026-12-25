@@ -322,7 +322,7 @@ void deliver_one_type(char const *name, HouseClass *owner, Cell const &target_ce
         InfantryClass *inf = new InfantryClass(it, owner);
         if (!inf) return;
         if (inf->Unlimbo(Map[placed].Center_Coord(), DIR_N)) {
-            inf->QueueMission(owner->Is_Human_Player() ? MISSION_AREA_GUARD : MISSION_HUNT, false);
+            inf->QueueMission(owner->Is_Human_Player() ? MISSION_GUARD : MISSION_HUNT, false);
         } else {
             delete inf;
         }
@@ -333,7 +333,7 @@ void deliver_one_type(char const *name, HouseClass *owner, Cell const &target_ce
         UnitClass *unit = new UnitClass(ut, owner);
         if (!unit) return;
         if (unit->Unlimbo(Map[placed].Center_Coord(), DIR_N)) {
-            unit->QueueMission(owner->Is_Human_Player() ? MISSION_AREA_GUARD : MISSION_HUNT, false);
+            unit->QueueMission(owner->Is_Human_Player() ? MISSION_GUARD : MISSION_HUNT, false);
         } else {
             delete unit;
         }
@@ -344,7 +344,7 @@ void deliver_one_type(char const *name, HouseClass *owner, Cell const &target_ce
         AircraftClass *ac = new AircraftClass(at, owner);
         if (!ac) return;
         if (ac->Unlimbo(Map[placed].Center_Coord(), DIR_N)) {
-            ac->QueueMission(owner->Is_Human_Player() ? MISSION_AREA_GUARD : MISSION_HUNT, false);
+            ac->QueueMission(owner->Is_Human_Player() ? MISSION_GUARD : MISSION_HUNT, false);
         } else {
             delete ac;
         }
