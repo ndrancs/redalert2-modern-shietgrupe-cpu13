@@ -3331,9 +3331,15 @@
   },
   {
    "file": "src/data.cpp",
-   "old": "\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tptr = new char[size];\n\t\tif (ptr != NULL) {\n\t\t\tstream->Read(ptr, size);\n\t\t}\n\t}",
-   "new": "\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tif (size > 0) {\n\t\t\tptr = new char[size];\n\t\t\tif (ptr != NULL) {\n\t\t\t\tstream->Read(ptr, size);\n\t\t\t}\n\t\t} else {\n\t\t\tfprintf(stderr, \"mod: LoadWholeFileEx skipped bad size %d for %s\\n\", size, name ? name : \"(null)\");\n\t\t}\n\t}",
+   "old": "\tCCFileClass file(name);\n\tFileClass * stream = &file;\n\tvoid * ptr = NULL;\n\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tptr = new char[size];\n\t\tif (ptr != NULL) {\n\t\t\tstream->Read(ptr, size);\n\t\t}\n\t}",
+   "new": "\tCCFileClass file(name);\n\tFileClass * stream = &file;\n\tvoid * ptr = NULL;\n\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tif (size > 0) {\n\t\t\tptr = new char[size];\n\t\t\tif (ptr != NULL) {\n\t\t\t\tstream->Read(ptr, size);\n\t\t\t}\n\t\t} else {\n\t\t\tfprintf(stderr, \"mod: LoadWholeFileEx skipped bad size %d for %s\\n\", size, name ? name : \"(null)\");\n\t\t}\n\t}",
    "why": "Wave 8: prevent malloc(-1) / std::bad_alloc crash in FileSystem::LoadWholeFileEx when a mod file reports invalid size <= 0."
+  },
+  {
+   "file": "src/data.cpp",
+   "old": "\tCCFileClass file(filename);\n\tFileClass * stream = &file;\n\tvoid * ptr = NULL;\n\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tptr = new char[size];\n\t\tif (ptr != NULL) {\n\t\t\tstream->Read(ptr, size);\n\t\t}\n\t}",
+   "new": "\tCCFileClass file(filename);\n\tFileClass * stream = &file;\n\tvoid * ptr = NULL;\n\tif (stream->Is_Available()) {\n\t\tint size = stream->Size();\n\t\tif (size > 0) {\n\t\t\tptr = new char[size];\n\t\t\tif (ptr != NULL) {\n\t\t\t\tstream->Read(ptr, size);\n\t\t\t}\n\t\t} else {\n\t\t\tfprintf(stderr, \"mod: Load_Cached_Or_Allocated_File_Wstring skipped bad size %d for %s\\n\", size, filename ? filename : \"(null)\");\n\t\t}\n\t}",
+   "why": "Wave 8: prevent malloc(-1) / std::bad_alloc crash in Load_Cached_Or_Allocated_File_Wstring when a mod file reports invalid size <= 0."
   },
   {
    "file": "src/ccini.cpp",
