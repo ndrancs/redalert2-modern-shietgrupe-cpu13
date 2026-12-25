@@ -114,6 +114,8 @@ bool YR_Ext_Warhead_ForceFire(WarheadTypeClass const *warhead, int armor)
 #ifdef RA2_HAVE_ARES
     if (ares_on()) return warhead ? ares::verses(warhead, armor).force_fire : true;
 #endif
+    int flag = warhead ? yr_ext_warhead_versus_flag(warhead, armor, 0) : -1;
+    if (flag >= 0) return flag != 0;
     return derived_flag(0, YR_Ext_Warhead_Multiplier(warhead, armor));
 }
 
@@ -122,6 +124,8 @@ bool YR_Ext_Warhead_Retaliate(WarheadTypeClass const *warhead, int armor)
 #ifdef RA2_HAVE_ARES
     if (ares_on()) return warhead ? ares::verses(warhead, armor).retaliate : true;
 #endif
+    int flag = warhead ? yr_ext_warhead_versus_flag(warhead, armor, 1) : -1;
+    if (flag >= 0) return flag != 0;
     return derived_flag(1, YR_Ext_Warhead_Multiplier(warhead, armor));
 }
 
@@ -130,6 +134,8 @@ bool YR_Ext_Warhead_PassiveAcquire(WarheadTypeClass const *warhead, int armor)
 #ifdef RA2_HAVE_ARES
     if (ares_on()) return warhead ? ares::verses(warhead, armor).passive_acquire : true;
 #endif
+    int flag = warhead ? yr_ext_warhead_versus_flag(warhead, armor, 2) : -1;
+    if (flag >= 0) return flag != 0;
     return derived_flag(2, YR_Ext_Warhead_Multiplier(warhead, armor));
 }
 

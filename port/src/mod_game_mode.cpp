@@ -215,6 +215,27 @@ std::string mod_file_in(const char *root, const std::string &rel)
     struct stat st;
     return stat(at.c_str(), &st) == 0 && S_ISREG(st.st_mode) ? at : std::string();
 }
+// A directory below a mod's folder (either slash; any case), or "" when missing or unsafe.
+std::string mod_dir_in(const char *root, const std::string &rel)
+{
+    if (!root || !*root || rel.empty()) return std::string();
+    std::string at = root;
+    std::string p = rel;
+    for (char &c : p) if (c == '\\') c = '/';
+    for (const std::string &part : split(p, '/')) {
+        if (part == "." || part == ".." || part.find(':') != std::string::npos) return std::string();
+        std::string found;
+        if (DIR *d = opendir(at.c_str())) {
+            while (struct dirent *e = readdir(d))
+                if (!strcasecmp(e->d_name, part.c_str())) { found = e->d_name; break; }
+            closedir(d);
+        }
+        if (found.empty()) return std::string();
+        at += "/" + found;
+    }
+    struct stat st;
+    return stat(at.c_str(), &st) == 0 && S_ISDIR(st.st_mode) ? at : std::string();
+}
 // The same below the running mod's folder.
 std::string mod_file(const std::string &rel) { return mod_file_in(ra2port::mod_dir(), rel); }
 
@@ -606,18 +627,34 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
         list.clear();
         ModFiles mf;
         mf.load(root);
-        // Single-pass directory index of the mod's root & Maps/ tree to avoid
-        // hundreds of FUSE stat() calls during startup.
+        // Single-pass directory index of every top-level directory prefix referenced
+        // by [MultiMaps] (e.g. Maps/, MapsMO/, CustomMaps/) to avoid hundreds of
+        // FUSE stat() calls during startup.
+        std::unordered_set<std::string> dir_prefixes;
+        std::unordered_set<std::string> indexed_prefixes;
         std::unordered_set<std::string> known_files;
         std::unordered_set<std::string> seen;
-        std::string maps_dir = mod_file_in(root, "Maps");
-        bool has_maps_dir = false;
-        if (!maps_dir.empty()) {
-            has_maps_dir = true;
-            collect_dir_files_lower(maps_dir, "", known_files, 0);
+        const Ini::Section *mm = mf.client ? mf.maps.find("MultiMaps") : nullptr;
+        if (mm) {
+            for (const auto &kv : mm->keys) {
+                std::string section = trim(kv.second);
+                if (section.empty()) continue;
+                std::string rel_low = lower_ascii_str(section);
+                size_t slash = rel_low.find('/');
+                if (slash != std::string::npos && slash > 0) {
+                    dir_prefixes.insert(rel_low.substr(0, slash));
+                }
+            }
+            for (const std::string &prefix : dir_prefixes) {
+                std::string dir_path = mod_dir_in(root, prefix);
+                if (!dir_path.empty()) {
+                    collect_dir_files_lower(dir_path, prefix, known_files, 0);
+                    indexed_prefixes.insert(prefix);
+                }
+            }
         }
         int skipped = 0, coop = 0;
-        if (const Ini::Section *mm = mf.client ? mf.maps.find("MultiMaps") : nullptr) {
+        if (mm) {
             for (const auto &kv : mm->keys) {
                 std::string section = trim(kv.second);
                 if (section.empty()) continue;
@@ -626,8 +663,10 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
                 std::string rel_low = lower_ascii_str(rel);
                 if (seen.find(rel_low) != seen.end()) continue;
                 bool exists = false;
-                if (has_maps_dir && rel_low.rfind("maps/", 0) == 0) {
-                    exists = (known_files.find(rel_low.substr(5)) != known_files.end());
+                size_t slash = rel_low.find('/');
+                if (slash != std::string::npos && slash > 0 &&
+                    indexed_prefixes.find(rel_low.substr(0, slash)) != indexed_prefixes.end()) {
+                    exists = (known_files.find(rel_low) != known_files.end());
                 } else {
                     exists = !mod_file(rel).empty();
                 }

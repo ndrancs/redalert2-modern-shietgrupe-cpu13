@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Generic Ares superweapon extensions:
+// Generic Ares & Phobos superweapon extensions:
 // - SW.InitialReady=, SW.ShowCameo=, SW.AutoFire=
-// - SW.Sound=, SW.Animation=, SW.EVA.Ready= / EVA.Ready=, SW.EVA.Activated= / EVA.Activated=
+// - SW.Sound=, SW.ActivationSound=, SW.Animation=, SW.EVA.Ready= / EVA.Ready=, SW.EVA.Activated= / EVA.Activated=
 // - Money.Amount= affordability & settlement (overflow-safe for INT_MIN)
+// - Ares Building & House gates: SW.AuxBuildings=, SW.NegBuildings=, SW.RequiredHouses=, SW.ForbiddenHouses=
+// - Phobos SW.Inhibitors= & SW.Next= chains (depth-guarded)
 // - Type=GenericWarhead (SW.Warhead=, SW.Damage=)
+// - Type=UnitDelivery (Deliver.Types=, Deliver.Owner=, SW.ActivationSound=)
+// - Type=Protect (Protect.Duration=, Protect.IsForceShield=, SW.Range=)
+// - Type=SonarPulse (SonarPulse.Delay=, SW.Range=)
 // Pure C storage (no C++ STL headers) because yr_units_objs defines WIN32
 // under NDK libc++.
 #include "always.h"
@@ -17,6 +22,17 @@
 #include "super.h"
 #include "suprtype.h"
 #include "house.h"
+#include "houstype.h"
+#include "techno.h"
+#include "techtype.h"
+#include "unit.h"
+#include "unittype.h"
+#include "infantry.h"
+#include "infatype.h"
+#include "aircraft.h"
+#include "airctype.h"
+#include "building.h"
+#include "builtype.h"
 #include "cell.h"
 #include "map.h"
 #include "combat.h"
@@ -33,7 +49,15 @@ extern "C" int ra2port_mod_active();
 
 namespace {
 
-static const int kMaxSW = 128;
+static const int kMaxSW = 256;
+static const int kMaxList = 16;
+static const int kMaxNext = 8;
+static const int kNameLen = 32;
+
+struct NameList {
+    char names[kMaxList][kNameLen];
+    int count;
+};
 
 struct SWExtData {
     SuperWeaponTypeClass const *sw;
@@ -42,12 +66,28 @@ struct SWExtData {
     bool auto_fire;
     int money_amount;
     int sound_index;
+    int activation_sound_index;
     AnimTypeClass const *anim;
     char eva_ready[48];
     char eva_activated[48];
     int custom_kind;          // yr_mod_sw::CustomSWKind
-    WarheadTypeClass const *warhead;
+    char warhead_name[kNameLen];
     int damage;
+    double range_x;
+    double range_y;
+    bool has_range;
+    int protect_duration;
+    bool protect_force_shield;
+    int sonar_delay;
+    int deliver_owner;        // 0=invoker, 1=Neutral, 2=Special, 3=Civilian
+    NameList aux_buildings;
+    NameList neg_buildings;
+    NameList inhibitors;
+    NameList req_houses;
+    NameList forbid_houses;
+    NameList deliver_types;
+    char next_sw[kMaxNext][kNameLen];
+    int next_sw_count;
 };
 
 SWExtData g_sw[kMaxSW];
@@ -65,7 +105,59 @@ SWExtData *get_sw(SuperWeaponTypeClass const *sw, bool create)
     slot->sw = sw;
     slot->show_cameo = true;
     slot->sound_index = -1;
+    slot->activation_sound_index = -1;
+    slot->sonar_delay = 60;
     return slot;
+}
+
+void parse_name_list(char const *src, NameList *out)
+{
+    out->count = 0;
+    if (!src || !*src || yr_mod_sw::is_clear_token(src)) return;
+    char const *p = src;
+    while (*p && out->count < kMaxList) {
+        while (*p == ' ' || *p == '\t' || *p == ',') ++p;
+        if (!*p) break;
+        char const *start = p;
+        while (*p && *p != ',' && *p != ';') ++p;
+        char const *end = p;
+        while (end > start && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r' || end[-1] == '\n')) --end;
+        int len = (int)(end - start);
+        if (len > 0) {
+            if (len >= kNameLen) len = kNameLen - 1;
+            memcpy(out->names[out->count], start, (size_t)len);
+            out->names[out->count][len] = '\0';
+            if (!yr_mod_sw::is_clear_token(out->names[out->count])) {
+                ++out->count;
+            }
+        }
+        if (*p == ';') break;
+    }
+}
+
+void parse_fixed_name_array(char const *src, char out[][kNameLen], int max_count, int *out_count)
+{
+    *out_count = 0;
+    if (!src || !*src || yr_mod_sw::is_clear_token(src)) return;
+    char const *p = src;
+    while (*p && *out_count < max_count) {
+        while (*p == ' ' || *p == '\t' || *p == ',') ++p;
+        if (!*p) break;
+        char const *start = p;
+        while (*p && *p != ',' && *p != ';') ++p;
+        char const *end = p;
+        while (end > start && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r' || end[-1] == '\n')) --end;
+        int len = (int)(end - start);
+        if (len > 0) {
+            if (len >= kNameLen) len = kNameLen - 1;
+            memcpy(out[*out_count], start, (size_t)len);
+            out[*out_count][len] = '\0';
+            if (!yr_mod_sw::is_clear_token(out[*out_count])) {
+                ++(*out_count);
+            }
+        }
+        if (*p == ';') break;
+    }
 }
 
 WarheadTypeClass const *find_warhead(char const *name)
@@ -75,6 +167,108 @@ WarheadTypeClass const *find_warhead(char const *name)
         if (Warheads[i] && stricmp(Warheads[i]->Name(), name) == 0) return Warheads[i];
     }
     return NULL;
+}
+
+BuildingTypeClass const *find_building_type(char const *name)
+{
+    if (!name || !*name) return NULL;
+    for (int i = 0; i < BuildingTypes.Count(); ++i) {
+        if (BuildingTypes[i] && stricmp(BuildingTypes[i]->Name(), name) == 0) return BuildingTypes[i];
+    }
+    return NULL;
+}
+
+UnitTypeClass *find_unit_type(char const *name)
+{
+    if (!name || !*name) return NULL;
+    for (int i = 0; i < UnitTypes.Count(); ++i) {
+        if (UnitTypes[i] && stricmp(UnitTypes[i]->Name(), name) == 0) return UnitTypes[i];
+    }
+    return NULL;
+}
+
+InfantryTypeClass *find_inf_type(char const *name)
+{
+    if (!name || !*name) return NULL;
+    for (int i = 0; i < InfantryTypes.Count(); ++i) {
+        if (InfantryTypes[i] && stricmp(InfantryTypes[i]->Name(), name) == 0) return InfantryTypes[i];
+    }
+    return NULL;
+}
+
+AircraftTypeClass *find_aircraft_type(char const *name)
+{
+    if (!name || !*name) return NULL;
+    for (int i = 0; i < AircraftTypes.Count(); ++i) {
+        if (AircraftTypes[i] && stricmp(AircraftTypes[i]->Name(), name) == 0) return AircraftTypes[i];
+    }
+    return NULL;
+}
+
+bool house_owns_any_active_building(HouseClass const *house, NameList const &list)
+{
+    if (!house || list.count <= 0) return false;
+    for (int i = 0; i < list.count; ++i) {
+        BuildingTypeClass const *bt = find_building_type(list.names[i]);
+        if (bt && house->ABQuantity.Value(bt->HeapID) > 0) return true;
+    }
+    return false;
+}
+
+bool house_matches_name_list(HouseClass const *house, NameList const &list)
+{
+    if (!house || !house->Class || list.count <= 0) return false;
+    char const *name = house->Class->Name();
+    if (!name) return false;
+    for (int i = 0; i < list.count; ++i) {
+        if (stricmp(list.names[i], name) == 0) return true;
+    }
+    return false;
+}
+
+bool sw_is_inhibited(SWExtData const *slot, HouseClass const *owner, Cell const *target_cell)
+{
+    if (!slot || !owner || slot->inhibitors.count <= 0) return false;
+    for (int i = 0; i < Buildings.Count(); ++i) {
+        BuildingClass *b = Buildings[i];
+        if (!b || !b->IsActive || b->IsInLimbo || !b->Class || !b->House) continue;
+        if (b->House == owner || owner->Is_Ally(b->House)) continue;
+        bool match = false;
+        for (int j = 0; j < slot->inhibitors.count; ++j) {
+            if (stricmp(b->Class->Name(), slot->inhibitors.names[j]) == 0) {
+                match = true;
+                break;
+            }
+        }
+        if (!match) continue;
+        if (!slot->has_range || !target_cell) return true;
+        Cell bc = b->Center_Coord().As_Cell();
+        if (yr_mod_sw::sw_in_range(bc.X - target_cell->X, bc.Y - target_cell->Y, slot->range_x, slot->range_y)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+HouseClass *resolve_deliver_owner(HouseClass *invoker, int owner_mode)
+{
+    if (owner_mode == 0) return invoker;
+    if (owner_mode == 1) {
+        HousesType ht = HouseTypeClass::From_Name("Neutral");
+        return (ht >= 0) ? House_From_HousesType(ht) : invoker;
+    }
+    if (owner_mode == 2) {
+        HousesType ht = HouseTypeClass::From_Name("Special");
+        return (ht >= 0) ? House_From_HousesType(ht) : invoker;
+    }
+    if (owner_mode == 3) {
+        for (int i = 0; i < Houses.Count(); ++i) {
+            if (Houses[i] && Houses[i]->Class && Houses[i]->Class->IsMultiplayPassive) {
+                return Houses[i];
+            }
+        }
+    }
+    return invoker;
 }
 
 void read_eva_pair(CCINIClass const &ini, char const *sec,
@@ -94,6 +288,84 @@ void read_eva_pair(CCINIClass const &ini, char const *sec,
     }
 }
 
+void apply_protect_to_list(TechnoClass *t, HouseClass *owner, Cell const &center,
+                           double rx, double ry, int duration, bool force_shield)
+{
+    if (!t || !t->IsActive || t->IsInLimbo || t->Strength <= 0 || !t->House) return;
+    if (t->House != owner && !owner->Is_Ally(t->House)) return;
+    Cell tc = t->Center_Coord().As_Cell();
+    if (!yr_mod_sw::sw_in_range(tc.X - center.X, tc.Y - center.Y, rx, ry)) return;
+    t->IronCurtain(duration, owner, force_shield);
+}
+
+void apply_sonar_to_list(TechnoClass *t, HouseClass *owner, Cell const &center,
+                         double rx, double ry, int delay)
+{
+    if (!t || !t->IsActive || t->IsInLimbo || t->Strength <= 0 || !t->House) return;
+    if (t->House == owner || owner->Is_Ally(t->House)) return;
+    Cell tc = t->Center_Coord().As_Cell();
+    if (!yr_mod_sw::sw_in_range(tc.X - center.X, tc.Y - center.Y, rx, ry)) return;
+    if (t->Cloak != 0) {
+        t->Do_Uncloak(false);
+    }
+    if (delay > 0) {
+        t->CloakDelay = delay;
+    }
+}
+
+void deliver_one_type(char const *name, HouseClass *owner, Cell const &target_cell)
+{
+    if (!name || !*name || !owner) return;
+
+    if (InfantryTypeClass *it = find_inf_type(name)) {
+        Cell placed = Map.Nearby_Location(target_cell, it->Speed, -1, it->MZone);
+        InfantryClass *inf = new InfantryClass(it, owner);
+        if (!inf) return;
+        if (inf->Unlimbo(Map[placed].Center_Coord(), DIR_N)) {
+            inf->QueueMission(owner->Is_Human_Player() ? MISSION_AREA_GUARD : MISSION_HUNT, false);
+        } else {
+            delete inf;
+        }
+        return;
+    }
+    if (UnitTypeClass *ut = find_unit_type(name)) {
+        Cell placed = Map.Nearby_Location(target_cell, ut->Speed, -1, ut->MZone);
+        UnitClass *unit = new UnitClass(ut, owner);
+        if (!unit) return;
+        if (unit->Unlimbo(Map[placed].Center_Coord(), DIR_N)) {
+            unit->QueueMission(owner->Is_Human_Player() ? MISSION_AREA_GUARD : MISSION_HUNT, false);
+        } else {
+            delete unit;
+        }
+        return;
+    }
+    if (AircraftTypeClass *at = find_aircraft_type(name)) {
+        Cell placed = Map.Nearby_Location(target_cell, SPEED_TRACK, -1, MZONE_NORMAL);
+        AircraftClass *ac = new AircraftClass(at, owner);
+        if (!ac) return;
+        if (ac->Unlimbo(Map[placed].Center_Coord(), DIR_N)) {
+            ac->QueueMission(owner->Is_Human_Player() ? MISSION_AREA_GUARD : MISSION_HUNT, false);
+        } else {
+            delete ac;
+        }
+        return;
+    }
+    if (BuildingTypeClass const *bt = find_building_type(name)) {
+        Point2D dim(bt->Width(), bt->Height(true));
+        Cell anchor(target_cell.X - dim.X / 2, target_cell.Y - dim.Y / 2);
+        Cell placed = Map.Nearby_Location(anchor, SPEED_TRACK, -1, MZONE_NORMAL, false, dim,
+                                          false, false, false, true, Cell(0, 0), false, true);
+        BuildingClass *b = new BuildingClass((BuildingTypeClass *)bt, owner);
+        if (!b) return;
+        if (b->Unlimbo(Map[placed].Center_Coord(), DIR_N)) {
+            b->QueueMission(MISSION_GUARD, false);
+            owner->IsRecalcNeeded = true;
+        } else {
+            delete b;
+        }
+    }
+}
+
 }  // namespace
 
 void Yr_Mod_SW_Read_INI(SuperWeaponTypeClass const *sw, CCINIClass const &ini)
@@ -105,7 +377,7 @@ void Yr_Mod_SW_Read_INI(SuperWeaponTypeClass const *sw, CCINIClass const &ini)
     SWExtData *slot = get_sw(sw, true);
     if (!slot) return;
 
-    char buf[128];
+    char buf[512];
     if (ini.Is_Present(sec, "SW.InitialReady")) {
         buf[0] = '\0';
         ini.Get_String(sec, "SW.InitialReady", "", buf, sizeof(buf));
@@ -132,6 +404,13 @@ void Yr_Mod_SW_Read_INI(SuperWeaponTypeClass const *sw, CCINIClass const &ini)
         ini.Get_String(sec, "SW.Sound", "", buf, sizeof(buf));
         if (buf[0]) {
             slot->sound_index = yr_mod_sw::is_clear_token(buf) ? -1 : VocClass::FindIndex(buf);
+        }
+    }
+    if (ini.Is_Present(sec, "SW.ActivationSound")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.ActivationSound", "", buf, sizeof(buf));
+        if (buf[0]) {
+            slot->activation_sound_index = yr_mod_sw::is_clear_token(buf) ? -1 : VocClass::FindIndex(buf);
         }
     }
     if (ini.Is_Present(sec, "SW.Animation")) {
@@ -162,16 +441,94 @@ void Yr_Mod_SW_Read_INI(SuperWeaponTypeClass const *sw, CCINIClass const &ini)
         ini.Get_String(sec, "SW.Warhead", "", buf, sizeof(buf));
         if (buf[0]) {
             if (yr_mod_sw::is_clear_token(buf)) {
-                slot->warhead = NULL;
+                slot->warhead_name[0] = '\0';
             } else {
-                WarheadTypeClass const *wh = find_warhead(buf);
-                if (wh) slot->warhead = wh;
+                strncpy(slot->warhead_name, buf, kNameLen - 1);
+                slot->warhead_name[kNameLen - 1] = '\0';
             }
         }
     }
     if (ini.Is_Present(sec, "SW.Damage")) {
         slot->damage = ini.Get_Int(sec, "SW.Damage", slot->damage);
     }
+    if (ini.Is_Present(sec, "SW.Range")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.Range", "", buf, sizeof(buf));
+        double rx = 0.0, ry = 0.0;
+        if (yr_mod_sw::sw_range_from_string(buf, &rx, &ry)) {
+            slot->range_x = rx;
+            slot->range_y = ry;
+            slot->has_range = (rx > 0.0 || ry > 0.0);
+        }
+    }
+    if (ini.Is_Present(sec, "Protect.Duration")) {
+        slot->protect_duration = ini.Get_Int(sec, "Protect.Duration", slot->protect_duration);
+    }
+    if (ini.Is_Present(sec, "Protect.IsForceShield")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Protect.IsForceShield", "", buf, sizeof(buf));
+        int b = yr_mod_sw::parse_optional_bool(buf);
+        if (b >= 0) slot->protect_force_shield = (b == 1);
+    }
+    if (ini.Is_Present(sec, "SonarPulse.Delay")) {
+        slot->sonar_delay = ini.Get_Int(sec, "SonarPulse.Delay", slot->sonar_delay);
+    }
+    if (ini.Is_Present(sec, "Deliver.Owner")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Deliver.Owner", "", buf, sizeof(buf));
+        slot->deliver_owner = yr_mod_sw::parse_deliver_owner(buf);
+    }
+    if (ini.Is_Present(sec, "SW.AuxBuildings")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.AuxBuildings", "", buf, sizeof(buf));
+        parse_name_list(buf, &slot->aux_buildings);
+    }
+    if (ini.Is_Present(sec, "SW.NegBuildings")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.NegBuildings", "", buf, sizeof(buf));
+        parse_name_list(buf, &slot->neg_buildings);
+    }
+    if (ini.Is_Present(sec, "SW.Inhibitors")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.Inhibitors", "", buf, sizeof(buf));
+        parse_name_list(buf, &slot->inhibitors);
+    }
+    if (ini.Is_Present(sec, "SW.RequiredHouses")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.RequiredHouses", "", buf, sizeof(buf));
+        parse_name_list(buf, &slot->req_houses);
+    }
+    if (ini.Is_Present(sec, "SW.ForbiddenHouses")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.ForbiddenHouses", "", buf, sizeof(buf));
+        parse_name_list(buf, &slot->forbid_houses);
+    }
+    if (ini.Is_Present(sec, "Deliver.Types")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Deliver.Types", "", buf, sizeof(buf));
+        parse_name_list(buf, &slot->deliver_types);
+    }
+    if (ini.Is_Present(sec, "SW.Next")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.Next", "", buf, sizeof(buf));
+        parse_fixed_name_array(buf, slot->next_sw, kMaxNext, &slot->next_sw_count);
+    }
+}
+
+int Yr_Mod_SW_Is_Available(HouseClass const *house, SuperWeaponTypeClass const *sw)
+{
+    if (!ra2port_mod_active() || !house || !sw) return 1;
+    SWExtData *slot = get_sw(sw, false);
+    if (!slot) return 1;
+
+    bool has_aux = slot->aux_buildings.count > 0;
+    bool any_aux = has_aux && house_owns_any_active_building(house, slot->aux_buildings);
+    bool any_neg = (slot->neg_buildings.count > 0) && house_owns_any_active_building(house, slot->neg_buildings);
+    bool has_req = slot->req_houses.count > 0;
+    bool in_req = has_req && house_matches_name_list(house, slot->req_houses);
+    bool in_forbid = (slot->forbid_houses.count > 0) && house_matches_name_list(house, slot->forbid_houses);
+
+    return yr_mod_sw::sw_passes_gates(has_aux, any_aux, any_neg, has_req, in_req, in_forbid) ? 1 : 0;
 }
 
 void Yr_Mod_SW_On_Grant(SuperClass *super, bool announce)
@@ -203,6 +560,7 @@ void Yr_Mod_SW_On_AI_Ready(SuperClass *super)
 {
     if (!ra2port_mod_active() || !super || !super->Class || !super->House) return;
     if (!super->Is_Ready() || super->IsSuspended) return;
+    if (!Yr_Mod_SW_Is_Available(super->House, super->Class)) return;
     SWExtData *slot = get_sw(super->Class, false);
     if (!slot || !slot->auto_fire) return;
     Cell target = super->House->BaseCenter;
@@ -213,8 +571,11 @@ void Yr_Mod_SW_On_AI_Ready(SuperClass *super)
 int Yr_Mod_SW_Check_Afford(SuperClass *super)
 {
     if (!ra2port_mod_active() || !super || !super->Class || !super->House) return 1;
+    if (!Yr_Mod_SW_Is_Available(super->House, super->Class)) return 0;
     SWExtData *slot = get_sw(super->Class, false);
-    if (!slot || slot->money_amount == 0) return 1;
+    if (!slot) return 1;
+    if (sw_is_inhibited(slot, super->House, NULL)) return 0;
+    if (slot->money_amount == 0) return 1;
 
     int avail = (int)super->House->Available_Money();
     if (!yr_mod_sw::can_afford(avail, slot->money_amount)) {
@@ -233,11 +594,14 @@ int Yr_Mod_SW_Check_Afford(SuperClass *super)
 
 void Yr_Mod_SW_Post_Launch(SuperClass *super, Cell const &cell)
 {
-    if (!ra2port_mod_active() || !super || !super->Class) return;
+    if (!ra2port_mod_active() || !super || !super->Class || !super->House) return;
     SWExtData *slot = get_sw(super->Class, false);
     if (!slot) return;
 
     Coord coord = Map[cell].Center_Coord();
+    if (slot->activation_sound_index >= 0) {
+        VocClass::PlayIndexAtPos(slot->activation_sound_index, coord, 0);
+    }
     if (slot->sound_index >= 0) {
         VocClass::PlayIndexAtPos(slot->sound_index, coord, 0);
     }
@@ -247,9 +611,64 @@ void Yr_Mod_SW_Post_Launch(SuperClass *super, Cell const &cell)
     if (slot->eva_activated[0]) {
         VoxClass::Play(slot->eva_activated);
     }
-    if ((slot->custom_kind == (int)yr_mod_sw::SW_KIND_GENERIC_WARHEAD ||
-         (super->Class->Type == SUPER_NONE && slot->warhead != NULL)) &&
-        slot->warhead != NULL) {
-        Explosion_Damage(coord, slot->damage, NULL, slot->warhead, false, super->House);
+
+    // Ares GenericWarhead
+    if (slot->custom_kind == (int)yr_mod_sw::SW_KIND_GENERIC_WARHEAD ||
+        (super->Class->Type == SUPER_NONE && slot->warhead_name[0])) {
+        WarheadTypeClass const *wh = find_warhead(slot->warhead_name);
+        if (wh) {
+            Explosion_Damage(coord, slot->damage, NULL, wh, false, super->House);
+        }
+    }
+
+    // Ares UnitDelivery
+    if (slot->custom_kind == (int)yr_mod_sw::SW_KIND_UNIT_DELIVERY && slot->deliver_types.count > 0) {
+        HouseClass *target_house = resolve_deliver_owner(super->House, slot->deliver_owner);
+        if (target_house) {
+            for (int i = 0; i < slot->deliver_types.count; ++i) {
+                deliver_one_type(slot->deliver_types.names[i], target_house, cell);
+            }
+        }
+    }
+
+    // Ares Protect (Iron Curtain / Force Shield area)
+    if (slot->custom_kind == (int)yr_mod_sw::SW_KIND_PROTECT) {
+        int dur = slot->protect_duration > 0 ? slot->protect_duration
+                                             : (Rule ? (int)Rule->IronCurtainDuration : 450);
+        double rx = slot->has_range ? slot->range_x : 3.0;
+        double ry = slot->has_range ? slot->range_y : 3.0;
+        for (int i = 0; i < Units.Count(); ++i) apply_protect_to_list(Units[i], super->House, cell, rx, ry, dur, slot->protect_force_shield);
+        for (int i = 0; i < Infantry.Count(); ++i) apply_protect_to_list(Infantry[i], super->House, cell, rx, ry, dur, slot->protect_force_shield);
+        for (int i = 0; i < Buildings.Count(); ++i) apply_protect_to_list(Buildings[i], super->House, cell, rx, ry, dur, slot->protect_force_shield);
+        for (int i = 0; i < Aircraft.Count(); ++i) apply_protect_to_list(Aircraft[i], super->House, cell, rx, ry, dur, slot->protect_force_shield);
+    }
+
+    // Ares SonarPulse (uncloak enemy units in range)
+    if (slot->custom_kind == (int)yr_mod_sw::SW_KIND_SONAR_PULSE) {
+        int delay = slot->sonar_delay > 0 ? slot->sonar_delay : 60;
+        double rx = slot->has_range ? slot->range_x : 6.0;
+        double ry = slot->has_range ? slot->range_y : 6.0;
+        for (int i = 0; i < Units.Count(); ++i) apply_sonar_to_list(Units[i], super->House, cell, rx, ry, delay);
+        for (int i = 0; i < Infantry.Count(); ++i) apply_sonar_to_list(Infantry[i], super->House, cell, rx, ry, delay);
+        for (int i = 0; i < Buildings.Count(); ++i) apply_sonar_to_list(Buildings[i], super->House, cell, rx, ry, delay);
+        for (int i = 0; i < Aircraft.Count(); ++i) apply_sonar_to_list(Aircraft[i], super->House, cell, rx, ry, delay);
+    }
+
+    // Phobos SW.Next chain (recursion-depth guarded)
+    if (slot->next_sw_count > 0) {
+        static int s_sw_next_depth = 0;
+        if (s_sw_next_depth < 4) {
+            ++s_sw_next_depth;
+            for (int i = 0; i < slot->next_sw_count; ++i) {
+                for (int j = 0; j < super->House->SuperWeapon.Count(); ++j) {
+                    SuperClass *next = super->House->SuperWeapon[j];
+                    if (next && next->Class && stricmp(next->Class->Name(), slot->next_sw[i]) == 0) {
+                        next->Launch(cell, false);
+                        break;
+                    }
+                }
+            }
+            --s_sw_next_depth;
+        }
     }
 }

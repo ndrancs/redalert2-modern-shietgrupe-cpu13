@@ -887,6 +887,13 @@ double yr_ext_warhead_versus(void const *warhead, int armor)
     return found == warhead_versus().end() ? 1.0 : found->second.at(armor);
 }
 
+int yr_ext_warhead_versus_flag(void const *warhead, int armor, int which)
+{
+    if (!ext_enabled() || !warhead) return -1;
+    auto found = warhead_versus().find(warhead);
+    return found == warhead_versus().end() ? -1 : found->second.explicit_flag_at(armor, which);
+}
+
 void yr_ext_source_release(void)
 {
     rules_source().reset();
@@ -1042,6 +1049,65 @@ int yr_ext_warhead_transact_money(void const *warhead)
     if (!ext_enabled() || !warhead) return 0;
     auto found = warhead_ext().find(warhead);
     return found != warhead_ext().end() ? found->second.transact_money : 0;
+}
+
+int yr_ext_warhead_can_affect_target(void const *warhead, double health_frac, int in_air, int is_neutral)
+{
+    if (!ext_enabled() || !warhead) return 1;
+    auto found = warhead_ext().find(warhead);
+    if (found == warhead_ext().end()) return 1;
+    yr_ext::WarheadExtData const &d = found->second;
+    if (is_neutral && !d.affects_neutral) return 0;
+    if (in_air && !d.affects_air) return 0;
+    if (!in_air && !d.affects_ground) return 0;
+    if (health_frac < d.affects_above_percent || health_frac > d.affects_below_percent) return 0;
+    return 1;
+}
+
+double yr_ext_warhead_house_damage_mult(void const *warhead, int is_owner, int is_ally, int is_enemy, int is_berzerk)
+{
+    if (!ext_enabled() || !warhead) return 1.0;
+    auto found = warhead_ext().find(warhead);
+    if (found == warhead_ext().end()) return 1.0;
+    return yr_ext::house_damage_multiplier(found->second, is_owner != 0, is_ally != 0, is_enemy != 0, is_berzerk != 0);
+}
+
+int yr_ext_warhead_hit_flags(void const *warhead)
+{
+    if (!ext_enabled() || !warhead) return 0;
+    auto found = warhead_ext().find(warhead);
+    if (found == warhead_ext().end()) return 0;
+    yr_ext::WarheadExtData const &d = found->second;
+    int flags = 0;
+    if (d.remove_disguise) flags |= 1;
+    if (d.remove_mind_control) flags |= 2;
+    if (d.has_decloak_damaged_targets && d.decloak_damaged_targets) flags |= 4;
+    if (d.penetrates_iron_curtain) flags |= 8;
+    if (d.penetrates_force_shield) flags |= 16;
+    return flags;
+}
+
+int yr_ext_warhead_return_info(void const *warhead, char *name_out, int name_cap, int *damage_out, double *chance_out)
+{
+    if (!ext_enabled() || !warhead) return 0;
+    auto found = warhead_ext().find(warhead);
+    if (found == warhead_ext().end() || found->second.return_warhead.empty()) return 0;
+    if (name_out && name_cap > 0) {
+        std::snprintf(name_out, (size_t)name_cap, "%s", found->second.return_warhead.c_str());
+    }
+    if (damage_out) *damage_out = found->second.return_warhead_damage;
+    if (chance_out) *chance_out = found->second.return_warhead_chance;
+    return 1;
+}
+
+int yr_ext_warhead_reveal_gap(void const *warhead, int *reveal_out, int *gap_out)
+{
+    if (!ext_enabled() || !warhead) return 0;
+    auto found = warhead_ext().find(warhead);
+    if (found == warhead_ext().end()) return 0;
+    if (reveal_out) *reveal_out = found->second.reveal;
+    if (gap_out) *gap_out = found->second.create_gap;
+    return (found->second.reveal > 0 || found->second.create_gap > 0) ? 1 : 0;
 }
 
 int yr_ext_type_initial_strength(void const *type_key)

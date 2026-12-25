@@ -45,6 +45,7 @@
 #include "_surface.h"
 #include "vector.h"
 #include "weapon.h"
+#include "capmgr.h"
 #include "ccrand.h"
 #include "terrtype.h"
 #include "ra2port/yr_ext_host.h"
@@ -903,14 +904,17 @@ void drain_pending_anims(void)
 void YR_Ext_Techno_AI(TechnoClass *techno)
 {
 	if (!techno) return;
-	yr_ext_techno_ai(techno, techno->Techno_Type_Class(), techno->Techno_Type_Class()->Name());
+	TechnoTypeClass const *tt = techno->Techno_Type_Class();
+	if (!tt) return;
+	yr_ext_techno_ai(techno, tt, tt->Name());
+	if (!techno->IsActive || techno->IsInLimbo) return;
 	// DiscardOn=: the engine state the model needs, read here. Only what the
 	// pinned subset really has is passed; health ratio, target range, harvesting
 	// and the infantry sequence stay deferred (docs/subsystems/wave2-techno.md).
 	{
 		CellClass *cell = techno->Get_Cell_Ptr();
 		FootClass *foot = techno->Is_Foot() ? static_cast<FootClass *>(techno) : NULL;
-		int moving = foot && foot->Locomotion->Is_Really_Moving_Now() ? 1 : 0;
+		int moving = (foot && foot->Locomotion && foot->Locomotion->Is_Really_Moving_Now()) ? 1 : 0;
 		HouseClass *owner = techno->Owner_HouseClass();
 		yr_ext_techno_discard(techno, moving, 0, 0, 0, 0, 0, 0, 0, techno->Ammo, 1.0,
 		                      cell ? Name_From_Land(cell->Land_Type()) : "",
@@ -929,7 +933,7 @@ void YR_Ext_Techno_AI(TechnoClass *techno)
 // not drawn (a documented first cut).
 void YR_Ext_Techno_Draw_Trails(TechnoClass *techno)
 {
-	if (!techno) return;
+	if (!techno || !TacticalMap || !DSurface::Composite) return;
 	int count = yr_ext_techno_trails_count(techno);
 	for (int index = 0; index < count; ++index) {
 		int house_color = 0, red = 0, green = 0, blue = 0;
@@ -961,12 +965,13 @@ void YR_Ext_Techno_Draw_Trails(TechnoClass *techno)
 void YR_Ext_Shield_Pips(TechnoClass *techno, Point2D const &start, int length, int step_x, int step_y,
                         int is_building, Rect const &cliprect)
 {
-	if (!techno || length <= 0) return;
+	if (!techno || length <= 0 || !Rule || !LogicalSurface || !NormalDrawer) return;
 	int filled = 0, frame = 0, empty_frame = 0, delta = 0;
 	if (!yr_ext_shield_pips(techno, is_building, length, Rule->ConditionYellow, Rule->ConditionRed,
 	                        &filled, &frame, &empty_frame, &delta)) return;
 	Point2D origin = start + Point2D(0, delta);
 	ShapeSet const *shapes = (ShapeSet const *)ObjectTypeClass::PipShapes;
+	if (!shapes) return;
 	for (int i = 0; i < filled; ++i)
 		Draw_Shape(*LogicalSurface, *NormalDrawer, shapes, frame, origin + Point2D(step_x * i, step_y * i),
 		           cliprect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER));
@@ -990,10 +995,40 @@ int YR_Ext_Techno_Damage_Warhead(TechnoClass *techno, TechnoClass *source,
                                  WarheadTypeClass const *warhead, int damage, int crit_roll)
 {
 	if (!techno) return damage;
-	if (warhead && source && source->House && techno->House) {
-		int is_owner = (source->House == techno->House) ? 1 : 0;
-		int is_ally = (is_owner || source->House->Is_Ally(techno->House)) ? 1 : 0;
-		if (!yr_ext_warhead_affects_house(warhead, is_owner, is_ally)) return 0;
+	if (warhead) {
+		extern int Yr_Mod_Combat_Check_Immunity(TechnoClass const *, WarheadTypeClass const *);
+		if (Yr_Mod_Combat_Check_Immunity(techno, warhead)) return 0;
+
+		TechnoTypeClass const *tt = techno->Techno_Type_Class();
+		double health_frac = (tt && tt->MaxStrength > 0) ? (double)techno->Strength / (double)tt->MaxStrength : 1.0;
+		int in_air = techno->In_Air() ? 1 : 0;
+		int is_neutral = (techno->House && techno->House->Class && techno->House->Class->IsMultiplayPassive) ? 1 : 0;
+		if (!yr_ext_warhead_can_affect_target(warhead, health_frac, in_air, is_neutral)) return 0;
+
+		if (source && source->House && techno->House) {
+			int is_owner = (source->House == techno->House) ? 1 : 0;
+			int is_ally = (is_owner || source->House->Is_Ally(techno->House)) ? 1 : 0;
+			int is_enemy = is_ally ? 0 : 1;
+			if (!yr_ext_warhead_affects_house(warhead, is_owner, is_ally)) return 0;
+			double rel_mult = yr_ext_warhead_house_damage_mult(warhead, is_owner, is_ally && !is_owner ? 1 : 0, is_enemy, source->Berzerk ? 1 : 0);
+			if (rel_mult != 1.0 && damage > 0) {
+				damage = (int)((double)damage * rel_mult);
+				if (damage < 0) damage = 0;
+			}
+		}
+
+		int hit_flags = yr_ext_warhead_hit_flags(warhead);
+		if (hit_flags) {
+			if ((hit_flags & 1) && techno->Disguised) {
+				techno->ClearDisguise();
+			}
+			if ((hit_flags & 2) && techno->MindControlledBy && techno->MindControlledBy->CaptureManager) {
+				techno->MindControlledBy->CaptureManager->FreeUnit(techno);
+			}
+			if ((hit_flags & 4) && techno->Cloak != 0) {
+				techno->Do_Uncloak(false);
+			}
+		}
 	}
 	if (warhead && crit_roll < 10000) {
 		int kind = -1;
@@ -1007,6 +1042,78 @@ int YR_Ext_Techno_Damage_Warhead(TechnoClass *techno, TechnoClass *source,
 		if (kind >= 0 && !yr_ext_warhead_crit_affects(warhead, kind)) crit_roll = 10000;
 	}
 	return yr_ext_techno_damage_ex(techno, source, warhead, damage, crit_roll);
+}
+
+void YR_Ext_Techno_Post_Damage(TechnoClass *target, TechnoClass *source,
+                               WarheadTypeClass const *warhead, int destroyed)
+{
+	if (!target) return;
+	if (warhead) {
+		int reveal = 0, gap = 0;
+		if (yr_ext_warhead_reveal_gap(warhead, &reveal, &gap)) {
+			Coord c = target->Center_Coord();
+			if (reveal > 0 && source && source->House) {
+				Map.RevealArea2(&c, reveal, source->House, false, false, false, false, false);
+			}
+			if (gap > 0) {
+				Map.Shroud_Gap_Area(c, gap);
+			}
+		}
+		static int s_return_wh_depth = 0;
+		if (source && source->IsActive && !source->IsInLimbo && source->Strength > 0 && s_return_wh_depth < 2) {
+			char ret_name[64];
+			int ret_dmg = 0;
+			double ret_chance = 1.0;
+			if (yr_ext_warhead_return_info(warhead, ret_name, sizeof(ret_name), &ret_dmg, &ret_chance) && ret_dmg > 0) {
+				bool fire = (ret_chance >= 1.0) || (ret_chance > 0.0 && Random_Pick(0, 9999) < (int)(ret_chance * 10000.0));
+				if (fire) {
+					WarheadTypeClass *ret_wh = NULL;
+					for (int i = 0; i < Warheads.Count(); ++i) {
+						if (Warheads[i] && stricmp(Warheads[i]->Name(), ret_name) == 0) { ret_wh = Warheads[i]; break; }
+					}
+					if (ret_wh) {
+						++s_return_wh_depth;
+						source->Take_Damage(ret_dmg, 0, ret_wh, target, false, true, target->House);
+						--s_return_wh_depth;
+					}
+				}
+			}
+		}
+	}
+	{
+		extern void Yr_Mod_Combat_Post_Hit(TechnoClass *, WarheadTypeClass const *, TechnoClass *, int);
+		Yr_Mod_Combat_Post_Hit(target, warhead, source, destroyed);
+	}
+}
+
+void YR_Ext_Anim_Create_Unit(AnimClass *anim)
+{
+	if (!anim || !anim->Type) return;
+	char const *unit_name = yr_ext_ini_string(anim->Type, "CreateUnit");
+	if (!unit_name || !*unit_name || stricmp(unit_name, "none") == 0 || stricmp(unit_name, "<none>") == 0) return;
+
+	HouseClass *owner = anim->Owner;
+	if (!owner) {
+		HousesType ht = HouseTypeClass::From_Name("Neutral");
+		if (ht >= 0) owner = House_From_HousesType(ht);
+	}
+	if (!owner) return;
+
+	Coord pos = anim->Center_Coord();
+	for (int i = 0; i < UnitTypes.Count(); ++i) {
+		if (UnitTypes[i] && stricmp(UnitTypes[i]->Name(), unit_name) == 0) {
+			UnitClass *u = new UnitClass(UnitTypes[i], owner);
+			if (u && !u->Unlimbo(pos, DIR_N)) delete u;
+			return;
+		}
+	}
+	for (int i = 0; i < InfantryTypes.Count(); ++i) {
+		if (InfantryTypes[i] && stricmp(InfantryTypes[i]->Name(), unit_name) == 0) {
+			InfantryClass *inf = new InfantryClass(InfantryTypes[i], owner);
+			if (inf && !inf->Unlimbo(pos, DIR_N)) delete inf;
+			return;
+		}
+	}
 }
 
 int YR_Ext_Warhead_Post_Damage(TechnoClass *source, WarheadTypeClass const *warhead)

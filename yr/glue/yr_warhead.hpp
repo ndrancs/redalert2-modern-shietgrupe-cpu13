@@ -19,8 +19,12 @@
 namespace yr_ext {
 
 // One warhead's multipliers by armor index; a missing entry is the neutral 1.0.
+// Optional explicit Ares targeting flags: -1 = derive from value, 0 = false, 1 = true.
 struct VersusTable {
     std::vector<double> values;
+    std::vector<signed char> force_fire;
+    std::vector<signed char> retaliate;
+    std::vector<signed char> passive_acquire;
     double at(int armor) const
     {
         return armor >= 0 && armor < (int)values.size() ? values[armor] : 1.0;
@@ -31,7 +35,27 @@ struct VersusTable {
         if ((size_t)armor >= values.size()) values.resize(armor + 1, 1.0);
         values[armor] = value;
     }
+    void set_flag(int armor, int which, signed char state)
+    {
+        if (armor < 0) return;
+        std::vector<signed char> *vec = (which == 0) ? &force_fire
+                                      : (which == 1) ? &retaliate
+                                      : (which == 2) ? &passive_acquire : nullptr;
+        if (!vec) return;
+        if ((size_t)armor >= vec->size()) vec->resize(armor + 1, -1);
+        (*vec)[armor] = state;
+    }
+    int explicit_flag_at(int armor, int which) const
+    {
+        if (armor < 0) return -1;
+        std::vector<signed char> const *vec = (which == 0) ? &force_fire
+                                            : (which == 1) ? &retaliate
+                                            : (which == 2) ? &passive_acquire : nullptr;
+        if (!vec || (size_t)armor >= vec->size()) return -1;
+        return (*vec)[armor];
+    }
     bool empty() const { return values.empty(); }
+    bool flag_at(int armor, int which) const;
 };
 
 // The three targeting flags a versus value carries when the engine (or a layer
@@ -54,20 +78,40 @@ inline VersusFlags versus_flags(double value)
     return flags;
 }
 
+inline bool VersusTable::flag_at(int armor, int which) const
+{
+    int explicit_flag = explicit_flag_at(armor, which);
+    if (explicit_flag >= 0) return explicit_flag != 0;
+    VersusFlags d = versus_flags(at(armor));
+    return which == 0 ? d.force_fire : (which == 1 ? d.retaliate : d.passive_acquire);
+}
+
 // Reads [<warhead>] Versus.<armor>=<value> for every armor type of the registry
 // ("50%" is the fraction 0.5, as Promotable reads it) into the table, which is
-// resized to the registry first (so each armor has its neutral entry).
+// resized to the registry first (so each armor has its neutral entry). Also reads
+// optional Ares explicit flags .ForceFire, .Retaliate, and .PassiveAcquire.
 inline void load_versus(IniSource const &ini, std::string const &section, VersusTable &table)
 {
     Enumerable<ArmorType> const &armor = registries().armor_types;
     table.values.assign(armor.size(), 1.0);
+    table.force_fire.assign(armor.size(), -1);
+    table.retaliate.assign(armor.size(), -1);
+    table.passive_acquire.assign(armor.size(), -1);
     for (size_t i = 0; i < armor.size(); ++i) {
-        std::string text = ini.read(section, "Versus." + armor.at(i).name);
-        if (text.empty()) continue;
-        bool percent = text.back() == '%';
-        if (percent) text.pop_back();
-        double value = parse_double(text, table.values[i]);
-        table.set((int)i, percent ? value / 100.0 : value);
+        std::string const base = "Versus." + armor.at(i).name;
+        std::string text = ini.read(section, base);
+        if (!text.empty()) {
+            bool percent = text.back() == '%';
+            if (percent) text.pop_back();
+            double value = parse_double(text, table.values[i]);
+            table.set((int)i, percent ? value / 100.0 : value);
+        }
+        std::string ff = ini.read(section, base + ".ForceFire");
+        if (!ff.empty()) table.set_flag((int)i, 0, parse_bool(ff, true) ? 1 : 0);
+        std::string ret = ini.read(section, base + ".Retaliate");
+        if (!ret.empty()) table.set_flag((int)i, 1, parse_bool(ret, true) ? 1 : 0);
+        std::string pa = ini.read(section, base + ".PassiveAcquire");
+        if (!pa.empty()) table.set_flag((int)i, 2, parse_bool(pa, true) ? 1 : 0);
     }
 }
 

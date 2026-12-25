@@ -272,6 +272,32 @@ void test_target_gate()
     CHECK(plain.airstrike_targets == target_flags::building);
 }
 
+void test_explicit_versus_flags()
+{
+    seed_armor();
+    MapIni ini;
+    ini.put("FlagWH", "Versus.wood", "0%");
+    ini.put("FlagWH", "Versus.wood.ForceFire", "yes");
+    ini.put("FlagWH", "Versus.wood.Retaliate", "yes");
+    ini.put("FlagWH", "Versus.wood.PassiveAcquire", "no");
+    ini.put("FlagWH", "Versus.alpha", "100%");
+    ini.put("FlagWH", "Versus.alpha.ForceFire", "no");
+    ini.put("FlagWH", "Versus.alpha.PassiveAcquire", "no");
+    VersusTable table;
+    load_versus(ini, "FlagWH", table);
+    // wood (6): explicit overrides over 0%
+    CHECK(table.explicit_flag_at(6, 0) == 1 && table.flag_at(6, 0));
+    CHECK(table.explicit_flag_at(6, 1) == 1 && table.flag_at(6, 1));
+    CHECK(table.explicit_flag_at(6, 2) == 0 && !table.flag_at(6, 2));
+    // alpha (11): ForceFire & PassiveAcquire false, Retaliate falls back to 100% -> true
+    CHECK(table.explicit_flag_at(11, 0) == 0 && !table.flag_at(11, 0));
+    CHECK(table.explicit_flag_at(11, 1) == -1 && table.flag_at(11, 1));
+    CHECK(table.explicit_flag_at(11, 2) == 0 && !table.flag_at(11, 2));
+    // heavy (5): no overrides, derives from neutral 1.0 -> all true
+    CHECK(table.explicit_flag_at(5, 0) == -1 && table.flag_at(5, 0));
+    CHECK(table.flag_at(5, 1) && table.flag_at(5, 2));
+}
+
 }  // namespace
 
 int main()
@@ -280,6 +306,7 @@ int main()
     test_flags();
     test_combat_model();
     test_target_gate();
+    test_explicit_versus_flags();
     if (failures) {
         std::fprintf(stderr, "warhead: %d check(s) failed\n", failures);
         return 1;

@@ -68,6 +68,21 @@ int main()
     assert(!is_water_land_type(5, 5, 6, true));
     assert(!is_water_land_type(1, 5, 6, false));
 
+    // SpyEffect stolen money
+    assert(compute_stolen_money(10000, 0.25, 2000) == 2000);
+    assert(compute_stolen_money(4000, 0.25, 2000) == 1000);
+    assert(compute_stolen_money(10000, 0.0, 1500) == 1500);
+    assert(compute_stolen_money(500, 0.0, 1500) == 500);
+    assert(compute_stolen_money(-100, 0.5, 1000) == 0);
+    assert(compute_stolen_money(1000, 0.0, 0) == 0);
+
+    // Bounty calculation
+    assert(compute_bounty_value(false, 500, true, 1000) == 0);
+    assert(compute_bounty_value(true, 500, true, 1000) == 500);
+    assert(compute_bounty_value(true, -50, true, 1000) == 0);
+    assert(compute_bounty_value(true, 0, false, 1200) == 600);
+    assert(compute_bounty_value(true, 0, false, 0) == 0);
+
     std::puts("yr_mod_combat_helpers_test: all checks passed");
     return 0;
 }

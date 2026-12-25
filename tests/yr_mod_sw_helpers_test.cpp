@@ -44,6 +44,32 @@ int main()
     assert(fee_cost(-500) == 500);
     assert(fee_cost(INT_MIN) == static_cast<int64_t>(INT_MAX) + 1);
 
+    // Deliver.Owner
+    assert(parse_deliver_owner("invoker") == 0);
+    assert(parse_deliver_owner("Neutral") == 1);
+    assert(parse_deliver_owner(" Special ") == 2);
+    assert(parse_deliver_owner("CIVILIAN") == 3);
+    assert(parse_deliver_owner("") == 0);
+
+    // SW.Range parsing & elliptical range check
+    double rx = 0.0, ry = 0.0;
+    assert(sw_range_from_string("5", &rx, &ry) && rx == 5.0 && ry == 5.0);
+    assert(sw_range_from_string("6, 3", &rx, &ry) && rx == 6.0 && ry == 3.0);
+    assert(!sw_range_from_string("", &rx, &ry));
+    assert(sw_in_range(3, 4, 5.0, 5.0));
+    assert(!sw_in_range(4, 4, 5.0, 5.0));
+    assert(sw_in_range(6, 0, 6.0, 3.0));
+    assert(!sw_in_range(0, 4, 6.0, 3.0));
+
+    // SW gates
+    assert(sw_passes_gates(false, false, false, false, false, false));
+    assert(!sw_passes_gates(true, false, false, false, false, false));
+    assert(sw_passes_gates(true, true, false, false, false, false));
+    assert(!sw_passes_gates(true, true, true, false, false, false));
+    assert(!sw_passes_gates(false, false, false, true, false, false));
+    assert(sw_passes_gates(false, false, false, true, true, false));
+    assert(!sw_passes_gates(false, false, false, true, true, true));
+
     std::puts("yr_mod_sw_helpers_test: all checks passed");
     return 0;
 }

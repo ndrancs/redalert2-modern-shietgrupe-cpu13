@@ -54,6 +54,9 @@ int yr_ext_armor_index(char const *name);
 /* A warhead's damage multiplier for an extension armor index (>= the engine's
  * armor count; the unit side reads the engine's own entries itself). */
 double yr_ext_warhead_versus(void const *warhead, int armor);
+/* Optional explicit Ares Versus.<armor>.ForceFire/Retaliate/PassiveAcquire flag:
+ * which is 0=ForceFire, 1=Retaliate, 2=PassiveAcquire. Returns -1 when unset. */
+int yr_ext_warhead_versus_flag(void const *warhead, int armor, int which);
 
 /* The host registry's armor count and a type's name, for the combined build's
  * agreement check against the other layer's registry (PLANTOMODS M1). */
@@ -181,6 +184,12 @@ int yr_ext_warhead_crit_affects(void const *warhead, int rtti_kind);
 int yr_ext_warhead_affects_house(void const *warhead, int is_owner, int is_ally);
 int yr_ext_warhead_nonprovocative(void const *warhead);
 int yr_ext_warhead_transact_money(void const *warhead);
+/* Phobos WarheadType runtime queries (yr/glue/yr_warhead.hpp): */
+int yr_ext_warhead_can_affect_target(void const *warhead, double health_frac, int in_air, int is_neutral);
+double yr_ext_warhead_house_damage_mult(void const *warhead, int is_owner, int is_ally, int is_enemy, int is_berzerk);
+int yr_ext_warhead_hit_flags(void const *warhead);
+int yr_ext_warhead_return_info(void const *warhead, char *name_out, int name_cap, int *damage_out, double *chance_out);
+int yr_ext_warhead_reveal_gap(void const *warhead, int *reveal_out, int *gap_out);
 int yr_ext_type_initial_strength(void const *type_key);
 int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int damage, int crit_roll);
 void yr_ext_techno_destroy(void *techno);

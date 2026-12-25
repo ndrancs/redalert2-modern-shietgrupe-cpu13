@@ -7,6 +7,7 @@
 
 #include <climits>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 namespace yr_mod_sw {
@@ -100,6 +101,62 @@ inline bool can_afford(int available_credits, int money_amount)
 inline int64_t fee_cost(int money_amount)
 {
     return money_amount < 0 ? -static_cast<int64_t>(money_amount) : 0;
+}
+
+// Ares Deliver.Owner values (ares-unit-delivery.md):
+// 0 = invoker, 1 = Neutral, 2 = Special, 3 = Civilian.
+inline int parse_deliver_owner(const char *s)
+{
+    if (!s || !*s) return 0;
+    char tmp[32];
+    copy_trimmed_lower(s, tmp, sizeof(tmp));
+    if (std::strcmp(tmp, "neutral") == 0) return 1;
+    if (std::strcmp(tmp, "special") == 0) return 2;
+    if (std::strcmp(tmp, "civilian") == 0) return 3;
+    return 0;
+}
+
+// Parses SW.Range=rx or SW.Range=rx,ry (double values). Returns true if parsed.
+inline bool sw_range_from_string(const char *s, double *rx, double *ry)
+{
+    if (!s || !*s) return false;
+    char tmp[64];
+    copy_trimmed_lower(s, tmp, sizeof(tmp));
+    if (!tmp[0]) return false;
+    char *comma = std::strchr(tmp, ',');
+    if (comma) *comma = '\0';
+    double x = 0.0;
+    if (std::sscanf(tmp, "%lf", &x) != 1) return false;
+    double y = x;
+    if (comma) {
+        double tmp_y = 0.0;
+        if (std::sscanf(comma + 1, "%lf", &tmp_y) == 1) y = tmp_y;
+    }
+    if (rx) *rx = x;
+    if (ry) *ry = y;
+    return true;
+}
+
+// Ares SW building and house gates (ares-superweapon-building-gates.md):
+inline bool sw_passes_gates(bool has_aux, bool any_aux_owned, bool any_neg_owned,
+                            bool has_req_houses, bool house_in_req, bool house_in_forbid)
+{
+    if (has_aux && !any_aux_owned) return false;
+    if (any_neg_owned) return false;
+    if (has_req_houses && !house_in_req) return false;
+    if (house_in_forbid) return false;
+    return true;
+}
+
+// Elliptical cell-distance test for SW.Range (rx, ry in cells).
+inline bool sw_in_range(int dx, int dy, double rx, double ry)
+{
+    if (rx <= 0.0 && ry <= 0.0) return false;
+    if (ry <= 0.0) ry = rx;
+    if (rx <= 0.0) rx = ry;
+    double nx = static_cast<double>(dx) / rx;
+    double ny = static_cast<double>(dy) / ry;
+    return (nx * nx + ny * ny) <= 1.0001;
 }
 
 }  // namespace yr_mod_sw

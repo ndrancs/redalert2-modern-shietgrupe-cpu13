@@ -31,6 +31,9 @@
 #include "anim.h"
 #include "animtype.h"
 #include "voc.h"
+#include "vox.h"
+#include "super.h"
+#include "suprtype.h"
 #include "yr_mod_combat_helpers.hpp"
 
 #include <stdio.h>
@@ -50,6 +53,7 @@ struct WarheadEMPData {
     int cap;
     AnimTypeClass const *sparkles;
     bool has_sparkles;
+    bool kill_driver;
 };
 
 struct TypeCombatData {
@@ -66,7 +70,43 @@ struct TypeCombatData {
     TechnoTypeClass const *convert_land;
     int promote_vet_sound;   // -1 unset
     int promote_elite_sound; // -1 unset
+    bool immune_psionics;
+    bool immune_poison;
+    bool bounty_enabled;
+    bool bounty_has_value;
+    int bounty_value;
 };
+
+struct BuildingSpyData {
+    BuildingTypeClass const *type;
+    bool custom;
+    bool reset_radar;
+    bool reset_sw;
+    int power_outage;
+    double stolen_money_pct;
+    int stolen_money_amt;
+    char sw_grant[32];
+    bool sw_permanent;
+    bool inf_vet;
+    bool unit_vet;
+};
+
+static const int kMaxSpyBuildings = 256;
+BuildingSpyData g_spy[kMaxSpyBuildings];
+int g_spy_count = 0;
+
+BuildingSpyData *get_spy(BuildingTypeClass const *bt, bool create)
+{
+    if (!bt) return NULL;
+    for (int i = 0; i < g_spy_count; ++i) {
+        if (g_spy[i].type == bt) return &g_spy[i];
+    }
+    if (!create || g_spy_count >= kMaxSpyBuildings) return NULL;
+    BuildingSpyData *slot = &g_spy[g_spy_count++];
+    memset(slot, 0, sizeof(*slot));
+    slot->type = bt;
+    return slot;
+}
 
 WarheadEMPData g_wh_emp[kMaxWarheads];
 int g_wh_emp_count = 0;
@@ -119,6 +159,7 @@ WarheadEMPData *get_wh_emp(WarheadTypeClass const *wh, bool create)
     slot->cap = -1;
     slot->sparkles = NULL;
     slot->has_sparkles = false;
+    slot->kill_driver = false;
     return slot;
 }
 
@@ -143,6 +184,11 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->convert_land = NULL;
     slot->promote_vet_sound = -1;
     slot->promote_elite_sound = -1;
+    slot->immune_psionics = false;
+    slot->immune_poison = false;
+    slot->bounty_enabled = false;
+    slot->bounty_has_value = false;
+    slot->bounty_value = 0;
     return slot;
 }
 
@@ -168,6 +214,11 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     TechnoTypeClass const *cl = NULL;
     int pvet = -1;
     int pelite = -1;
+    bool imm_psi = false;
+    bool imm_poi = false;
+    bool bounty_on = false;
+    bool bounty_has_val = false;
+    int bounty_val = 0;
 
     if (ini.Is_Present(sec, "ImmuneToEMP")) {
         buf[0] = '\0';
@@ -264,6 +315,26 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             if (pelite >= 0) interesting = true;
         }
     }
+    if (ini.Is_Present(sec, "ImmuneToPsionics")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "ImmuneToPsionics", "", buf, sizeof(buf));
+        if (yr_mod_combat::parse_optional_bool(buf) == 1) { imm_psi = true; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "ImmuneToPoison")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "ImmuneToPoison", "", buf, sizeof(buf));
+        if (yr_mod_combat::parse_optional_bool(buf) == 1) { imm_poi = true; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "Bounty")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Bounty", "", buf, sizeof(buf));
+        if (yr_mod_combat::parse_optional_bool(buf) == 1) { bounty_on = true; interesting = true; }
+    }
+    if (ini.Is_Present(sec, "Bounty.Value")) {
+        bounty_val = ini.Get_Int(sec, "Bounty.Value", 0);
+        bounty_has_val = true;
+        interesting = true;
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -282,6 +353,68 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (cl) slot->convert_land = cl;
     if (pvet >= 0) slot->promote_vet_sound = pvet;
     if (pelite >= 0) slot->promote_elite_sound = pelite;
+    if (imm_psi) slot->immune_psionics = true;
+    if (imm_poi) slot->immune_poison = true;
+    if (bounty_on) slot->bounty_enabled = true;
+    if (bounty_has_val) { slot->bounty_has_value = true; slot->bounty_value = bounty_val; }
+
+    if (kind == 2 && ini.Is_Present(sec, "SpyEffect.Custom")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SpyEffect.Custom", "", buf, sizeof(buf));
+        if (yr_mod_combat::parse_optional_bool(buf) == 1) {
+            BuildingSpyData *sd = get_spy((BuildingTypeClass const *)type, true);
+            if (sd) {
+                sd->custom = true;
+                if (ini.Is_Present(sec, "SpyEffect.ResetRadar")) {
+                    buf[0] = '\0';
+                    ini.Get_String(sec, "SpyEffect.ResetRadar", "", buf, sizeof(buf));
+                    sd->reset_radar = (yr_mod_combat::parse_optional_bool(buf) == 1);
+                }
+                if (ini.Is_Present(sec, "SpyEffect.ResetSuperweapons")) {
+                    buf[0] = '\0';
+                    ini.Get_String(sec, "SpyEffect.ResetSuperweapons", "", buf, sizeof(buf));
+                    sd->reset_sw = (yr_mod_combat::parse_optional_bool(buf) == 1);
+                }
+                if (ini.Is_Present(sec, "SpyEffect.PowerOutageDuration")) {
+                    sd->power_outage = ini.Get_Int(sec, "SpyEffect.PowerOutageDuration", 0);
+                }
+                if (ini.Is_Present(sec, "SpyEffect.StolenMoneyPercentage")) {
+                    buf[0] = '\0';
+                    ini.Get_String(sec, "SpyEffect.StolenMoneyPercentage", "", buf, sizeof(buf));
+                    double pct = ini.Get_Float(sec, "SpyEffect.StolenMoneyPercentage", 0.0);
+                    if (strchr(buf, '%') && pct > 1.0) pct *= 0.01;
+                    sd->stolen_money_pct = pct;
+                }
+                if (ini.Is_Present(sec, "SpyEffect.StolenMoneyAmount")) {
+                    sd->stolen_money_amt = ini.Get_Int(sec, "SpyEffect.StolenMoneyAmount", 0);
+                }
+                if (ini.Is_Present(sec, "SpyEffect.SuperWeapon")) {
+                    buf[0] = '\0';
+                    ini.Get_String(sec, "SpyEffect.SuperWeapon", "", buf, sizeof(buf));
+                    if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+                        strncpy(sd->sw_grant, buf, 31);
+                        sd->sw_grant[31] = '\0';
+                    }
+                }
+                if (ini.Is_Present(sec, "SpyEffect.SuperWeaponPermanent")) {
+                    buf[0] = '\0';
+                    ini.Get_String(sec, "SpyEffect.SuperWeaponPermanent", "", buf, sizeof(buf));
+                    sd->sw_permanent = (yr_mod_combat::parse_optional_bool(buf) == 1);
+                }
+                if (ini.Is_Present(sec, "SpyEffect.InfantryVeterancy")) {
+                    buf[0] = '\0';
+                    ini.Get_String(sec, "SpyEffect.InfantryVeterancy", "", buf, sizeof(buf));
+                    sd->inf_vet = (yr_mod_combat::parse_optional_bool(buf) == 1);
+                }
+                if (ini.Is_Present(sec, "SpyEffect.UnitVeterancy") || ini.Is_Present(sec, "SpyEffect.VehicleVeterancy")) {
+                    buf[0] = '\0';
+                    char const *vk = ini.Is_Present(sec, "SpyEffect.UnitVeterancy") ? "SpyEffect.UnitVeterancy" : "SpyEffect.VehicleVeterancy";
+                    ini.Get_String(sec, vk, "", buf, sizeof(buf));
+                    sd->unit_vet = (yr_mod_combat::parse_optional_bool(buf) == 1);
+                }
+            }
+        }
+    }
 }
 
 bool is_emp_sparkle_type(AnimTypeClass const *type, TechnoClass *techno)
@@ -332,6 +465,7 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
     if (!ra2port_mod_active()) return;
     g_wh_emp_count = 0;
     g_type_combat_count = 0;
+    g_spy_count = 0;
 
     char buf[128];
     for (int i = 0; i < Warheads.Count(); ++i) {
@@ -342,11 +476,17 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
         bool has_dur = ini.Is_Present(sec, "EMP.Duration");
         bool has_cap = ini.Is_Present(sec, "EMP.Cap");
         bool has_spk = ini.Is_Present(sec, "EMP.Sparkles");
-        if (!has_dur && !has_cap && !has_spk) continue;
+        bool has_kd = ini.Is_Present(sec, "KillDriver");
+        if (!has_dur && !has_cap && !has_spk && !has_kd) continue;
         WarheadEMPData *slot = get_wh_emp(wh, true);
         if (!slot) break;
         if (has_dur) slot->duration = ini.Get_Int(sec, "EMP.Duration", 0);
         if (has_cap) slot->cap = ini.Get_Int(sec, "EMP.Cap", -1);
+        if (has_kd) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "KillDriver", "", buf, sizeof(buf));
+            slot->kill_driver = (yr_mod_combat::parse_optional_bool(buf) == 1);
+        }
         if (has_spk) {
             buf[0] = '\0';
             ini.Get_String(sec, "EMP.Sparkles", "", buf, sizeof(buf));
@@ -558,4 +698,96 @@ int Yr_Mod_Promote_Sound(TechnoClass const *techno, int is_elite, int fallback)
     if (!tc) return fallback;
     int s = is_elite ? tc->promote_elite_sound : tc->promote_vet_sound;
     return s >= 0 ? s : fallback;
+}
+
+int Yr_Mod_Building_Infiltrated(BuildingClass *bldg, HouseClass *spy_house)
+{
+    if (!ra2port_mod_active() || !bldg || !bldg->Class || !bldg->House || !spy_house) return 0;
+    if (bldg->House == spy_house || spy_house->Is_Ally(bldg->House)) return 0;
+    BuildingSpyData *sd = get_spy(bldg->Class, false);
+    if (!sd || !sd->custom) return 0;
+
+    HouseClass *victim = bldg->House;
+    if (sd->reset_radar) {
+        victim->ReshroudMap();
+        if (victim->Is_Player_Control() && !victim->SpySatActive) VoxClass::Play("EVA_RadarSabotaged");
+        if (spy_house->Is_Player_Control() && !victim->SpySatActive) VoxClass::Play("EVA_BuildingInfRadarSabotaged");
+    }
+    if (sd->power_outage > 0) {
+        victim->CreatePowerOutage(sd->power_outage);
+        if (victim->Is_Player_Control()) VoxClass::Play("EVA_PowerSabotaged");
+        else if (spy_house->Is_Player_Control()) VoxClass::Play("EVA_EnemyBasePoweredDown");
+    }
+    if (sd->reset_sw && bldg->Class->SuperWeapon != SUPER_NONE &&
+        (int)bldg->Class->SuperWeapon < victim->SuperWeapon.Count() &&
+        victim->SuperWeapon[bldg->Class->SuperWeapon]) {
+        victim->SuperWeapon[bldg->Class->SuperWeapon]->Reset();
+    }
+    if (sd->stolen_money_pct > 0.0 || sd->stolen_money_amt > 0) {
+        int stolen = yr_mod_combat::compute_stolen_money((int)victim->Available_Money(),
+                                                         sd->stolen_money_pct, sd->stolen_money_amt);
+        if (stolen > 0) {
+            victim->Spend_Money(stolen);
+            spy_house->Refund_Money(stolen);
+            if (victim->Is_Player_Control()) VoxClass::Play("EVA_CashStolen");
+            if (spy_house->Is_Player_Control()) VoxClass::Play("EVA_BuildingInfCashStolen");
+        }
+    }
+    if (sd->sw_grant[0]) {
+        SuperWeaponType swt = SuperWeaponTypeClass::From_Name(sd->sw_grant);
+        if (swt >= 0 && (int)swt < spy_house->SuperWeapon.Count() && spy_house->SuperWeapon[swt]) {
+            spy_house->SuperWeapon[swt]->Grant(!sd->sw_permanent, true, false);
+        }
+    }
+    if (sd->inf_vet) {
+        spy_house->BarracksInfiltrated = true;
+        spy_house->IsRecalcNeeded = true;
+    }
+    if (sd->unit_vet) {
+        spy_house->WarFactoryInfiltrated = true;
+        spy_house->IsRecalcNeeded = true;
+    }
+    if (spy_house->Is_Player_Control()) VoxClass::Play("EVA_BuildingInfiltrated");
+    return 1;
+}
+
+int Yr_Mod_Combat_Check_Immunity(TechnoClass const *target, WarheadTypeClass const *wh)
+{
+    if (!ra2port_mod_active() || !target || !wh) return 0;
+    TechnoTypeClass const *tt = target->Techno_Type_Class();
+    if (!tt) return 0;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    if (!tc) return 0;
+    if (wh->MindControl && tc->immune_psionics) return 1;
+    if (wh->Poison && tc->immune_poison) return 1;
+    return 0;
+}
+
+void Yr_Mod_Combat_Post_Hit(TechnoClass *target, WarheadTypeClass const *wh,
+                            TechnoClass *source, int result_destroyed)
+{
+    if (!ra2port_mod_active() || !target) return;
+    if (wh && !result_destroyed && target->IsActive && !target->IsInLimbo && target->Strength > 0) {
+        WarheadEMPData *whd = get_wh_emp(wh, false);
+        if (whd && whd->kill_driver && target->Fetch_RTTI() == RTTI_UNIT) {
+            TechnoTypeClass const *tt = target->Techno_Type_Class();
+            if (tt && !tt->Organic && !target->IsIronCurtained()) {
+                for (int i = 0; i < Houses.Count(); ++i) {
+                    if (Houses[i] && Houses[i]->Class && Houses[i]->Class->IsMultiplayPassive) {
+                        target->Captured(Houses[i], false);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (result_destroyed && source && source->House && target->House && source->House != target->House) {
+        TechnoTypeClass const *tt = target->Techno_Type_Class();
+        TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+        if (tc && tc->bounty_enabled) {
+            int bounty = yr_mod_combat::compute_bounty_value(true, tc->bounty_value,
+                                                             tc->bounty_has_value, tt->Raw_Cost());
+            if (bounty > 0) source->House->Refund_Money(bounty);
+        }
+    }
 }

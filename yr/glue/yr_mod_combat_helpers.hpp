@@ -178,4 +178,31 @@ inline bool is_water_land_type(int land_type, int land_water, int land_beach, bo
     return land_type == land_water || land_type == land_beach;
 }
 
+// Ares SpyEffect stolen money calculation (ares-infiltration.md):
+// Uses percentage of victim's credits, capped by cap_amount when > 0.
+inline int compute_stolen_money(int available_credits, double percent, int cap_amount)
+{
+    if (available_credits <= 0) return 0;
+    if (percent <= 0.0 && cap_amount <= 0) return 0;
+    int stolen = available_credits;
+    if (percent > 0.0) {
+        if (percent > 1.0) percent = 1.0;
+        stolen = static_cast<int>(static_cast<double>(available_credits) * percent);
+    }
+    if (cap_amount > 0 && stolen > cap_amount) {
+        stolen = cap_amount;
+    }
+    if (stolen < 0) stolen = 0;
+    if (stolen > available_credits) stolen = available_credits;
+    return stolen;
+}
+
+// Ares Bounty calculation: returns explicit value if set, else raw_cost / 2.
+inline int compute_bounty_value(bool enabled, int explicit_val, bool has_explicit, int raw_cost)
+{
+    if (!enabled) return 0;
+    if (has_explicit) return explicit_val > 0 ? explicit_val : 0;
+    return raw_cost > 0 ? raw_cost / 2 : 0;
+}
+
 }  // namespace yr_mod_combat

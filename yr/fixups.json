@@ -212,7 +212,7 @@
   {
    "file": "src/techno.cpp",
    "old": "\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
-   "new": "\t{ extern int YR_Ext_Warhead_Has_Crit(WarheadTypeClass const *); extern int YR_Ext_Techno_Damage_Warhead(TechnoClass *, TechnoClass *, WarheadTypeClass const *, int, int); int yr_crit_roll = YR_Ext_Warhead_Has_Crit(warhead) ? Random_Pick(0, 9999) : 10000; damage = YR_Ext_Techno_Damage_Warhead(this, source, warhead, damage, yr_crit_roll); }\n\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);",
+   "new": "\t{ extern int YR_Ext_Warhead_Has_Crit(WarheadTypeClass const *); extern int YR_Ext_Techno_Damage_Warhead(TechnoClass *, TechnoClass *, WarheadTypeClass const *, int, int); int yr_crit_roll = YR_Ext_Warhead_Has_Crit(warhead) ? Random_Pick(0, 9999) : 10000; damage = YR_Ext_Techno_Damage_Warhead(this, source, warhead, damage, yr_crit_roll); }\n\tResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);\n\t{ extern void YR_Ext_Techno_Post_Damage(TechnoClass *, TechnoClass *, WarheadTypeClass const *, int); YR_Ext_Techno_Post_Damage(this, source, warhead, result == RESULT_DESTROYED ? 1 : 0); }",
    "why": "The extension layer's damage seam (batches B2, B3, B5), after every engine check that can reject or zero the hit: attacker AttachEffect firepower, warhead Crit.Chance/ExtraDamage (lazy deterministic Random_Pick only when the warhead has crit), shield Break/Penetrate/absorb, target AttachEffect armor, and warhead AttachEffect attach/remove lists."
   },
   {
@@ -2199,6 +2199,12 @@
    "why": "Crater.DestroyTiberium (Phobos AnimClass_Middle_CraterDestroyTiberium): a crater in AnimClass::Middle skips Reduce_Tiberium when the type or [General] disables it; the engine's default stays on. No Ares row is on this text."
   },
   {
+   "file": "src/anim.cpp",
+   "old": "\t\t\t\tSmudgeTypeClass::Crater_The_Ground(Center_Coord(), width, height, false);\n\t\t\t}\n\t\t}\n\t}\n}",
+   "new": "\t\t\t\tSmudgeTypeClass::Crater_The_Ground(Center_Coord(), width, height, false);\n\t\t\t}\n\t\t}\n\t}\n\t{ extern void YR_Ext_Anim_Create_Unit(AnimClass *); YR_Ext_Anim_Create_Unit(this); }\n}",
+   "why": "Wave 9 (Phobos Anim CreateUnit): spawn the named unit or infantry at the animation's center coordinate during AnimClass::Middle."
+  },
+  {
    "file": "src/weapon.cpp",
    "old": "\t\tdouble gravity = Rule->Gravity;\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = Get_Floater_Gravity();\n\t\t}",
    "new": "\t\textern double YR_Ext_Bullet_Gravity(BulletTypeClass const *, double, int);\n\t\tdouble gravity = YR_Ext_Bullet_Gravity(Bullet, Rule->Gravity, 0);\n\t\tif (Bullet->IsFloater) {\n\t\t\tgravity = YR_Ext_Bullet_Gravity(Bullet, Get_Floater_Gravity(), 1);\n\t\t}",
@@ -2677,7 +2683,7 @@
   {
    "file": "src/building.cpp",
    "old": "\tif (House != house) {",
-   "new": "\tif (House != house) {\n\t\t{ extern void YR_Ext_Building_Steal_Tech(BuildingClass *, HouseClass *); YR_Ext_Building_Steal_Tech(this, house); }",
+   "new": "\tif (House != house) {\n\t\t{ extern void YR_Ext_Building_Steal_Tech(BuildingClass *, HouseClass *); YR_Ext_Building_Steal_Tech(this, house); }\n\t\t{ extern int Yr_Mod_Building_Infiltrated(BuildingClass *, HouseClass *); if (Yr_Mod_Building_Infiltrated(this, house)) return; }",
    "why": "Implement Ares-documented SpyEffect.StolenTechIndex= from the official Spy Effects documentation (https://ares-developers.github.io/Ares-docs/new/buildings/spyeffects.html) as a clean-room host side-table update. The verified Infiltrate seam marks bounded indices only when SpyEffect.Custom=yes; HouseClass state is stored outside the saved class layout and persisted by the extension save block."
   },
   {
