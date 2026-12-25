@@ -2,6 +2,7 @@ package io.github.ra2native.RA2;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -18,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -951,11 +953,15 @@ public class LauncherActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView emblem = mono("R2", 16, ACCENT);
-        emblem.setGravity(Gravity.CENTER);
-        emblem.setBackground(shape(0xFF27392B, 3, 0xFF829B7C));
-        emblem.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        header.addView(emblem, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        ImageView emblem = new ImageView(this);
+        emblem.setImageResource(R.drawable.launcher_logo);
+        emblem.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        emblem.setBackground(shape(0xFF16211A, 8, 0xFF536A55));
+        emblem.setClipToOutline(true);
+        emblem.setPadding(dp(2), dp(2), dp(2), dp(2));
+        emblem.setContentDescription("RA2 Modern logo");
+        emblem.setOnClickListener(v -> showCreditsDialog());
+        header.addView(emblem, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
         brand.setPadding(dp(12), 0, 0, 0);
@@ -1146,6 +1152,18 @@ public class LauncherActivity extends Activity {
         diagnosticsRow.addView(mono("LOGS \u00B7 CRASH \u00B7 MODS", 9, MUTED));
         content.addView(diagnosticsRow);
 
+        LinearLayout creditsRow = new LinearLayout(this);
+        creditsRow.setOrientation(LinearLayout.HORIZONTAL);
+        creditsRow.setGravity(Gravity.CENTER_VERTICAL);
+        creditsRow.setPadding(0, dp(2), 0, 0);
+        TextView creditsAction = label("Credits & Licenses", 12, ACCENT, true);
+        creditsAction.setPadding(0, dp(6), 0, dp(6));
+        creditsAction.setOnClickListener(v -> showCreditsDialog());
+        creditsRow.addView(creditsAction,
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        creditsRow.addView(mono("GITHUB \u00B7 UPSTREAM \u00B7 GPL-3.0", 9, MUTED));
+        content.addView(creditsRow);
+
         // ---- More settings (the tuning rows, the tabs, the reset: not the primary flow)
         advancedButton = label("More settings", 13, MUTED, true);
         advancedButton.setGravity(Gravity.CENTER);
@@ -1211,6 +1229,13 @@ public class LauncherActivity extends Activity {
         shareLogs.setOnClickListener(v -> shareDiagnostics());
         logsRow.addView(shareLogs);
 
+        LinearLayout sysCreditsRow = row(systemTab, true);
+        textBlock(sysCreditsRow, "Credits & Licenses", "Contributors, repositories, and GPL-3.0 notices");
+        TextView openCredits = label("View", 13, ACCENT, true);
+        openCredits.setPadding(dp(10), dp(6), 0, dp(6));
+        openCredits.setOnClickListener(v -> showCreditsDialog());
+        sysCreditsRow.addView(openCredits);
+
         Button resetButton = new Button(this);
         resetButton.setText("Reset all settings");
         resetButton.setAllCaps(false);
@@ -1232,6 +1257,7 @@ public class LauncherActivity extends Activity {
 
         TextView footer = mono("Unofficial launcher \u00B7 No game assets included", 9, 0xFF819187);
         footer.setPadding(0, dp(14), 0, 0);
+        footer.setOnClickListener(v -> showCreditsDialog());
         content.addView(footer);
 
         setContentView(scroll);
@@ -1254,6 +1280,129 @@ public class LauncherActivity extends Activity {
             button.setTextColor(active ? ACCENT : MUTED);
             button.setBackground(active ? shape(0xFF2D4031, 4, 0) : null);
         }
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            SessionLog.w(this, "credits: no browser to open " + url, e);
+        }
+    }
+
+    private LinearLayout creditCard(LinearLayout parent, String heading, String meta) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(shape(PANEL, 6, LINE));
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(10);
+        head(card, heading, meta);
+        parent.addView(card, lp);
+        return card;
+    }
+
+    private void creditLink(LinearLayout card, String title, String subtitle, String url, boolean divider) {
+        LinearLayout r = row(card, divider);
+        r.setPadding(0, dp(6), 0, dp(6));
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.addView(label(title, 13, ACCENT, true));
+        if (subtitle != null && !subtitle.isEmpty()) {
+            block.addView(label(subtitle, 11, MUTED, false));
+        }
+        r.addView(block, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        if (url != null && !url.isEmpty()) {
+            r.addView(mono("OPEN \u2197", 9, MUTED));
+            r.setOnClickListener(v -> openUrl(url));
+        }
+    }
+
+    private void showCreditsDialog() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(16), dp(16), dp(14));
+        scroll.addView(root);
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.HORIZONTAL);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.launcher_logo);
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        logo.setBackground(shape(0xFF16211A, 10, 0xFF536A55));
+        logo.setClipToOutline(true);
+        logo.setPadding(dp(3), dp(3), dp(3), dp(3));
+        hero.addView(logo, new LinearLayout.LayoutParams(dp(56), dp(56)));
+
+        LinearLayout titleCol = new LinearLayout(this);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+        titleCol.setPadding(dp(12), 0, 0, 0);
+        titleCol.addView(label("RA2 Modern \u2014 Android", 18, TEXT, true));
+        titleCol.addView(mono(BuildConfig.VERSION_NAME + " \u00B7 BUILD " + BuildConfig.VERSION_CODE, 10, ACCENT));
+        titleCol.addView(mono("CANDIDATE \u00B7 " + BuildConfig.RA2_BUILD_MODE.toUpperCase(Locale.ROOT) + " \u00B7 GPL-3.0", 9, MUTED));
+        hero.addView(titleCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        root.addView(hero);
+
+        LinearLayout forkCard = creditCard(root, "01 / Android Fork & Mod Port", "Maintainer");
+        creditLink(forkCard,
+                "shietgrupe-cpu13 / redalert2-modern",
+                "Android launcher, touch & command rail controls, generic Ares/Phobos mod compatibility (custom foundations, multi-bag audio, custom missiles, cloaking & AttachEffect, two-pass ArmorTypes, fast INI loading, mod menu theming), and Android CI builds.",
+                "https://github.com/shietgrupe-cpu13/redalert2-modern",
+                false);
+
+        LinearLayout upCard = creditCard(root, "02 / Upstream Native Engine", "Core port");
+        creditLink(upCard,
+                "meastes / redalert2-modern",
+                "Native ARM64/x86_64 C++ engine port, SDL3 platform host, Win32/DirectDraw/DirectSound/Winsock seams, and Phobos extension host layer.",
+                "https://github.com/meastes/redalert2-modern",
+                false);
+
+        LinearLayout decompCard = creditCard(root, "03 / Decompilation & Reconstruction", "Source");
+        creditLink(decompCard,
+                "gibbo101 / ra2-decomp",
+                "Yuri's Revenge matching decompilation.",
+                "https://github.com/gibbo101/ra2-decomp",
+                false);
+        creditLink(decompCard,
+                "mischa85 / RedAlert2",
+                "Red Alert 2 1.006 matching decompilation.",
+                "https://github.com/mischa85/RedAlert2",
+                true);
+        creditLink(decompCard,
+                "OpenTS-Developers / TibSun",
+                "Tiberian Sun GPL reconstruction headers.",
+                "https://github.com/OpenTS-Developers/TibSun",
+                true);
+
+        LinearLayout modCard = creditCard(root, "04 / Modding Extensions & Specs", "Clean-room");
+        creditLink(modCard,
+                "Phobos-developers / Phobos",
+                "Yuri's Revenge engine extension reference.",
+                "https://github.com/Phobos-developers/Phobos",
+                false);
+        creditLink(modCard,
+                "Ares-Developers / Ares",
+                "Ares extension specification (with VERA20K clean-room documentation).",
+                "https://github.com/Ares-Developers/Ares",
+                true);
+
+        LinearLayout libCard = creditCard(root, "05 / Libraries, Fonts & Icon", "Open source");
+        libCard.addView(label("SDL3 3.4.2 (zlib) \u00B7 libarchive 3.8.11 (BSD-2-Clause) \u00B7 zlib 1.4 (zlib)", 11, TEXT, false));
+        libCard.addView(label("Oxanium & IBM Plex Sans/Mono (SIL OFL 1.1) \u00B7 stb_truetype 1.28 (Public Domain / MIT)", 11, MUTED, false));
+        libCard.addView(label("Android app icon: original AI-generated artwork (no EA or Westwood assets).", 11, MUTED, false));
+
+        LinearLayout legalCard = creditCard(root, "06 / License & Disclaimer", "GPL-3.0+");
+        legalCard.addView(label("Licensed under GNU GPL v3.0 or later. Engine source carrying Electronic Arts copyright lines is additionally subject to EA's GPL Section 7 terms, which grant no rights to EA trademarks.", 11, TEXT, false));
+        legalCard.addView(label("Unofficial community project. No original game files, executables, or trademarks are included \u2014 you must supply your own legally owned copy of the game.", 11, MUTED, false));
+
+        new AlertDialog.Builder(this)
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     private void choice(String key, String label, String[] values, String[] names, String help, LinearLayout parent) {

@@ -178,3 +178,7 @@ the same notices in the app's assets (`assets/licenses`) and the Android NDK's (
 repository owner on 2026-11-24 and made with an image generator. It contains no artwork taken from the game or
 from Electronic Arts. `packaging/make_icon.py` copies it into the Mac, iOS and Windows bundles; its drawn shapes
 remain only for the Yuri's Revenge stand-alone app (`--yr`).
+
+`packaging/icon/ra2-android-logo.png` and the derived Android launcher icons (`android/app/src/main/res/mipmap-*/`,
+`android/app/src/main/res/drawable-nodpi/launcher_logo.png`) are original AI-generated artwork created for the
+Android fork; they contain no artwork or trademarks from Electronic Arts or Westwood Studios.
