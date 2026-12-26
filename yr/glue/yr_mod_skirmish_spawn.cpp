@@ -8,9 +8,11 @@
 // under NDK libc++.
 #include "always.h"
 #include "globals.h"
+#include "goptions.h"
 #include "houstype.h"
 #include "multiplayer.h"
 #include "netshare.h"
+#include "_rules.h"
 #include "rules.h"
 #include "scenario.h"
 #include "session.h"
@@ -328,8 +330,12 @@ int Yr_Mod_Try_Direct_Skirmish(void)
         memset(who, 0, sizeof(*who));
         wchar_t const *wname = Narrow_To_Wide(Session.Handle);
         if (wname) {
-            wcsncpy(who->Name, wname, 19);
-            who->Name[19] = L'\0';
+            int wi = 0;
+            while (wi < 19 && wname[wi]) {
+                who->Name[wi] = wname[wi];
+                ++wi;
+            }
+            who->Name[wi] = 0;
         }
         who->Slot.Country = Session.House;
         who->Slot.ColorIdx = Session.PrefColor;
