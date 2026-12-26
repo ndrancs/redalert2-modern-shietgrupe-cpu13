@@ -4358,8 +4358,8 @@
   {
    "file": "src/init.cpp",
    "old": "\t\twhile (process) {",
-   "new": "\t\t{ extern int Yr_Mod_Try_Direct_Skirmish(void); if (Yr_Mod_Try_Direct_Skirmish()) { process = false; } }\n\t\twhile (process) {",
-   "why": "Wave 31: allow Android CnCNet-style Mod Shell to launch straight into a configured GAME_SKIRMISH match without YR's built-in 800x600 menus."
+   "new": "\t\t{ extern int Yr_Mod_Try_Direct_Skirmish(void); extern int Yr_Mod_Initial_Menu_Selection(void); if (Yr_Mod_Try_Direct_Skirmish()) { process = false; } else { int _msel = Yr_Mod_Initial_Menu_Selection(); if (_msel != 0x12) selection = _msel; } }\n\t\twhile (process) {",
+   "why": "Wave 31/32: allow Android CnCNet-style Mod Shell to launch straight into a configured GAME_SKIRMISH match or jump directly to Campaign/Load Game/Options in Select_Game."
   }
  ]
 }

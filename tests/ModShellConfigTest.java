@@ -55,6 +55,9 @@ public final class ModShellConfigTest {
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/skirmish_c.png"));
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/button.png"));
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/back.png"));
+            writePng(new File(tmp, "Resources/MyTheme/alphaicon.png"));
+            writePng(new File(tmp, "Resources/gammaicon.png"));
+            writePng(new File(tmp, "Resources/MyTheme/randomicon.png"));
 
             writeText(new File(tmp, "Resources/GameOptions.ini"),
                     "[General]\nSides=Alpha,Beta,Gamma\nInternalSideIndices=0,3,11\n"
@@ -83,6 +86,10 @@ public final class ModShellConfigTest {
             check(cfg.optionsIdle == null, "blank frame with Text= rejected as self-labeled");
             check(cfg.buttonFrameIdle != null, "blank frame resolved separately");
             check(cfg.sides.size() == 3 && cfg.sides.get(2).internalIndex == 11, "sides + internal indices parsed");
+            check(cfg.randomSideIcon != null, "randomicon.png resolved");
+            check(cfg.sides.get(0).iconPng != null, "theme side icon resolved");
+            check(cfg.sides.get(1).iconPng == null, "missing side icon is null");
+            check(cfg.sides.get(2).iconPng != null, "shared Resources side icon resolved");
             check(cfg.colors.size() == 2 && cfg.colors.get(1).gameIndex == 13, "colors parsed");
             check(cfg.checkOptions.size() == 1 && cfg.checkOptions.get(0).id.equals("chkMultiEng"), "dynamic check filtered");
             check(cfg.dropDownOptions.size() == 1 && cfg.dropDownOptions.get(0).defaultIndex == 1, "dynamic dropdown parsed");

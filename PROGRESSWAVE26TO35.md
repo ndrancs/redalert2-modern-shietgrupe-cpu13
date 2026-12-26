@@ -127,5 +127,22 @@ Rolling wave log continuing from [PROGRESS.md](PROGRESS.md) (baseline: `integrat
 - **Verification:**
   - `python tools/preflight.py --python`: `preflight: ok` (467 units emitted, zero unmatched fixups).
   - `python yr/tools/check_fixups.py`: exit 0 (`src/init.cpp` row `ok 1`).
-  - Android CI (`arm64`, `combined`, `apk`, Java `ModShellConfigTest`): pending push.
+  - Android CI run `51885590621` (`a46bad1`): `arm64`, `combined`, `apk`, and Java `ModShellConfigTest` all green; published as top-of-page pre-release **`B18`** on `shietgrupe-cpu13/RA2ModernFiles` (`RA2Native-phobos-a46bad129734.apk`, `71,594,914` bytes, SHA-256 `60c24906ae2f198c3587db2fa6bddf3f314232e757cb8feae52a2a18c7c4cce6`).
+
+---
+
+## Wave 32 (`B19`) — Mod Shell Faction Flag Icons (Selected + Dropdown) & Full Classic Menu Support
+
+- **Changes (100% generic across all CnCNet/DTA mods, zero mod hardcoding, GPL-3.0 safe):**
+  - **Faction Flag Icons in Mod Shell (`ModShellConfig.java`, `ModShellActivity.java`, `tests/ModShellConfigTest.java`):**
+    - Resolved each side's `<side>icon.png` (and `<side without spaces>icon.png` fallback) plus `randomicon.png` case-insensitively from `Resources/<theme>/` then `Resources/`.
+    - Decoded compact flag bitmaps (`<= 96 px`) on the background loader thread with full `onDestroy()` cleanup.
+    - Upgraded every player/AI slot's Faction `Spinner` (`factionSpinner`) to show `[flag ImageView + faction TextView]` in **both** the selected slot view (`getView`) and the dropdown list (`getDropDownView`). Adjusted slot weights (`0.24 / 0.31 / 0.21 / 0.12 / 0.12`) for crisp fit.
+    - Extended `ModShellConfigTest.java` to verify theme side icon, shared `Resources/` side icon, `randomicon.png`, and missing icon (`null`).
+  - **Full Classic Menu Support & Direct Actions (`platform/sdl/host.cpp`, `yr/glue/yr_mod_skirmish_spawn.cpp`, `yr/fixups.json`, `RA2Activity.java`, `ModShellActivity.java`, `LauncherActivity.java`):**
+    - Updated `draw_mod_menu_sidebar` so **all** mods (including blank-frame themes like RA20XX, Mental Omega, Red Resurrection) render the sleek dark-glass mod-palette sidebar panel with neutral-tinted + mod-bordered native buttons (omitting unsupported Online `0x684` and LAN `0x578`), instead of falling back to stock Yuri crimson metallic chrome.
+    - Added `last_sidebar_only` hysteresis in `mod_menu_sidebar_only()` when a transitioning menu momentarily has 0 visible controls, eliminating the YR silver TV bezel flash during dialog transitions.
+    - Added `Yr_Mod_Initial_Menu_Selection()` hooked in `Select_Game` (`src/init.cpp`) reading `RA2_NATIVE_MENU_ACTION` (`campaign` -> `8`, `load` -> `9`, `options` -> `5`, `skirmish` -> `11`) via `RA2Activity.EXTRA_MENU_ACTION`, so Mod Shell's **Campaign** and **Load Game** buttons jump straight to YR's Campaign / Load Game dialogs while **Classic Menu** opens the themed Classic Main Menu.
+    - Added **Mod menu** selector (`CnCNet Shell` / `Classic Menu`, settings key `modmenu`) under Display in `LauncherActivity.java`.
+- **Verification:** Pending CI & `B19` publish.
 

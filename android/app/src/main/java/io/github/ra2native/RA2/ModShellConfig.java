@@ -32,10 +32,12 @@ final class ModShellConfig {
     static final class SideEntry {
         final String name;
         final int internalIndex;
+        final File iconPng; // nullable
 
-        SideEntry(String name, int internalIndex) {
+        SideEntry(String name, int internalIndex, File iconPng) {
             this.name = name;
             this.internalIndex = internalIndex;
+            this.iconPng = iconPng;
         }
     }
 
@@ -163,6 +165,7 @@ final class ModShellConfig {
 
     // Skirmish metadata
     final List<SideEntry> sides;
+    final File randomSideIcon; // nullable
     final List<ColorEntry> colors;
     final List<CheckOption> checkOptions;
     final List<DropDownOption> dropDownOptions;
@@ -180,7 +183,7 @@ final class ModShellConfig {
             File optionsIdle, File optionsHover,
             File exitIdle, File exitHover,
             File backIdle, File backHover,
-            List<SideEntry> sides, List<ColorEntry> colors,
+            List<SideEntry> sides, File randomSideIcon, List<ColorEntry> colors,
             List<CheckOption> checkOptions, List<DropDownOption> dropDownOptions,
             List<String> gameModes, List<MapEntry> maps) {
         this.modDir = modDir;
@@ -209,6 +212,7 @@ final class ModShellConfig {
         this.backIdle = backIdle;
         this.backHover = backHover;
         this.sides = Collections.unmodifiableList(sides);
+        this.randomSideIcon = randomSideIcon;
         this.colors = Collections.unmodifiableList(colors);
         this.checkOptions = Collections.unmodifiableList(checkOptions);
         this.dropDownOptions = Collections.unmodifiableList(dropDownOptions);
@@ -293,6 +297,7 @@ final class ModShellConfig {
         }
 
         List<SideEntry> sides = new ArrayList<>();
+        File randomSideIcon = resolveThemePng(modDir, themeFolder, "randomicon.png");
         List<ColorEntry> colors = new ArrayList<>();
         List<CheckOption> checks = new ArrayList<>();
         List<DropDownOption> dropdowns = new ArrayList<>();
@@ -300,7 +305,7 @@ final class ModShellConfig {
         File goFile = findPathICase(modDir, "Resources/GameOptions.ini");
         if (goFile != null) {
             IniDoc go = readIni(goFile);
-            parseSides(go, sides);
+            parseSides(modDir, themeFolder, go, sides);
             parseColors(go, colors);
             parseSkirmishOptions(go, checks, dropdowns);
         }
@@ -324,7 +329,7 @@ final class ModShellConfig {
                 mainMenuBg, lobbyBg, logoPng,
                 frameIdle, frameHover,
                 sk[0], sk[1], ca[0], ca[1], lg[0], lg[1], op[0], op[1], ex[0], ex[1], bk[0], bk[1],
-                sides, colors, checks, dropdowns, gameModes, maps);
+                sides, randomSideIcon, colors, checks, dropdowns, gameModes, maps);
     }
 
     static String formatLaunchIni(LaunchRequest r) {
@@ -414,7 +419,7 @@ final class ModShellConfig {
         return Math.max(0, Math.min(255, v));
     }
 
-    private static void parseSides(IniDoc go, List<SideEntry> out) {
+    private static void parseSides(File modDir, String themeFolder, IniDoc go, List<SideEntry> out) {
         String sidesCsv = go.get("General", "Sides", "");
         if (sidesCsv.isEmpty()) return;
         String[] names = sidesCsv.split(",");
@@ -431,7 +436,11 @@ final class ModShellConfig {
                     idx = i;
                 }
             }
-            out.add(new SideEntry(name, idx));
+            File icon = resolveThemePng(modDir, themeFolder, name + "icon.png");
+            if (icon == null && name.contains(" ")) {
+                icon = resolveThemePng(modDir, themeFolder, name.replace(" ", "") + "icon.png");
+            }
+            out.add(new SideEntry(name, idx, icon));
         }
     }
 
@@ -571,16 +580,16 @@ final class ModShellConfig {
 
     private static List<SideEntry> stockSides() {
         return Arrays.asList(
-                new SideEntry("America", 0),
-                new SideEntry("Korea", 1),
-                new SideEntry("France", 2),
-                new SideEntry("Germany", 3),
-                new SideEntry("Great Britain", 4),
-                new SideEntry("Libya", 5),
-                new SideEntry("Iraq", 6),
-                new SideEntry("Cuba", 7),
-                new SideEntry("Russia", 8),
-                new SideEntry("Yuri", 9)
+                new SideEntry("America", 0, null),
+                new SideEntry("Korea", 1, null),
+                new SideEntry("France", 2, null),
+                new SideEntry("Germany", 3, null),
+                new SideEntry("Great Britain", 4, null),
+                new SideEntry("Libya", 5, null),
+                new SideEntry("Iraq", 6, null),
+                new SideEntry("Cuba", 7, null),
+                new SideEntry("Russia", 8, null),
+                new SideEntry("Yuri", 9, null)
         );
     }
 

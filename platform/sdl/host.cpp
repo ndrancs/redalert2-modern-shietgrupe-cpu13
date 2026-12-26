@@ -3300,7 +3300,6 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
     const char *dir = ra2port::mod_dir();
     if (!dir || !*dir) return false;
     ensure_mod_menu_buttons(dir);
-    if (mod_menu_btns_state != 1) return false;
 
     int ids[24] = {};
     int rects[24][4] = {};
@@ -3308,13 +3307,6 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
     int is_main = 0;
     int count = ra2port_menu_sidebar_buttons(ids, rects, states, 24, &is_main);
     if (count <= 0) return false;
-
-    int matched = 0;
-    for (int i = 0; i < count; ++i) {
-        int kind = ra2port::mod_menu::map_yr_button_to_menu_kind(ids[i], is_main != 0);
-        if (kind >= 0 && mod_menu_btn_tex[kind][0].tex) ++matched;
-    }
-    if (matched < 2) return false;
 
     // Sleek dark translucent glass sidebar panel styled from the mod's own DTACnCNetClient/
     // GlobalThemeSettings palette while keeping every supported button hitbox exact.
@@ -3336,7 +3328,7 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
                            rects[i][2] * sx, rects[i][3] * sy};
         int kind = ra2port::mod_menu::map_yr_button_to_menu_kind(ids[i], is_main != 0);
         bool active = (states[i] & 3) != 0;
-        if (kind >= 0 && mod_menu_btn_tex[kind][0].tex) {
+        if (mod_menu_btns_state == 1 && kind >= 0 && mod_menu_btn_tex[kind][0].tex) {
             const ModMenuButtonTex &bt = (active && mod_menu_btn_tex[kind][1].tex)
                 ? mod_menu_btn_tex[kind][1] : mod_menu_btn_tex[kind][0];
             SDL_SetRenderDrawColor(renderer, 0, 0, 0, active ? 148 : 92);
@@ -3509,10 +3501,22 @@ bool mod_boot_loading()
 
 bool mod_menu_sidebar_only()
 {
-    if (!ra2port_menu_shown() || ra2_enh_loading_shown() || ra2port::movie_playing() || ra2_enh_game_in_play())
+    static bool last_sidebar_only = false;
+    if (!ra2port_menu_shown() || ra2_enh_loading_shown() || ra2port::movie_playing() || ra2_enh_game_in_play() ||
+        pic_w != 800 || pic_h != 600) {
+        last_sidebar_only = false;
         return false;
-    if (pic_w != 800 || pic_h != 600) return false;
-    return ra2port_menu_is_sidebar_only() != 0;
+    }
+    int ids[4] = {};
+    int rects[4][4] = {};
+    int states[4] = {};
+    int is_main = 0;
+    int n = ra2port_menu_sidebar_buttons(ids, rects, states, 4, &is_main);
+    if (n == 0) {
+        return last_sidebar_only;
+    }
+    last_sidebar_only = (ra2port_menu_is_sidebar_only() != 0);
+    return last_sidebar_only;
 }
 
 void ensure_mod_menu_logo(const char *dir)

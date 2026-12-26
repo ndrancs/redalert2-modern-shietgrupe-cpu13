@@ -374,3 +374,34 @@ int Yr_Mod_Try_Direct_Skirmish(void)
             Scen->ScenarioName, scen_idx, player_side, active_ai, credits, unit_count);
     return 1;
 }
+
+int Yr_Mod_Initial_Menu_Selection(void)
+{
+    static bool g_menu_action_consumed = false;
+    if (g_menu_action_consumed) return 0x12;
+
+    char const *action = getenv("RA2_NATIVE_MENU_ACTION");
+    if (!action || !*action) return 0x12;
+
+    g_menu_action_consumed = true;
+    char buf[32];
+    strncpy(buf, action, sizeof(buf) - 1);
+    buf[sizeof(buf) - 1] = '\0';
+    trim_inplace(buf);
+    unsetenv("RA2_NATIVE_MENU_ACTION");
+
+    int sel = 0x12;
+    if (streq_icase(buf, "campaign")) {
+        sel = 8;
+    } else if (streq_icase(buf, "load")) {
+        sel = 9;
+    } else if (streq_icase(buf, "options")) {
+        sel = 5;
+    } else if (streq_icase(buf, "skirmish")) {
+        sel = 11;
+    }
+    if (sel != 0x12) {
+        fprintf(stderr, "mod: initial menu action=%s -> selection=%d\n", buf, sel);
+    }
+    return sel;
+}

@@ -73,11 +73,13 @@ public class ModShellActivity extends Activity {
     private FrameLayout root;
     private boolean showingLobby = false;
 
-    // Decoded backgrounds cached across menu <-> lobby swaps
+    // Decoded backgrounds and faction flags cached across menu <-> lobby swaps
     private Bitmap mainBgBmp;
     private Bitmap lobbyBgBmp;
     private Bitmap logoBmp;
     private Bitmap previewBmp;
+    private Bitmap randomFlagBmp;
+    private final List<Bitmap> sideFlagBmps = new ArrayList<>();
 
     // Lobby state
     private final List<ModShellConfig.MapEntry> filteredMaps = new ArrayList<>();
@@ -132,13 +134,13 @@ public class ModShellActivity extends Activity {
         if ("ra2".equals(g) || "yr".equals(g)) gameArg = g;
 
         if (modDirPath == null || modDirPath.isEmpty()) {
-            launchEngine(null, null, null);
+            launchEngine(null, null, null, null);
             finish();
             return;
         }
         File modDir = new File(modDirPath);
         if (!modDir.isDirectory()) {
-            launchEngine(null, null, null);
+            launchEngine(null, null, null, null);
             finish();
             return;
         }
@@ -157,12 +159,24 @@ public class ModShellActivity extends Activity {
             Bitmap lBg = (loaded.lobbyBg != null && loaded.lobbyBg.equals(loaded.mainMenuBg))
                     ? mBg : decodeBounded(loaded.lobbyBg, 1920);
             Bitmap lg = decodeBounded(loaded.logoPng, 1024);
+            Bitmap rFlag = decodeBounded(loaded.randomSideIcon, 96);
+            List<Bitmap> sFlags = new ArrayList<>(loaded.sides.size());
+            for (ModShellConfig.SideEntry s : loaded.sides) {
+                sFlags.add(decodeBounded(s.iconPng, 96));
+            }
             mainHandler.post(() -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed()) {
+                    if (rFlag != null) rFlag.recycle();
+                    for (Bitmap b : sFlags) if (b != null) b.recycle();
+                    return;
+                }
                 cfg = loaded;
                 mainBgBmp = mBg;
                 lobbyBgBmp = lBg != null ? lBg : mBg;
                 logoBmp = lg;
+                randomFlagBmp = rFlag;
+                sideFlagBmps.clear();
+                sideFlagBmps.addAll(sFlags);
                 selectedMode = loaded.gameModes.get(0);
                 showMainMenu();
             });
@@ -199,6 +213,14 @@ public class ModShellActivity extends Activity {
             logoBmp.recycle();
             logoBmp = null;
         }
+        if (randomFlagBmp != null) {
+            randomFlagBmp.recycle();
+            randomFlagBmp = null;
+        }
+        for (Bitmap b : sideFlagBmps) {
+            if (b != null) b.recycle();
+        }
+        sideFlagBmps.clear();
         super.onDestroy();
     }
 
@@ -319,11 +341,11 @@ public class ModShellActivity extends Activity {
         sidebar.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
                 v -> showSkirmishLobby()));
         sidebar.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
-                v -> launchEngine(null, null, null)));
+                v -> launchEngine(null, null, null, "campaign")));
         sidebar.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
-                v -> launchEngine(null, null, null)));
+                v -> launchEngine(null, null, null, "load")));
         sidebar.addView(buildMenuButton("CLASSIC MENU", cfg.optionsIdle, cfg.optionsHover, false,
-                v -> launchEngine(null, null, null)));
+                v -> launchEngine(null, null, null, null)));
         sidebar.addView(buildMenuButton("EXIT", cfg.exitIdle, cfg.exitHover, false,
                 v -> finish()));
 
@@ -594,9 +616,9 @@ public class ModShellActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(2), 0, dp(2), dp(4));
-        row.addView(headerCell("PLAYER / AI", 0.25f));
-        row.addView(headerCell("FACTION", 0.28f));
-        row.addView(headerCell("COLOR", 0.23f));
+        row.addView(headerCell("PLAYER / AI", 0.24f));
+        row.addView(headerCell("FACTION", 0.31f));
+        row.addView(headerCell("COLOR", 0.21f));
         row.addView(headerCell("POS", 0.12f));
         row.addView(headerCell("TM", 0.12f));
         return row;
@@ -629,22 +651,22 @@ public class ModShellActivity extends Activity {
             playerNameEdit.setSingleLine(true);
             playerNameEdit.setBackground(panelBg(235, 3, true));
             playerNameEdit.setPadding(dp(4), 0, dp(4), 0);
-            row.addView(playerNameEdit, weightLp(0.25f, dp(30)));
+            row.addView(playerNameEdit, weightLp(0.24f, dp(30)));
         } else {
             List<String> diffs = new ArrayList<>();
             for (String d : AI_DIFF_LABELS) diffs.add(d);
             Spinner sp = styledSpinner(diffs);
             sp.setSelection(slot == 1 ? 2 : 0); // Slot 1 = Medium AI by default
             diffSpinners[slot] = sp;
-            row.addView(sp, weightLp(0.25f, dp(30)));
+            row.addView(sp, weightLp(0.24f, dp(30)));
         }
 
         List<String> sideNames = new ArrayList<>();
         sideNames.add("Random");
         for (ModShellConfig.SideEntry s : cfg.sides) sideNames.add(s.name);
-        Spinner sideSp = styledSpinner(sideNames);
+        Spinner sideSp = factionSpinner(sideNames);
         sideSpinners[slot] = sideSp;
-        row.addView(sideSp, weightLp(0.28f, dp(30)));
+        row.addView(sideSp, weightLp(0.31f, dp(30)));
 
         LinearLayout colorWrap = new LinearLayout(this);
         colorWrap.setOrientation(LinearLayout.HORIZONTAL);
@@ -674,7 +696,7 @@ public class ModShellActivity extends Activity {
         swatch.setBackgroundColor(0xFF707880);
         colorSpinners[slot] = colSp;
         colorWrap.addView(colSp, new LinearLayout.LayoutParams(0, dp(30), 1f));
-        row.addView(colorWrap, weightLp(0.23f, dp(30)));
+        row.addView(colorWrap, weightLp(0.21f, dp(30)));
 
         List<String> starts = new ArrayList<>();
         starts.add("-");
@@ -909,10 +931,11 @@ public class ModShellActivity extends Activity {
             return;
         }
         launchEngine(launchFile.getAbsolutePath(), selectedMode,
-                ModShellConfig.formatGameOptionsEnv(req.modOptions));
+                ModShellConfig.formatGameOptionsEnv(req.modOptions), null);
     }
 
-    private void launchEngine(String skirmishLaunchPath, String gameMode, String gameOptionsEnv) {
+    private void launchEngine(String skirmishLaunchPath, String gameMode,
+                              String gameOptionsEnv, String menuAction) {
         Intent intent = new Intent(this, RA2Activity.class);
         intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, gameArg);
         if (skirmishLaunchPath != null && !skirmishLaunchPath.isEmpty()) {
@@ -923,6 +946,9 @@ public class ModShellActivity extends Activity {
         }
         if (gameOptionsEnv != null && !gameOptionsEnv.isEmpty()) {
             intent.putExtra(RA2Activity.EXTRA_GAME_OPTIONS, gameOptionsEnv);
+        }
+        if (menuAction != null && !menuAction.isEmpty()) {
+            intent.putExtra(RA2Activity.EXTRA_MENU_ACTION, menuAction);
         }
         startActivity(intent);
     }
@@ -971,6 +997,78 @@ public class ModShellActivity extends Activity {
         tv.setFocusable(true);
         tv.setOnClickListener(onClick);
         return tv;
+    }
+
+    private Spinner factionSpinner(final List<String> sideNames) {
+        Spinner sp = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, sideNames) {
+            @Override
+            public View getView(int pos, View convert, ViewGroup parent) {
+                return buildFactionItemView(sideNames, pos, convert, false);
+            }
+
+            @Override
+            public View getDropDownView(int pos, View convert, ViewGroup parent) {
+                return buildFactionItemView(sideNames, pos, convert, true);
+            }
+        };
+        sp.setAdapter(adapter);
+        sp.setBackground(panelBg(230, 3, false));
+        return sp;
+    }
+
+    private View buildFactionItemView(List<String> sideNames, int pos, View convert, boolean dropdown) {
+        LinearLayout row;
+        ImageView iv;
+        TextView tv;
+        if (convert instanceof LinearLayout && ((LinearLayout) convert).getChildCount() == 2) {
+            row = (LinearLayout) convert;
+            iv = (ImageView) row.getChildAt(0);
+            tv = (TextView) row.getChildAt(1);
+        } else {
+            row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            row.addView(iv);
+            tv = new TextView(this);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+
+        if (dropdown) {
+            row.setPadding(dp(10), dp(7), dp(10), dp(7));
+            row.setBackgroundColor(rgb(cfg.bgColor, 250));
+        } else {
+            row.setPadding(dp(4), 0, dp(2), 0);
+            row.setBackgroundColor(Color.TRANSPARENT);
+        }
+
+        LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(
+                dp(dropdown ? 32 : 24), dp(dropdown ? 18 : 14));
+        ivLp.rightMargin = dp(dropdown ? 8 : 4);
+        iv.setLayoutParams(ivLp);
+
+        Bitmap bmp = null;
+        if (pos == 0) {
+            bmp = randomFlagBmp;
+        } else if (pos - 1 < sideFlagBmps.size()) {
+            bmp = sideFlagBmps.get(pos - 1);
+        }
+        if (bmp != null) {
+            iv.setImageBitmap(bmp);
+            iv.setVisibility(View.VISIBLE);
+        } else {
+            iv.setImageDrawable(null);
+            iv.setVisibility(View.GONE);
+        }
+
+        tv.setText(pos >= 0 && pos < sideNames.size() ? sideNames.get(pos) : "");
+        tv.setTextColor(rgb(cfg.labelColor, 255));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, dropdown ? 12 : 10);
+        return row;
     }
 
     private Spinner styledSpinner(List<String> items) {

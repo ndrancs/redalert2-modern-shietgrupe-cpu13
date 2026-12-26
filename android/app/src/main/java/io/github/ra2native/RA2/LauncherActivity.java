@@ -74,6 +74,8 @@ public class LauncherActivity extends Activity {
          "How far a finger moves before it is a swipe or drag; High is more sensitive."},
         {"camspeed", "Camera speed", "100|50|150|200", "100%|50%|150%|200%",
          "How far the map moves with the finger."},
+        {"modmenu", "Mod menu", "shell|classic", "CnCNet Shell|Classic Menu",
+         "Use the CnCNet-style mod shell or launch straight into the classic in-game menu."},
     };
     private static final String[][] SWITCHES = {
         {"tapagain", "Tap again to deploy", "A second tap on a selected unit deploys or undeploys it."},
@@ -97,6 +99,7 @@ public class LauncherActivity extends Activity {
         DEFAULTS.put("doubletapms", "500");
         DEFAULTS.put("touchslop", "10");
         DEFAULTS.put("camspeed", "100");
+        DEFAULTS.put("modmenu", "shell");
         // The mod each game runs (mod_catalog.hpp's selection_key: plain keys, the ones
         // the engine reads). Empty is the game itself.
         DEFAULTS.put("mod_ra2", "");
@@ -1233,7 +1236,7 @@ public class LauncherActivity extends Activity {
         config.addView(systemTab);
 
         for (String[] c : CHOICES) {
-            LinearLayout into = "camspeed".equals(c[0]) ? displayTab : controlsTab;
+            LinearLayout into = ("camspeed".equals(c[0]) || "modmenu".equals(c[0])) ? displayTab : controlsTab;
             choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4], into);
         }
         for (String[] s : SWITCHES) {
@@ -1470,7 +1473,7 @@ public class LauncherActivity extends Activity {
         save();
         String selectedGame = values.get("game");
         String selectedMod = modChoice();
-        if ("yr".equals(selectedGame) && !selectedMod.isEmpty()) {
+        if ("yr".equals(selectedGame) && !selectedMod.isEmpty() && !"classic".equals(values.get("modmenu"))) {
             File modDir = new File(new File(settingsFile().getParentFile(), "Mods"), selectedMod);
             if (ModShellConfig.hasShellData(modDir)) {
                 Intent shellIntent = new Intent(this, ModShellActivity.class);

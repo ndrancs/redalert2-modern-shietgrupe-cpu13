@@ -40,6 +40,7 @@ public class RA2Activity extends SDLActivity {
     static final String EXTRA_SKIRMISH_LAUNCH = "ra2_skirmish_launch";
     static final String EXTRA_GAME_MODE = "ra2_game_mode";
     static final String EXTRA_GAME_OPTIONS = "ra2_game_options";
+    static final String EXTRA_MENU_ACTION = "ra2_menu_action";
     private static final String TAG = "RA2Import";
     private static final int REQUEST_TREE = 0x5241;   // 'RA'
     private static RA2Activity instance;
@@ -120,6 +121,8 @@ public class RA2Activity extends SDLActivity {
                 intent != null ? intent.getStringExtra(EXTRA_GAME_MODE) : null);
         setOrUnsetEnv("RA2_NATIVE_GAME_OPTIONS",
                 intent != null ? intent.getStringExtra(EXTRA_GAME_OPTIONS) : null);
+        setOrUnsetEnv("RA2_NATIVE_MENU_ACTION",
+                intent != null ? intent.getStringExtra(EXTRA_MENU_ACTION) : null);
     }
 
     private static void setOrUnsetEnv(String name, String value) {
