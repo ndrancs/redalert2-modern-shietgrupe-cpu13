@@ -4201,9 +4201,9 @@
   },
   {
    "file": "src/techno.cpp",
-   "old": "WeaponDataStruct const * TechnoClass::Get_Class_Weapon_Data(int which) const\n{\n\tif (which == -1) return(NULL);",
-   "new": "WeaponDataStruct const * TechnoClass::Get_Class_Weapon_Data(int which) const\n{\n\tif (which < 0) return(NULL);",
-   "why": "Wave 27: reject any negative weapon index in TechnoClass::Get_Class_Weapon_Data."
+   "old": "WeaponDataStruct const * TechnoClass::Get_Class_Weapon_Data(int which) const\n{\n\tif (which == -1) return(NULL);\n\n\tif (Veterancy.Is_Elite()) {\n\t\tWeaponDataStruct const * weapon = ((TechnoTypeClass *)Techno_Type_Class())->GetEliteWeapon(which);\n\t\tif (weapon != NULL && weapon->Weapon != NULL) return(weapon);\n\t}\n\treturn(((TechnoTypeClass *)Techno_Type_Class())->GetWeapon(which));\n}",
+   "new": "WeaponDataStruct const * TechnoClass::Get_Class_Weapon_Data(int which) const\n{\n\tstatic const WeaponDataStruct yr_empty_weapon = {};\n\tif (which < 0) return(&yr_empty_weapon);\n\n\tif (Veterancy.Is_Elite()) {\n\t\tWeaponDataStruct const * weapon = ((TechnoTypeClass *)Techno_Type_Class())->GetEliteWeapon(which);\n\t\tif (weapon != NULL && weapon->Weapon != NULL) return(weapon);\n\t}\n\tWeaponDataStruct const * yr_w = ((TechnoTypeClass *)Techno_Type_Class())->GetWeapon(which);\n\treturn(yr_w != NULL ? yr_w : &yr_empty_weapon);\n}",
+   "why": "Wave 27/30 (B16 Logic::AI object GGI SIGSEGV fault=0x0 at CanAutoTargetObject+0x8c): reject negative indices and return a zeroed fallback WeaponDataStruct so Get_Class_Weapon_Data never returns NULL."
   },
   {
    "file": "src/house.cpp",
@@ -4282,6 +4282,78 @@
    "old": "\t\tint i = 0; for(; i < UnitTypes.Count(); i++) {\n\t\t\tUnitTypeClass * type = UnitTypes[i];\n\t\t\tif (type->IsAllowedToStartInMultiplayer && (type->Ownable & owner) && type->Level <= house->Control.TechLevel) {\n\t\t\t\tif (!Rule->BaseUnit.Is_In_List(type)) {\n\t\t\t\t\tunits.Add(type);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tint n = 0; for(; n < InfantryTypes.Count(); n++) {\n\t\t\tInfantryTypeClass * type = InfantryTypes[n];\n\t\t\tif (type->IsAllowedToStartInMultiplayer && (type->Ownable & owner) && type->Level <= house->Control.TechLevel) {\n\t\t\t\tinfantry.Add(type);\n\t\t\t}\n\t\t}\n\t\tif (units.Count() == 0 && infantry.Count() == 0) {\n\t\t\treturn(false);\n\t\t}\n\t\tint tries = 20;\n\t\twhile (amount > 0 && tries > 0) {\n\t\t\tTechnoTypeClass * type;\n\t\t\tif (amount > total / 3 && units.Count() != 0) {\n\t\t\t\ttype = units[Scen->RandomNumber(0, units.Count() - 1)];\n\t\t\t} else {\n\t\t\t\ttype = infantry[Scen->RandomNumber(0, infantry.Count() - 1)];\n\t\t\t}\n\t\t\tObjectClass * object = type->Create_One_Of(house);\n\t\t\tTechnoClass * techno = dynamic_cast<TechnoClass *>(object);\n\t\t\tif (!Scan_Place_Object(techno, house->Get_Base_Center(), 4)) {\n\t\t\t\tdelete techno;\n\t\t\t\ttries--;\n\t\t\t} else {\n\t\t\t\tamount -= type->Raw_Cost();",
    "new": "\t\textern int Yr_Mod_Country_Populate_Start_Pool(HouseClass const *, DynamicVectorClass<UnitTypeClass *> &, DynamicVectorClass<InfantryTypeClass *> &);\n\t\tif (!Yr_Mod_Country_Populate_Start_Pool(house, units, infantry)) {\n\t\t\tint i = 0; for(; i < UnitTypes.Count(); i++) {\n\t\t\t\tUnitTypeClass * type = UnitTypes[i];\n\t\t\t\tif (type->IsAllowedToStartInMultiplayer && (type->Ownable & owner) && type->Level <= house->Control.TechLevel &&\n\t\t\t\t    (type->RequiredHouses == -1 || (type->RequiredHouses & owner)) &&\n\t\t\t\t    (type->ForbiddenHouses == -1 || !(type->ForbiddenHouses & owner))) {\n\t\t\t\t\tif (!Rule->BaseUnit.Is_In_List(type)) {\n\t\t\t\t\t\tunits.Add(type);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tint n = 0; for(; n < InfantryTypes.Count(); n++) {\n\t\t\t\tInfantryTypeClass * type = InfantryTypes[n];\n\t\t\t\tif (type->IsAllowedToStartInMultiplayer && (type->Ownable & owner) && type->Level <= house->Control.TechLevel &&\n\t\t\t\t    (type->RequiredHouses == -1 || (type->RequiredHouses & owner)) &&\n\t\t\t\t    (type->ForbiddenHouses == -1 || !(type->ForbiddenHouses & owner))) {\n\t\t\t\t\tinfantry.Add(type);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tif (units.Count() == 0 && infantry.Count() == 0) {\n\t\t\treturn(true);\n\t\t}\n\t\tint tries = 20;\n\t\twhile (amount > 0 && tries > 0) {\n\t\t\tTechnoTypeClass * type;\n\t\t\tif ((amount > total / 3 && units.Count() != 0) || infantry.Count() == 0) {\n\t\t\t\ttype = units[Scen->RandomNumber(0, units.Count() - 1)];\n\t\t\t} else {\n\t\t\t\ttype = infantry[Scen->RandomNumber(0, infantry.Count() - 1)];\n\t\t\t}\n\t\t\tObjectClass * object = type->Create_One_Of(house);\n\t\t\tTechnoClass * techno = dynamic_cast<TechnoClass *>(object);\n\t\t\tif (!Scan_Place_Object(techno, house->Get_Base_Center(), 4)) {\n\t\t\t\tdelete techno;\n\t\t\t\ttries--;\n\t\t\t} else {\n\t\t\t\tint yr_cost = type->Raw_Cost();\n\t\t\t\tamount -= (yr_cost > 0 ? yr_cost : 100);",
    "why": "Wave 29: honor Ares [Country] StartInMultiplayer.Types= and enforce RequiredHouses/ForbiddenHouses in Skirmish MultiplayerGameMode::GenerateStartingUnits; guard empty infantry pool and zero-cost units."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "deploy_weapon:\n\t\t\treturn(Class->DeployFireWeapon);",
+   "new": "deploy_weapon:\n\t\t\tif (Class->DeployFireWeapon >= 0) return(Class->DeployFireWeapon);\n\t\t\treturn(BASECLASS::What_Weapon_Should_I_Use(target));",
+   "why": "Wave 30: honor Ares/Phobos DeployFireWeapon=-1 on deployed infantry so they fall through to normal weapon selection."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\tif (Deployed && Class->DeployFire) {\n\t\treturn(Class->DeployFireWeapon);\n\t}",
+   "new": "\tif (Deployed && Class->DeployFire && Class->DeployFireWeapon >= 0) {\n\t\treturn(Class->DeployFireWeapon);\n\t}",
+   "why": "Wave 30: honor Ares/Phobos DeployFireWeapon=-1 on deployed vehicles."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "bool TechnoClass::CanAutoTargetObject(\n\tThreatType method, int mask, int range,\n\tTechnoClass const * object, int & value,\n\tint zone, Coord const & coord) const\n{\n\tbool engineer = Is_Renovator();",
+   "new": "bool TechnoClass::CanAutoTargetObject(\n\tThreatType method, int mask, int range,\n\tTechnoClass const * object, int & value,\n\tint zone, Coord const & coord) const\n{\n\tif (object == NULL) return(false);\n\tbool engineer = Is_Renovator();",
+   "why": "Wave 30: guard NULL object at entry of TechnoClass::CanAutoTargetObject before calling What_Weapon_Should_I_Use or reading EstimatedHealth."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (secondary->Bullet->IsAntiAircraft && techno != NULL && techno->In_Air()) {",
+   "new": "\t\tif (secondary->Bullet != NULL && secondary->Bullet->IsAntiAircraft && techno != NULL && techno->In_Air()) {",
+   "why": "Wave 30: guard NULL secondary->Bullet in TechnoClass::What_Weapon_Should_I_Use (Gattling)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\tif (Has_Turret_Weapons() && !Class->IsGattling) {\n\t\t\tthreat = ThreatType(threat | Get_Class_Weapon_Data(Get_Current_Weapon_Number())->Weapon->Allowed_Threats());\n\t\t} else {",
+   "new": "\t\tif (Has_Turret_Weapons() && !Class->IsGattling) {\n\t\t\tWeaponTypeClass const * yr_cw = Get_Class_Weapon_Data(Get_Current_Weapon_Number())->Weapon;\n\t\t\tif (yr_cw != NULL) {\n\t\t\t\tthreat = ThreatType(threat | yr_cw->Allowed_Threats());\n\t\t\t}\n\t\t} else {",
+   "why": "Wave 30: guard NULL Weapon in UnitClass::Greatest_Threat for multi-turret units."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\t\t\t\tif (Class->IsTrain || (Get_Class_Weapon_Data(0)->Weapon != NULL &&\n\t\t\t\t\t                       Get_Class_Weapon_Data(0)->Weapon->Bullet->IsAntiGround)) {",
+   "new": "\t\t\t\t\tif (Class->IsTrain || (Get_Class_Weapon_Data(0)->Weapon != NULL &&\n\t\t\t\t\t                       Get_Class_Weapon_Data(0)->Weapon->Bullet != NULL &&\n\t\t\t\t\t                       Get_Class_Weapon_Data(0)->Weapon->Bullet->IsAntiGround)) {",
+   "why": "Wave 30: guard NULL Bullet in UnitClass::Can_Enter_Cell."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\tif (Is_Weapon_Equipped() && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->IsOrganic) {",
+   "new": "\tif (Is_Weapon_Equipped() && Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->IsOrganic) {",
+   "why": "Wave 30: guard NULL Weapon/WarheadPtr in InfantryClass::Greatest_Threat."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\t\t\tWeaponDataStruct const * wdata = Get_Class_Weapon_Data(0);\n\t\t\t\tif (wdata->Weapon->MaxSpeed < Rule->Incoming) {",
+   "new": "\t\t\t\tWeaponDataStruct const * wdata = Get_Class_Weapon_Data(0);\n\t\t\t\tif (wdata->Weapon != NULL && wdata->Weapon->MaxSpeed < Rule->Incoming) {",
+   "why": "Wave 30: guard NULL Weapon in InfantryClass::Firing_AI."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->MindControl) {\n\t\t\tCaptureManager = new CaptureManagerClass(this, Get_Class_Weapon_Data(0)->Weapon->Attack, Get_Class_Weapon_Data(0)->Weapon->InfiniteMindControl);\n\t\t}\n\n\t\tif (RTTI != RTTI_BUILDING && Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Parasite) {\n\t\t\tstatic_cast<FootClass *>(this)->ParasiteImUsing = new ParasiteClass(static_cast<FootClass *>(this));\n\t\t}\n\n\t\tif (Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Temporal) {",
+   "new": "\t\tif (Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->MindControl) {\n\t\t\tCaptureManager = new CaptureManagerClass(this, Get_Class_Weapon_Data(0)->Weapon->Attack, Get_Class_Weapon_Data(0)->Weapon->InfiniteMindControl);\n\t\t}\n\n\t\tif (RTTI != RTTI_BUILDING && Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Parasite) {\n\t\t\tstatic_cast<FootClass *>(this)->ParasiteImUsing = new ParasiteClass(static_cast<FootClass *>(this));\n\t\t}\n\n\t\tif (Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Temporal) {",
+   "why": "Wave 30: guard NULL WarheadPtr in TechnoClass::TechnoClass (MindControl/Parasite/Temporal)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tbool assault = Get_Class_Weapon_Data(1)->Weapon &&\n\t\t\t\t\t   Get_Class_Weapon_Data(1)->Weapon->WarheadPtr->ElectricAssault && building &&",
+   "new": "\t\tbool assault = Get_Class_Weapon_Data(1)->Weapon &&\n\t\t\t\t\t   Get_Class_Weapon_Data(1)->Weapon->WarheadPtr &&\n\t\t\t\t\t   Get_Class_Weapon_Data(1)->Weapon->WarheadPtr->ElectricAssault && building &&",
+   "why": "Wave 30: guard NULL WarheadPtr in TechnoClass::AI (ElectricAssault)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\t\tGet_Class_Weapon_Data(0)->Weapon != NULL &&\n\t\t\t\t!Get_Class_Weapon_Data(0)->Weapon->Bullet->IsAntiAircraft &&",
+   "new": "\t\t\t\tGet_Class_Weapon_Data(0)->Weapon != NULL &&\n\t\t\t\tGet_Class_Weapon_Data(0)->Weapon->Bullet != NULL &&\n\t\t\t\t!Get_Class_Weapon_Data(0)->Weapon->Bullet->IsAntiAircraft &&",
+   "why": "Wave 30: guard NULL Bullet in BuildingClass::Take_Damage."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\t\t\t\tcase FIRE_OK:\n\t\t\t\t\tIsToSpendAmmo = true;\n\t\t\t\t\tfor (burst = 0; burst < Get_Class_Weapon_Data(What_Weapon_Should_I_Use(TarCom))->Weapon->Burst; burst++) {\n\t\t\t\t\t\tFire_At(TarCom, What_Weapon_Should_I_Use(TarCom));\n\t\t\t\t\t}\n\t\t\t\t\tif (TarCom != NULL) Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);\n\t\t\t\t\tif (Is_Strafe()) {\n\t\t\t\t\t\tStatus = STRAFE_SHOT2;\n\t\t\t\t\t\tIsLockedStraight = true;\n\t\t\t\t\t\treturn(Get_Class_Weapon_Data(0)->Weapon->ROF);\n\t\t\t\t\t}",
+   "new": "\t\t\t\tcase FIRE_OK:\n\t\t\t\t\tIsToSpendAmmo = true;\n\t\t\t\t\t{\n\t\t\t\t\t\tWeaponTypeClass const * yr_aw = Get_Class_Weapon_Data(What_Weapon_Should_I_Use(TarCom))->Weapon;\n\t\t\t\t\t\tint yr_burst = yr_aw != NULL ? yr_aw->Burst : 0;\n\t\t\t\t\t\tfor (burst = 0; burst < yr_burst; burst++) {\n\t\t\t\t\t\t\tFire_At(TarCom, What_Weapon_Should_I_Use(TarCom));\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tif (TarCom != NULL) Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);\n\t\t\t\t\tif (Is_Strafe()) {\n\t\t\t\t\t\tStatus = STRAFE_SHOT2;\n\t\t\t\t\t\tIsLockedStraight = true;\n\t\t\t\t\t\treturn(Get_Class_Weapon_Data(0)->Weapon != NULL ? Get_Class_Weapon_Data(0)->Weapon->ROF : 15);\n\t\t\t\t\t}",
+   "why": "Wave 30: guard NULL Weapon in AircraftClass::Mission_Attack."
   }
  ]
 }

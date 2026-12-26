@@ -18,6 +18,14 @@ struct MenuThemeInfo {
     unsigned char accent_b = 255;
 };
 
+struct MenuPalette {
+    unsigned char bg_r = 14, bg_g = 18, bg_b = 22;
+    unsigned char panel_border_r = 140, panel_border_g = 155, panel_border_b = 165;
+    unsigned char window_border_r = 220, window_border_g = 190, window_border_b = 96;
+    unsigned char label_r = 245, label_g = 245, label_b = 235;
+    bool has_window_border = false;
+};
+
 inline std::string trim_ascii(const std::string &s)
 {
     size_t b = 0;
@@ -342,8 +350,87 @@ inline int map_yr_button_to_menu_kind(int ctrl_id, bool is_main_menu)
 }  // namespace mod_menu
 }  // namespace ra2port
 
+// Parses "R,G,B" or "R,G,B,A" into RGB bytes (ignoring optional alpha).
+inline bool parse_rgb_triplet(const std::string &val,
+                              unsigned char &r, unsigned char &g, unsigned char &b)
+{
+    int vals[3] = {0, 0, 0};
+    int idx = 0;
+    size_t vp = 0;
+    while (vp <= val.size() && idx < 3) {
+        size_t c = val.find(',', vp);
+        std::string part = trim_ascii(c == std::string::npos ? val.substr(vp) : val.substr(vp, c - vp));
+        if (part.empty()) break;
+        int num = 0;
+        bool ok = true;
+        for (char ch : part) {
+            if (ch < '0' || ch > '9') { ok = false; break; }
+            num = num * 10 + (ch - '0');
+        }
+        if (!ok) break;
+        if (num > 255) num = 255;
+        vals[idx++] = num;
+        if (c == std::string::npos) break;
+        vp = c + 1;
+    }
+    if (idx != 3) return false;
+    r = static_cast<unsigned char>(vals[0]);
+    g = static_cast<unsigned char>(vals[1]);
+    b = static_cast<unsigned char>(vals[2]);
+    return true;
+}
+
+// Parses [General] palette colors from GlobalThemeSettings.ini / DTACnCNetClient.ini,
+// updating only keys present in ini_text so theme-specific INIs cleanly override global defaults.
+inline void parse_theme_palette(const std::string &ini_text, MenuPalette &out)
+{
+    bool in_general = false;
+    size_t pos = 0;
+    while (pos <= ini_text.size()) {
+        size_t nl = ini_text.find('\n', pos);
+        std::string raw = (nl == std::string::npos)
+            ? ini_text.substr(pos)
+            : ini_text.substr(pos, nl - pos);
+        std::string line = trim_ascii(strip_comment(raw));
+        if (!line.empty()) {
+            if (line.front() == '[' && line.back() == ']') {
+                std::string sec = lower_ascii(trim_ascii(line.substr(1, line.size() - 2)));
+                in_general = (sec == "general");
+            } else if (in_general) {
+                size_t eq = line.find('=');
+                if (eq != std::string::npos) {
+                    std::string key = lower_ascii(trim_ascii(line.substr(0, eq)));
+                    std::string val = trim_ascii(line.substr(eq + 1));
+                    unsigned char r = 0, g = 0, b = 0;
+                    if (key == "altuibackgroundcolor" && parse_rgb_triplet(val, r, g, b)) {
+                        out.bg_r = r; out.bg_g = g; out.bg_b = b;
+                    } else if (key == "panelbordercolor" && parse_rgb_triplet(val, r, g, b)) {
+                        out.panel_border_r = r; out.panel_border_g = g; out.panel_border_b = b;
+                    } else if (key == "windowbordercolor" && parse_rgb_triplet(val, r, g, b)) {
+                        out.window_border_r = r; out.window_border_g = g; out.window_border_b = b;
+                        out.has_window_border = true;
+                    } else if (key == "uilabelcolor" && parse_rgb_triplet(val, r, g, b)) {
+                        out.label_r = r; out.label_g = g; out.label_b = b;
+                    }
+                }
+            }
+        }
+        if (nl == std::string::npos) break;
+        pos = nl + 1;
+    }
+}
+
+// Unsupported Main Menu controls (Play Online / Network LAN) omitted from the custom mod sidebar.
+inline bool is_unsupported_main_menu_button(int ctrl_id, bool is_main_menu)
+{
+    if (!is_main_menu) return false;
+    return ctrl_id == 0x684 || ctrl_id == 0x578;
+}
+
 extern "C" char const *ra2port_mod_menu_bg_path(void);
 extern "C" char const *ra2port_mod_lobby_bg_path(void);
 extern "C" char const *ra2port_mod_loading_bg_path(void);
 extern "C" int ra2port_mod_menu_accent_rgb(unsigned char *r, unsigned char *g, unsigned char *b);
+extern "C" void ra2port_mod_menu_palette(unsigned char *bg_rgb, unsigned char *panel_rgb,
+                                         unsigned char *window_rgb, unsigned char *label_rgb);
 extern "C" char const *ra2port_mod_menu_button_path(int kind, int hovered);

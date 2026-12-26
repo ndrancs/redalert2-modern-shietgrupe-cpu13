@@ -348,6 +348,7 @@ struct ModMenuThemeCache {
     unsigned char accent_r = 220;
     unsigned char accent_g = 190;
     unsigned char accent_b = 96;
+    ra2port::mod_menu::MenuPalette palette;
     std::string button_idle[ra2port::mod_menu::BTN_COUNT];
     std::string button_hover[ra2port::mod_menu::BTN_COUNT];
 };
@@ -382,6 +383,24 @@ void ensure_menu_theme_loaded(const char *dir)
     }
     std::string norm_theme = ra2port::mod_menu::normalize_rel_slashes(theme_folder);
 
+    // Load GlobalThemeSettings.ini (base) then theme-specific DTACnCNetClient.ini (override).
+    std::string global_ini = find_path_icase(root, "Resources/GlobalThemeSettings.ini");
+    if (!global_ini.empty()) {
+        ra2port::mod_menu::parse_theme_palette(read_small_text_file(global_ini), g_menu_theme.palette);
+    }
+    std::vector<std::string> dta_cands;
+    if (!norm_theme.empty() && norm_theme.find("..") == std::string::npos) {
+        dta_cands.push_back("Resources/" + norm_theme + "/DTACnCNetClient.ini");
+    }
+    dta_cands.push_back("Resources/DTACnCNetClient.ini");
+    for (const std::string &rel : dta_cands) {
+        std::string hit = find_path_icase(root, rel);
+        if (!hit.empty()) {
+            ra2port::mod_menu::parse_theme_palette(read_small_text_file(hit), g_menu_theme.palette);
+            break;
+        }
+    }
+
     std::vector<std::string> mm_cands;
     if (!norm_theme.empty() && norm_theme.find("..") == std::string::npos) {
         mm_cands.push_back("Resources/" + norm_theme + "/MainMenu.ini");
@@ -402,6 +421,11 @@ void ensure_menu_theme_loaded(const char *dir)
 
     g_menu_theme.has_accent = ra2port::mod_menu::parse_menu_accent_rgb(
         mm_text, g_menu_theme.accent_r, g_menu_theme.accent_g, g_menu_theme.accent_b);
+    if (!g_menu_theme.palette.has_window_border && g_menu_theme.has_accent) {
+        g_menu_theme.palette.window_border_r = g_menu_theme.accent_r;
+        g_menu_theme.palette.window_border_g = g_menu_theme.accent_g;
+        g_menu_theme.palette.window_border_b = g_menu_theme.accent_b;
+    }
 
     ra2port::mod_menu::MenuButtonSpec specs[ra2port::mod_menu::BTN_COUNT];
     ra2port::mod_menu::parse_main_menu_buttons(mm_text, specs);
@@ -446,6 +470,17 @@ extern "C" int ra2port_mod_menu_accent_rgb(unsigned char *r, unsigned char *g, u
     if (g) *g = g_menu_theme.accent_g;
     if (b) *b = g_menu_theme.accent_b;
     return 1;
+}
+
+extern "C" void ra2port_mod_menu_palette(unsigned char *bg_rgb, unsigned char *panel_rgb,
+                                         unsigned char *window_rgb, unsigned char *label_rgb)
+{
+    ensure_menu_theme_loaded(ra2port::mod_dir());
+    const ra2port::mod_menu::MenuPalette &p = g_menu_theme.palette;
+    if (bg_rgb) { bg_rgb[0] = p.bg_r; bg_rgb[1] = p.bg_g; bg_rgb[2] = p.bg_b; }
+    if (panel_rgb) { panel_rgb[0] = p.panel_border_r; panel_rgb[1] = p.panel_border_g; panel_rgb[2] = p.panel_border_b; }
+    if (window_rgb) { window_rgb[0] = p.window_border_r; window_rgb[1] = p.window_border_g; window_rgb[2] = p.window_border_b; }
+    if (label_rgb) { label_rgb[0] = p.label_r; label_rgb[1] = p.label_g; label_rgb[2] = p.label_b; }
 }
 
 extern "C" char const *ra2port_mod_menu_button_path(int kind, int hovered)

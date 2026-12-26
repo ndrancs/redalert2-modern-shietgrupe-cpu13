@@ -3240,6 +3240,10 @@ int mod_menu_btns_state = 0;  // 0: not loaded, 1: ready, 2: absent
 std::string mod_menu_btns_for;
 ModMenuButtonTex mod_menu_btn_tex[ra2port::mod_menu::BTN_COUNT][2];
 unsigned char mod_menu_accent[3] = {220, 190, 96};
+unsigned char mod_menu_bg_rgb[3] = {14, 18, 22};
+unsigned char mod_menu_panel_rgb[3] = {140, 155, 165};
+unsigned char mod_menu_window_rgb[3] = {220, 190, 96};
+unsigned char mod_menu_label_rgb[3] = {245, 245, 235};
 
 void ensure_mod_menu_buttons(const char *dir)
 {
@@ -3261,6 +3265,7 @@ void ensure_mod_menu_buttons(const char *dir)
     mod_menu_accent[1] = 190;
     mod_menu_accent[2] = 96;
     ra2port_mod_menu_accent_rgb(&mod_menu_accent[0], &mod_menu_accent[1], &mod_menu_accent[2]);
+    ra2port_mod_menu_palette(mod_menu_bg_rgb, mod_menu_panel_rgb, mod_menu_window_rgb, mod_menu_label_rgb);
 
     int loaded = 0;
     for (int i = 0; i < ra2port::mod_menu::BTN_COUNT; ++i) {
@@ -3311,20 +3316,22 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
     }
     if (matched < 2) return false;
 
-    // Sleek dark translucent glass sidebar panel aligned to YR's right button column,
-    // replacing the stock Yuri metallic sidebar slab while keeping every button hitbox exact.
+    // Sleek dark translucent glass sidebar panel styled from the mod's own DTACnCNetClient/
+    // GlobalThemeSettings palette while keeping every supported button hitbox exact.
     float sx = dst.w / 800.0f;
     float sy = dst.h / 600.0f;
     SDL_FRect panel = {dst.x + 632.0f * sx, dst.y, 168.0f * sx, dst.h};
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer, 10, 12, 16, 182);
+    SDL_SetRenderDrawColor(renderer, mod_menu_bg_rgb[0], mod_menu_bg_rgb[1], mod_menu_bg_rgb[2], 195);
     SDL_RenderFillRect(renderer, &panel);
 
     SDL_FRect edge = {panel.x, panel.y, SDL_max(2.0f, 2.0f * sx), panel.h};
-    SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 160);
+    SDL_SetRenderDrawColor(renderer, mod_menu_window_rgb[0], mod_menu_window_rgb[1], mod_menu_window_rgb[2], 185);
     SDL_RenderFillRect(renderer, &edge);
 
     for (int i = 0; i < count; ++i) {
+        // Leave out unsupported online/LAN main menu controls cleanly.
+        if (ra2port::mod_menu::is_unsupported_main_menu_button(ids[i], is_main != 0)) continue;
         SDL_FRect b_dst = {dst.x + rects[i][0] * sx, dst.y + rects[i][1] * sy,
                            rects[i][2] * sx, rects[i][3] * sy};
         int kind = ra2port::mod_menu::map_yr_button_to_menu_kind(ids[i], is_main != 0);
@@ -3332,15 +3339,14 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
         if (kind >= 0 && mod_menu_btn_tex[kind][0].tex) {
             const ModMenuButtonTex &bt = (active && mod_menu_btn_tex[kind][1].tex)
                 ? mod_menu_btn_tex[kind][1] : mod_menu_btn_tex[kind][0];
-            SDL_SetRenderDrawColor(renderer, 0, 0, 0, active ? 140 : 88);
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, active ? 148 : 92);
             SDL_RenderFillRect(renderer, &b_dst);
             if (active) {
-                SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 210);
-                SDL_RenderRect(renderer, &b_dst);
+                SDL_SetRenderDrawColor(renderer, mod_menu_window_rgb[0], mod_menu_window_rgb[1], mod_menu_window_rgb[2], 220);
             } else {
-                SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 70);
-                SDL_RenderRect(renderer, &b_dst);
+                SDL_SetRenderDrawColor(renderer, mod_menu_panel_rgb[0], mod_menu_panel_rgb[1], mod_menu_panel_rgb[2], 95);
             }
+            SDL_RenderRect(renderer, &b_dst);
             float pad_x = b_dst.w * 0.05f;
             float pad_y = b_dst.h * 0.06f;
             float avail_w = SDL_max(1.0f, b_dst.w - 2.0f * pad_x);
@@ -3352,9 +3358,8 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
                                  b_dst.y + (b_dst.h - th) * 0.5f, tw, th};
             SDL_RenderTexture(renderer, bt.tex, nullptr, &tex_dst);
         } else {
-            // Unmapped buttons (e.g. Single Player, Play Red Alert 2): composite their exact
-            // native button rectangle with a subtle dark/neutral tint and mod-accent border so
-            // they blend cohesively into the mod's glass panel while keeping labels crisp.
+            // Supported native buttons without a mod PNG (e.g. Single Player, Play Red Alert 2):
+            // composite their exact native button rectangle with subtle neutral tint + mod border.
             SDL_FRect src = {(float)rects[i][0], (float)rects[i][1],
                              (float)rects[i][2], (float)rects[i][3]};
             SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
@@ -3366,10 +3371,13 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
             SDL_SetTextureColorMod(game_tex, 255, 255, 255);
             if (use_hd && game_hd) SDL_RenderTexture(renderer, game_hd, &src, &b_dst);
             SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-            SDL_SetRenderDrawColor(renderer, 10, 14, 20, active ? 28 : 68);
+            SDL_SetRenderDrawColor(renderer, mod_menu_bg_rgb[0], mod_menu_bg_rgb[1], mod_menu_bg_rgb[2], active ? 26 : 64);
             SDL_RenderFillRect(renderer, &b_dst);
-            SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2],
-                                   active ? 225 : 115);
+            SDL_SetRenderDrawColor(renderer,
+                                   active ? mod_menu_window_rgb[0] : mod_menu_panel_rgb[0],
+                                   active ? mod_menu_window_rgb[1] : mod_menu_panel_rgb[1],
+                                   active ? mod_menu_window_rgb[2] : mod_menu_panel_rgb[2],
+                                   active ? 225 : 120);
             SDL_RenderRect(renderer, &b_dst);
         }
     }
@@ -3377,46 +3385,64 @@ bool draw_mod_menu_sidebar(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use
     return true;
 }
 
-void draw_mod_submenu_chrome(const SDL_FRect &dst)
+void draw_mod_submenu_layout(SDL_Texture *game_tex, SDL_Texture *game_hd, bool use_hd, const SDL_FRect &dst)
 {
     const char *dir = ra2port::mod_dir();
-    if (!dir || !*dir) return;
+    if (!dir || !*dir) {
+        SDL_RenderTexture(renderer, game_tex, nullptr, &dst);
+        if (use_hd && game_hd) SDL_RenderTexture(renderer, game_hd, nullptr, &dst);
+        return;
+    }
     ensure_mod_menu_buttons(dir);
 
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-    // Crisp 2px mod-accent frame around the 800x600 submenu/skirmish dialog card.
-    SDL_FRect outer = {dst.x - 2.0f, dst.y - 2.0f, dst.w + 4.0f, dst.h + 4.0f};
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 175);
-    SDL_RenderRect(renderer, &outer);
-    SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 170);
-    SDL_RenderRect(renderer, &dst);
-    SDL_FRect inner = {dst.x + 1.0f, dst.y + 1.0f, SDL_max(1.0f, dst.w - 2.0f), SDL_max(1.0f, dst.h - 2.0f)};
-    SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 85);
-    SDL_RenderRect(renderer, &inner);
+    float sx = dst.w / 800.0f;
+    float sy = dst.h / 600.0f;
 
-    // When the mod provides a themed Back button PNG, skin the right-column Back button (0x686)
-    // on Skirmish/Options/Load/Campaign dialogs over its exact native hitbox.
-    if (mod_menu_btns_state == 1 && mod_menu_btn_tex[ra2port::mod_menu::BTN_BACK][0].tex) {
-        int ids[48] = {};
-        int rects[48][4] = {};
-        int states[48] = {};
-        int is_main = 0;
-        int count = ra2port_menu_sidebar_buttons(ids, rects, states, 48, &is_main);
-        float sx = dst.w / 800.0f;
-        float sy = dst.h / 600.0f;
-        for (int i = 0; i < count; ++i) {
-            if (ids[i] != 0x686) continue;
-            if (rects[i][0] < 590 || rects[i][2] < 90 || rects[i][3] < 16) continue;
-            SDL_FRect b_dst = {dst.x + rects[i][0] * sx, dst.y + rects[i][1] * sy,
-                               rects[i][2] * sx, rects[i][3] * sy};
-            bool active = (states[i] & 3) != 0;
-            const ModMenuButtonTex &bt = (active && mod_menu_btn_tex[ra2port::mod_menu::BTN_BACK][1].tex)
-                ? mod_menu_btn_tex[ra2port::mod_menu::BTN_BACK][1]
-                : mod_menu_btn_tex[ra2port::mod_menu::BTN_BACK][0];
-            SDL_SetRenderDrawColor(renderer, 10, 12, 16, 228);
+    // 1. Left content card (0..632, 0..600): Skirmish map/player/options pane, Campaign, Load, Options.
+    SDL_FRect left_src = {0.0f, 0.0f, 632.0f, 600.0f};
+    SDL_FRect left_dst = {dst.x, dst.y, 632.0f * sx, dst.h};
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, mod_menu_bg_rgb[0], mod_menu_bg_rgb[1], mod_menu_bg_rgb[2], 190);
+    SDL_RenderFillRect(renderer, &left_dst);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    SDL_RenderTexture(renderer, game_tex, &left_src, &left_dst);
+    if (use_hd && game_hd) SDL_RenderTexture(renderer, game_hd, &left_src, &left_dst);
+
+    // 2. Right action sidebar (632..800, 0..600): replace stock Yuri crimson metallic slab with
+    //    a sleek mod-themed dark-glass panel and draw each visible right-column button cleanly.
+    SDL_FRect right_dst = {dst.x + 632.0f * sx, dst.y, 168.0f * sx, dst.h};
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, mod_menu_bg_rgb[0], mod_menu_bg_rgb[1], mod_menu_bg_rgb[2], 208);
+    SDL_RenderFillRect(renderer, &right_dst);
+
+    SDL_FRect divider = {right_dst.x, right_dst.y, SDL_max(2.0f, 2.0f * sx), right_dst.h};
+    SDL_SetRenderDrawColor(renderer, mod_menu_window_rgb[0], mod_menu_window_rgb[1], mod_menu_window_rgb[2], 190);
+    SDL_RenderFillRect(renderer, &divider);
+
+    int ids[48] = {};
+    int rects[48][4] = {};
+    int states[48] = {};
+    int is_main = 0;
+    int count = ra2port_menu_sidebar_buttons(ids, rects, states, 48, &is_main);
+    int right_buttons_drawn = 0;
+    for (int i = 0; i < count; ++i) {
+        if (rects[i][0] < 590 || rects[i][2] < 40 || rects[i][3] < 14) continue;
+        // Clamp source/dest cleanly inside 800x600.
+        int rx = rects[i][0], ry = rects[i][1], rw = rects[i][2], rh = rects[i][3];
+        if (rx < 0 || ry < 0 || rx + rw > 800 || ry + rh > 600) continue;
+        SDL_FRect b_dst = {dst.x + rx * sx, dst.y + ry * sy, rw * sx, rh * sy};
+        bool active = (states[i] & 3) != 0;
+        int kind = ra2port::mod_menu::map_yr_button_to_menu_kind(ids[i], false);
+        if (mod_menu_btns_state == 1 && kind >= 0 && mod_menu_btn_tex[kind][0].tex) {
+            const ModMenuButtonTex &bt = (active && mod_menu_btn_tex[kind][1].tex)
+                ? mod_menu_btn_tex[kind][1] : mod_menu_btn_tex[kind][0];
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, active ? 152 : 96);
             SDL_RenderFillRect(renderer, &b_dst);
-            SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2],
-                                   active ? 220 : 110);
+            SDL_SetRenderDrawColor(renderer,
+                                   active ? mod_menu_window_rgb[0] : mod_menu_panel_rgb[0],
+                                   active ? mod_menu_window_rgb[1] : mod_menu_panel_rgb[1],
+                                   active ? mod_menu_window_rgb[2] : mod_menu_panel_rgb[2],
+                                   active ? 225 : 110);
             SDL_RenderRect(renderer, &b_dst);
             float pad_x = b_dst.w * 0.05f;
             float pad_y = b_dst.h * 0.06f;
@@ -3428,9 +3454,50 @@ void draw_mod_submenu_chrome(const SDL_FRect &dst)
             SDL_FRect tex_dst = {b_dst.x + (b_dst.w - tw) * 0.5f,
                                  b_dst.y + (b_dst.h - th) * 0.5f, tw, th};
             SDL_RenderTexture(renderer, bt.tex, nullptr, &tex_dst);
-            break;
+        } else {
+            // Submenu action buttons (Start Game, Choose Map, Game Options, OK, Cancel, etc.):
+            // preserve exact native label & hitbox with cohesive neutral tint + mod-palette border.
+            SDL_FRect b_src = {(float)rx, (float)ry, (float)rw, (float)rh};
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+            Uint8 tint_r = active ? 235 : 196;
+            Uint8 tint_g = active ? 235 : 202;
+            Uint8 tint_b = active ? 245 : 214;
+            SDL_SetTextureColorMod(game_tex, tint_r, tint_g, tint_b);
+            SDL_RenderTexture(renderer, game_tex, &b_src, &b_dst);
+            SDL_SetTextureColorMod(game_tex, 255, 255, 255);
+            if (use_hd && game_hd) SDL_RenderTexture(renderer, game_hd, &b_src, &b_dst);
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(renderer, mod_menu_bg_rgb[0], mod_menu_bg_rgb[1], mod_menu_bg_rgb[2], active ? 28 : 66);
+            SDL_RenderFillRect(renderer, &b_dst);
+            SDL_SetRenderDrawColor(renderer,
+                                   active ? mod_menu_window_rgb[0] : mod_menu_panel_rgb[0],
+                                   active ? mod_menu_window_rgb[1] : mod_menu_panel_rgb[1],
+                                   active ? mod_menu_window_rgb[2] : mod_menu_panel_rgb[2],
+                                   active ? 225 : 120);
+            SDL_RenderRect(renderer, &b_dst);
         }
+        ++right_buttons_drawn;
     }
+
+    // If a dialog has no visible right-column controls, keep the right strip content intact
+    // (e.g. a full-width centered dialog or loading screen) so nothing is ever hidden.
+    if (right_buttons_drawn == 0) {
+        SDL_FRect right_src = {632.0f, 0.0f, 168.0f, 600.0f};
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+        SDL_RenderTexture(renderer, game_tex, &right_src, &right_dst);
+        if (use_hd && game_hd) SDL_RenderTexture(renderer, game_hd, &right_src, &right_dst);
+    }
+
+    // 3. Outer crisp mod-palette window frame around the 800x600 dialog card.
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_FRect outer = {dst.x - 2.0f, dst.y - 2.0f, dst.w + 4.0f, dst.h + 4.0f};
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 185);
+    SDL_RenderRect(renderer, &outer);
+    SDL_SetRenderDrawColor(renderer, mod_menu_window_rgb[0], mod_menu_window_rgb[1], mod_menu_window_rgb[2], 185);
+    SDL_RenderRect(renderer, &dst);
+    SDL_FRect inner = {dst.x + 1.0f, dst.y + 1.0f, SDL_max(1.0f, dst.w - 2.0f), SDL_max(1.0f, dst.h - 2.0f)};
+    SDL_SetRenderDrawColor(renderer, mod_menu_panel_rgb[0], mod_menu_panel_rgb[1], mod_menu_panel_rgb[2], 110);
+    SDL_RenderRect(renderer, &inner);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
@@ -3863,6 +3930,17 @@ void present_now(const void *pixels, int width, int height, int pitch)
             // Full-screen mod boot/loading art rendered cleanly (no stock splash/logo overlay).
         } else if (texture && !regions.empty() && dialog_box_shown(&box_w, &box_h) && fill_menu_bands(density)) {
             // The in-play dialogs' box with Menu fill's Blurred backdrop (lane P100): drawn with its bands.
+            const char *mdir = ra2port::mod_dir();
+            if (mdir && *mdir) {
+                ensure_mod_menu_buttons(mdir);
+                const Region &r = regions.front();
+                SDL_FRect box_dst = {(float)(r.dx * density), (float)(r.dy * density),
+                                     (float)(r.dw * density), (float)(r.dh * density)};
+                SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(renderer, mod_menu_window_rgb[0], mod_menu_window_rgb[1], mod_menu_window_rgb[2], 175);
+                SDL_RenderRect(renderer, &box_dst);
+                SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+            }
         } else if (texture && !regions.empty()) {
             // Split or zoomed: each region of the picture at its own scale (the map view larger
             // with the zoom, the sidebar column's rows that its surface holds filling the height).
@@ -3890,16 +3968,20 @@ void present_now(const void *pixels, int width, int height, int pitch)
                             ensure_mod_menu_buttons(mdir);
                             SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
                             SDL_FRect edge = {dst_strip.x, dst_strip.y, SDL_max(2.0f, 2.0f * (dst.w / 800.0f)), dst_strip.h};
-                            SDL_SetRenderDrawColor(renderer, mod_menu_accent[0], mod_menu_accent[1], mod_menu_accent[2], 150);
+                            SDL_SetRenderDrawColor(renderer, mod_menu_window_rgb[0], mod_menu_window_rgb[1], mod_menu_window_rgb[2], 175);
                             SDL_RenderFillRect(renderer, &edge);
                             SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
                         }
                     }
                 } else {
                     if (!draw_mod_lobby_bg(density) && !draw_mod_menu_bg(density, true)) return false;
-                    SDL_RenderTexture(renderer, texture, nullptr, &dst);
-                    if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
-                    draw_mod_submenu_chrome(dst);
+                    if (pic_w == 800 && pic_h == 600 && ra2port_menu_shown() &&
+                        !ra2_enh_loading_shown() && !ra2port::movie_playing() && !ra2_enh_game_in_play()) {
+                        draw_mod_submenu_layout(texture, hd_texture, hd_shown, dst);
+                    } else {
+                        SDL_RenderTexture(renderer, texture, nullptr, &dst);
+                        if (hd_shown && hd_texture) SDL_RenderTexture(renderer, hd_texture, nullptr, &dst);
+                    }
                 }
                 return true;
             }()) {

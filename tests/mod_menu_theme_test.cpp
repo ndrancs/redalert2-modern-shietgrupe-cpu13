@@ -132,6 +132,41 @@ int main()
     assert(map_yr_button_to_menu_kind(0x579, false) == BTN_SKIRMISH);
     assert(map_yr_button_to_menu_kind(0x686, false) == BTN_BACK);
 
+    // Unsupported Main Menu buttons omitted on custom mod sidebar (Play Online, Network/LAN).
+    assert(is_unsupported_main_menu_button(0x684, true));
+    assert(is_unsupported_main_menu_button(0x578, true));
+    assert(!is_unsupported_main_menu_button(0x683, true));
+    assert(!is_unsupported_main_menu_button(0x55C, true));
+    assert(!is_unsupported_main_menu_button(0x684, false));
+    assert(!is_unsupported_main_menu_button(0x578, false));
+
+    // Theme palette parsing: GlobalThemeSettings base + DTACnCNetClient RGBA override.
+    unsigned char pr = 0, pg = 0, pb = 0;
+    assert(parse_rgb_triplet("20, 25, 30, 255", pr, pg, pb));
+    assert(pr == 20 && pg == 25 && pb == 30);
+    assert(!parse_rgb_triplet("10, 20", pr, pg, pb));
+
+    MenuPalette pal;
+    const std::string global_ini =
+        "[General]\n"
+        "UILabelColor=0,185,0\n"
+        "AltUIBackgroundColor=0,0,0\n"
+        "PanelBorderColor=168,168,168\n"
+        "WindowBorderColor=168,168,168\n";
+    parse_theme_palette(global_ini, pal);
+    assert(pal.label_g == 185 && pal.bg_r == 0 && pal.panel_border_r == 168 && pal.has_window_border);
+
+    const std::string theme_ini =
+        "[General]\n"
+        "AltUIBackgroundColor=20,24,28,255\n"
+        "WindowBorderColor=255,24,24\n"
+        "UILabelColor=255,255,240\n";
+    parse_theme_palette(theme_ini, pal);
+    assert(pal.bg_r == 20 && pal.bg_g == 24 && pal.bg_b == 28);
+    assert(pal.panel_border_r == 168); // preserved from global base
+    assert(pal.window_border_r == 255 && pal.window_border_g == 24 && pal.window_border_b == 24);
+    assert(pal.label_r == 255 && pal.label_g == 255 && pal.label_b == 240);
+
     std::puts("mod_menu_theme_test: all checks passed");
     return 0;
 }

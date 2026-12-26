@@ -86,5 +86,29 @@ Rolling wave log continuing from [PROGRESS.md](PROGRESS.md) (baseline: `integrat
 - **Verification:**
   - `python tools/preflight.py --python`: `preflight: ok`.
   - `python yr/tools/check_fixups.py`: exit 0 (all 13 new Wave 29 rows matched cleanly `ok 1`).
+  - Android CI run `51877413978` (`b3d85af`): `arm64`, `combined`, and `apk` all green; published as top-of-page pre-release **`B16`** on `shietgrupe-cpu13/RA2ModernFiles` (`RA2Native-phobos-b3d85af41b56.apk`, SHA-256 `571f9bbc25acf3b820adc8afc9962db857cabfe839f1d85331b91ae4c43bd124`).
+  - **On-device result (`Xiaomi 2412DPC0AG`, `RA2 Android diagnostics 2026-12-26 09:50`):** Wave 28 frame-1 `HouseClass::Can_Make_Money` crash is eliminated; Rise of the East ran ~3.5 min at **73–82 FPS** before crashing in `Logic::AI object (GGI)`.
+
+---
+
+## Wave 30 (`B17`) — Combat/Weapon NULL Hardening (`GGI` Crash) & Full Generic Mod Menu/Submenu Overhaul
+
+- **Trigger:** `B16` device diagnostics (`2026-12-26 09:50`), `SIGSEGV` (`fault=0x0`, `x0=0x0`, `x1=0xffffffff`) in `Logic::AI object (GGI)`:
+  - Symbolized via unstripped `B16` `libmain.so` (CI `51877413978`): `TechnoClass::CanAutoTargetObject+0x8c` (`pc=0xd76fc4`) -> `Greatest_Threat` -> `InfantryClass::Update_Deployed_Attack` -> `Do_MISSION_GUARD`.
+  - Root cause: deployed infantry (`GGI`) returned `DeployFireWeapon = -1` from `What_Weapon_Should_I_Use`, `TechnoClass::Get_Class_Weapon_Data(-1)` returned `NULL`, and `CanAutoTargetObject` immediately dereferenced `->Weapon`.
+- **Changes (100% generic, zero mod hardcoding, GPL-3.0 safe):**
+  - **Combat / Weapon / Targeting Crash Hardening (`yr/fixups.json`):**
+    - Updated `TechnoClass::Get_Class_Weapon_Data` to return a static zeroed fallback `WeaponDataStruct` for negative indices or NULL `GetWeapon()` returns (eliminates the `GGI` crash and protects all 40+ unguarded `Get_Class_Weapon_Data(...)->Weapon` sites across the engine).
+    - Honored Ares/Phobos `DeployFireWeapon=-1` in `InfantryClass::What_Weapon_Should_I_Use` (falls back to `BASECLASS::What_Weapon_Should_I_Use(target)`) and `UnitClass::What_Weapon_Should_I_Use`.
+    - Added NULL guards in `TechnoClass::CanAutoTargetObject` (`object == NULL`), `TechnoClass::What_Weapon_Should_I_Use` (`secondary->Bullet`), `UnitClass::Greatest_Threat` (`yr_cw`), `UnitClass::Can_Enter_Cell` (`Bullet`), `InfantryClass::Greatest_Threat` (`Weapon`/`WarheadPtr`), `InfantryClass::Firing_AI` (`wdata->Weapon`), `TechnoClass::TechnoClass` (`WarheadPtr` for MindControl/Parasite/Temporal), `TechnoClass::AI` (`WarheadPtr` for ElectricAssault), `BuildingClass::Take_Damage` (`Bullet`), and `AircraftClass::Mission_Attack` (`Weapon`).
+  - **Full Generic Mod Menu & Submenu UI Overhaul (`port/include/ra2port/mod_menu_theme.hpp`, `port/src/mod_menu_theme.cpp`, `platform/sdl/host.cpp`, `tests/mod_menu_theme_test.cpp`):**
+    - Parsed each mod's `[General]` palette from `GlobalThemeSettings.ini` (base) + `<theme>/DTACnCNetClient.ini` (override): `AltUIBackgroundColor`, `PanelBorderColor`, `WindowBorderColor`, `UILabelColor` (supporting both `R,G,B` and `R,G,B,A`, with `MainMenu.ini` `ForeColor` fallback).
+    - Omitted unsupported Main Menu online/LAN controls (`0x684` Play Online, `0x578` Network/LAN) from the custom mod sidebar.
+    - Overhauled all 800×600 submenu screens (`!so`: Skirmish, Options, Load Game, Campaign) to split left content (`0..632`) inside a mod-palette frame and replace the stock Yuri crimson metallic right action bar (`632..800`) with a sleek mod-palette dark-glass sidebar hosting themed PNG buttons (`Back`, `Options`, `Skirmish`, `Campaign`, `Load Game`) and cohesive neutral-tinted + mod-bordered native action buttons (`Start Game`, `Choose Map`, `Game Options`, `OK`, `Cancel`, etc.), falling back safely when no right-column buttons exist.
+    - Framed in-play dialog boxes (`dialog_box_shown`) with the mod's `WindowBorderColor`.
+    - Added unit tests in `tests/mod_menu_theme_test.cpp` for `parse_rgb_triplet`, `parse_theme_palette`, and `is_unsupported_main_menu_button`.
+- **Verification:**
+  - `python tools/preflight.py --python`: `preflight: ok` (467 units emitted, zero unmatched fixups).
+  - `python yr/tools/check_fixups.py`: exit 0 (all new Wave 30 rows matched cleanly `ok 1`).
   - Android CI (`arm64`, `combined`, `apk`): pending push.
 
