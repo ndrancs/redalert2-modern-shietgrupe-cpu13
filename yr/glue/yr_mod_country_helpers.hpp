@@ -75,6 +75,29 @@ inline bool ends_with_pcx(const char *name)
            to_lower_ascii(name[len - 1]) == 'x';
 }
 
+inline int split_csv_tokens(const char *csv, char (*out)[48], int max_out)
+{
+    if (!csv || !out || max_out <= 0) return 0;
+    int count = 0;
+    const char *p = csv;
+    while (*p && count < max_out) {
+        while (*p && (is_space_ascii(*p) || *p == ',')) ++p;
+        if (!*p) break;
+        const char *start = p;
+        while (*p && *p != ',') ++p;
+        const char *end = p;
+        while (end > start && is_space_ascii(*(end - 1))) --end;
+        size_t len = static_cast<size_t>(end - start);
+        if (len > 0) {
+            if (len >= 48) len = 47;
+            std::memcpy(out[count], start, len);
+            out[count][len] = '\0';
+            ++count;
+        }
+    }
+    return count;
+}
+
 // Formats an Ares File.LoadScreen pattern: if the first %s / %S placeholder is
 // present it is replaced with suffix (e.g. "800" or "640"); otherwise pattern
 // is copied verbatim.

@@ -54,6 +54,18 @@ int main()
     assert(load_plain.size() == 3);
     assert(load_plain[0] == "Resources/loadingscreen.png");
 
+    auto lobby_themed = candidate_lobby_bg_paths("RotE Theme\\");
+    assert(lobby_themed.size() == 8);
+    assert(lobby_themed[0] == "Resources/RotE Theme/gamelobbybg.png");
+    assert(lobby_themed[1] == "Resources/RotE Theme/MainMenu/gamelobbybg.png");
+    assert(lobby_themed[2] == "Resources/RotE Theme/skirmishbg.png");
+    assert(lobby_themed[3] == "Resources/RotE Theme/optionsbg.png");
+    assert(lobby_themed[4] == "Resources/gamelobbybg.png");
+
+    auto lobby_plain = candidate_lobby_bg_paths("");
+    assert(lobby_plain.size() == 4);
+    assert(lobby_plain[0] == "Resources/gamelobbybg.png");
+
     const unsigned char good_png[8] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
     const unsigned char bad_png[8] = {0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46};
     assert(is_valid_png_header(good_png, sizeof(good_png)));

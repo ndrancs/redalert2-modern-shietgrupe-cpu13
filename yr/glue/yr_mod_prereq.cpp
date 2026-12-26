@@ -25,9 +25,9 @@ extern "C" int ra2port_mod_active();
 
 namespace {
 
-static const int kMaxGroups = 70;  // 6 built-ins (-1..-6) + up to 64 custom (-7..-70)
-static const int kMaxMembers = 32;
-static const int kMaxAlts = 16;
+static const int kMaxGroups = 512;  // 6 built-ins (-1..-6) + up to 506 custom (-7..-512)
+static const int kMaxMembers = 64;
+static const int kMaxAlts = 32;
 
 enum AltKind {
     ALT_NONE = 0,

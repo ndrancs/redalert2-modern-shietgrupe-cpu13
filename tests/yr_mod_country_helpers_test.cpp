@@ -51,6 +51,16 @@ int main()
     assert(std::strcmp(unk.load_screen, "ls%sobs.shp") == 0);
     assert(std::strcmp(unk.load_screen_pal, "mplsobs.pal") == 0);
 
+    char toks[8][48];
+    int n = yr_mod_country::split_csv_tokens(" AZNE1, AZNROK , , GATTNK, BMTNK ", toks, 8);
+    assert(n == 4);
+    assert(std::strcmp(toks[0], "AZNE1") == 0);
+    assert(std::strcmp(toks[1], "AZNROK") == 0);
+    assert(std::strcmp(toks[2], "GATTNK") == 0);
+    assert(std::strcmp(toks[3], "BMTNK") == 0);
+    assert(yr_mod_country::split_csv_tokens("", toks, 8) == 0);
+    assert(yr_mod_country::split_csv_tokens(" , , ", toks, 8) == 0);
+
     std::puts("yr_mod_country_helpers_test: all checks passed");
     return 0;
 }

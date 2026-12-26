@@ -52,6 +52,7 @@
 
 #include <string.h>
 
+extern "C" int ra2port_mod_active();
 extern "C" char const *ra2port_mod_rename(char const *filename);
 extern "C" unsigned int ra2port_mod_string_generation();
 extern "C" int ra2port_mod_string_utf16(char const *label, unsigned short *output, unsigned int capacity);
@@ -97,6 +98,45 @@ wchar_t const *YR_Ext_Mod_String_LoadString(char const *label, char **extra,
 			if (extra) *extra = NULL;
 			return entry->text;
 		}
+	}
+	// Clean-room Ares NOSTR: prefix (https://ares-developers.github.io/Ares-docs/new/nostr.html)
+	// and empty-label handling when a mod is active: return literal text (or "") instead of
+	// falling through to "MISSING:'NOSTR:...'" or "MISSING:''".
+	static const wchar_t kEmptyWide[1] = { 0 };
+	if (label[0] == '\0' && ra2port_mod_active()) {
+		if (extra) *extra = NULL;
+		return kEmptyWide;
+	}
+	if (strnicmp(label, "NOSTR:", 6) == 0) {
+		char const *lit = label + 6;
+		if (lit[0] == '\0') {
+			if (extra) *extra = NULL;
+			return kEmptyWide;
+		}
+		size_t lit_len = strlen(lit);
+		if (lit_len > 8192) lit_len = 8192;
+		wchar_t *wide = new wchar_t[lit_len + 1];
+		if (!wide) return NULL;
+		for (size_t i = 0; i < lit_len; ++i) {
+			wide[i] = (wchar_t)(unsigned char)lit[i];
+		}
+		wide[lit_len] = 0;
+		unsigned int label_bytes = (unsigned int)strlen(label);
+		char *label_copy = new char[label_bytes + 1];
+		YRModStringCacheEntry *entry = new YRModStringCacheEntry;
+		if (!label_copy || !entry) {
+			delete [] label_copy;
+			delete entry;
+			delete [] wide;
+			return NULL;
+		}
+		memcpy(label_copy, label, label_bytes + 1);
+		entry->label = label_copy;
+		entry->text = wide;
+		entry->next = yr_mod_string_cache;
+		yr_mod_string_cache = entry;
+		if (extra) *extra = NULL;
+		return wide;
 	}
 	int units = ra2port_mod_string_utf16(label, NULL, 0);
 	if (units < 0 || units > 8192) return NULL;

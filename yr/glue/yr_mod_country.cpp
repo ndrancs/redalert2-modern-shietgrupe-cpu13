@@ -8,6 +8,9 @@
 #include "always.h"
 #include "globals.h"
 #include "houstype.h"
+#include "house.h"
+#include "unittype.h"
+#include "infatype.h"
 #include "ini.h"
 #include "ccini.h"
 #include "surface.h"
@@ -35,6 +38,7 @@ struct CountryPresentation {
     char load_name[64];
     char load_special_name[64];
     char load_brief[64];
+    char start_mp_types[256];
     int list_index;
     int random_weight;
     int ai_random_weight;
@@ -46,6 +50,7 @@ struct CountryPresentation {
     bool has_load_name;
     bool has_load_special_name;
     bool has_load_brief;
+    bool has_start_mp_types;
     bool has_list_index;
     bool has_random_weight;
     bool has_ai_random_weight;
@@ -146,6 +151,13 @@ void Yr_Mod_Country_Read_INI(HouseTypeClass *ht, CCINIClass &ini)
         c.load_brief[sizeof(c.load_brief) - 1] = '\0';
         c.has_load_brief = true;
     }
+    if (ini.Is_Present(section, "StartInMultiplayer.Types")) {
+        char sbuf[256];
+        sbuf[0] = '\0';
+        ini.Get_String(section, "StartInMultiplayer.Types", "", sbuf, sizeof(sbuf));
+        yr_mod_country::copy_trimmed(sbuf, c.start_mp_types, sizeof(c.start_mp_types));
+        c.has_start_mp_types = true;
+    }
 
     // Inherit unset presentation fields from ParentCountry (per Ares rules).
     const char *parent_name = ht->ParentCountry;
@@ -182,6 +194,10 @@ void Yr_Mod_Country_Read_INI(HouseTypeClass *ht, CCINIClass &ini)
             if (!c.has_load_brief) {
                 memcpy(c.load_brief, p.load_brief, sizeof(c.load_brief));
                 c.has_load_brief = p.has_load_brief;
+            }
+            if (!c.has_start_mp_types) {
+                memcpy(c.start_mp_types, p.start_mp_types, sizeof(c.start_mp_types));
+                c.has_start_mp_types = p.has_start_mp_types;
             }
             if (!c.has_list_index) {
                 c.list_index = p.list_index + 1;
@@ -341,4 +357,43 @@ int Yr_Mod_Active()
 char const *Yr_Mod_Game_File_Name(char const *name)
 {
     return ra2port_game_file_name(name);
+}
+
+int Yr_Mod_Country_Populate_Start_Pool(HouseClass const *hptr,
+                                       DynamicVectorClass<UnitTypeClass *> &units,
+                                       DynamicVectorClass<InfantryTypeClass *> &infantry)
+{
+    if (!ra2port_mod_active() || !hptr || !hptr->Class) return 0;
+    int idx = static_cast<int>(hptr->Class->House);
+    if (idx < 0 || idx >= kMaxCountries) return 0;
+    CountryPresentation const &c = g_countries[idx];
+    if (!c.initialized || !c.has_start_mp_types) return 0;
+    if (c.start_mp_types[0] == '\0' || yr_mod_country::is_none_value(c.start_mp_types)) return 0;
+
+    char tokens[32][48];
+    int n = yr_mod_country::split_csv_tokens(c.start_mp_types, tokens, 32);
+    int added = 0;
+    for (int t = 0; t < n; ++t) {
+        if (tokens[t][0] == '\0') continue;
+        bool matched = false;
+        for (int u = 0; u < UnitTypes.Count(); ++u) {
+            UnitTypeClass *ut = UnitTypes[u];
+            if (ut && yr_mod_country::equals_ignore_case(ut->Name(), tokens[t])) {
+                units.Add(ut);
+                ++added;
+                matched = true;
+                break;
+            }
+        }
+        if (matched) continue;
+        for (int i = 0; i < InfantryTypes.Count(); ++i) {
+            InfantryTypeClass *it = InfantryTypes[i];
+            if (it && yr_mod_country::equals_ignore_case(it->Name(), tokens[t])) {
+                infantry.Add(it);
+                ++added;
+                break;
+            }
+        }
+    }
+    return added > 0 ? 1 : 0;
 }

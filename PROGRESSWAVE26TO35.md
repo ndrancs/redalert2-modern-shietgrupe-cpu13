@@ -58,5 +58,33 @@ Rolling wave log continuing from [PROGRESS.md](PROGRESS.md) (baseline: `integrat
 - **Verification:**
   - `python tools/preflight.py --python`: `preflight: ok`.
   - `python yr/tools/check_fixups.py`: exit 0.
-  - Android CI (`arm64`, `combined`, `apk`, Java `ModsCatalogTest`, C++ `mod_menu_theme_test`): pending push.
+  - Android CI run `51820961293` (`6af09c6`): `arm64`, `combined`, and `apk` all green (including Java `ModsCatalogTest` and C++ `mod_menu_theme_test`); uploaded `RA2Native-phobos-6af09c69f2f1.apk` to `RA2ModernFiles` `nightly`.
+
+---
+
+## Wave 29 — Skirmish/AI Crash Hardening, Ares `NOSTR:` & `StartInMultiplayer.Types`, Prereq Capacity 512, and Generic Lobby/Submenu UI Theming
+
+- **Trigger & Audit (Wave 28 device testing on `Xiaomi 2412DPC0AG`, Rise of the East playing China `side=3`):**
+  1. **Frame-1 crash (`Logic::AI houses`, `SIGSEGV`, `fault=0x116c`, `pc=libmain.so+0xb229d4`):** Symbolized via unstripped `libmain.so` (CI `51820961293`) to `HouseClass::Can_Make_Money()` calling `Get_First_Ownable(Rule->BaseUnit)->HeapID` with a `NULL` pointer. Also audited `HouseClass::Get_First_Ownable` / `FirstBuildableFromArray` (`1 << -1` UB when `ParentCountry` is unset, missing `RequiredHouses`/`ForbiddenHouses` checks in `Get_First_Ownable`) and all remaining unguarded dereferences across `house.cpp`, `scenario.cpp`, and `multiplayer.cpp`.
+  2. **Cross-faction starting units:** Both `MultiplayerGameMode::GenerateStartingUnits` (`multiplayer.cpp`, Skirmish path) and `Create_Units` (`scenario.cpp`) checked only `Ownable & mask` and ignored Ares `[Country] StartInMultiplayer.Types=` plus `RequiredHouses`/`ForbiddenHouses`, causing subfactions (e.g. China) to spawn other countries' and dummy units.
+  3. **`MISSING:'NOSTR:'` / `MISSING:''` strings:** RotE `rulesmd.ini` contains 516 `NOSTR:` entries (Ares literal-text prefix); without `NOSTR:` and empty-label handling, `StringTable::LoadString` formatted them as `MISSING:'NOSTR:...'` / `MISSING:''`.
+  4. **`[GenericPrerequisites]` overflow:** `yr_mod_prereq.cpp` capped `kMaxGroups` at `70` (6 built-ins + 64 custom); mods with >64 custom groups (RotE has 69) silently dropped the trailing groups.
+  5. **Submenu / Skirmish / remaining button theming:** Non-sidebar dialogs (Skirmish, Options, Load Game, Campaign) rendered over dimmed `mainmenubg.png` without using each mod's `gamelobbybg.png` / `optionsbg.png`, unmapped native buttons (`Single Player`, `Play Red Alert 2`) retained harsh stock Yuri crimson, and submenus lacked mod-accent framing and themed `Back` button art.
+- **Changes (100% generic, zero mod hardcoding, GPL-3.0 safe):**
+  - **Engine crash & faction-accuracy fixes (`yr/fixups.json`, `yr/glue/yr_mod_country.cpp`, `yr/glue/yr_mod_country_helpers.hpp`, `yr/glue/yr_mod_prereq.cpp`, `yr/glue/yr_ext_engine.cpp`):**
+    - NULL-guarded `BaseUnit`, `HarvesterUnit`, `BuildWeapons`, `BuildRefinery`, `Shipyard`, and `ConcreteWalls` in `HouseClass::Can_Make_Money`, `AI_Raise_Money`, `Find_Build_Location`, `AI_Base_Construction`, `Create_Units`, and `MultiplayerGameMode::SpawnBaseUnits`.
+    - Hardened `HouseClass::FirstBuildableFromArray` and `HouseClass::Get_First_Ownable` to avoid `1 << -1` UB, include both `ParentCountry` and self house bits, and enforce `RequiredHouses`/`ForbiddenHouses` on MCV/harvester selection.
+    - Parsed Ares `[Country] StartInMultiplayer.Types=` (with `ParentCountry` inheritance) and implemented `Yr_Mod_Country_Populate_Start_Pool`, wired into both `MultiplayerGameMode::GenerateStartingUnits` (`src/multiplayer.cpp`) and `Create_Units` (`src/scenario.cpp`), with fallback `RequiredHouses`/`ForbiddenHouses` filtering, empty-infantry-pool guard, and zero-cost infinite-loop guard.
+    - Added clean-room Ares `NOSTR:` prefix and active-mod empty-label (`""`) handling in `YR_Ext_Mod_String_LoadString` (`yr/glue/yr_ext_engine.cpp`).
+    - Raised `yr_mod_prereq.cpp` limits (`kMaxGroups: 70 -> 512`, `kMaxMembers: 32 -> 64`, `kMaxAlts: 16 -> 32`).
+  - **Generic Lobby / Skirmish / Submenu UI Theming (`port/include/ra2port/mod_menu_theme.hpp`, `port/src/mod_menu_theme.cpp`, `platform/sdl/host.cpp`):**
+    - Added `candidate_lobby_bg_paths` and `ra2port_mod_lobby_bg_path()` resolving each mod's `gamelobbybg.png` / `skirmishbg.png` / `optionsbg.png` (with `Resources/*` discovery fallback).
+    - Rendered mod lobby wallpaper behind Skirmish/Options/Load/Campaign dialogs, added a 2 px mod-`ForeColor` accent frame around the 800×600 dialog card (`draw_mod_submenu_chrome`), and skinned the right-column `Back` (`0x686`) button with each mod's `BTN_BACK` PNG when present.
+    - Cohesively neutral-tinted and mod-accent-framed unmapped Main Menu buttons (`Single Player`, `Play Red Alert 2`) on custom-button sidebars, and added a 2 px `ForeColor` sidebar edge accent for blank-frame themes (e.g. Mental Omega).
+  - **Tests (`tests/yr_mod_country_helpers_test.cpp`, `tests/mod_menu_theme_test.cpp`):**
+    - Added unit tests for `split_csv_tokens` and `candidate_lobby_bg_paths`.
+- **Verification:**
+  - `python tools/preflight.py --python`: `preflight: ok`.
+  - `python yr/tools/check_fixups.py`: exit 0 (all 13 new Wave 29 rows matched cleanly `ok 1`).
+  - Android CI (`arm64`, `combined`, `apk`): pending push.
 

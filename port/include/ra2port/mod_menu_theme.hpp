@@ -176,6 +176,24 @@ inline std::vector<std::string> candidate_loading_paths(const std::string &theme
     return out;
 }
 
+// Returns relative paths (from mod root) to search in priority order for lobby/skirmish/submenu backgrounds.
+inline std::vector<std::string> candidate_lobby_bg_paths(const std::string &theme_folder)
+{
+    std::vector<std::string> out;
+    std::string folder = normalize_rel_slashes(theme_folder);
+    if (!folder.empty() && folder.find("..") == std::string::npos) {
+        out.push_back("Resources/" + folder + "/gamelobbybg.png");
+        out.push_back("Resources/" + folder + "/MainMenu/gamelobbybg.png");
+        out.push_back("Resources/" + folder + "/skirmishbg.png");
+        out.push_back("Resources/" + folder + "/optionsbg.png");
+    }
+    out.push_back("Resources/gamelobbybg.png");
+    out.push_back("Resources/MainMenu/gamelobbybg.png");
+    out.push_back("Resources/skirmishbg.png");
+    out.push_back("Resources/optionsbg.png");
+    return out;
+}
+
 // Returns true when bytes starts with the 8-byte PNG signature.
 inline bool is_valid_png_header(const unsigned char *bytes, size_t len)
 {
@@ -325,6 +343,7 @@ inline int map_yr_button_to_menu_kind(int ctrl_id, bool is_main_menu)
 }  // namespace ra2port
 
 extern "C" char const *ra2port_mod_menu_bg_path(void);
+extern "C" char const *ra2port_mod_lobby_bg_path(void);
 extern "C" char const *ra2port_mod_loading_bg_path(void);
 extern "C" int ra2port_mod_menu_accent_rgb(unsigned char *r, unsigned char *g, unsigned char *b);
 extern "C" char const *ra2port_mod_menu_button_path(int kind, int hovered);
