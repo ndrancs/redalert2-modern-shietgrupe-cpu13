@@ -1,0 +1,892 @@
+# The arm64 Android build (NDK clang): configure and build ra2-native for arm64-v8a on a Linux runner.
+# The heavy work (the whole engine, the generated units and the link closure) runs here, never on the
+# development machine. Downloads (SDL3, llvm-mingw's Win32 headers) are cached between runs.
+name: local
+
+on:
+  push:
+    branches: [android-port, android-upstream-next, 'wave/**']
+    # A docs-only change builds nothing (PLAN2.md P0: no wasted APK runs).
+    paths-ignore: ['**/*.md', 'docs/**']
+  pull_request:
+    paths: ['platform/android/**', 'ra2/**', 'port/**', 'tools/**', 'CMakeLists.txt', '.github/workflows/local.yml']
+  workflow_dispatch:
+    inputs:
+      build_ares_apk:
+        description: 'Assemble and privately deliver Ares+Phobos APK to RA2ModernFiles (no public artifacts/caches)'
+        required: false
+        type: boolean
+        default: false
+      ares_revision:
+        description: 'ra2yr-ares commit (full 40-hex SHA)'
+        required: false
+        type: string
+        default: '2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295'
+
+concurrency:
+  group: android-${{ github.ref }}-${{ inputs.build_ares_apk == true && 'ares-apk' || 'ci' }}
+  cancel-in-progress: ${{ inputs.build_ares_apk != true }}
+
+jobs:
+  arm64:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.build_ares_apk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install NDK
+        run: |
+          # The runner image already has the Android SDK (ANDROID_HOME); setup-android@v3
+          # fails on it because the old `tools` package no longer exists, and it is what
+          # puts sdkmanager on PATH, so call it where the image keeps it.
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" > /dev/null
+
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          # Only the mingw-w64 headers are read (yr_sdk.py rewrites them); the compiler is the NDK's.
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+
+      # The fast preflight: fixups, tracker and matrix consistency before
+      # anything expensive (tools/preflight.py).
+      - name: Preflight (fixups, tracker, matrix)
+        run: python3 -B tools/preflight.py --python
+      - name: Host regression tests
+        run: python3 -B tools/preflight.py --host
+      - name: Extension tests under ASan and UBSan
+        run: python3 -B tools/preflight.py --san
+
+      # The launcher's mod list has its own reader (ModsCatalog.java, a mirror of
+      # platform/sdl/mod_catalog.hpp): the same rules, checked here with javac/java.
+      - name: Host regression test (launcher mod list)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mods_java"
+          javac -d "$RUNNER_TEMP/mods_java" \
+            android/app/src/main/java/io/github/ra2native/RA2/ModsCatalog.java \
+            android/app/src/main/java/io/github/ra2native/RA2/ModShellConfig.java \
+            android/app/src/main/java/io/github/ra2native/RA2/DiagnosticBundle.java \
+            tests/ModsCatalogTest.java tests/ModShellConfigTest.java tests/DiagnosticBundleTest.java
+          java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.ModsCatalogTest
+          java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.ModShellConfigTest
+          java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.DiagnosticBundleTest
+
+      - name: ccache
+        run: |
+          command -v ccache > /dev/null || sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          # The environment override survives the cache restore (a restored
+          # ccache.conf would otherwise set its own limit again). The compiler
+          # is checked by content, not mtime: the NDK is reinstalled on every
+          # runner, and an mtime check would invalidate every cached object.
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          ccache --max-size=2G
+      - name: Cache ccache
+        id: ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-arm64-${{ env.NDK_VERSION }}-
+      - name: Reset ccache run statistics
+        run: ccache --zero-stats
+      - name: Configure (arm64-v8a, android-24)
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          # ra2_probe.py reads RA2_LLVM_MINGW from the environment (build.sh exports it), not the CMake cache.
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cmake -S . -B build/android -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+            -DRA2_LLVM_MINGW="$RA2_LLVM_MINGW"
+
+      - name: Build ra2-native
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
+          # What the closure will use, and with which sysroot/API (readable from the artifact below).
+          grep -E '^CMAKE_(NM|CXX_COMPILER|SYSROOT|SYSTEM_VERSION):' build/android/CMakeCache.txt | tee build-log.txt || true
+          set +e
+          cmake --build build/android --target ra2-native -j 4 2>&1 | tee -a build-log.txt
+          exit ${PIPESTATUS[0]}
+
+      # Restore on every branch, save only after a successful integration build.
+      # Saving before compilation produced empty cache snapshots.
+      - name: Save ccache
+        if: (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next') && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-arm64-${{ env.NDK_VERSION }}-${{ github.sha }}
+
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
+
+      - name: Upload the build log
+        if: always() && github.ref == 'refs/heads/android-port'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: build-log.txt
+          if-no-files-found: warn
+
+      - name: Upload the binary and the closure report
+        if: always() && github.ref == 'refs/heads/android-port'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ra2-native-android-arm64
+          path: |
+            build/android/libmain.so
+            build/android/gen/link_closure.json
+            build/android/gen/rb_data_report.json
+            build/android/gen/rb_unsourced_initialised.tsv
+            build/android/CMakeFiles/CMakeOutput.log
+          if-no-files-found: warn
+
+
+
+  # The APK around the native library: SDL3's activity (from the SDL source tree) and libmain.so.
+  apk:
+    needs: arm64
+    if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install NDK and CMake
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.30.5" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # The wrapper jar is SDL's own android-project one (copied from the SDL source tree),
+          # not a downloaded blob: it is not in Gradle's checksum database.
+          validate-wrappers: false
+          # The dependency and build caches are restored and saved by this action; the
+          # cleanup keeps them from growing past the repository's cache quota.
+          gradle-home-cache-cleanup: true
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+      - name: ccache
+        run: |
+          command -v ccache > /dev/null || sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          # One controlled config, outside the restored cache directory: a
+          # restored ccache.conf must never override it. Paths are made
+          # workspace-relative so the apk and combined build directories hash
+          # alike, and objects are compressed to fit more of them in 2 GB.
+          printf '%s\n' \
+            'max_size = 2G' \
+            'compiler_check = content' \
+            "base_dir = $GITHUB_WORKSPACE" \
+            'hash_dir = false' \
+            'compression = true' > "$RUNNER_TEMP/ccache-ci.conf"
+          echo "CCACHE_CONFIGPATH=$RUNNER_TEMP/ccache-ci.conf" >> "$GITHUB_ENV"
+      - name: Cache ccache
+        id: ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}-apk
+          restore-keys: ccache-combined-${{ env.NDK_VERSION }}-
+      - name: Restore protected debug signing key
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_DEBUG_KEYSTORE_B64" || { echo "ANDROID_DEBUG_KEYSTORE_B64 is not configured"; exit 1; }
+          umask 077
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 --decode > android/app/debug.keystore
+          test -s android/app/debug.keystore
+      - name: assembleDebug
+        run: |
+          set -euo pipefail
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cd android
+          chmod +x gradlew
+          # A verified transient download error (Maven Central rate limits or
+          # resets) is retried, bounded; a deterministic failure is not.
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew assembleDebug -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" -Pccache --build-cache --no-daemon 2>&1 | tee gradle-log.txt
+            code=${PIPESTATUS[0]}
+            set -e
+            if [ "$code" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -lt 3 ] && grep -Eq 'status code (429|5[0-9][0-9])|Connection reset|Read timed out|Timeout' gradle-log.txt; then
+              echo "a transient dependency download failed (attempt $attempt); retrying in $((attempt * 30))s"
+              sleep $((attempt * 30))
+              continue
+            fi
+            exit "$code"
+          done
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
+
+      # An APK success is not combined-engine success: the packaged entry library must
+      # be the combined one (both games), not the standalone RA2 library.
+      - name: Verify the packaged libmain.so is the combined library
+        run: |
+          set -euo pipefail
+          lib=$(find android/app/build/intermediates/cxx -name libmain.so | head -1)
+          echo "entry library: $lib"
+          strings "$lib" | grep -F "Yuri's Revenge" > /dev/null   # one_game.cpp's game_name, only in the combined host
+          strings "$lib" | grep -F "Red Alert 2" > /dev/null
+          echo "the packaged libmain.so carries both games"
+          # The JVM resolves RA2Activity's native methods by name; a symbol the
+          # linker dropped aborts the call with UnsatisfiedLinkError (the folder
+          # import crash in the B13 device diagnostics). Write to a file first so
+          # grep -q closing the pipe early cannot make llvm-nm fail under pipefail (exit 74).
+          nm="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          echo "nm: $nm"
+          syms="$RUNNER_TEMP/libmain-dynsyms.txt"
+          "$nm" -D --defined-only "$lib" > "$syms"
+          grep 'Java_io_github_ra2native_RA2_RA2Activity_nativeFolderChosen' "$syms"
+          echo "the packaged libmain.so exports the launcher's JNI entry point"
+      # The launcher's capability fields must agree with the native build: the same
+      # Gradle `extDir` input configures CMake and BuildConfig (PLANTOMODS M0.1).
+      - name: Verify the launcher capability descriptor
+        run: |
+          set -euo pipefail
+          bc=$(find android/app/build/generated/source/buildConfig -name BuildConfig.java | head -1)
+          echo "BuildConfig: $bc"
+          grep -q 'public static final boolean RA2_PHOBOS = true;' "$bc"
+          grep -q 'public static final boolean RA2_ARES = false;' "$bc"
+          grep -q 'public static final String RA2_BUILD_MODE = "phobos";' "$bc"
+          echo "the launcher descriptor matches the standard native capabilities"
+      - name: Verify APK package API and ABI
+        run: |
+          set -euo pipefail
+          apk=$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
+          badging=$("$aapt" dump badging "$apk")
+          printf '%s\n' "$badging" | grep -q "package: name='io.github.ra2native.RA2'"
+          printf '%s\n' "$badging" | grep -q "sdkVersion:'24'"
+          printf '%s\n' "$badging" | grep -q "native-code: 'arm64-v8a'"
+          echo "APK targets Android 7.0+ (including Android 10+) and arm64-v8a"
+      - name: Upload the Gradle log
+        if: always() && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next')
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-gradle-log
+          path: android/gradle-log.txt
+          if-no-files-found: warn
+      # Every APK is private (PLAN2.md section 0): it goes to RA2ModernFiles,
+      # never to a public artifact. The token is in this step's environment only,
+      # and the delivery is claimed only after the asset is read back and hashed.
+      - name: Upload the APK to the private repository
+        if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next'
+        env:
+          GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=ndrancs/RA2ModernFiles
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          # The asset is named by the mode the APK really is (BuildConfig, from
+          # the same Gradle i[]nput as the native build), never "vanilla" for a
+          # Phobos-capable build (PLANTOMODS M5).
+          bc=$(find android/app/build/generated/source/buildConfig -name BuildConfig.java | head -1)
+          mode=$(sed -n 's/.*RA2_BUILD_MODE = "\([^"]*\)".*/\1/p' "$bc")
+          case "$mode" in
+            vanilla|phobos|ares_phobos) ;;
+            *) echo "unexpected build mode '$mode'"; exit 1 ;;
+          esac
+          # The file name spells the mode the way the release assets do
+          # (ares_phobos -> ares-phobos); phobos and vanilla are unchanged.
+          label=${mode//_/-}
+          name="RA2Native-$label-${GITHUB_SHA:0:12}.apk"
+          cp "$apk" "$RUNNER_TEMP/$name"    # the asset name is the file name ('#' only sets a label)
+          apk="$RUNNER_TEMP/$name"
+          manifest="$RUNNER_TEMP/$name.manifest.txt"
+          {
+            echo "commit $GITHUB_SHA"
+            echo "configuration $mode"
+            echo "run $GITHUB_RUN_ID"
+            echo "apk $name"
+            echo "sha256 $(sha256sum "$apk" | cut -d' ' -f1)"
+          } > "$manifest"
+          if ! gh release view nightly --repo "$repo" > /dev/null 2>&1; then
+            gh release create nightly --repo "$repo" --prerelease --title nightly \
+              --notes "Rolling private candidate builds. Never public."
+          fi
+          gh release upload nightly "$apk#$name" "$manifest" --repo "$repo" --clobber
+          # Read back: only a downloaded asset with the recorded hash counts.
+          dir="$RUNNER_TEMP/readback"
+          rm -rf "$dir"; mkdir -p "$dir"
+          gh release download nightly --repo "$repo" --pattern "$name" --dir "$dir"
+          expected=$(sed -n 's/^sha256 //p' "$manifest")
+          actual=$(sha256sum "$dir/$name" | cut -d' ' -f1)
+          if [ "$expected" != "$actual" ]; then
+            echo "the private upload read back a different APK"
+            exit 1
+          fi
+          echo "APK delivered privately: $name ($actual)"
+      - name: Stage the Phobos-only integration APK
+        if: github.ref == 'refs/heads/android-upstream-next'
+        run: |
+          set -euo pipefail
+          apk=$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk"
+          bc=$(find android/app/build/generated/source/buildConfig -name BuildConfig.java | head -1)
+          mode=$(sed -n 's/.*RA2_BUILD_MODE = "\([^"]*\)".*/\1/p' "$bc")
+          test "$mode" = phobos
+          name="RA2Native-phobos-${GITHUB_SHA:0:12}.apk"
+          cp "$apk" "$RUNNER_TEMP/$name"
+          {
+            echo "commit $GITHUB_SHA"
+            echo "configuration $mode"
+            echo "run $GITHUB_RUN_ID"
+            echo "apk $name"
+            echo "sha256 $(sha256sum "$RUNNER_TEMP/$name" | cut -d' ' -f1)"
+          } > "$RUNNER_TEMP/$name.manifest.txt"
+      - name: Upload the Phobos-only integration APK artifact
+        if: github.ref == 'refs/heads/android-upstream-next'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA2Native-phobos-candidate-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/RA2Native-phobos-*.apk
+            ${{ runner.temp }}/RA2Native-phobos-*.manifest.txt
+          if-no-files-found: error
+          retention-days: 30
+      # The exact unstripped library of the APK's build: the addresses in a device log are
+      # symbolicated with it (llvm-addr2line / llvm-symbolizer, same code layout as the APK's).
+      - name: List the native libraries
+        if: always()
+        run: find android/app/.cxx android/app/build/intermediates/cxx -name '*.so' -exec ls -l {} + 2>/dev/null || true
+      - name: Upload the unstripped native libraries
+        if: always() && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next')
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA2Native-debug-unstripped
+          path: |
+            android/app/.cxx/*/*/arm64-v8a/*.so
+            android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/*.so
+          if-no-files-found: warn
+
+  # Ares-derived build outputs are restricted to the separate private workflow.
+  # Keep this legacy compile lane disabled: its public Actions artifacts would expose
+  # an Ares-linked library even though it does not package an APK.
+  ares-phobos:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+      ARES_REVISION: 2bbe99de90dd6c4c72bf6d7f5cc3baa97b51b295
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the Ares extension at its pinned revision
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/ra2yr-ares"
+          cd "$RUNNER_TEMP/ra2yr-ares"
+          git remote add origin https://github.com/lastowl/ra2yr-ares
+          git fetch -q --depth 1 origin "$ARES_REVISION"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ARES_REVISION"
+          echo "Ares extension: $ARES_REVISION"
+      # The shared seams (yr/glue/yr_ext_seam.cpp) own ten source locations that
+      # the extension also edits. yr/ext_overlap.json pins those rows by index and
+      # by this fixups.json's SHA-256; the check fails fast if the pin is stale.
+      - name: Verify the shared seam ownership
+        run: python3 yr/tools/check_fixup_overlap.py "$RUNNER_TEMP/ra2yr-ares/fixups.json"
+      - name: Install NDK
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" > /dev/null
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+      # The same fast preflight, with the pinned Ares tree for the overlap check.
+      - name: Preflight (fixups, Ares overlap, tracker, matrix)
+        run: python3 -B tools/preflight.py --python --ares-fixups "$RUNNER_TEMP/ra2yr-ares/fixups.json"
+      - name: Configure (Ares+Phobos, combined, arm64-v8a)
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cmake -S . -B build/android-ares -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+            -DRA2_LLVM_MINGW="$RA2_LLVM_MINGW" \
+            -DRA2_NATIVE_YR=ON -DRA2_NATIVE_COMBINED=ON -DRA2_NATIVE_ONE_EXECUTABLE=ON \
+            -DRA2_YR_EXTENSION="$RUNNER_TEMP/ra2yr-ares"
+      - name: Build the Ares+Phobos combined library
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
+          cmake --build build/android-ares --target ra2yr-one -j 4
+      # The capability contract agreed with the configured build (PLANTOMODS M0.1):
+      # the YR host objects really compiled with both layers, and Ares's definition
+      # reached them (the combined host previously missed RA2_EXT_DEFINITIONS).
+      - name: Verify the Ares+Phobos capability definitions
+        run: |
+          set -euo pipefail
+          test -f build/android-ares/libmain.so
+          grep -q 'RA2_CAP_ARES=1' build/android-ares/build.ninja
+          grep -q 'RA2_CAP_PHOBOS=1' build/android-ares/build.ninja
+          grep -q 'RA2_HAVE_ARES=1' build/android-ares/build.ninja
+          echo "the Ares+Phobos build carries both capability definitions"
+      # Each shared seam reached the generated units exactly once, with the
+      # extension's duplicate row left out (PLANTOMODS M1).
+      - name: Verify the shared seams in the generated units
+        run: |
+          set -euo pipefail
+          gen=build/android-ares/gen-yr
+          test "$(grep -c 'YR_Ext_Techno_AI_Tick(this);' "$gen/units/techno.cpp")" = 1
+          test "$(grep -c 'YR_Ext_Warhead_Multiplier(' "$gen/units/techno.cpp")" -ge 5
+          test "$(grep -c 'YR_Ext_Warhead_Multiplier(warhead, armor)' "$gen/units/combat.cpp")" = 1
+          test "$(grep -c 'ares::attach_update(this);' "$gen/units/techno.cpp")" = 0
+          test "$(grep -c 'ares::convert_amphibious(this);' "$gen/units/techno.cpp")" = 0
+          test "$(grep -c 'if (buffer == NULL) {' "$gen/units/xsurface.cpp")" -ge 1
+          echo "the shared seams are the single owner of their source locations"
+
+  # The combined RA2 + YR app (PLAN.md A01): its own lane, so a combined failure is a
+  # failed check of this job rather than a suppressed step of the RA2 build.
+  combined:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.build_ares_apk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NDK
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" > /dev/null
+      - name: Cache the toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+      - name: Fetch SDL3 and llvm-mingw's headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+      - name: ccache
+        run: |
+          command -v ccache > /dev/null || sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          printf '%s\n' \
+            'max_size = 2G' \
+            'compiler_check = content' \
+            "base_dir = $GITHUB_WORKSPACE" \
+            'hash_dir = false' \
+            'compression = true' > "$RUNNER_TEMP/ccache-ci.conf"
+          echo "CCACHE_CONFIGPATH=$RUNNER_TEMP/ccache-ci.conf" >> "$GITHUB_ENV"
+      - name: Cache ccache
+        # Restore only: the apk lane is the single writer of this namespace.
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-combined-${{ env.NDK_VERSION }}-${{ github.sha }}-combined
+          restore-keys: ccache-combined-${{ env.NDK_VERSION }}-
+      # The fast preflight before the expensive combined build.
+      - name: Preflight (fixups, tracker, matrix)
+        run: python3 -B tools/preflight.py --python
+      - name: Configure (YR + combined + one executable, arm64-v8a)
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cmake -S . -B build/android-combined -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DANDROID_STL=c++_shared \
+            -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DRA2_SDL_SOURCE="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+            -DRA2_LLVM_MINGW="$RA2_LLVM_MINGW" \
+            -DRA2_NATIVE_YR=ON -DRA2_NATIVE_COMBINED=ON -DRA2_NATIVE_ONE_EXECUTABLE=ON 2>&1 | tee combined-log.txt
+      - name: Build the combined library
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export RA2_NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          export RA2_CXXFILT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-cxxfilt"
+          cmake --build build/android-combined --target ra2yr-one -j 4 2>&1 | tee -a combined-log.txt
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats || true
+      # The standard combined build has Phobos and no Ares; the launcher's BuildConfig
+      # states the same facts from the same Gradle extension input (PLANTOMODS M0.1).
+      - name: Verify the standard capability definitions
+        run: |
+          set -euo pipefail
+          test -f build/android-combined/libmain.so
+          grep -q 'RA2_CAP_PHOBOS=1' build/android-combined/build.ninja
+          if grep -q 'RA2_CAP_ARES=1' build/android-combined/build.ninja; then
+            echo "a standard build advertised Ares"; exit 1
+          fi
+          echo "the standard combined build carries Phobos only"
+      - name: Upload the combined log
+        if: always() && github.ref == 'refs/heads/android-port'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-combined-log
+          path: combined-log.txt
+          if-no-files-found: warn
+      - name: Upload the combined library
+        if: always() && github.ref == 'refs/heads/android-port'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-combined-unstripped
+          path: |
+            build/android-combined/libmain.so
+            build/android-combined/libyr-native.so
+            build/android-combined/ra2-engine-one.o
+            build/android-combined/gen-yr/yr_original_data.json
+            build/android-combined/gen-yr/aliases.tsv
+            build/android-combined/ra2-engine-one.o.local
+            build/android-combined/yr-engine-one.o
+            build/android-combined/yr-engine-one.o.local
+            build/android-combined/gen-yr/link_closure.json
+            build/android-combined/gen-yr/link_closure.c
+            build/android-combined/gen/link_closure.json
+            build/android-combined/gen/link_closure.c
+          if-no-files-found: warn
+
+  # Private Ares+Phobos APK lane (workflow_dispatch only, PLAN2.md §3.1):
+  # - runs only when explicitly dispatched with build_ares_apk=true;
+  # - NO ccache or Gradle cache saved for Ares-derived outputs;
+  # - ZERO public workflow artifacts;
+  # - delivers signed, verified APK + receipt strictly to shietgrupe-cpu13/RA2ModernFiles.
+  ares-apk:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_ares_apk && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    env:
+      PRIVATE_REPOSITORY: ndrancs/RA2ModernFiles
+      NDK_VERSION: 27.2.12479018
+      SDL_VERSION: 3.4.2
+      SDL_SHA256: ef39a2e3f9a8a78296c40da701967dd1b0d0d6e267e483863ce70f8a03b4050c
+      LLVM_MINGW: llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64
+      EXPECTED_SIGNER_SHA256: f511ff32e75cf345a415254a1a4596f04693ce438f143c696698a15ce1219e6a
+      PHOBOS_REVISION: 6878a4949cc54e19cf998b7b7656091779485d0f
+    steps:
+      - name: Validate dispatch pin
+        env:
+          ARES_REVISION: ${{ inputs.ares_revision }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ARES_REVISION" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::ares_revision must be a full 40-hex commit SHA"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch Ares extension at pinned revision
+        env:
+          ARES_REVISION: ${{ inputs.ares_revision }}
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/ra2yr-ares"
+          cd "$RUNNER_TEMP/ra2yr-ares"
+          git remote add origin https://github.com/lastowl/ra2yr-ares
+          git fetch -q --depth 1 origin "$ARES_REVISION"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ARES_REVISION"
+          echo "Ares pin verified: $ARES_REVISION"
+      - name: Verify shared seam ownership
+        run: python3 yr/tools/check_fixup_overlap.py "$RUNNER_TEMP/ra2yr-ares/fixups.json"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install NDK and CMake
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "ndk;$NDK_VERSION" "cmake;3.30.5" > /dev/null
+      - name: Cache toolchain sources
+        uses: actions/cache@v4
+        with:
+          path: ~/ra2-toolchains
+          key: android-toolchains-${{ env.SDL_VERSION }}-${{ env.LLVM_MINGW }}
+      - name: Fetch SDL3 and llvm-mingw headers
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ra2-toolchains" && cd "$HOME/ra2-toolchains"
+          if [ ! -f "SDL3-$SDL_VERSION.tar.gz" ]; then
+            curl -fL -o "SDL3-$SDL_VERSION.tar.gz" \
+              "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
+          fi
+          echo "$SDL_SHA256  SDL3-$SDL_VERSION.tar.gz" | sha256sum -c -
+          [ -d "SDL3-$SDL_VERSION" ] || tar xzf "SDL3-$SDL_VERSION.tar.gz"
+          if [ ! -d "$LLVM_MINGW" ]; then
+            curl -fL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/$LLVM_MINGW.tar.xz" | tar xJ
+          fi
+      - name: Restore protected debug signing key
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_DEBUG_KEYSTORE_B64" || { echo "ANDROID_DEBUG_KEYSTORE_B64 is not configured"; exit 1; }
+          umask 077
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 --decode > android/app/debug.keystore
+          test -s android/app/debug.keystore
+      - name: Assemble Ares+Phobos APK
+        env:
+          ARES_DIR: ${{ runner.temp }}/ra2yr-ares
+        run: |
+          set -euo pipefail
+          export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
+          cd android
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew assembleAresDebug \
+              -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
+              -PextDir="$ARES_DIR" \
+              -PbuildSha="${GITHUB_SHA:0:12}" \
+              --no-daemon > "$RUNNER_TEMP/gradle-ares.log" 2>&1
+            code=$?
+            set -e
+            if [ "$code" -eq 0 ]; then
+              echo "Gradle assembleAresDebug succeeded"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -Eq 'status code (429|5[0-9][0-9])|Connection reset|Read timed out|Timeout' "$RUNNER_TEMP/gradle-ares.log"; then
+              echo "transient Gradle download error (attempt $attempt); retrying in $((attempt * 30))s"
+              sleep $((attempt * 30))
+              continue
+            fi
+            echo "Gradle assembleAresDebug failed (exit $code)"
+            tail -n 40 "$RUNNER_TEMP/gradle-ares.log" | sed -E 's/gh[pousr]_[A-Za-z0-9_]+/[REDACTED]/g'
+            exit "$code"
+          done
+      - name: Verify packaged APK
+        run: |
+          set -euo pipefail
+          apk=$(ls android/app/build/outputs/apk/aresDebug/*.apk | head -1)
+          test -n "$apk"
+          expected="RA2Native-ares-phobos-${GITHUB_SHA:0:12}.apk"
+          echo "checking APK: $(basename "$apk") (expected $expected)"
+          test "$(basename "$apk")" = "$expected"
+          echo "APK_PATH=$apk" >> "$GITHUB_ENV"
+
+          bc=$(find android/app/build/generated/source/buildConfig/aresDebug -name BuildConfig.java | head -1)
+          echo "checking BuildConfig: $bc"
+          grep -q 'public static final boolean RA2_ARES = true;' "$bc"
+          grep -q 'public static final boolean RA2_PHOBOS = true;' "$bc"
+          grep -q 'public static final String RA2_BUILD_MODE = "ares_phobos";' "$bc"
+          grep -q 'public static final String APPLICATION_ID = "io.github.ra2native.RA2.ares";' "$bc"
+
+          unzip -p "$apk" lib/arm64-v8a/libmain.so > "$RUNNER_TEMP/libmain.so"
+          test -s "$RUNNER_TEMP/libmain.so"
+          strings "$RUNNER_TEMP/libmain.so" > "$RUNNER_TEMP/libmain.strings"
+          grep -q "Yuri's Revenge" "$RUNNER_TEMP/libmain.strings"
+          grep -q "Red Alert 2" "$RUNNER_TEMP/libmain.strings"
+          rm -f "$RUNNER_TEMP/libmain.strings"
+
+          ninja=$(find android/app/.cxx -name build.ninja | head -1)
+          echo "checking ninja: $ninja"
+          grep -q 'RA2_CAP_ARES=1' "$ninja"
+          grep -q 'RA2_CAP_PHOBOS=1' "$ninja"
+          echo "ninja capabilities ok"
+
+          zipalign=$(ls "$ANDROID_HOME"/build-tools/*/zipalign | tail -1)
+          "$zipalign" -c 4 "$apk"
+          echo "zipalign 4-byte ok"
+          if "$zipalign" -c -P 16 4 "$apk"; then
+            echo "zipalign 16KB page alignment ok"
+          else
+            echo "note: debug APK ZIP entries are 4-byte aligned (ELF LOAD segments use 16KB via ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON)"
+          fi
+
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          certs=$("$apksigner" verify --print-certs "$apk" 2>&1)
+          signer=$(printf '%s\n' "$certs" | sed -n 's/.*SHA-256 digest:[[:space:]]*//Ip' | tr -d ':\r ' | tr 'A-F' 'a-f' | head -n 1)
+          echo "signer: $signer"
+          if [ -z "$signer" ]; then
+            echo "apksigner output:"
+            printf '%s\n' "$certs"
+            exit 1
+          fi
+          if [ "$signer" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::APK signer mismatch ($signer != $EXPECTED_SIGNER_SHA256)"
+            exit 1
+          fi
+          echo "SIGNER_SHA256=$signer" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
+          package_info=$("$aapt" dump badging "$apk" | grep -m1 '^package:')
+          version_code=$(printf '%s\n' "$package_info" | grep -o "versionCode='[^']*'" | cut -d "'" -f 2)
+          version_name=$(printf '%s\n' "$package_info" | grep -o "versionName='[^']*'" | cut -d "'" -f 2)
+          if [ -z "$version_code" ] || [ -z "$version_name" ]; then
+            echo "could not read version metadata from packaged APK"
+            exit 1
+          fi
+          echo "APK version: $version_code ($version_name)"
+          echo "APK_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "APK_VERSION_NAME=$version_name" >> "$GITHUB_ENV"
+          echo "APK verified: $expected"
+      - name: Deliver APK privately to RA2ModernFiles
+        env:
+          GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
+          TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
+          ARES_REVISION: ${{ inputs.ares_revision }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then echo "PRIVATE_WRITE: token absent"; exit 1; fi
+          repo=$PRIVATE_REPOSITORY
+          api="https://api.github.com/repos/$repo/contents"
+          sentinel="ci/sentinel-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
+          body=$(printf 'sentinel %s/%s' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" | base64 | tr -d '\n')
+          auth=(-H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json")
+          put=$(curl -sS -X PUT "${auth[@]}" "$api/$sentinel" \
+                  -d "{\"message\":\"ci sentinel\",\"content\":\"$body\"}")
+          sha=$(printf '%s' "$put" | jq -r '.content.sha // empty')
+          got=$(curl -sS "${auth[@]}" "$api/$sentinel" | jq -r '.content // empty' | tr -d '\n')
+          if [ -z "$sha" ] || [ "$got" != "$body" ]; then
+            echo "PRIVATE_WRITE: failed"
+            exit 1
+          fi
+          curl -sS -X DELETE "${auth[@]}" "$api/$sentinel" \
+            -d "{\"message\":\"ci sentinel cleanup\",\"sha\":\"$sha\"}" > /dev/null
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "${auth[@]}" "$api/$sentinel")
+          if [ "$code" != "404" ]; then
+            echo "PRIVATE_WRITE: sentinel delete failed"
+            exit 1
+          fi
+          echo "PRIVATE_WRITE: ok"
+
+          name=$(basename "$APK_PATH")
+          receipt="$RUNNER_TEMP/$name.receipt.txt"
+          {
+            echo "mode ares_phobos"
+            echo "engine_commit $GITHUB_SHA"
+            echo "ares_revision $ARES_REVISION"
+            echo "phobos_revision $PHOBOS_REVISION"
+            echo "sdl $SDL_VERSION sha256 $SDL_SHA256"
+            echo "ndk $NDK_VERSION"
+            echo "package io.github.ra2native.RA2.ares"
+            echo "version_code $APK_VERSION_CODE"
+            echo "version_name $APK_VERSION_NAME"
+            echo "apk $name"
+            echo "sha256 $APK_SHA256"
+            echo "signer_sha256 $SIGNER_SHA256"
+            echo "run $GITHUB_RUN_ID"
+          } > "$receipt"
+
+          if ! gh release view nightly --repo "$repo" > /dev/null 2>&1; then
+            gh release create nightly --repo "$repo" --prerelease --title nightly \
+              --notes "Rolling private candidate builds. Never public."
+          fi
+          gh release upload nightly "$APK_PATH" "$receipt" --repo "$repo" --clobber
+
+          dir="$RUNNER_TEMP/readback"
+          rm -rf "$dir"; mkdir -p "$dir"
+          gh release download nightly --repo "$repo" --pattern "$name" --dir "$dir"
+          actual=$(sha256sum "$dir/$name" | cut -d' ' -f1)
+          if [ "$actual" != "$APK_SHA256" ]; then
+            echo "PRIVATE_DELIVERY: read-back hash mismatch"
+            exit 1
+          fi
+          echo "PRIVATE_DELIVERY: ok ($actual)"
