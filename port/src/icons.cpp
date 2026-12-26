@@ -16,7 +16,7 @@ namespace ra2port {
 const void *original_resource(uintptr_t type, uintptr_t name, size_t *size);
 
 namespace {
-std::mutex lock;
+std::mutex &icon_lock_() { static std::mutex *m = new std::mutex; return *m; }
 std::map<void *, std::unique_ptr<IconImage>> images;   // handle -> picture
 
 uint32_t rd16(const uint8_t *p) { return p[0] | (p[1] << 8); }
@@ -93,7 +93,7 @@ void *load_original_icon(unsigned group_id)
     const uint8_t *d = (const uint8_t *)original_resource(3, rd16(g + 6 + 14 * best + 12), &m);   // RT_ICON
     std::unique_ptr<IconImage> image(new IconImage);
     if (!d || !decode(d, m, *image)) return nullptr;
-    std::lock_guard<std::mutex> g2(lock);
+    std::lock_guard<std::mutex> g2(icon_lock_());
     void *handle = (void *)(uintptr_t)(0x7300 + group_id);   // a distinct handle per group
     images[handle] = std::move(image);
     return handle;
@@ -101,7 +101,7 @@ void *load_original_icon(unsigned group_id)
 
 const IconImage *icon_image(void *icon)
 {
-    std::lock_guard<std::mutex> g(lock);
+    std::lock_guard<std::mutex> g(icon_lock_());
     auto it = images.find(icon);
     return it == images.end() ? nullptr : it->second.get();
 }

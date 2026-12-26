@@ -193,7 +193,8 @@ int ra2port_stop_timers()
 namespace {
 struct RegValue { DWORD type; std::vector<unsigned char> data; };
 struct RegKey : HandleObject { std::string path; };
-std::mutex reg_lock;
+std::mutex &reg_lock_() { static std::mutex *m = new std::mutex; return *m; }
+#define reg_lock (reg_lock_())
 std::map<std::string, std::map<std::string, RegValue>> &registry()
 {
     static std::map<std::string, std::map<std::string, RegValue>> r;

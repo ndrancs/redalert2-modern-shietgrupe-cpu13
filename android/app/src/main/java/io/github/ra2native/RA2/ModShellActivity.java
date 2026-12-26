@@ -1,0 +1,1036 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.ra2native.RA2;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * Full-fledged CnCNet-style Mod Shell (landscape):
+ * - View 1: Mod Main Menu (mod's own mainmenubg*.png, logo, palette, and button art,
+ *   showing only supported options: Skirmish, Campaign, Load Game, Classic Menu, Exit).
+ * - View 2: Full 3-pane Skirmish Lobby (mod's own gamelobbybg.png, Game Mode filter,
+ *   searchable map list with PNG preview, player/AI slots with faction/color/start/team,
+ *   core & dynamic GameOptions.ini controls, launching directly into the match via
+ *   RA2_NATIVE_SKIRMISH_LAUNCH).
+ *
+ * 100% generic across all CnCNet/DTA mods with zero mod-name hardcoding.
+ */
+public class ModShellActivity extends Activity {
+    static final String EXTRA_MOD_DIR = "ra2_mod_dir";
+    static final String EXTRA_MOD_TITLE = "ra2_mod_title";
+
+    private static final int[] CREDIT_STEPS = {2500, 5000, 7500, 10000, 15000, 20000, 30000, 50000};
+    private static final String[] SPEED_LABELS = {"Fastest", "Faster", "Fast", "Medium", "Slow", "Slower", "Slowest"};
+    private static final String[] AI_DIFF_LABELS = {"Closed", "Easy", "Medium", "Brutal"};
+    private static final int[] AI_DIFF_CODES = {-1, 2, 1, 0}; // YR: -1=none, 2=easy, 1=normal, 0=hard
+    private static final String[] TEAM_LABELS = {"-", "A", "B", "C", "D"};
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Random rng = new Random();
+
+    private ModShellConfig cfg;
+    private String gameArg = "yr";
+    private FrameLayout root;
+    private boolean showingLobby = false;
+
+    // Decoded backgrounds cached across menu <-> lobby swaps
+    private Bitmap mainBgBmp;
+    private Bitmap lobbyBgBmp;
+    private Bitmap logoBmp;
+    private Bitmap previewBmp;
+
+    // Lobby state
+    private final List<ModShellConfig.MapEntry> filteredMaps = new ArrayList<>();
+    private ModShellConfig.MapEntry selectedMap;
+    private String selectedMode = "Standard";
+    private String mapFilter = "";
+    private LinearLayout mapListContainer;
+    private ImageView mapPreviewView;
+    private TextView mapTitleView;
+    private TextView mapMetaView;
+
+    // Slot widgets: index 0 = human, 1..7 = AI
+    private final Spinner[] diffSpinners = new Spinner[8];
+    private final Spinner[] sideSpinners = new Spinner[8];
+    private final Spinner[] colorSpinners = new Spinner[8];
+    private final Spinner[] startSpinners = new Spinner[8];
+    private final Spinner[] teamSpinners = new Spinner[8];
+    private final View[] colorSwatches = new View[8];
+    private final View[] slotRows = new View[8];
+    private EditText playerNameEdit;
+
+    // Core options
+    private Spinner creditsSpinner;
+    private Spinner unitsSpinner;
+    private Spinner speedSpinner;
+    private CheckBox cbShortGame;
+    private CheckBox cbSuperweapons;
+    private CheckBox cbMcvRepacks;
+    private CheckBox cbCrates;
+    private CheckBox cbBuildOffAlly;
+    private CheckBox cbBases;
+
+    // Dynamic mod options
+    private final Map<String, CheckBox> dynamicChecks = new LinkedHashMap<>();
+    private final Map<String, Spinner> dynamicDropdowns = new LinkedHashMap<>();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        hideSystemUi();
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF0A0D12);
+        setContentView(root);
+
+        String modDirPath = getIntent().getStringExtra(EXTRA_MOD_DIR);
+        String modTitle = getIntent().getStringExtra(EXTRA_MOD_TITLE);
+        String g = getIntent().getStringExtra(RA2Activity.EXTRA_ANDROID_GAME);
+        if ("ra2".equals(g) || "yr".equals(g)) gameArg = g;
+
+        if (modDirPath == null || modDirPath.isEmpty()) {
+            launchEngine(null, null, null);
+            finish();
+            return;
+        }
+        File modDir = new File(modDirPath);
+        if (!modDir.isDirectory()) {
+            launchEngine(null, null, null);
+            finish();
+            return;
+        }
+
+        TextView loading = new TextView(this);
+        loading.setText("Loading " + (modTitle != null && !modTitle.isEmpty() ? modTitle : modDir.getName()) + "\u2026");
+        loading.setTextColor(0xFFE8ECF0);
+        loading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        loading.setGravity(Gravity.CENTER);
+        root.addView(loading, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        new Thread(() -> {
+            ModShellConfig loaded = ModShellConfig.load(modDir, modTitle);
+            Bitmap mBg = decodeBounded(loaded.mainMenuBg, 1920);
+            Bitmap lBg = (loaded.lobbyBg != null && loaded.lobbyBg.equals(loaded.mainMenuBg))
+                    ? mBg : decodeBounded(loaded.lobbyBg, 1920);
+            Bitmap lg = decodeBounded(loaded.logoPng, 1024);
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                cfg = loaded;
+                mainBgBmp = mBg;
+                lobbyBgBmp = lBg != null ? lBg : mBg;
+                logoBmp = lg;
+                selectedMode = loaded.gameModes.get(0);
+                showMainMenu();
+            });
+        }).start();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemUi();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (showingLobby) {
+            showMainMenu();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        recyclePreview();
+        if (lobbyBgBmp != null && lobbyBgBmp != mainBgBmp) {
+            lobbyBgBmp.recycle();
+        }
+        lobbyBgBmp = null;
+        if (mainBgBmp != null) {
+            mainBgBmp.recycle();
+            mainBgBmp = null;
+        }
+        if (logoBmp != null) {
+            logoBmp.recycle();
+            logoBmp = null;
+        }
+        super.onDestroy();
+    }
+
+    private void hideSystemUi() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    private int rgb(int color24, int alpha) {
+        return (alpha << 24) | (color24 & 0xFFFFFF);
+    }
+
+    private int dp(int v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
+                getResources().getDisplayMetrics()));
+    }
+
+    private GradientDrawable panelBg(int alpha, int radiusDp, boolean accentBorder) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(rgb(cfg.bgColor, alpha));
+        d.setCornerRadius(dp(radiusDp));
+        d.setStroke(dp(accentBorder ? 2 : 1),
+                rgb(accentBorder ? cfg.windowBorderColor : cfg.panelBorderColor, accentBorder ? 220 : 155));
+        return d;
+    }
+
+    // ------------------------------------------------------------------
+    // View 1: Mod Main Menu
+    // ------------------------------------------------------------------
+
+    private void showMainMenu() {
+        showingLobby = false;
+        root.removeAllViews();
+
+        // Fullscreen mod artwork
+        if (mainBgBmp != null) {
+            ImageView bg = new ImageView(this);
+            bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bg.setImageBitmap(mainBgBmp);
+            root.addView(bg, matchParent());
+        } else {
+            root.setBackgroundColor(rgb(cfg.bgColor, 255));
+        }
+
+        // Subtle dark scrim on right side for clean contrast
+        View scrim = new View(this);
+        GradientDrawable grad = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x22000000, 0x33000000, 0x88000000});
+        scrim.setBackground(grad);
+        root.addView(scrim, matchParent());
+
+        // Top-left logo + title badge
+        LinearLayout topLeft = new LinearLayout(this);
+        topLeft.setOrientation(LinearLayout.VERTICAL);
+        topLeft.setPadding(dp(22), dp(18), dp(16), dp(12));
+        if (logoBmp != null) {
+            ImageView logo = new ImageView(this);
+            logo.setAdjustViewBounds(true);
+            logo.setMaxHeight(dp(96));
+            logo.setMaxWidth(dp(340));
+            logo.setImageBitmap(logoBmp);
+            topLeft.addView(logo);
+        } else {
+            TextView tv = new TextView(this);
+            tv.setText(cfg.title);
+            tv.setTextColor(rgb(cfg.labelColor, 255));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+            tv.setTypeface(Typeface.DEFAULT_BOLD);
+            tv.setShadowLayer(6, 0, 2, 0xCC000000);
+            topLeft.addView(tv);
+        }
+        TextView sub = new TextView(this);
+        sub.setText(cfg.maps.size() + " maps \u2022 " + cfg.sides.size() + " factions");
+        sub.setTextColor(rgb(cfg.labelColor, 200));
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sub.setShadowLayer(4, 0, 1, 0xCC000000);
+        sub.setPadding(dp(2), dp(4), 0, 0);
+        topLeft.addView(sub);
+        FrameLayout.LayoutParams tlLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START);
+        root.addView(topLeft, tlLp);
+
+        // Right-hand CnCNet-style sidebar panel (supported actions only!)
+        LinearLayout sidebar = new LinearLayout(this);
+        sidebar.setOrientation(LinearLayout.VERTICAL);
+        sidebar.setGravity(Gravity.CENTER_VERTICAL);
+        sidebar.setPadding(dp(16), dp(16), dp(16), dp(16));
+        GradientDrawable sideBg = new GradientDrawable();
+        sideBg.setColor(rgb(cfg.bgColor, 205));
+        sidebar.setBackground(sideBg);
+
+        // Accent bar along sidebar left edge
+        View accentBar = new View(this);
+        accentBar.setBackgroundColor(rgb(cfg.windowBorderColor, 210));
+
+        LinearLayout menuWrap = new LinearLayout(this);
+        menuWrap.setOrientation(LinearLayout.HORIZONTAL);
+        menuWrap.addView(accentBar, new LinearLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT));
+        menuWrap.addView(sidebar, new LinearLayout.LayoutParams(dp(226), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView header = new TextView(this);
+        header.setText(cfg.title.toUpperCase(Locale.ROOT));
+        header.setTextColor(rgb(cfg.windowBorderColor, 240));
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        header.setTypeface(Typeface.DEFAULT_BOLD);
+        header.setGravity(Gravity.CENTER);
+        header.setSingleLine(true);
+        header.setEllipsize(TextUtils.TruncateAt.END);
+        header.setPadding(0, 0, 0, dp(14));
+        sidebar.addView(header);
+
+        sidebar.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
+                v -> showSkirmishLobby()));
+        sidebar.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
+                v -> launchEngine(null, null, null)));
+        sidebar.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
+                v -> launchEngine(null, null, null)));
+        sidebar.addView(buildMenuButton("CLASSIC MENU", cfg.optionsIdle, cfg.optionsHover, false,
+                v -> launchEngine(null, null, null)));
+        sidebar.addView(buildMenuButton("EXIT", cfg.exitIdle, cfg.exitHover, false,
+                v -> finish()));
+
+        FrameLayout.LayoutParams mwLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.END);
+        root.addView(menuWrap, mwLp);
+    }
+
+    private View buildMenuButton(String label, File idlePng, File hoverPng,
+                                 boolean primary, View.OnClickListener onClick) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        lp.bottomMargin = dp(10);
+
+        if (idlePng != null) {
+            Bitmap bIdle = decodeBounded(idlePng, 512);
+            Bitmap bHover = hoverPng != null ? decodeBounded(hoverPng, 512) : bIdle;
+            if (bIdle != null) {
+                FrameLayout holder = new FrameLayout(this);
+                holder.setLayoutParams(lp);
+                holder.setBackground(panelBg(primary ? 200 : 140, 6, primary));
+                holder.setPadding(dp(8), dp(6), dp(8), dp(6));
+                holder.setClickable(true);
+                holder.setFocusable(true);
+                ImageView iv = new ImageView(this);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                StateListDrawable sld = new StateListDrawable();
+                if (bHover != null) {
+                    sld.addState(new int[]{android.R.attr.state_pressed}, new BitmapDrawable(getResources(), bHover));
+                    sld.addState(new int[]{android.R.attr.state_focused}, new BitmapDrawable(getResources(), bHover));
+                }
+                sld.addState(new int[]{}, new BitmapDrawable(getResources(), bIdle));
+                iv.setImageDrawable(sld);
+                holder.addView(iv, matchParent());
+                holder.setOnClickListener(onClick);
+                return holder;
+            }
+        }
+
+        // Blank-frame theme (e.g. Mental Omega, RA20XX, Red Resurrection) or fallback styled button.
+        TextView btn = new TextView(this);
+        btn.setLayoutParams(lp);
+        btn.setText(label);
+        btn.setTextColor(rgb(cfg.labelColor, 255));
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setGravity(Gravity.CENTER);
+        btn.setClickable(true);
+        btn.setFocusable(true);
+
+        Bitmap fIdle = decodeBounded(cfg.buttonFrameIdle, 512);
+        Bitmap fHover = decodeBounded(cfg.buttonFrameHover, 512);
+        if (fIdle != null) {
+            StateListDrawable sld = new StateListDrawable();
+            if (fHover != null) {
+                sld.addState(new int[]{android.R.attr.state_pressed}, new BitmapDrawable(getResources(), fHover));
+            }
+            sld.addState(new int[]{}, new BitmapDrawable(getResources(), fIdle));
+            btn.setBackground(sld);
+            btn.setShadowLayer(4, 0, 1, 0xDD000000);
+        } else {
+            btn.setBackground(panelBg(primary ? 235 : 195, 6, primary));
+        }
+        btn.setOnClickListener(onClick);
+        return btn;
+    }
+
+    // ------------------------------------------------------------------
+    // View 2: Full 3-Pane CnCNet-Style Skirmish Lobby
+    // ------------------------------------------------------------------
+
+    private void showSkirmishLobby() {
+        showingLobby = true;
+        root.removeAllViews();
+
+        if (lobbyBgBmp != null) {
+            ImageView bg = new ImageView(this);
+            bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bg.setImageBitmap(lobbyBgBmp);
+            root.addView(bg, matchParent());
+        } else {
+            root.setBackgroundColor(rgb(cfg.bgColor, 255));
+        }
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0x9A000000);
+        root.addView(scrim, matchParent());
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPadding(dp(12), dp(10), dp(12), dp(10));
+        root.addView(outer, matchParent());
+
+        // Header bar
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(0, 0, 0, dp(6));
+        TextView hTitle = new TextView(this);
+        hTitle.setText(cfg.title + " \u2014 Skirmish");
+        hTitle.setTextColor(rgb(cfg.windowBorderColor, 255));
+        hTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        hTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        hTitle.setSingleLine(true);
+        hTitle.setEllipsize(TextUtils.TruncateAt.END);
+        topBar.addView(hTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView modeLbl = smallLabel("Mode: ");
+        topBar.addView(modeLbl);
+        Spinner modeSpinner = styledSpinner(cfg.gameModes);
+        int mi = cfg.gameModes.indexOf(selectedMode);
+        if (mi >= 0) modeSpinner.setSelection(mi);
+        modeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                selectedMode = cfg.gameModes.get(pos);
+                refreshMapList();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {
+            }
+        });
+        topBar.addView(modeSpinner, new LinearLayout.LayoutParams(dp(150), dp(32)));
+        outer.addView(topBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 3-pane body
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        outer.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // LEFT PANE: Map search + map list (~28%)
+        LinearLayout leftPane = new LinearLayout(this);
+        leftPane.setOrientation(LinearLayout.VERTICAL);
+        leftPane.setBackground(panelBg(210, 6, false));
+        leftPane.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.28f);
+        lpLeft.rightMargin = dp(8);
+        body.addView(leftPane, lpLeft);
+
+        LinearLayout searchRow = new LinearLayout(this);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        EditText search = new EditText(this);
+        search.setHint("Search maps\u2026");
+        search.setHintTextColor(rgb(cfg.labelColor, 120));
+        search.setTextColor(rgb(cfg.labelColor, 255));
+        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        search.setSingleLine(true);
+        search.setBackground(panelBg(230, 4, false));
+        search.setPadding(dp(8), dp(4), dp(8), dp(4));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                mapFilter = s.toString().trim().toLowerCase(Locale.ROOT);
+                refreshMapList();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+        searchRow.addView(search, new LinearLayout.LayoutParams(0, dp(32), 1f));
+
+        TextView randBtn = smallButton("RND", false, v -> {
+            if (!filteredMaps.isEmpty()) {
+                selectMap(filteredMaps.get(rng.nextInt(filteredMaps.size())));
+            }
+        });
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(dp(46), dp(32));
+        rLp.leftMargin = dp(4);
+        searchRow.addView(randBtn, rLp);
+        leftPane.addView(searchRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ScrollView mapScroll = new ScrollView(this);
+        mapListContainer = new LinearLayout(this);
+        mapListContainer.setOrientation(LinearLayout.VERTICAL);
+        mapScroll.addView(mapListContainer);
+        LinearLayout.LayoutParams msLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        msLp.topMargin = dp(6);
+        leftPane.addView(mapScroll, msLp);
+
+        // CENTER PANE: Players / AI slots (~42%)
+        LinearLayout centerPane = new LinearLayout(this);
+        centerPane.setOrientation(LinearLayout.VERTICAL);
+        centerPane.setBackground(panelBg(210, 6, false));
+        centerPane.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams lpCenter = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.42f);
+        lpCenter.rightMargin = dp(8);
+        body.addView(centerPane, lpCenter);
+
+        centerPane.addView(buildSlotHeader());
+        ScrollView slotScroll = new ScrollView(this);
+        LinearLayout slotList = new LinearLayout(this);
+        slotList.setOrientation(LinearLayout.VERTICAL);
+        for (int s = 0; s < 8; ++s) {
+            View row = buildSlotRow(s);
+            slotRows[s] = row;
+            slotList.addView(row);
+        }
+        slotScroll.addView(slotList);
+        centerPane.addView(slotScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // RIGHT PANE: Map preview + Core & Dynamic GameOptions (~30%)
+        LinearLayout rightPane = new LinearLayout(this);
+        rightPane.setOrientation(LinearLayout.VERTICAL);
+        rightPane.setBackground(panelBg(210, 6, false));
+        rightPane.setPadding(dp(8), dp(8), dp(8), dp(8));
+        body.addView(rightPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.30f));
+
+        mapPreviewView = new ImageView(this);
+        mapPreviewView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mapPreviewView.setBackgroundColor(0x88000000);
+        rightPane.addView(mapPreviewView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(112)));
+
+        mapTitleView = new TextView(this);
+        mapTitleView.setTextColor(rgb(cfg.labelColor, 255));
+        mapTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        mapTitleView.setTypeface(Typeface.DEFAULT_BOLD);
+        mapTitleView.setSingleLine(true);
+        mapTitleView.setEllipsize(TextUtils.TruncateAt.END);
+        mapTitleView.setPadding(0, dp(4), 0, 0);
+        rightPane.addView(mapTitleView);
+
+        mapMetaView = smallLabel("");
+        mapMetaView.setPadding(0, 0, 0, dp(4));
+        rightPane.addView(mapMetaView);
+
+        ScrollView optScroll = new ScrollView(this);
+        LinearLayout optList = new LinearLayout(this);
+        optList.setOrientation(LinearLayout.VERTICAL);
+        buildOptionsControls(optList);
+        optScroll.addView(optList);
+        rightPane.addView(optScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // BOTTOM BAR: Back & Launch Game
+        LinearLayout bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
+        bottomBar.setPadding(0, dp(8), 0, 0);
+
+        TextView backBtn = smallButton("BACK", false, v -> showMainMenu());
+        bottomBar.addView(backBtn, new LinearLayout.LayoutParams(dp(120), dp(42)));
+
+        View spacer = new View(this);
+        bottomBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        TextView launchBtn = smallButton("LAUNCH GAME", true, v -> onLaunchClicked());
+        bottomBar.addView(launchBtn, new LinearLayout.LayoutParams(dp(190), dp(42)));
+
+        outer.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        refreshMapList();
+    }
+
+    private View buildSlotHeader() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(2), 0, dp(2), dp(4));
+        row.addView(headerCell("PLAYER / AI", 0.25f));
+        row.addView(headerCell("FACTION", 0.28f));
+        row.addView(headerCell("COLOR", 0.23f));
+        row.addView(headerCell("POS", 0.12f));
+        row.addView(headerCell("TM", 0.12f));
+        return row;
+    }
+
+    private TextView headerCell(String text, float weight) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(rgb(cfg.windowBorderColor, 225));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));
+        return tv;
+    }
+
+    private View buildSlotRow(int slot) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(34));
+        rlp.bottomMargin = dp(3);
+        row.setLayoutParams(rlp);
+
+        if (slot == 0) {
+            playerNameEdit = new EditText(this);
+            playerNameEdit.setText("Commander");
+            playerNameEdit.setTextColor(rgb(cfg.labelColor, 255));
+            playerNameEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            playerNameEdit.setSingleLine(true);
+            playerNameEdit.setBackground(panelBg(235, 3, true));
+            playerNameEdit.setPadding(dp(4), 0, dp(4), 0);
+            row.addView(playerNameEdit, weightLp(0.25f, dp(30)));
+        } else {
+            List<String> diffs = new ArrayList<>();
+            for (String d : AI_DIFF_LABELS) diffs.add(d);
+            Spinner sp = styledSpinner(diffs);
+            sp.setSelection(slot == 1 ? 2 : 0); // Slot 1 = Medium AI by default
+            diffSpinners[slot] = sp;
+            row.addView(sp, weightLp(0.25f, dp(30)));
+        }
+
+        List<String> sideNames = new ArrayList<>();
+        sideNames.add("Random");
+        for (ModShellConfig.SideEntry s : cfg.sides) sideNames.add(s.name);
+        Spinner sideSp = styledSpinner(sideNames);
+        sideSpinners[slot] = sideSp;
+        row.addView(sideSp, weightLp(0.28f, dp(30)));
+
+        LinearLayout colorWrap = new LinearLayout(this);
+        colorWrap.setOrientation(LinearLayout.HORIZONTAL);
+        colorWrap.setGravity(Gravity.CENTER_VERTICAL);
+        View swatch = new View(this);
+        colorSwatches[slot] = swatch;
+        colorWrap.addView(swatch, new LinearLayout.LayoutParams(dp(10), dp(22)));
+
+        List<String> colorNames = new ArrayList<>();
+        colorNames.add("Rnd");
+        for (ModShellConfig.ColorEntry c : cfg.colors) colorNames.add(c.name);
+        Spinner colSp = styledSpinner(colorNames);
+        colSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                if (pos == 0) {
+                    swatch.setBackgroundColor(0xFF707880);
+                } else {
+                    swatch.setBackgroundColor(rgb(cfg.colors.get(pos - 1).rgb, 255));
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {
+            }
+        });
+        swatch.setBackgroundColor(0xFF707880);
+        colorSpinners[slot] = colSp;
+        colorWrap.addView(colSp, new LinearLayout.LayoutParams(0, dp(30), 1f));
+        row.addView(colorWrap, weightLp(0.23f, dp(30)));
+
+        List<String> starts = new ArrayList<>();
+        starts.add("-");
+        for (int i = 1; i <= 8; ++i) starts.add(String.valueOf(i));
+        Spinner startSp = styledSpinner(starts);
+        startSpinners[slot] = startSp;
+        row.addView(startSp, weightLp(0.12f, dp(30)));
+
+        List<String> teams = new ArrayList<>();
+        for (String t : TEAM_LABELS) teams.add(t);
+        Spinner teamSp = styledSpinner(teams);
+        teamSpinners[slot] = teamSp;
+        row.addView(teamSp, weightLp(0.12f, dp(30)));
+
+        return row;
+    }
+
+    private LinearLayout.LayoutParams weightLp(float weight, int height) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, height, weight);
+        lp.rightMargin = dp(2);
+        return lp;
+    }
+
+    private void buildOptionsControls(LinearLayout parent) {
+        dynamicChecks.clear();
+        dynamicDropdowns.clear();
+
+        List<String> creditLabels = new ArrayList<>();
+        for (int c : CREDIT_STEPS) creditLabels.add(String.valueOf(c));
+        creditsSpinner = addLabeledSpinner(parent, "Credits", creditLabels, 3); // 10000
+
+        List<String> unitLabels = new ArrayList<>();
+        for (int u = 0; u <= 10; ++u) unitLabels.add(String.valueOf(u));
+        unitsSpinner = addLabeledSpinner(parent, "Start Units", unitLabels, 0);
+
+        List<String> speeds = new ArrayList<>();
+        for (String s : SPEED_LABELS) speeds.add(s);
+        speedSpinner = addLabeledSpinner(parent, "Speed", speeds, 1); // Faster
+
+        cbShortGame = addCheck(parent, "Short Game", true);
+        cbSuperweapons = addCheck(parent, "Superweapons", true);
+        cbMcvRepacks = addCheck(parent, "MCV Repacks", true);
+        cbCrates = addCheck(parent, "Crates Appear", false);
+        cbBuildOffAlly = addCheck(parent, "Build Off Ally", true);
+        cbBases = addCheck(parent, "Start With MCV", true);
+
+        if (!cfg.checkOptions.isEmpty() || !cfg.dropDownOptions.isEmpty()) {
+            TextView hdr = new TextView(this);
+            hdr.setText("MOD OPTIONS");
+            hdr.setTextColor(rgb(cfg.windowBorderColor, 225));
+            hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+            hdr.setTypeface(Typeface.DEFAULT_BOLD);
+            hdr.setPadding(0, dp(6), 0, dp(2));
+            parent.addView(hdr);
+
+            for (ModShellConfig.DropDownOption dd : cfg.dropDownOptions) {
+                Spinner sp = addLabeledSpinner(parent, dd.label, dd.itemLabels, dd.defaultIndex);
+                dynamicDropdowns.put(dd.id, sp);
+            }
+            for (ModShellConfig.CheckOption co : cfg.checkOptions) {
+                CheckBox cb = addCheck(parent, co.text, co.defaultChecked);
+                dynamicChecks.put(co.id, cb);
+            }
+        }
+    }
+
+    private Spinner addLabeledSpinner(LinearLayout parent, String label, List<String> items, int defIdx) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(28));
+        rlp.bottomMargin = dp(2);
+        TextView tv = smallLabel(label);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.48f));
+        Spinner sp = styledSpinner(items);
+        if (defIdx >= 0 && defIdx < items.size()) sp.setSelection(defIdx);
+        row.addView(sp, new LinearLayout.LayoutParams(0, dp(26), 0.52f));
+        parent.addView(row, rlp);
+        return sp;
+    }
+
+    private CheckBox addCheck(LinearLayout parent, String text, boolean checked) {
+        CheckBox cb = new CheckBox(this);
+        cb.setText(text);
+        cb.setChecked(checked);
+        cb.setTextColor(rgb(cfg.labelColor, 240));
+        cb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        cb.setSingleLine(true);
+        cb.setEllipsize(TextUtils.TruncateAt.END);
+        parent.addView(cb, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(26)));
+        return cb;
+    }
+
+    private void refreshMapList() {
+        if (mapListContainer == null) return;
+        filteredMaps.clear();
+        for (ModShellConfig.MapEntry m : cfg.maps) {
+            if (!mapFilter.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(mapFilter)) continue;
+            boolean modeOk = m.gameModes.isEmpty() || selectedMode.isEmpty();
+            if (!modeOk) {
+                for (String gm : m.gameModes) {
+                    if (gm.equalsIgnoreCase(selectedMode)) {
+                        modeOk = true;
+                        break;
+                    }
+                }
+            }
+            if (modeOk) filteredMaps.add(m);
+        }
+
+        mapListContainer.removeAllViews();
+        int cap = Math.min(filteredMaps.size(), 160);
+        for (int i = 0; i < cap; ++i) {
+            final ModShellConfig.MapEntry m = filteredMaps.get(i);
+            TextView tv = new TextView(this);
+            tv.setText("[" + m.maxPlayers + "] " + m.name);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            tv.setPadding(dp(8), dp(6), dp(8), dp(6));
+            boolean isSel = (selectedMap == m);
+            tv.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
+            tv.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+            tv.setOnClickListener(v -> selectMap(m));
+            mapListContainer.addView(tv, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (selectedMap == null && !filteredMaps.isEmpty()) {
+            selectMap(filteredMaps.get(0));
+        } else if (filteredMaps.isEmpty()) {
+            mapTitleView.setText("No maps found");
+            mapMetaView.setText("");
+        }
+    }
+
+    private void selectMap(ModShellConfig.MapEntry m) {
+        selectedMap = m;
+        if (mapTitleView != null) mapTitleView.setText(m.name);
+        if (mapMetaView != null) {
+            String meta = m.maxPlayers + " players";
+            if (!m.author.isEmpty()) meta += " \u2022 " + m.author;
+            mapMetaView.setText(meta);
+        }
+        for (int s = 0; s < 8; ++s) {
+            if (slotRows[s] != null) {
+                slotRows[s].setAlpha(s < m.maxPlayers ? 1.0f : 0.42f);
+                slotRows[s].setEnabled(s < m.maxPlayers);
+                if (s >= m.maxPlayers && diffSpinners[s] != null) {
+                    diffSpinners[s].setSelection(0);
+                }
+            }
+        }
+        recyclePreview();
+        if (mapPreviewView != null) {
+            if (m.previewPng != null) {
+                previewBmp = decodeBounded(m.previewPng, 640);
+                mapPreviewView.setImageBitmap(previewBmp);
+            } else {
+                mapPreviewView.setImageDrawable(null);
+            }
+        }
+        refreshMapListSelectionColors();
+    }
+
+    private void refreshMapListSelectionColors() {
+        if (mapListContainer == null) return;
+        int n = Math.min(mapListContainer.getChildCount(), filteredMaps.size());
+        for (int i = 0; i < n; ++i) {
+            View v = mapListContainer.getChildAt(i);
+            if (!(v instanceof TextView)) continue;
+            TextView tv = (TextView) v;
+            boolean isSel = (filteredMaps.get(i) == selectedMap);
+            tv.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
+            tv.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+        }
+    }
+
+    private void onLaunchClicked() {
+        if (selectedMap == null) {
+            Toast.makeText(this, "Select a map first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ModShellConfig.LaunchRequest req = new ModShellConfig.LaunchRequest();
+        req.mapPath = selectedMap.filePath;
+        String pname = playerNameEdit != null ? playerNameEdit.getText().toString().trim() : "Commander";
+        req.playerName = pname.isEmpty() ? "Commander" : pname;
+
+        req.playerSide = pickSideIndex(sideSpinners[0]);
+        req.playerColor = pickColorIndex(colorSpinners[0]);
+        req.playerStart = pickStart(startSpinners[0]);
+        req.playerTeam = pickTeam(teamSpinners[0]);
+
+        for (int s = 1; s < 8; ++s) {
+            int dPos = diffSpinners[s] != null ? diffSpinners[s].getSelectedItemPosition() : 0;
+            req.aiDiff[s] = (dPos >= 0 && dPos < AI_DIFF_CODES.length) ? AI_DIFF_CODES[dPos] : -1;
+            req.aiSide[s] = pickSideIndex(sideSpinners[s]);
+            req.aiColor[s] = pickColorIndex(colorSpinners[s]);
+            req.aiStart[s] = pickStart(startSpinners[s]);
+            req.aiTeam[s] = pickTeam(teamSpinners[s]);
+        }
+
+        int cPos = creditsSpinner.getSelectedItemPosition();
+        req.credits = (cPos >= 0 && cPos < CREDIT_STEPS.length) ? CREDIT_STEPS[cPos] : 10000;
+        req.unitCount = Math.max(0, Math.min(10, unitsSpinner.getSelectedItemPosition()));
+        req.gameSpeed = Math.max(0, Math.min(6, speedSpinner.getSelectedItemPosition()));
+        req.shortGame = cbShortGame.isChecked();
+        req.superweapons = cbSuperweapons.isChecked();
+        req.mcvRepacks = cbMcvRepacks.isChecked();
+        req.crates = cbCrates.isChecked();
+        req.buildOffAlly = cbBuildOffAlly.isChecked();
+        req.bases = cbBases.isChecked();
+
+        for (Map.Entry<String, CheckBox> e : dynamicChecks.entrySet()) {
+            req.modOptions.put(e.getKey(), e.getValue().isChecked() ? "true" : "false");
+        }
+        for (Map.Entry<String, Spinner> e : dynamicDropdowns.entrySet()) {
+            req.modOptions.put(e.getKey(), String.valueOf(Math.max(0, e.getValue().getSelectedItemPosition())));
+        }
+
+        File outDir = getExternalFilesDir(null);
+        if (outDir == null) outDir = getFilesDir();
+        if (!outDir.isDirectory()) outDir.mkdirs();
+        File launchFile = new File(outDir, "mod_skirmish_launch.ini");
+        try (FileOutputStream fos = new FileOutputStream(launchFile)) {
+            fos.write(ModShellConfig.formatLaunchIni(req).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not write skirmish config: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
+        launchEngine(launchFile.getAbsolutePath(), selectedMode,
+                ModShellConfig.formatGameOptionsEnv(req.modOptions));
+    }
+
+    private void launchEngine(String skirmishLaunchPath, String gameMode, String gameOptionsEnv) {
+        Intent intent = new Intent(this, RA2Activity.class);
+        intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, gameArg);
+        if (skirmishLaunchPath != null && !skirmishLaunchPath.isEmpty()) {
+            intent.putExtra(RA2Activity.EXTRA_SKIRMISH_LAUNCH, skirmishLaunchPath);
+        }
+        if (gameMode != null && !gameMode.isEmpty()) {
+            intent.putExtra(RA2Activity.EXTRA_GAME_MODE, gameMode);
+        }
+        if (gameOptionsEnv != null && !gameOptionsEnv.isEmpty()) {
+            intent.putExtra(RA2Activity.EXTRA_GAME_OPTIONS, gameOptionsEnv);
+        }
+        startActivity(intent);
+    }
+
+    private int pickSideIndex(Spinner sp) {
+        if (sp == null) return -2;
+        int pos = sp.getSelectedItemPosition();
+        return (pos <= 0 || pos - 1 >= cfg.sides.size()) ? -2 : cfg.sides.get(pos - 1).internalIndex;
+    }
+
+    private int pickColorIndex(Spinner sp) {
+        if (sp == null) return -2;
+        int pos = sp.getSelectedItemPosition();
+        return (pos <= 0 || pos - 1 >= cfg.colors.size()) ? -2 : cfg.colors.get(pos - 1).gameIndex;
+    }
+
+    private int pickStart(Spinner sp) {
+        if (sp == null) return -2;
+        int pos = sp.getSelectedItemPosition();
+        return pos <= 0 ? -2 : (pos - 1);
+    }
+
+    private int pickTeam(Spinner sp) {
+        if (sp == null) return -1;
+        int pos = sp.getSelectedItemPosition();
+        return pos <= 0 ? -1 : (pos - 1);
+    }
+
+    private TextView smallLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(rgb(cfg.labelColor, 225));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        return tv;
+    }
+
+    private TextView smallButton(String text, boolean primary, View.OnClickListener onClick) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(rgb(primary ? 0xFFFFFF : cfg.labelColor, 255));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, primary ? 13 : 11);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setGravity(Gravity.CENTER);
+        tv.setBackground(panelBg(primary ? 240 : 195, 6, primary));
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        tv.setOnClickListener(onClick);
+        return tv;
+    }
+
+    private Spinner styledSpinner(List<String> items) {
+        Spinner sp = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            @Override
+            public View getView(int pos, View convert, ViewGroup parent) {
+                TextView tv = (TextView) super.getView(pos, convert, parent);
+                tv.setTextColor(rgb(cfg.labelColor, 255));
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+                tv.setSingleLine(true);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setPadding(dp(4), 0, dp(2), 0);
+                return tv;
+            }
+
+            @Override
+            public View getDropDownView(int pos, View convert, ViewGroup parent) {
+                TextView tv = (TextView) super.getDropDownView(pos, convert, parent);
+                tv.setTextColor(rgb(cfg.labelColor, 255));
+                tv.setBackgroundColor(rgb(cfg.bgColor, 250));
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                tv.setPadding(dp(10), dp(8), dp(10), dp(8));
+                return tv;
+            }
+        };
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        sp.setAdapter(adapter);
+        sp.setBackground(panelBg(230, 3, false));
+        return sp;
+    }
+
+    private void recyclePreview() {
+        if (previewBmp != null) {
+            if (mapPreviewView != null) mapPreviewView.setImageDrawable(null);
+            previewBmp.recycle();
+            previewBmp = null;
+        }
+    }
+
+    private FrameLayout.LayoutParams matchParent() {
+        return new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private static Bitmap decodeBounded(File f, int maxDim) {
+        if (f == null || !f.isFile()) return null;
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
+            int sample = 1;
+            int biggest = Math.max(bounds.outWidth, bounds.outHeight);
+            while (biggest / sample > maxDim) sample *= 2;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            return BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+}

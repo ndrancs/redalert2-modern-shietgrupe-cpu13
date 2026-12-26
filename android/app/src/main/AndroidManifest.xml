@@ -73,6 +73,13 @@
             android:screenOrientation="portrait"
             android:exported="false" />
 
+        <!-- Generic CnCNet-style Mod Shell (Main Menu + Skirmish Lobby) for mods. -->
+        <activity android:name="io.github.ra2native.RA2.ModShellActivity"
+            android:label="${appLabel}"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false" />
+
         <activity android:name="io.github.ra2native.RA2.RA2Activity"
             android:label="${appLabel}"
             android:alwaysRetainTaskState="true"

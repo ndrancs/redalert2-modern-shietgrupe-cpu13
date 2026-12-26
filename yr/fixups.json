@@ -4354,6 +4354,12 @@
    "old": "\t\t\t\tcase FIRE_OK:\n\t\t\t\t\tIsToSpendAmmo = true;\n\t\t\t\t\tfor (burst = 0; burst < Get_Class_Weapon_Data(What_Weapon_Should_I_Use(TarCom))->Weapon->Burst; burst++) {\n\t\t\t\t\t\tFire_At(TarCom, What_Weapon_Should_I_Use(TarCom));\n\t\t\t\t\t}\n\t\t\t\t\tif (TarCom != NULL) Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);\n\t\t\t\t\tif (Is_Strafe()) {\n\t\t\t\t\t\tStatus = STRAFE_SHOT2;\n\t\t\t\t\t\tIsLockedStraight = true;\n\t\t\t\t\t\treturn(Get_Class_Weapon_Data(0)->Weapon->ROF);\n\t\t\t\t\t}",
    "new": "\t\t\t\tcase FIRE_OK:\n\t\t\t\t\tIsToSpendAmmo = true;\n\t\t\t\t\t{\n\t\t\t\t\t\tWeaponTypeClass const * yr_aw = Get_Class_Weapon_Data(What_Weapon_Should_I_Use(TarCom))->Weapon;\n\t\t\t\t\t\tint yr_burst = yr_aw != NULL ? yr_aw->Burst : 0;\n\t\t\t\t\t\tfor (burst = 0; burst < yr_burst; burst++) {\n\t\t\t\t\t\t\tFire_At(TarCom, What_Weapon_Should_I_Use(TarCom));\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tif (TarCom != NULL) Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);\n\t\t\t\t\tif (Is_Strafe()) {\n\t\t\t\t\t\tStatus = STRAFE_SHOT2;\n\t\t\t\t\t\tIsLockedStraight = true;\n\t\t\t\t\t\treturn(Get_Class_Weapon_Data(0)->Weapon != NULL ? Get_Class_Weapon_Data(0)->Weapon->ROF : 15);\n\t\t\t\t\t}",
    "why": "Wave 30: guard NULL Weapon in AircraftClass::Mission_Attack."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\t\twhile (process) {",
+   "new": "\t\t{ extern int Yr_Mod_Try_Direct_Skirmish(void); if (Yr_Mod_Try_Direct_Skirmish()) { process = false; } }\n\t\twhile (process) {",
+   "why": "Wave 31: allow Android CnCNet-style Mod Shell to launch straight into a configured GAME_SKIRMISH match without YR's built-in 800x600 menus."
   }
  ]
 }

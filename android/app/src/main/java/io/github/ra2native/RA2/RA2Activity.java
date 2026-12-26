@@ -37,6 +37,9 @@ import java.io.OutputStream;
  */
 public class RA2Activity extends SDLActivity {
     static final String EXTRA_ANDROID_GAME = "ra2_android_game";
+    static final String EXTRA_SKIRMISH_LAUNCH = "ra2_skirmish_launch";
+    static final String EXTRA_GAME_MODE = "ra2_game_mode";
+    static final String EXTRA_GAME_OPTIONS = "ra2_game_options";
     private static final String TAG = "RA2Import";
     private static final int REQUEST_TREE = 0x5241;   // 'RA'
     private static RA2Activity instance;
@@ -92,6 +95,7 @@ public class RA2Activity extends SDLActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        applyModLaunchExtras(getIntent());
         applyTestEnvironment(getIntent());
         super.onCreate(savedInstanceState);
         instance = this;
@@ -104,7 +108,30 @@ public class RA2Activity extends SDLActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        applyModLaunchExtras(intent);
         applyTestEnvironment(intent);
+    }
+
+    /** Configures direct skirmish launch extras from ModShellActivity (debug and release). */
+    private static void applyModLaunchExtras(Intent intent) {
+        setOrUnsetEnv("RA2_NATIVE_SKIRMISH_LAUNCH",
+                intent != null ? intent.getStringExtra(EXTRA_SKIRMISH_LAUNCH) : null);
+        setOrUnsetEnv("RA2_NATIVE_GAME_MODE",
+                intent != null ? intent.getStringExtra(EXTRA_GAME_MODE) : null);
+        setOrUnsetEnv("RA2_NATIVE_GAME_OPTIONS",
+                intent != null ? intent.getStringExtra(EXTRA_GAME_OPTIONS) : null);
+    }
+
+    private static void setOrUnsetEnv(String name, String value) {
+        try {
+            if (value != null && !value.isEmpty()) {
+                android.system.Os.setenv(name, value, true);
+            } else {
+                android.system.Os.unsetenv(name);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "env " + name, e);
+        }
     }
 
     /**

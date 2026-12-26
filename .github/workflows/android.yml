@@ -87,9 +87,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mods_java"
           javac -d "$RUNNER_TEMP/mods_java" \
             android/app/src/main/java/io/github/ra2native/RA2/ModsCatalog.java \
+            android/app/src/main/java/io/github/ra2native/RA2/ModShellConfig.java \
             android/app/src/main/java/io/github/ra2native/RA2/DiagnosticBundle.java \
-            tests/ModsCatalogTest.java tests/DiagnosticBundleTest.java
+            tests/ModsCatalogTest.java tests/ModShellConfigTest.java tests/DiagnosticBundleTest.java
           java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.ModsCatalogTest
+          java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.ModShellConfigTest
           java -cp "$RUNNER_TEMP/mods_java" io.github.ra2native.RA2.DiagnosticBundleTest
 
       - name: ccache

@@ -1468,6 +1468,20 @@ public class LauncherActivity extends Activity {
     private void startGame() {
         collect();
         save();
+        String selectedGame = values.get("game");
+        String selectedMod = modChoice();
+        if ("yr".equals(selectedGame) && !selectedMod.isEmpty()) {
+            File modDir = new File(new File(settingsFile().getParentFile(), "Mods"), selectedMod);
+            if (ModShellConfig.hasShellData(modDir)) {
+                Intent shellIntent = new Intent(this, ModShellActivity.class);
+                shellIntent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, selectedGame);
+                shellIntent.putExtra(ModShellActivity.EXTRA_MOD_DIR, modDir.getAbsolutePath());
+                shellIntent.putExtra(ModShellActivity.EXTRA_MOD_TITLE, selectedMod);
+                SessionLog.i(this, "Play: opening CnCNet-style Mod Shell for " + selectedMod);
+                startActivity(shellIntent);
+                return;
+            }
+        }
         Intent intent = new Intent(this, RA2Activity.class);
         intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, values.get("game"));
         // The engine resolves the effective layers from the same settings at start

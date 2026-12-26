@@ -110,5 +110,22 @@ Rolling wave log continuing from [PROGRESS.md](PROGRESS.md) (baseline: `integrat
 - **Verification:**
   - `python tools/preflight.py --python`: `preflight: ok` (467 units emitted, zero unmatched fixups).
   - `python yr/tools/check_fixups.py`: exit 0 (all new Wave 30 rows matched cleanly `ok 1`).
-  - Android CI (`arm64`, `combined`, `apk`): pending push.
+  - Android CI run `51881687584` (`342626b`): `arm64`, `combined`, and `apk` all green; published as top-of-page pre-release **`B17`** on `shietgrupe-cpu13/RA2ModernFiles` (`RA2Native-phobos-342626b9ce0c.apk`, `71,537,646` bytes, SHA-256 `bda264ee73bdc528dffa52776fce7c9a33a6be835cf8cf3c7ada0f3d04f5eb84`).
+  - **On-device result (`Xiaomi 2412DPC0AG`, live ADB check):** Zero in-game crashes across Rise of the East and RA20XX; caught `pthread_mutex_lock called on a destroyed mutex` abort on exit back to launcher, and confirmed YR's baked-in 800×600 Skirmish dialog / blank-button themes needed a true CnCNet-style Mod Shell.
+
+---
+
+## Wave 31 (`B18`) — Full CnCNet-Style Mod Shell (Main Menu + 3-Pane Skirmish Lobby) & Exit Mutex Fix
+
+- **Architecture (100% generic across all CnCNet/DTA mods, zero mod hardcoding, GPL-3.0 safe):**
+  - **Exit-to-launcher `SIGABRT` fix (`port/src/gdi_winmm_advapi.cpp`, `port/src/icons.cpp`):** Converted `reg_lock` and `icon_lock` from static-duration `std::mutex` to immortal heap-allocated accessors (`new std::mutex`), preventing `pthread_mutex_lock called on a destroyed mutex` during teardown back to the launcher.
+  - **Native direct skirmish spawner (`yr/glue/yr_mod_skirmish_spawn.cpp`, `yr/fixups.json`):** Added `Yr_Mod_Try_Direct_Skirmish()` hooked at the start of `Select_Game`'s menu loop in `src/init.cpp`. Reads `RA2_NATIVE_SKIRMISH_LAUNCH` (`mod_skirmish_launch.ini`) once per session, sets `Session.Type = GAME_SKIRMISH`, loads `HouseTypes`/`Sides`/scenarios, selects map & game mode, configures player + AI slots (`Difficulties`, `Countries`, `Colors`, `Starts`, `Allies`), credits, starting units, speed, and rules flags, and jumps straight into `Start_Scenario` — bypassing YR's 800×600 menus completely (matching PC CnCNet clients).
+  - **Pure-Java CnCNet metadata parser (`ModShellConfig.java`, `tests/ModShellConfigTest.java`, `.github/workflows/android.yml`):** Parses `ClientDefinitions.ini`, `GlobalThemeSettings.ini` + `<theme>/DTACnCNetClient.ini` palette (`AltUIBackgroundColor`, `PanelBorderColor`, `WindowBorderColor`, `UILabelColor`), `MainMenu.ini` self-labeled PNG buttons & blank `button.png` frames, `GameOptions.ini` (`Sides`/`InternalSideIndices`, `MPColors`, dynamic `[SkirmishLobby]` checkboxes & `MapCode` dropdowns), and `MPMaps.ini` (`[GameModes]`, `[MultiMaps]` verified on disk + companion `.png` previews). Runs as a pure JVM host test in CI.
+  - **Landscape CnCNet-Style Mod Shell (`ModShellActivity.java`, `RA2Activity.java`, `LauncherActivity.java`, `AndroidManifest.xml`):**
+    - **Mod Main Menu:** Fullscreen mod `mainmenubg*.png`, mod logo, themed sidebar using each mod's own button PNGs or blank frames + `labelColor` text — showing **only supported actions** (Skirmish, Campaign, Load Game, Classic Menu, Exit; omitting Online/LAN/Discord/Map Editor).
+    - **3-Pane Skirmish Lobby:** Mod `gamelobbybg.png`, Game Mode filter + searchable map list with Random Map button, 8 player/AI slots (Difficulty, Faction, Color with live swatch, Start, Team), companion map preview thumbnail, core skirmish rules + dynamic mod options from `GameOptions.ini`, and **Launch Game** handoff directly into `RA2Activity` via `EXTRA_SKIRMISH_LAUNCH` / `EXTRA_GAME_MODE` / `EXTRA_GAME_OPTIONS`.
+- **Verification:**
+  - `python tools/preflight.py --python`: `preflight: ok` (467 units emitted, zero unmatched fixups).
+  - `python yr/tools/check_fixups.py`: exit 0 (`src/init.cpp` row `ok 1`).
+  - Android CI (`arm64`, `combined`, `apk`, Java `ModShellConfigTest`): pending push.
 
