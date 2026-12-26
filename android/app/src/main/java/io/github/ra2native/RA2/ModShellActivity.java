@@ -97,7 +97,6 @@ public class ModShellActivity extends Activity {
     private final Spinner[] colorSpinners = new Spinner[8];
     private final Spinner[] startSpinners = new Spinner[8];
     private final Spinner[] teamSpinners = new Spinner[8];
-    private final View[] colorSwatches = new View[8];
     private final View[] slotRows = new View[8];
     private EditText playerNameEdit;
 
@@ -568,7 +567,7 @@ public class ModShellActivity extends Activity {
         mapPreviewView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mapPreviewView.setBackgroundColor(0x88000000);
         rightPane.addView(mapPreviewView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(112)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(96)));
 
         mapTitleView = new TextView(this);
         mapTitleView.setTextColor(rgb(cfg.labelColor, 255));
@@ -639,26 +638,28 @@ public class ModShellActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(34));
-        rlp.bottomMargin = dp(3);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(36));
+        rlp.bottomMargin = dp(4);
         row.setLayoutParams(rlp);
 
         if (slot == 0) {
             playerNameEdit = new EditText(this);
             playerNameEdit.setText("Commander");
             playerNameEdit.setTextColor(rgb(cfg.labelColor, 255));
-            playerNameEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            playerNameEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             playerNameEdit.setSingleLine(true);
+            playerNameEdit.setIncludeFontPadding(false);
+            playerNameEdit.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             playerNameEdit.setBackground(panelBg(235, 3, true));
-            playerNameEdit.setPadding(dp(4), 0, dp(4), 0);
-            row.addView(playerNameEdit, weightLp(0.24f, dp(30)));
+            playerNameEdit.setPadding(dp(5), 0, dp(5), 0);
+            row.addView(playerNameEdit, weightLp(0.24f, dp(32)));
         } else {
             List<String> diffs = new ArrayList<>();
             for (String d : AI_DIFF_LABELS) diffs.add(d);
             Spinner sp = styledSpinner(diffs);
             sp.setSelection(slot == 1 ? 2 : 0); // Slot 1 = Medium AI by default
             diffSpinners[slot] = sp;
-            row.addView(sp, weightLp(0.24f, dp(30)));
+            row.addView(sp, weightLp(0.24f, dp(32)));
         }
 
         List<String> sideNames = new ArrayList<>();
@@ -666,50 +667,27 @@ public class ModShellActivity extends Activity {
         for (ModShellConfig.SideEntry s : cfg.sides) sideNames.add(s.name);
         Spinner sideSp = factionSpinner(sideNames);
         sideSpinners[slot] = sideSp;
-        row.addView(sideSp, weightLp(0.31f, dp(30)));
-
-        LinearLayout colorWrap = new LinearLayout(this);
-        colorWrap.setOrientation(LinearLayout.HORIZONTAL);
-        colorWrap.setGravity(Gravity.CENTER_VERTICAL);
-        View swatch = new View(this);
-        colorSwatches[slot] = swatch;
-        colorWrap.addView(swatch, new LinearLayout.LayoutParams(dp(10), dp(22)));
+        row.addView(sideSp, weightLp(0.31f, dp(32)));
 
         List<String> colorNames = new ArrayList<>();
         colorNames.add("Rnd");
         for (ModShellConfig.ColorEntry c : cfg.colors) colorNames.add(c.name);
-        Spinner colSp = styledSpinner(colorNames);
-        colSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                if (pos == 0) {
-                    swatch.setBackgroundColor(0xFF707880);
-                } else {
-                    swatch.setBackgroundColor(rgb(cfg.colors.get(pos - 1).rgb, 255));
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> p) {
-            }
-        });
-        swatch.setBackgroundColor(0xFF707880);
+        Spinner colSp = colorSpinner(colorNames);
         colorSpinners[slot] = colSp;
-        colorWrap.addView(colSp, new LinearLayout.LayoutParams(0, dp(30), 1f));
-        row.addView(colorWrap, weightLp(0.21f, dp(30)));
+        row.addView(colSp, weightLp(0.21f, dp(32)));
 
         List<String> starts = new ArrayList<>();
         starts.add("-");
         for (int i = 1; i <= 8; ++i) starts.add(String.valueOf(i));
-        Spinner startSp = styledSpinner(starts);
+        Spinner startSp = styledSpinner(starts, true);
         startSpinners[slot] = startSp;
-        row.addView(startSp, weightLp(0.12f, dp(30)));
+        row.addView(startSp, weightLp(0.12f, dp(32)));
 
         List<String> teams = new ArrayList<>();
         for (String t : TEAM_LABELS) teams.add(t);
-        Spinner teamSp = styledSpinner(teams);
+        Spinner teamSp = styledSpinner(teams, true);
         teamSpinners[slot] = teamSp;
-        row.addView(teamSp, weightLp(0.12f, dp(30)));
+        row.addView(teamSp, weightLp(0.12f, dp(32)));
 
         return row;
     }
@@ -768,15 +746,15 @@ public class ModShellActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(28));
-        rlp.bottomMargin = dp(2);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(32));
+        rlp.bottomMargin = dp(3);
         TextView tv = smallLabel(label);
         tv.setSingleLine(true);
         tv.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.48f));
+        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.46f));
         Spinner sp = styledSpinner(items);
         if (defIdx >= 0 && defIdx < items.size()) sp.setSelection(defIdx);
-        row.addView(sp, new LinearLayout.LayoutParams(0, dp(26), 0.52f));
+        row.addView(sp, new LinearLayout.LayoutParams(0, dp(30), 0.54f));
         parent.addView(row, rlp);
         return sp;
     }
@@ -799,7 +777,8 @@ public class ModShellActivity extends Activity {
         filteredMaps.clear();
         for (ModShellConfig.MapEntry m : cfg.maps) {
             if (!mapFilter.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(mapFilter)) continue;
-            boolean modeOk = m.gameModes.isEmpty() || selectedMode.isEmpty();
+            boolean modeOk = m.gameModes.isEmpty() || selectedMode.isEmpty()
+                    || "All Maps".equalsIgnoreCase(selectedMode);
             if (!modeOk) {
                 for (String gm : m.gameModes) {
                     if (gm.equalsIgnoreCase(selectedMode)) {
@@ -809,6 +788,10 @@ public class ModShellActivity extends Activity {
                 }
             }
             if (modeOk) filteredMaps.add(m);
+        }
+
+        if (selectedMap != null && !filteredMaps.contains(selectedMap)) {
+            selectedMap = null;
         }
 
         mapListContainer.removeAllViews();
@@ -1001,7 +984,10 @@ public class ModShellActivity extends Activity {
 
     private Spinner factionSpinner(final List<String> sideNames) {
         Spinner sp = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, sideNames) {
+        sp.setPadding(0, 0, 0, 0);
+        sp.setMinimumHeight(0);
+        sp.setMinimumWidth(0);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, 0, sideNames) {
             @Override
             public View getView(int pos, View convert, ViewGroup parent) {
                 return buildFactionItemView(sideNames, pos, convert, false);
@@ -1021,7 +1007,8 @@ public class ModShellActivity extends Activity {
         LinearLayout row;
         ImageView iv;
         TextView tv;
-        if (convert instanceof LinearLayout && ((LinearLayout) convert).getChildCount() == 2) {
+        if (convert instanceof LinearLayout && ((LinearLayout) convert).getChildCount() == 2
+                && ((LinearLayout) convert).getChildAt(0) instanceof ImageView) {
             row = (LinearLayout) convert;
             iv = (ImageView) row.getChildAt(0);
             tv = (TextView) row.getChildAt(1);
@@ -1035,19 +1022,26 @@ public class ModShellActivity extends Activity {
             tv = new TextView(this);
             tv.setSingleLine(true);
             tv.setEllipsize(TextUtils.TruncateAt.END);
-            row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            tv.setIncludeFontPadding(false);
+            tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            row.addView(tv, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
+        row.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dropdown ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT));
+
         if (dropdown) {
-            row.setPadding(dp(10), dp(7), dp(10), dp(7));
+            row.setPadding(dp(10), dp(8), dp(10), dp(8));
             row.setBackgroundColor(rgb(cfg.bgColor, 250));
         } else {
-            row.setPadding(dp(4), 0, dp(2), 0);
+            row.setPadding(dp(4), 0, dp(3), 0);
             row.setBackgroundColor(Color.TRANSPARENT);
         }
 
         LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(
-                dp(dropdown ? 32 : 24), dp(dropdown ? 18 : 14));
+                dp(dropdown ? 30 : 22), dp(dropdown ? 18 : 14));
         ivLp.rightMargin = dp(dropdown ? 8 : 4);
         iv.setLayoutParams(ivLp);
 
@@ -1067,35 +1061,126 @@ public class ModShellActivity extends Activity {
 
         tv.setText(pos >= 0 && pos < sideNames.size() ? sideNames.get(pos) : "");
         tv.setTextColor(rgb(cfg.labelColor, 255));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, dropdown ? 12 : 10);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, dropdown ? 12 : 11);
+        return row;
+    }
+
+    private Spinner colorSpinner(final List<String> colorNames) {
+        Spinner sp = new Spinner(this);
+        sp.setPadding(0, 0, 0, 0);
+        sp.setMinimumHeight(0);
+        sp.setMinimumWidth(0);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, 0, colorNames) {
+            @Override
+            public View getView(int pos, View convert, ViewGroup parent) {
+                return buildColorItemView(colorNames, pos, convert, false);
+            }
+
+            @Override
+            public View getDropDownView(int pos, View convert, ViewGroup parent) {
+                return buildColorItemView(colorNames, pos, convert, true);
+            }
+        };
+        sp.setAdapter(adapter);
+        sp.setBackground(panelBg(230, 3, false));
+        return sp;
+    }
+
+    private View buildColorItemView(List<String> colorNames, int pos, View convert, boolean dropdown) {
+        LinearLayout row;
+        View swatch;
+        TextView tv;
+        if (convert instanceof LinearLayout && ((LinearLayout) convert).getChildCount() == 2
+                && !( ((LinearLayout) convert).getChildAt(0) instanceof ImageView)) {
+            row = (LinearLayout) convert;
+            swatch = row.getChildAt(0);
+            tv = (TextView) row.getChildAt(1);
+        } else {
+            row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            swatch = new View(this);
+            row.addView(swatch);
+            tv = new TextView(this);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setIncludeFontPadding(false);
+            tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            row.addView(tv, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        row.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dropdown ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT));
+
+        if (dropdown) {
+            row.setPadding(dp(10), dp(8), dp(10), dp(8));
+            row.setBackgroundColor(rgb(cfg.bgColor, 250));
+        } else {
+            row.setPadding(dp(4), 0, dp(2), 0);
+            row.setBackgroundColor(Color.TRANSPARENT);
+        }
+
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
+                dp(dropdown ? 14 : 10), dp(dropdown ? 16 : 14));
+        swLp.rightMargin = dp(dropdown ? 8 : 4);
+        swatch.setLayoutParams(swLp);
+        int swColor = (pos <= 0 || pos - 1 >= cfg.colors.size())
+                ? 0xFF707880 : rgb(cfg.colors.get(pos - 1).rgb, 255);
+        swatch.setBackgroundColor(swColor);
+
+        tv.setText(pos >= 0 && pos < colorNames.size() ? colorNames.get(pos) : "");
+        tv.setTextColor(rgb(cfg.labelColor, 255));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, dropdown ? 12 : 11);
         return row;
     }
 
     private Spinner styledSpinner(List<String> items) {
+        return styledSpinner(items, false);
+    }
+
+    private Spinner styledSpinner(final List<String> items, final boolean centered) {
         Spinner sp = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+        sp.setPadding(0, 0, 0, 0);
+        sp.setMinimumHeight(0);
+        sp.setMinimumWidth(0);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, 0, items) {
             @Override
             public View getView(int pos, View convert, ViewGroup parent) {
-                TextView tv = (TextView) super.getView(pos, convert, parent);
+                TextView tv = (convert instanceof TextView) ? (TextView) convert : new TextView(ModShellActivity.this);
+                tv.setLayoutParams(new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                tv.setText(pos >= 0 && pos < items.size() ? items.get(pos) : "");
                 tv.setTextColor(rgb(cfg.labelColor, 255));
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 tv.setSingleLine(true);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
-                tv.setPadding(dp(4), 0, dp(2), 0);
+                tv.setIncludeFontPadding(false);
+                tv.setMinHeight(0);
+                tv.setMinimumHeight(0);
+                tv.setGravity(centered ? Gravity.CENTER : (Gravity.CENTER_VERTICAL | Gravity.START));
+                tv.setPadding(dp(centered ? 2 : 5), 0, dp(centered ? 2 : 4), 0);
+                tv.setBackgroundColor(Color.TRANSPARENT);
                 return tv;
             }
 
             @Override
             public View getDropDownView(int pos, View convert, ViewGroup parent) {
-                TextView tv = (TextView) super.getDropDownView(pos, convert, parent);
+                TextView tv = (convert instanceof TextView) ? (TextView) convert : new TextView(ModShellActivity.this);
+                tv.setLayoutParams(new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                tv.setText(pos >= 0 && pos < items.size() ? items.get(pos) : "");
                 tv.setTextColor(rgb(cfg.labelColor, 255));
                 tv.setBackgroundColor(rgb(cfg.bgColor, 250));
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                tv.setPadding(dp(10), dp(8), dp(10), dp(8));
+                tv.setSingleLine(true);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setPadding(dp(12), dp(9), dp(12), dp(9));
+                tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                 return tv;
             }
         };
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         sp.setAdapter(adapter);
         sp.setBackground(panelBg(230, 3, false));
         return sp;

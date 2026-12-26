@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -321,7 +322,7 @@ final class ModShellConfig {
         if (mapsFile != null) {
             parseMaps(modDir, readIni(mapsFile), gameModes, maps);
         }
-        if (gameModes.isEmpty()) gameModes.add("Standard");
+        if (gameModes.isEmpty()) gameModes.add("All Maps");
 
         return new ModShellConfig(
                 modDir, title, themeFolder, mapsIniRel,
@@ -522,6 +523,9 @@ final class ModShellConfig {
     }
 
     private static void parseMaps(File modDir, IniDoc ini, List<String> modesOut, List<MapEntry> mapsOut) {
+        Map<File, Map<String, File>> dirCache = new HashMap<>();
+        List<String> declaredModes = new ArrayList<>();
+        Set<String> declaredLower = new HashSet<>();
         Map<String, String> modesSec = ini.section("GameModes");
         if (modesSec != null) {
             for (String m : modesSec.values()) {
@@ -529,17 +533,31 @@ final class ModShellConfig {
                 if (name.isEmpty()) continue;
                 String low = name.toLowerCase(Locale.ROOT);
                 if (low.startsWith("co-op") || low.startsWith("coop")) continue;
-                if (!modesOut.contains(name)) modesOut.add(name);
+                if (declaredLower.add(low)) declaredModes.add(name);
             }
         }
         Map<String, String> multi = ini.section("MultiMaps");
-        if (multi == null) return;
+        if (multi == null) {
+            modesOut.addAll(declaredModes);
+            return;
+        }
+        Map<String, String> observedModes = new LinkedHashMap<>();
         for (String rawRel : multi.values()) {
             String rel = normalizeRel(rawRel);
             if (rel.isEmpty() || rel.contains("..")) continue;
             String mapKey = rel;
-            String mapRel = rel.toLowerCase(Locale.ROOT).endsWith(".map") ? rel : (rel + ".map");
-            File mapFile = findPathICase(modDir, mapRel);
+            String lowRel = rel.toLowerCase(Locale.ROOT);
+            boolean hasMapExt = lowRel.endsWith(".map") || lowRel.endsWith(".yrm") || lowRel.endsWith(".mpr");
+            String mapRel = hasMapExt ? rel : (rel + ".map");
+            File mapFile = findPathICaseCached(modDir, mapRel, dirCache);
+            if ((mapFile == null || !mapFile.isFile()) && !hasMapExt) {
+                mapRel = rel + ".yrm";
+                mapFile = findPathICaseCached(modDir, mapRel, dirCache);
+                if (mapFile == null || !mapFile.isFile()) {
+                    mapRel = rel + ".mpr";
+                    mapFile = findPathICaseCached(modDir, mapRel, dirCache);
+                }
+            }
             if (mapFile == null || !mapFile.isFile()) continue;
 
             IniDoc.SecData sec = ini.sectionIgnoreCase(mapKey);
@@ -566,15 +584,43 @@ final class ModShellConfig {
             if (!gm.isEmpty()) {
                 for (String part : gm.split(",")) {
                     String t = part.trim();
-                    if (!t.isEmpty()) modes.add(t);
+                    if (t.isEmpty()) continue;
+                    String lowT = t.toLowerCase(Locale.ROOT);
+                    if (lowT.startsWith("co-op") || lowT.startsWith("coop")) continue;
+                    modes.add(t);
+                    if (!observedModes.containsKey(lowT)) observedModes.put(lowT, t);
                 }
             }
-            if (modes.isEmpty() && !modesOut.isEmpty()) modes.add(modesOut.get(0));
+            if (modes.isEmpty() && !declaredModes.isEmpty()) {
+                modes.add(declaredModes.get(0));
+                String low0 = declaredModes.get(0).toLowerCase(Locale.ROOT);
+                if (!observedModes.containsKey(low0)) observedModes.put(low0, declaredModes.get(0));
+            }
 
-            String pngRel = (rel.toLowerCase(Locale.ROOT).endsWith(".map")
-                    ? rel.substring(0, rel.length() - 4) : rel) + ".png";
-            File preview = findValidPng(modDir, pngRel);
+            String pngBase = hasMapExt ? rel.substring(0, rel.length() - 4) : rel;
+            String pngRel = pngBase + ".png";
+            File preview = findPathICaseCached(modDir, pngRel, dirCache);
+            if (preview != null && !isValidPng(preview)) preview = null;
             mapsOut.add(new MapEntry(mapKey, mapRel, desc, maxP, modes, author, preview));
+        }
+
+        if (!mapsOut.isEmpty()) {
+            modesOut.add("All Maps");
+            Set<String> addedLower = new LinkedHashSet<>();
+            addedLower.add("all maps");
+            for (String dm : declaredModes) {
+                String low = dm.toLowerCase(Locale.ROOT);
+                if (observedModes.containsKey(low) && addedLower.add(low)) {
+                    modesOut.add(dm);
+                }
+            }
+            for (Map.Entry<String, String> e : observedModes.entrySet()) {
+                if (addedLower.add(e.getKey())) {
+                    modesOut.add(e.getValue());
+                }
+            }
+        } else {
+            modesOut.addAll(declaredModes);
         }
     }
 
@@ -734,6 +780,32 @@ final class ModShellConfig {
                     break;
                 }
             }
+            if (match == null) return null;
+            cur = match;
+        }
+        return cur;
+    }
+
+    static File findPathICaseCached(File root, String rel, Map<File, Map<String, File>> cache) {
+        if (root == null || rel == null || rel.isEmpty()) return null;
+        String norm = normalizeRel(rel);
+        if (norm.contains("..")) return null;
+        File cur = root;
+        for (String part : norm.split("/")) {
+            if (part.isEmpty()) continue;
+            if (!cur.isDirectory()) return null;
+            Map<String, File> listing = cache.get(cur);
+            if (listing == null) {
+                listing = new HashMap<>();
+                File[] kids = cur.listFiles();
+                if (kids != null) {
+                    for (File k : kids) {
+                        listing.put(k.getName().toLowerCase(Locale.ROOT), k);
+                    }
+                }
+                cache.put(cur, listing);
+            }
+            File match = listing.get(part.toLowerCase(Locale.ROOT));
             if (match == null) return null;
             cur = match;
         }

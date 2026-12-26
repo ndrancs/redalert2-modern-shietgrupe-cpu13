@@ -93,8 +93,28 @@ public final class ModShellConfigTest {
             check(cfg.colors.size() == 2 && cfg.colors.get(1).gameIndex == 13, "colors parsed");
             check(cfg.checkOptions.size() == 1 && cfg.checkOptions.get(0).id.equals("chkMultiEng"), "dynamic check filtered");
             check(cfg.dropDownOptions.size() == 1 && cfg.dropDownOptions.get(0).defaultIndex == 1, "dynamic dropdown parsed");
-            check(cfg.gameModes.size() == 2, "coop mode filtered");
+            check(cfg.gameModes.size() == 3 && cfg.gameModes.get(0).equals("All Maps")
+                    && cfg.gameModes.contains("Standard") && cfg.gameModes.contains("Meatgrinder"),
+                    "All Maps + non-coop modes collected");
             check(cfg.maps.size() == 1 && cfg.maps.get(0).maxPlayers == 4 && cfg.maps.get(0).previewPng != null, "maps + preview parsed");
+
+            // Test mod with NO [GameModes] section (e.g. Rise of the East style)
+            File tmp2 = Files.createTempDirectory("modshelltest2").toFile();
+            try {
+                writeText(new File(tmp2, "INI/MPMaps.ini"),
+                        "[MultiMaps]\n0=Maps/Test/battle_arena\n"
+                                + "[Maps/Test/battle_arena]\nDescription=Battle Arena\nMaxPlayers=2\nGameModes=Battle,Competitive\n");
+                writeText(new File(tmp2, "maps/test/battle_arena.map"), "[Basic]\nName=Battle Arena\n");
+                ModShellConfig cfg2 = ModShellConfig.load(tmp2, "NoModesMod");
+                check(cfg2.maps.size() == 1, "extensionless case-insensitive map resolved");
+                check(cfg2.gameModes.size() == 3
+                        && cfg2.gameModes.get(0).equals("All Maps")
+                        && cfg2.gameModes.contains("Battle")
+                        && cfg2.gameModes.contains("Competitive"),
+                        "modes synthesized from maps when [GameModes] missing: " + cfg2.gameModes);
+            } finally {
+                deleteRec(tmp2);
+            }
 
             ModShellConfig.LaunchRequest req = new ModShellConfig.LaunchRequest();
             req.mapPath = "Maps/Alpha.map";

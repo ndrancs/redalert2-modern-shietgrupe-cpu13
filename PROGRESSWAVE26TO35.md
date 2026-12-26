@@ -144,5 +144,27 @@ Rolling wave log continuing from [PROGRESS.md](PROGRESS.md) (baseline: `integrat
     - Added `last_sidebar_only` hysteresis in `mod_menu_sidebar_only()` when a transitioning menu momentarily has 0 visible controls, eliminating the YR silver TV bezel flash during dialog transitions.
     - Added `Yr_Mod_Initial_Menu_Selection()` hooked in `Select_Game` (`src/init.cpp`) reading `RA2_NATIVE_MENU_ACTION` (`campaign` -> `8`, `load` -> `9`, `options` -> `5`, `skirmish` -> `11`) via `RA2Activity.EXTRA_MENU_ACTION`, so Mod Shell's **Campaign** and **Load Game** buttons jump straight to YR's Campaign / Load Game dialogs while **Classic Menu** opens the themed Classic Main Menu.
     - Added **Mod menu** selector (`CnCNet Shell` / `Classic Menu`, settings key `modmenu`) under Display in `LauncherActivity.java`.
-- **Verification:** Pending CI & `B19` publish.
+- **Verification:**
+  - `python tools/preflight.py --python`: `preflight: ok` (467 units emitted, zero unmatched fixups).
+  - `python yr/tools/check_fixups.py`: exit 0 (`src/init.cpp` row `ok 1`).
+  - Android CI run `51888453833` (`72dcbfe`): `arm64`, `combined`, `apk`, and Java `ModShellConfigTest` all green; published as top-of-page pre-release **`B19`** on `shietgrupe-cpu13/RA2ModernFiles` (`RA2Native-phobos-72dcbfe949e7.apk`, `71,596,854` bytes, SHA-256 `f6b9c72cb6168dec9ada37a84af8b7879b758d7b0790b28f08c0a01183e16a39`) and sideloaded to `192.168.1.52:46527` (`adb install -r`: Success).
+
+---
+
+## Wave 33 (`B20`) — Mod Shell Map Discovery (`GameModes`) & Clipped/Invisible Spinner Text Fixes
+
+- **Trigger:** `B19` device screenshot on Rise of the East showed:
+  1. `"No maps found"` with `"Mode: Standard"` because `INI/MPMaps.ini` has no `[GameModes]` section while maps declare `GameModes=Battle,Competitive,...`.
+  2. Clipped or blank text inside `Spinner` controls (`PLAYER/AI`, `FACTION`, `COLOR`, `POS`, `TM`, `Credits`, `Start Units`, `Speed`) on Android/MIUI due to `android.R.layout.simple_spinner_item` internal padding + `width=0, weight=1f` inside `Spinner.getView()`.
+- **Changes (100% generic across all CnCNet/DTA mods, zero mod hardcoding, GPL-3.0 safe):**
+  - **Generic `GameModes` Discovery & Cached Map Resolution (`ModShellConfig.java`, `tests/ModShellConfigTest.java`):**
+    - Added per-load directory cache (`findPathICaseCached`) to resolve hundreds of `.map`/`.yrm`/`.mpr` files and companion `.png` previews cleanly without repeated `listFiles()` scans.
+    - Collected all unique non-Co-op game modes observed across parsed maps, filtered declared `[GameModes]` to modes that actually have maps, and prepended `"All Maps"` so the lobby immediately displays all maps and lets users filter by real mod modes (`Battle`, `Competitive`, `Standard`, etc.).
+    - Extended `ModShellConfigTest.java` to verify both `[GameModes]`-present mods and no-`[GameModes]` mods (like Rise of the East).
+  - **Direct Spinner Views & Color Swatches (`ModShellActivity.java`):**
+    - Replaced `android.R.layout.simple_spinner_item` inflation with direct `TextView`/`LinearLayout` views and zero `Spinner` padding (`setPadding(0,0,0,0)`, `setIncludeFontPadding(false)`), eliminating MIUI/HyperOS vertical clipping and collapsed widths across all lobby controls.
+    - Fixed `buildFactionItemView` text collapse by removing `width=0, weight=1f` inside `Spinner.getView()`.
+    - Added `colorSpinner` showing `[color swatch + color name]` in **both** the selected slot view and the dropdown list.
+    - Treated `"All Maps"` as matching all maps and cleared stale `selectedMap` when switching modes; tightened preview height (`96dp`) and raised slot/option spinner heights (`32dp` / `30dp`) for readability.
+- **Verification:** Pending CI & `B20` publish.
 
