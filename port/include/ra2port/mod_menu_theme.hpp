@@ -347,9 +347,6 @@ inline int map_yr_button_to_menu_kind(int ctrl_id, bool is_main_menu)
     }
 }
 
-}  // namespace mod_menu
-}  // namespace ra2port
-
 // Parses "R,G,B" or "R,G,B,A" into RGB bytes (ignoring optional alpha).
 inline bool parse_rgb_triplet(const std::string &val,
                               unsigned char &r, unsigned char &g, unsigned char &b)
@@ -426,6 +423,9 @@ inline bool is_unsupported_main_menu_button(int ctrl_id, bool is_main_menu)
     if (!is_main_menu) return false;
     return ctrl_id == 0x684 || ctrl_id == 0x578;
 }
+
+}  // namespace mod_menu
+}  // namespace ra2port
 
 extern "C" char const *ra2port_mod_menu_bg_path(void);
 extern "C" char const *ra2port_mod_lobby_bg_path(void);
