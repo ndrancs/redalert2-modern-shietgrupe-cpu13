@@ -999,6 +999,7 @@ bool rail_moved = false;
 Uint64 rail_down_ms = 0;          // a group tap assigns; a hold recalls
 void press_toggle(int i);
 void press_key(SDL_Keycode key, SDL_Scancode code, const char *name);
+void queue_command(const char *name);
 void hold_modifier(int vk, bool on);
 void set_attack_move(bool on);
 void set_modifier_toggle(int i, bool on);
