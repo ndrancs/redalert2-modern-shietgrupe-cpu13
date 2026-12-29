@@ -176,8 +176,8 @@
     {
       "file": "src/scenario.cpp",
       "old": "Rule->Initialize(*RuleINI);",
-      "new": "Rule->Initialize(*RuleINI);\n\t{ extern void YR_Ext_Load_Rules(CCINIClass &); YR_Ext_Load_Rules(*RuleINI); }",
-      "why": "The extension layer's rules load pass (batch B1, PHOBOS-PORT-PLAN.md): the registries read the rules INI once Rule->Initialize has filled it (yr/glue/yr_ext_engine.cpp)."
+      "new": "{ extern void YR_Ext_Preload_Rules(CCINIClass &); YR_Ext_Preload_Rules(*RuleINI); }\n\tRule->Initialize(*RuleINI);\n\t{ extern void YR_Ext_Load_Rules(CCINIClass &); YR_Ext_Load_Rules(*RuleINI); }",
+      "why": "The extension layer's rules load pass: preload [ArmorTypes] and clear stale ini_values() BEFORE Rule->Initialize resolves Armor= and populates Class-A keys, then post-load caches and reloads [RadiationTypes]."
     },
     {
       "file": "src/techno.cpp",
@@ -4738,6 +4738,30 @@
       "old": "void TechnoClass::Destroy(void)\n{\n\tif (CaptureManager != NULL) {",
       "new": "void TechnoClass::Destroy(void)\n{\n\t{ extern void Yr_Mod_Techno_Destroy_Anim(TechnoClass *); Yr_Mod_Techno_Destroy_Anim(this); }\n\tif (CaptureManager != NULL) {",
       "why": "Wave 48 (B35): spawn Ares [TechnoType] DestroyAnim= / DestroyAnim.Random= on non-building techno destruction."
+    },
+    {
+      "file": "src/mapgen.cpp",
+      "old": "\t\tif (MapSeeder == NULL || theater != last || changed) {\n\t\t\tRule->Initialize(*RuleINI);\n\t\t\tScen->Read_Global_INI(*RuleINI);\n\t\t}",
+      "new": "\t\tif (MapSeeder == NULL || theater != last || changed) {\n\t\t\t{ extern void YR_Ext_Preload_Rules(CCINIClass &); YR_Ext_Preload_Rules(*RuleINI); }\n\t\t\tRule->Initialize(*RuleINI);\n\t\t\t{ extern void YR_Ext_Load_Rules(CCINIClass &); YR_Ext_Load_Rules(*RuleINI); }\n\t\t\tScen->Read_Global_INI(*RuleINI);\n\t\t}",
+      "why": "Wave 49 (B36): mirror scenario.cpp preload/post-load extension hooks in mapgen.cpp so custom [ArmorTypes] and Class-A INI keys stay intact during random map generation."
+    },
+    {
+      "file": "src/ccini.cpp",
+      "old": "Get_String(section, entry, ArmorName[defvalue], buffer, sizeof(buffer));",
+      "new": "{ extern char const *YR_Ext_Armor_Name(int); Get_String(section, entry, YR_Ext_Armor_Name((int)defvalue), buffer, sizeof(buffer)); }",
+      "why": "Wave 49 (B36): bounds-safe ArmorName lookup in CCINIClass::Get_ArmorType for custom armor indices >= ARMOR_COUNT."
+    },
+    {
+      "file": "src/ccini.cpp",
+      "old": "return(Put_String(section, entry, ArmorName[value]));",
+      "new": "{ extern char const *YR_Ext_Armor_Name(int); return(Put_String(section, entry, YR_Ext_Armor_Name((int)value))); }",
+      "why": "Wave 49 (B36): bounds-safe ArmorName lookup in CCINIClass::Put_ArmorType for custom armor indices >= ARMOR_COUNT."
+    },
+    {
+      "file": "src/dropship.cpp",
+      "old": "swprintf(armor, L\"Armor: %s\", ArmorName[techtype->Armor]);",
+      "new": "{ extern char const *YR_Ext_Armor_Name(int); swprintf(armor, L\"Armor: %s\", YR_Ext_Armor_Name((int)techtype->Armor)); }",
+      "why": "Wave 49 (B36): bounds-safe ArmorName lookup in dropship preview for custom armor indices >= ARMOR_COUNT."
     }
   ]
 }

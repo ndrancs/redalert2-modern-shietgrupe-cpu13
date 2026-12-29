@@ -1276,7 +1276,7 @@ void Yr_Mod_Combat_EMP_Expired(TechnoClass *techno)
 
 void Yr_Mod_Convert_Amphibious(TechnoClass *techno)
 {
-    if (!ra2port_mod_active() || !techno) return;
+    if (!ra2port_mod_active() || !techno || g_type_combat_count == 0) return;
     if (!techno->IsActive || techno->IsInLimbo || techno->Strength <= 0 ||
         techno->IsBeingWarpedOut() || techno->In_Air()) return;
 
@@ -1529,7 +1529,7 @@ void Yr_Mod_Weapon_Read_INI(WeaponTypeClass const *weapon, CCINIClass const &ini
     slot->rad_amp = ramp > 0.0 ? ramp : 0.0;
 }
 
-extern "C" int Yr_Mod_Weapon_RadBeam_Params(WeaponTypeClass const *weapon,
+int Yr_Mod_Weapon_RadBeam_Params(WeaponTypeClass const *weapon,
                                             int *r, int *g, int *b,
                                             int *period, double *amp)
 {
@@ -1561,7 +1561,7 @@ extern "C" int Yr_Mod_Weapon_RadBeam_Params(WeaponTypeClass const *weapon,
     return 0;
 }
 
-extern "C" void Yr_Mod_Techno_Destroy_Anim(TechnoClass *techno)
+void Yr_Mod_Techno_Destroy_Anim(TechnoClass *techno)
 {
     if (!ra2port_mod_active() || !techno || techno->IsInLimbo) return;
     TechnoTypeClass const *tt = techno->Techno_Type_Class();
@@ -1649,7 +1649,7 @@ int Yr_Mod_Build_Time(TechnoTypeClass const *type, int fallback)
 
 void Yr_Mod_Promote_Convert(TechnoClass *techno)
 {
-    if (!ra2port_mod_active() || !techno || !techno->IsActive || techno->IsInLimbo ||
+    if (!ra2port_mod_active() || !techno || g_type_combat_count == 0 || !techno->IsActive || techno->IsInLimbo ||
         techno->Strength <= 0 || techno->IsBeingWarpedOut() || techno->In_Air()) return;
     RTTIType rtti = techno->Fetch_RTTI();
     if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY) return;
@@ -1706,11 +1706,103 @@ void Yr_Mod_Academy_Apply(TechnoClass *techno)
 
 void Yr_Mod_Self_Heal_Tick(TechnoClass *techno)
 {
-    if (!ra2port_mod_active() || !techno || !techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
+    if (!ra2port_mod_active() || !techno || g_type_combat_count == 0 || !techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
     TechnoTypeClass const *tt = techno->Techno_Type_Class();
     if (!tt) return;
     TypeCombatData *tc = get_type_combat(tt, false);
     if (!tc) return;
+    if (tc->cloakable_allowed == 0 && techno->IsCloakable) {
+        techno->IsCloakable = false;
+    }
+    if (tc->self_heal_amount > 0 && tc->self_heal_rate > 0.0) {
+        int last_dmg = get_techno_last_damaged(techno);
+        if (!yr_mod_combat::self_heal_delay_elapsed(Frame, last_dmg, tc->self_heal_combat_delay)) {
+            return;
+        }
+        int interval = (int)(tc->self_heal_rate * (double)TICKS_PER_MINUTE);
+        if (interval < 1) interval = 1;
+        if (Frame % interval == 0) {
+            int vet_lvl = techno->Veterancy.Is_Elite() ? 2 : (techno->Veterancy.Is_Veteran() ? 1 : 0);
+            double cap = yr_mod_combat::self_heal_max_for_vet(
+                vet_lvl, tc->self_heal_max, tc->self_heal_vet_max, tc->self_heal_elite_max);
+            int next = yr_mod_combat::compute_self_heal(techno->Strength, tt->MaxStrength,
+                                                        tc->self_heal_amount, cap);
+            if (next > techno->Strength) {
+                techno->Strength = next;
+            }
+        }
+    }
+}
+
+void Yr_Mod_Techno_Combat_AI(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno || g_type_combat_count == 0 ||
+        !techno->IsActive || techno->IsInLimbo || techno->Strength <= 0) return;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    if (!tt) return;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    if (!tc) return;
+
+    bool can_convert = !techno->IsBeingWarpedOut() && !techno->In_Air();
+    if (can_convert && (tc->convert_water || tc->convert_land)) {
+        RTTIType rtti = techno->Fetch_RTTI();
+        if (rtti == RTTI_UNIT || rtti == RTTI_INFANTRY) {
+            CellClass *cell = techno->Get_Cell_Ptr();
+            if (cell) {
+                bool on_water = yr_mod_combat::is_water_land_type(
+                    (int)cell->Land_Type(), (int)LAND_WATER, (int)LAND_BEACH, techno->IsOnBridge);
+                TechnoTypeClass const *target = on_water ? tc->convert_water : tc->convert_land;
+                if (target && target != tt) {
+                    int old_max = tt->MaxStrength;
+                    if (rtti == RTTI_UNIT) {
+                        UnitClass *unit = (UnitClass *)techno;
+                        unit->Class = (UnitTypeClass *)target;
+                        unit->Strength = yr_mod_combat::scale_strength_on_convert(unit->Strength, old_max, target->MaxStrength);
+                        unit->EstimatedHealth = unit->Strength;
+                        unit->Mark(MARK_CHANGE);
+                    } else {
+                        InfantryClass *inf = (InfantryClass *)techno;
+                        inf->Class = (InfantryTypeClass *)target;
+                        inf->Strength = yr_mod_combat::scale_strength_on_convert(inf->Strength, old_max, target->MaxStrength);
+                        inf->EstimatedHealth = inf->Strength;
+                        inf->Mark(MARK_CHANGE);
+                    }
+                    tt = target;
+                    tc = get_type_combat(tt, false);
+                    if (!tc) return;
+                }
+            }
+        }
+    }
+
+    if (can_convert && (tc->promote_elite_type || tc->promote_vet_type)) {
+        RTTIType rtti = techno->Fetch_RTTI();
+        if (rtti == RTTI_UNIT || rtti == RTTI_INFANTRY) {
+            TechnoTypeClass const *target = NULL;
+            if (techno->Veterancy.Is_Elite() && tc->promote_elite_type) target = tc->promote_elite_type;
+            else if (techno->Veterancy.Is_Veteran() && tc->promote_vet_type) target = tc->promote_vet_type;
+            if (target && target != tt) {
+                int old_max = tt->MaxStrength;
+                if (rtti == RTTI_UNIT) {
+                    UnitClass *u = (UnitClass *)techno;
+                    u->Class = (UnitTypeClass *)target;
+                    u->Strength = yr_mod_combat::scale_strength_on_convert(u->Strength, old_max, target->MaxStrength);
+                    u->EstimatedHealth = u->Strength;
+                    u->Mark(MARK_CHANGE);
+                } else {
+                    InfantryClass *inf = (InfantryClass *)techno;
+                    inf->Class = (InfantryTypeClass *)target;
+                    inf->Strength = yr_mod_combat::scale_strength_on_convert(inf->Strength, old_max, target->MaxStrength);
+                    inf->EstimatedHealth = inf->Strength;
+                    inf->Mark(MARK_CHANGE);
+                }
+                tt = target;
+                tc = get_type_combat(tt, false);
+                if (!tc) return;
+            }
+        }
+    }
+
     if (tc->cloakable_allowed == 0 && techno->IsCloakable) {
         techno->IsCloakable = false;
     }

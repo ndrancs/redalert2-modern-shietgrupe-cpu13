@@ -38,6 +38,13 @@ typedef char const *(*yr_ext_armor_name_fn)(int index);
 void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
                        yr_ext_armor_name_fn armor_name, int armor_count, void *context);
 
+/* Re-reads [RadiationTypes] from the retained rules source after Rule->Initialize
+ * has populated yr_ext_rad_defaults, without clearing [ArmorTypes] or ini_values(). */
+void yr_ext_reload_rad_types(void);
+
+/* Returns 1 if a rules source is currently retained between preload and post-load. */
+int yr_ext_has_rules_source(void);
+
 /* Caches one techno type's AttachEffect.AttachTypes, keyed by the type's
  * pointer (call for every type after yr_ext_load_rules). */
 void yr_ext_cache_type(void const *type_key, char const *type_name);
@@ -56,6 +63,9 @@ int yr_ext_armor_index(char const *name);
 /* A warhead's damage multiplier for an extension armor index (>= the engine's
  * armor count; the unit side reads the engine's own entries itself). */
 double yr_ext_warhead_versus(void const *warhead, int armor);
+/* Writes the cached versus multiplier (including Versus.<stock_armor>= overrides)
+ * to *out and returns 1 when present, else 0. */
+int yr_ext_warhead_versus_cached(void const *warhead, int armor, double *out);
 /* Optional explicit Ares Versus.<armor>.ForceFire/Retaliate/PassiveAcquire flag:
  * which is 0=ForceFire, 1=Retaliate, 2=PassiveAcquire. Returns -1 when unset. */
 int yr_ext_warhead_versus_flag(void const *warhead, int armor, int which);

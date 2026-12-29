@@ -1460,6 +1460,53 @@ int main(int argc, char **argv)
         sections = std::move(saved_sections);
     }
 
+    // Wave 49 (B36): preload [ArmorTypes] BEFORE Rule->Initialize populates ini_values(),
+    // reload [RadiationTypes] without clearing ini_values(), case-insensitive INI keys,
+    // Prerequisite.StolenTechs enforcement, and Versus.<stock_armor>= cached override.
+    {
+        auto saved_sections = sections;
+        sections.clear();
+        put("ArmorTypes", "custom_plate", "heavy");
+        put("MODWH", "Versus.none", "25%");
+        put("MODWH", "Versus.custom_plate", "175%");
+        put("RadiationTypes", "CustomRad", "RadLevelMax=250");
+        put("CustomRad", "RadLevelMax", "250");
+
+        yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+        CHECK(yr_ext_has_rules_source() == 1);
+
+        int custom_idx = yr_ext_armor_index("custom_plate");
+        CHECK(custom_idx >= 11);
+        CHECK(yr_ext_armor_index("CUSTOM_PLATE") == custom_idx);
+
+        int mod_unit = 601, mod_house = 602, mod_wh = 603;
+        yr_ext_ini_store(&mod_unit, "Prerequisite.StolenTechs", "3");
+        CHECK(yr_ext_ini_has(&mod_unit, "prerequisite.stolentechs") == 1);
+        CHECK(std::string(yr_ext_ini_string(&mod_unit, "PREREQUISITE.STOLENTECHS")) == "3");
+
+        // Reload rad types after Rule->Initialize: must preserve ini_values() and armor types.
+        yr_ext_rad_defaults(500, 15, 15, 15, 1, 0.01, 0.01, 0.01, 0, 255, 0, 1, "RadWh");
+        yr_ext_reload_rad_types();
+        CHECK(yr_ext_armor_index("custom_plate") == custom_idx);
+        CHECK(yr_ext_ini_has(&mod_unit, "Prerequisite.StolenTechs") == 1);
+        CHECK(yr_ext_prerequisite_stolen_techs(&mod_unit, &mod_house) == -1);
+        CHECK(yr_ext_house_mark_stolen_tech(&mod_house, 3) == 1);
+        CHECK(yr_ext_prerequisite_stolen_techs(&mod_unit, &mod_house) == 1);
+
+        double base_verses[11];
+        for (int i = 0; i < 11; ++i) base_verses[i] = 1.0;
+        yr_ext_cache_warhead_ex(&mod_wh, "MODWH", base_verses, 11);
+        double got_none = 0.0, got_custom = 0.0;
+        CHECK(yr_ext_warhead_versus_cached(&mod_wh, 0, &got_none) == 1);
+        CHECK(std::fabs(got_none - 0.25) < 1e-6);
+        CHECK(yr_ext_warhead_versus_cached(&mod_wh, custom_idx, &got_custom) == 1);
+        CHECK(std::fabs(got_custom - 1.75) < 1e-6);
+
+        yr_ext_source_release();
+        CHECK(yr_ext_has_rules_source() == 0);
+        sections = std::move(saved_sections);
+    }
+
     if (failures) {
         std::fprintf(stderr, "yr ext host: %d check(s) failed\n", failures);
         return 1;

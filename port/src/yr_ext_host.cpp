@@ -459,12 +459,27 @@ std::map<void *, std::uint32_t> &house_factory_plans()
     return all;
 }
 
+// Case-insensitive key comparator so mod INI lookups (Prerequisite.StolenTechs,
+// SpyEffect.StolenTechIndex, etc.) match regardless of casing.
+struct CaseInsensitiveLess {
+    bool operator()(std::string const &a, std::string const &b) const
+    {
+        size_t n = a.size() < b.size() ? a.size() : b.size();
+        for (size_t i = 0; i < n; ++i) {
+            int ca = std::tolower((unsigned char)a[i]);
+            int cb = std::tolower((unsigned char)b[i]);
+            if (ca != cb) return ca < cb;
+        }
+        return a.size() < b.size();
+    }
+};
+
 // Every INI value of each loaded type, keyed by the type pointer and the key
 // name: the generic half of the class-A conversion (the seam dumps a section,
 // the consumers parse what they need).
-std::map<void *, std::map<std::string, std::string>> &ini_values()
+std::map<void *, std::map<std::string, std::string, CaseInsensitiveLess>> &ini_values()
 {
-    static std::map<void *, std::map<std::string, std::string>> all;
+    static std::map<void *, std::map<std::string, std::string, CaseInsensitiveLess>> all;
     return all;
 }
 
@@ -803,6 +818,24 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     std::fprintf(stderr, ")\n");
 }
 
+void yr_ext_reload_rad_types(void)
+{
+    if (!ext_enabled() || !rules_source()) return;
+    yr_ext::load_rad_types(*rules_source());
+    std::fprintf(stderr, "ext: radiation types %d", (int)yr_ext::registries().rad_types.size());
+    for (size_t i = 0; i < yr_ext::registries().rad_types.size(); ++i) {
+        yr_ext::RadType const &type = yr_ext::registries().rad_types.at(i);
+        std::fprintf(stderr, "%s%s(max %d, factor %.2f)", i ? ", " : " (", type.name.c_str(),
+                     type.level_max, type.level_factor);
+    }
+    std::fprintf(stderr, ")\n");
+}
+
+int yr_ext_has_rules_source(void)
+{
+    return rules_source() ? 1 : 0;
+}
+
 void yr_ext_cache_type(void const *type_key, char const *type_name)
 {
     if (!type_key || !type_name || !rules_source()) return;
@@ -1023,6 +1056,15 @@ double yr_ext_warhead_versus(void const *warhead, int armor)
     return found == warhead_versus().end() ? 1.0 : found->second.at(armor);
 }
 
+int yr_ext_warhead_versus_cached(void const *warhead, int armor, double *out)
+{
+    if (!ext_enabled() || !warhead || !out) return 0;
+    auto found = warhead_versus().find(warhead);
+    if (found == warhead_versus().end()) return 0;
+    *out = found->second.at(armor);
+    return 1;
+}
+
 int yr_ext_warhead_versus_flag(void const *warhead, int armor, int which)
 {
     if (!ext_enabled() || !warhead) return -1;
@@ -1088,7 +1130,7 @@ int yr_ext_techno_discard(void *techno, int moving, int harvesting, int selling,
                           int controlled_by_human, int is_infantry, char const *sequence,
                           int invoker_died, int owner_changed)
 {
-    if (!ext_enabled() || !techno) return 0;
+    if (!ext_enabled() || !techno || techno_effects().empty()) return 0;
     yr_ext::AttachEffectList *list = techno_effects().find(techno);
     if (!list) return 0;
     yr_ext::DiscardContext context;
@@ -1136,24 +1178,28 @@ void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
         techno_types()[techno] = type_key;
         attach_type_state(techno, type_key, type_name);
     }
-    if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
-        int before = list->count();
-        list->update();
-        if (list->count() != before && ext_log_enabled()) {
-            std::fprintf(stderr, "ext: %s has %d attach effect(s)\n",
-                         type_name ? type_name : "?", list->count());
-        }
-        if (list->count() == 0) techno_effects().erase(techno);
-    }
-    if (yr_ext::Shield *shield = techno_shields().find(techno)) {
-        int before = shield->current;
-        shield->update();
-        if (shield->current != before && ext_log_enabled()) {
-            std::fprintf(stderr, "ext: %s shield %s %d -> %d\n",
-                         type_name ? type_name : "?", shield->type ? shield->type->name.c_str() : "?", before, shield->current);
+    if (!techno_effects().empty()) {
+        if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
+            int before = list->count();
+            list->update();
+            if (list->count() != before && ext_log_enabled()) {
+                std::fprintf(stderr, "ext: %s has %d attach effect(s)\n",
+                             type_name ? type_name : "?", list->count());
+            }
+            if (list->count() == 0) techno_effects().erase(techno);
         }
     }
-    sync_anim_effects(techno);
+    if (!techno_shields().empty()) {
+        if (yr_ext::Shield *shield = techno_shields().find(techno)) {
+            int before = shield->current;
+            shield->update();
+            if (shield->current != before && ext_log_enabled()) {
+                std::fprintf(stderr, "ext: %s shield %s %d -> %d\n",
+                             type_name ? type_name : "?", shield->type ? shield->type->name.c_str() : "?", before, shield->current);
+            }
+        }
+    }
+    if (!techno_effects().empty() || !anim_effects().empty()) sync_anim_effects(techno);
 }
 
 int yr_ext_warhead_has_crit(void const *warhead)
@@ -1396,7 +1442,7 @@ void yr_ext_techno_destroy(void *techno)
 
 int yr_ext_techno_speed(void *techno, int speed)
 {
-    if (!ext_enabled() || !techno) return speed;
+    if (!ext_enabled() || !techno || techno_effects().empty()) return speed;
     yr_ext::AttachEffectList *list = techno_effects().find(techno);
     if (!list) return speed;
     double factor = list->speed();
@@ -1409,7 +1455,7 @@ int yr_ext_techno_speed(void *techno, int speed)
 
 int yr_ext_techno_rof(void *techno, int rof)
 {
-    if (!ext_enabled() || !techno || rof <= 0) return rof;
+    if (!ext_enabled() || !techno || rof <= 0 || techno_effects().empty()) return rof;
     yr_ext::AttachEffectList *list = techno_effects().find(techno);
     if (!list) return rof;
     double factor = list->rof();
@@ -1422,7 +1468,7 @@ int yr_ext_techno_rof(void *techno, int rof)
 
 int yr_ext_techno_weapons_disabled(void *techno)
 {
-    if (!ext_enabled() || !techno) return 0;
+    if (!ext_enabled() || !techno || techno_effects().empty()) return 0;
     yr_ext::AttachEffectList *list = techno_effects().find(techno);
     return (list && list->weapons_disabled()) ? 1 : 0;
 }
@@ -1449,7 +1495,7 @@ int yr_ext_infantry_consume_fire_once_skip(void *infantry)
 int yr_ext_shield_pips(void *techno, int is_building, int length, double rule_yellow, double rule_red,
                        int *filled, int *frame, int *empty_frame, int *delta)
 {
-    if (!ext_enabled() || !techno || length <= 0) return 0;
+    if (!ext_enabled() || !techno || length <= 0 || techno_shields().empty()) return 0;
     yr_ext::Shield *shield = techno_shields().find(techno);
     if (!shield || !shield->type) return 0;
     yr_ext::ShieldType const &type = *shield->type;
@@ -1679,7 +1725,7 @@ void yr_ext_techno_trails_init(void *techno, char const *type_list)
 
 void yr_ext_techno_trails_update(void *techno, int x, int y, int z)
 {
-    if (!ext_enabled() || !techno) return;
+    if (!ext_enabled() || !techno || techno_trails().empty()) return;
     auto found = techno_trails().find(techno);
     if (found == techno_trails().end()) return;
     yr_ext::Enumerable<yr_ext::LaserTrailType> &types = yr_ext::registries().laser_trails;
@@ -1697,6 +1743,7 @@ void yr_ext_techno_trails_destroy(void *techno)
 
 int yr_ext_techno_trails_count(void *techno)
 {
+    if (!techno || techno_trails().empty()) return 0;
     auto found = techno_trails().find(techno);
     return found == techno_trails().end() ? 0 : (int)found->second.size();
 }

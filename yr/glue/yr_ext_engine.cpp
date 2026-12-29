@@ -217,6 +217,19 @@ char const *engine_armor_name(int index)
 
 }  // namespace
 
+void YR_Ext_Preload_Rules(CCINIClass &ini)
+{
+	if (ra2_host_loading_progress) ra2_host_loading_progress(35, "Loading mod armor & extension types\xe2\x80\xa6");
+	yr_ext_load_rules(engine_read, engine_entries, engine_armor_name, ARMOR_COUNT, &ini);
+}
+
+char const *YR_Ext_Armor_Name(int index)
+{
+	if (index >= 0 && index < ARMOR_COUNT && ArmorName[index]) return ArmorName[index];
+	char const *ext = yr_ext_armor_name(index);
+	return (ext && *ext) ? ext : "none";
+}
+
 void YR_Ext_Load_Rules(CCINIClass &ini)
 {
 	if (ra2_host_loading_progress) ra2_host_loading_progress(40, "Loading mod rules & art\xe2\x80\xa6");
@@ -226,7 +239,11 @@ void YR_Ext_Load_Rules(CCINIClass &ini)
 	                    Rule->RadDurationMultiple, Rule->RadLevelFactor, Rule->RadLightFactor, Rule->RadTintFactor,
 	                    Rule->RadColor.Get_Red(), Rule->RadColor.Get_Green(), Rule->RadColor.Get_Blue(),
 	                    1, Rule->RadSiteWarhead ? Rule->RadSiteWarhead->Name() : "");
-	yr_ext_load_rules(engine_read, engine_entries, engine_armor_name, ARMOR_COUNT, &ini);
+	if (!yr_ext_has_rules_source()) {
+		yr_ext_load_rules(engine_read, engine_entries, engine_armor_name, ARMOR_COUNT, &ini);
+	} else {
+		yr_ext_reload_rad_types();
+	}
 	for (int i = 0; i < InfantryTypes.Count(); ++i) if (InfantryTypes[i]) yr_ext_cache_type(InfantryTypes[i], InfantryTypes[i]->Name());
 	for (int i = 0; i < UnitTypes.Count(); ++i) if (UnitTypes[i]) yr_ext_cache_type(UnitTypes[i], UnitTypes[i]->Name());
 	for (int i = 0; i < AircraftTypes.Count(); ++i) if (AircraftTypes[i]) yr_ext_cache_type(AircraftTypes[i], AircraftTypes[i]->Name());

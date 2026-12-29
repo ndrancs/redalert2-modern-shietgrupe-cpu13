@@ -24,6 +24,7 @@
 #include "host_os.hpp"
 #include "touch.hpp"
 #include "command_rail.hpp"
+#include "perf_stats.hpp"
 
 namespace ra2port { void set_key_state(int vk, bool down); }
 void ra2_enhancements_start();   // platform/sdl/enhancements.cpp
@@ -1117,9 +1118,10 @@ int rail_rows()
     if (rows < 1) rows = 1;
     return rows;
 }
-std::vector<int> rail_visible()
+std::vector<int> const &rail_visible()
 {
-    std::vector<int> list;
+    static std::vector<int> list;
+    list.clear();
     for (size_t i = 0; i < rail.items.size(); ++i)
         if (rail.items[i].visible) list.push_back((int)i);
     int max_scroll = (int)list.size() - rail_rows();
@@ -1164,7 +1166,7 @@ int rail_at(float wx, float wy)
 extern "C" __attribute__((weak)) int ra2_native_control_group(int, int) { return 0; }
 void rail_group_release(int index, Uint64 held_ms)
 {
-    std::vector<int> shown = rail_visible();
+    std::vector<int> const &shown = rail_visible();
     if (index < 0 || index >= (int)shown.size()) return;
     int group = command_rail::group_number(rail.items[shown[index]].id);
     if (!group) return;
@@ -1175,7 +1177,7 @@ void rail_group_release(int index, Uint64 held_ms)
 }
 void rail_bookmark_release(int index, Uint64 held_ms)
 {
-    std::vector<int> shown = rail_visible();
+    std::vector<int> const &shown = rail_visible();
     if (index < 0 || index >= (int)shown.size()) return;
     int bm = command_rail::bookmark_number(rail.items[shown[index]].id);
     if (!bm) return;
@@ -1187,7 +1189,7 @@ void rail_bookmark_release(int index, Uint64 held_ms)
 }
 void rail_tapped(int index)
 {
-    std::vector<int> shown = rail_visible();
+    std::vector<int> const &shown = rail_visible();
     if (index < 0 || index >= (int)shown.size()) return;
     char const *id = rail.items[shown[index]].id;
     command_rail::Shortcut const *s = command_rail::find(id);
@@ -1229,7 +1231,7 @@ void draw_rail(float density)
                        (float)((r.x + r.w - 2) * density), (float)((r.y + r.h - inset) * density));
     }
     if (rail.collapsed) { SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE); return; }
-    std::vector<int> shown = rail_visible();
+    std::vector<int> const &shown = rail_visible();
     double tile = rail_tile_height(), gap = 4 * rail_ui();
     for (int row = 0; row < rail_rows(); ++row) {
         int index = rail_scroll + row;
@@ -2247,6 +2249,14 @@ bool mouse_from_touch(SDL_Event const &e)
     return false;
 #endif
 }
+bool perf_overlay_enabled = false;
+bool perf_overlay_visible = true;
+perf_stats::SampleRing perf_ring;
+Uint64 perf_last_ns = 0;
+Uint64 perf_rss_last_ms = 0;
+long perf_rss_mb = 0;
+Uint64 perf_three_finger_ms = 0;
+
 void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
 {
     bool scripted = f.touchID == script_touch;
@@ -2267,6 +2277,14 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
     }
     if (!scripted && (!touch_ui || !direct)) return;
     if (direct) count_direct_finger(f, type);
+    if (perf_overlay_enabled && direct && type == SDL_EVENT_FINGER_DOWN && direct_fingers == 3) {
+        Uint64 now_ms = SDL_GetTicks();
+        if (now_ms - perf_three_finger_ms >= 400) {
+            perf_three_finger_ms = now_ms;
+            perf_overlay_visible = !perf_overlay_visible;
+            fprintf(stderr, "host: perf overlay %s\n", perf_overlay_visible ? "shown" : "hidden");
+        }
+    }
     float gx = f.x, gy = f.y;
     if (!scripted && type == SDL_EVENT_FINGER_DOWN && (in_background || (pause_on_focus_loss && !window_focused)))
         unreported_finger = true;     // resume_unreported_foreground
@@ -2360,7 +2378,7 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                         rail.y = (int)placed.y;
                         rail_save();
                     } else if (!rail_moved && rail_tile >= 0 && type == SDL_EVENT_FINGER_UP) {
-                        std::vector<int> shown = rail_visible();
+                        std::vector<int> const &shown = rail_visible();
                         if (rail_tile < (int)shown.size() &&
                             command_rail::group_number(rail.items[shown[rail_tile]].id)) {
                             rail_group_release(rail_tile, SDL_GetTicks() - rail_down_ms);
@@ -2855,6 +2873,80 @@ void present(const void *pixels, int width, int height, int pitch, int bits)
     if (SDL_IsMainThread() && SDL_GetTicks() - last_present_ms >= 100) present_deferred();
 }
 
+long sample_rss_mb()
+{
+#if defined(__linux__) || defined(__ANDROID__)
+    FILE *f = fopen("/proc/self/statm", "r");
+    if (!f) return 0;
+    long size_pages = 0, resident_pages = 0;
+    int got = fscanf(f, "%ld %ld", &size_pages, &resident_pages);
+    fclose(f);
+    if (got == 2) return perf_stats::rss_mb(resident_pages, sysconf(_SC_PAGESIZE));
+#endif
+    return 0;
+}
+
+void record_perf_sample()
+{
+    if (!perf_overlay_enabled) {
+        perf_last_ns = 0;
+        return;
+    }
+    Uint64 now_ns = SDL_GetTicksNS();
+    if (perf_last_ns != 0 && now_ns > perf_last_ns) {
+        float dt_ms = (float)((double)(now_ns - perf_last_ns) / 1e6);
+        if (dt_ms > 0.1f && dt_ms < 2000.0f) perf_ring.add(dt_ms);
+    }
+    perf_last_ns = now_ns;
+    Uint64 now_ms = SDL_GetTicks();
+    if (perf_rss_last_ms == 0 || now_ms - perf_rss_last_ms >= 1000) {
+        perf_rss_last_ms = now_ms;
+        perf_rss_mb = sample_rss_mb();
+    }
+}
+
+void draw_perf_overlay(float density)
+{
+    if (!perf_overlay_enabled || !perf_overlay_visible || !renderer) return;
+    char text[128];
+    if (perf_ring.count > 0) {
+        double avg_fps = perf_ring.average_fps();
+        double low_fps = perf_ring.low_fps(0.01);
+        double frame_ms = avg_fps > 0.1 ? 1000.0 / avg_fps : 0.0;
+        if (perf_rss_mb > 0)
+            snprintf(text, sizeof text, "FPS %.1f (1%% %.1f) | %.1fms | %dx%d | %ldMB",
+                     avg_fps, low_fps, frame_ms, pic_w, pic_h, perf_rss_mb);
+        else
+            snprintf(text, sizeof text, "FPS %.1f (1%% %.1f) | %.1fms | %dx%d",
+                     avg_fps, low_fps, frame_ms, pic_w, pic_h);
+    } else if (perf_rss_mb > 0) {
+        snprintf(text, sizeof text, "FPS -- | %dx%d | %ldMB", pic_w, pic_h, perf_rss_mb);
+    } else {
+        snprintf(text, sizeof text, "FPS -- | %dx%d", pic_w, pic_h);
+    }
+    const float upp = (float)units_per_point();
+    const float text_scale = density * upp * 1.0f;
+    const float tw = 8.0f * (float)strlen(text);
+    const float pad_x = 8.0f * upp;
+    const float pad_y = 4.0f * upp;
+    const float pill_w = tw * upp + pad_x * 2.0f;
+    const float pill_h = 8.0f * upp + pad_y * 2.0f;
+    const float px = (float)(usable.x + (usable.w - pill_w) * 0.5);
+    const float py = (float)(usable.y + 4.0 * upp);
+    SDL_FRect pill = {px * density, py * density, pill_w * density, pill_h * density};
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 10, 14, 20, 185);
+    SDL_RenderFillRect(renderer, &pill);
+    SDL_SetRenderDrawColor(renderer, 120, 210, 140, 200);
+    SDL_RenderRect(renderer, &pill);
+    SDL_SetRenderScale(renderer, text_scale, text_scale);
+    SDL_SetRenderDrawColor(renderer, 225, 250, 230, 255);
+    SDL_RenderDebugText(renderer, (pill.x + pad_x * density) / text_scale,
+                        (pill.y + pad_y * density) / text_scale, text);
+    SDL_SetRenderScale(renderer, 1, 1);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
+
 // The touch controls over the picture (Scout1248): the toggles, and while the device
 // is folded a note in place of the game.
 void draw_overlay(float density)
@@ -2868,6 +2960,7 @@ void draw_overlay(float density)
         SDL_SetRenderScale(renderer, 1, 1);
         return;
     }
+    draw_perf_overlay(density);
     if (controls == Controls::play) draw_rail(density);
     if (!touch_ui || system_toolbar) return;
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
@@ -4130,6 +4223,7 @@ void present_now(const void *pixels, int width, int height, int pitch)
         }
     }
     SDL_RenderPresent(renderer);
+    if (pixels) record_perf_sample();
     {
         static bool s_loading_done = false;
         static bool s_loading_85 = false;
@@ -5010,6 +5104,12 @@ void ra2_host_set_focus_pause(bool on)
     fprintf(stderr, "host: focus pause %s: focus reports %s%s, host pause %s\n",
             on ? "on" : "off", ignore_system_focus ? "ignored" : "passed on",
             ignore_focus_forced ? " (RA2_NATIVE_IGNORE_FOCUS)" : "", pause_on_focus_loss ? "on" : "off");
+}
+
+void ra2_host_set_perf_log(bool on)
+{
+    perf_overlay_enabled = on;
+    if (on) perf_overlay_visible = true;
 }
 // Menu fill: 0 off (the original look), 1 blurred backdrop, 2 scale to fit (lane Y11b); RA2_NATIVE_MENU_FILL=backdrop|fit|off
 // overrides it (tests, the C11 prototype's variable).

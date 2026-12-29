@@ -39,13 +39,13 @@ struct IsoBlitState {
 
 extern "C" void __cdecl Iso_Blit_Asm2(IsoBlitState *state)
 {
-	unsigned char const * src = state->SrcPixel;         // asm +0x4C
-	unsigned char const * zsrc = state->SrcDepth;        // asm +0x50
-	unsigned short * depth = state->DepthPtr;            // asm +0x40
-	unsigned short * alpha = state->AlphaPtr;            // asm +0x44
-	unsigned short * dest = state->DestPtr;              // asm +0x48
-	unsigned short const * palette = state->PixelTranslate; // asm +0x58
-	unsigned short const * shade = state->LightRemap;    // asm +0x90
+	unsigned char const * __restrict src = state->SrcPixel;         // asm +0x4C
+	unsigned char const * __restrict zsrc = state->SrcDepth;        // asm +0x50
+	unsigned short * __restrict depth = state->DepthPtr;            // asm +0x40
+	unsigned short * __restrict alpha = state->AlphaPtr;            // asm +0x44
+	unsigned short * __restrict dest = state->DestPtr;              // asm +0x48
+	unsigned short const * __restrict palette = state->PixelTranslate; // asm +0x58
+	unsigned short const * __restrict shade = state->LightRemap;    // asm +0x90
 	unsigned int depth_bias = state->BaseDepth;          // asm +0x10
 	unsigned int depth_stride = state->DepthWidth;       // asm +0x14 (words)
 	unsigned int alpha_stride = state->AlphaWidth;       // asm +0x18 (words)

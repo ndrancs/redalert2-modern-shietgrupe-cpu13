@@ -102,6 +102,8 @@ double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *warhead, int armor)
 #ifdef RA2_HAVE_ARES
     if (ares_on()) return ares::verses(warhead, armor).value;
 #endif
+    double cached = 1.0;
+    if (yr_ext_warhead_versus_cached(warhead, armor, &cached)) return cached;
     if (armor >= 0 && armor < ARMOR_COUNT) return warhead->Modifier[armor];
     return yr_ext_warhead_versus(warhead, armor);
 }
@@ -153,9 +155,7 @@ void YR_Ext_Techno_AI_Tick(TechnoClass *techno)
     if (ares_on()) ares::passenger_turret(techno);
     if (ares_on()) ares::technoart_update(techno);
 #endif
-    { extern void Yr_Mod_Convert_Amphibious(TechnoClass *); Yr_Mod_Convert_Amphibious(techno); }
-    { extern void Yr_Mod_Promote_Convert(TechnoClass *); Yr_Mod_Promote_Convert(techno); }
-    { extern void Yr_Mod_Self_Heal_Tick(TechnoClass *); Yr_Mod_Self_Heal_Tick(techno); }
+    { extern void Yr_Mod_Techno_Combat_AI(TechnoClass *); Yr_Mod_Techno_Combat_AI(techno); }
     YR_Ext_Techno_AI(techno);
 #ifdef RA2_HAVE_ARES
     if (ares_on()) ares::attach_update(techno);

@@ -115,6 +115,7 @@ def python_stage(args):
     with tempfile.TemporaryDirectory() as tmp:
         run([sys.executable, '-B', 'yr/tools/yr_units.py', '--out', tmp])
     run([sys.executable, '-B', 'tests/yr_fixup_checker_test.py'])
+    run([sys.executable, '-B', 'tests/yr_fixup_linkage_test.py'])
     run([sys.executable, '-B', 'tests/link_closure_symbols_test.py'])
     if (ROOT / 'tests/yr_sdk_test.py').exists():
         run([sys.executable, '-B', 'tests/yr_sdk_test.py'])

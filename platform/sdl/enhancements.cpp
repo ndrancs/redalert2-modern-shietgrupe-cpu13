@@ -31,6 +31,7 @@ void ra2_host_set_vsync(bool on);
 void ra2_host_set_menu_fill(int mode);
 void ra2_host_set_movie_scale(bool on);
 void ra2_host_set_focus_pause(bool on);
+void ra2_host_set_perf_log(bool on);
 void ra2_host_set_fullscreen(bool on);
 bool ra2_host_is_fullscreen();
 bool ra2_host_touch();
@@ -67,6 +68,8 @@ const std::vector<Row> &rows()
          {"off", "on"}, {"Off", "On"}, false},
         {"displayview", "Display view", "Widescreen fills the screen; Normalscreen uses classic 4:3. From the next start.",
          {"widescreen", "normalscreen"}, {"Widescreen", "Normalscreen"}, false},
+        {"perflog", "Performance stats", "Show live FPS, 1% low, frame time and memory usage.",
+         {"off", "on"}, {"Off", "On"}, false},
         {"vsync", "Vertical sync", "Draw in step with the display to avoid tearing.",
          {"off", "on"}, {"Off", "On"}, true},
         {"uisize", "Game interface size", "The sidebar in play, larger than the map. From the next game.",
@@ -245,6 +248,7 @@ void apply()
     ra2_host_set_menu_fill(current["menufill"] == "backdrop" ? 1 : current["menufill"] == "fit" ? 2 : 0);
     ra2_host_set_movie_scale(current["moviescale"] == "on");
     ra2_host_set_focus_pause(current["focuspause"] == "on");
+    ra2_host_set_perf_log(current["perflog"] == "on");
     ra2_host_set_touch_hold(atoi(current["holdms"].c_str()));
     ra2_host_set_touch_slop(atoi(current["touchslop"].c_str()));
     ra2_host_set_touch_pan_speed(atoi(current["camspeed"].c_str()));
@@ -258,7 +262,7 @@ void load()
     for (const Row &r : rows()) current[r.key] = default_value(r);
     if (store_get)
         for (const Row &r : rows())
-            if (r.preset || std::string(r.key) == "displayview") {
+            if (r.preset || std::string(r.key) == "displayview" || std::string(r.key) == "perflog") {
                 std::string value = store_get((std::string("enh_") + r.key).c_str());
                 // Read the pre-launcher setting name once; the next save uses enh_holdms.
                 if (value.empty() && std::string(r.key) == "holdms")
@@ -899,7 +903,7 @@ static void ra2_enh_accept_page(void)
     if (!ra2_host_touch() && full != ra2_host_is_fullscreen()) ra2_host_set_fullscreen(full);
     if (store_set)
         for (const Row &r : rows())
-            if (r.preset || std::string(r.key) == "displayview") store_set((std::string("enh_") + r.key).c_str(), current[r.key].c_str());
+            if (r.preset || std::string(r.key) == "displayview" || std::string(r.key) == "perflog") store_set((std::string("enh_") + r.key).c_str(), current[r.key].c_str());
     fprintf(stderr, "enhancements: accepted vsync %s, scaling %s, interface %sx, map zoom %sx, menu fill %s, queue five %s, controls %s, fullscreen %s\n",
             current["vsync"].c_str(), current["scaling"].c_str(), current["uisize"].c_str(), current["mapzoom"].c_str(),
             current["menufill"].c_str(), current["queuefive"].c_str(), current["controls"].c_str(), full ? "on" : "off");
