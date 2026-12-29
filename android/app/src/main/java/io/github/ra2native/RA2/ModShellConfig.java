@@ -808,8 +808,12 @@ final class ModShellConfig {
             }
             if (mapFile == null || !mapFile.isFile()) continue;
 
-            IniDoc.SecData sec = ini.sectionIgnoreCase(mapKey);
+            IniDoc.SecData sec = ini.sectionIgnoreCase(rawRel.trim());
+            if (sec == null) sec = ini.sectionIgnoreCase(mapKey);
+            if (sec == null) sec = ini.sectionIgnoreCase(mapKey.replace('/', '\\'));
             if (sec == null) sec = ini.sectionIgnoreCase(mapRel);
+            if (sec == null) sec = ini.sectionIgnoreCase(mapRel.replace('/', '\\'));
+            if (sec != null && isTruthy(sec.get("IsCoopMission", "false"))) continue;
             String desc = sec != null ? sec.get("Description", "") : "";
             String lowDesc = desc.toLowerCase(Locale.ROOT);
             if (lowDesc.startsWith("[co-op]") || lowDesc.startsWith("co-op")) continue;
@@ -817,13 +821,13 @@ final class ModShellConfig {
                 int slash = rel.lastIndexOf('/');
                 desc = slash >= 0 ? rel.substring(slash + 1) : rel;
             }
-            int maxP = 8;
+            int declaredMaxP = 0;
             if (sec != null) {
                 try {
-                    int parsed = Integer.parseInt(sec.get("MaxPlayers", "8"));
-                    if (parsed >= 2 && parsed <= 8) maxP = parsed;
+                    int parsed = Integer.parseInt(sec.get("MaxPlayers", "0").trim());
+                    if (parsed >= 2 && parsed <= 8) declaredMaxP = parsed;
                 } catch (NumberFormatException ignored) {
-                    maxP = 8;
+                    declaredMaxP = 0;
                 }
             }
             String author = sec != null ? sec.get("Author", "") : "";
@@ -852,11 +856,36 @@ final class ModShellConfig {
                 File jpg = findPathICaseCached(modDir, pngBase + ".jpg", dirCache);
                 if (jpg != null && jpg.isFile() && jpg.length() > 16) preview = jpg;
             }
+            if (preview == null && mapFile.getParentFile() != null) {
+                String baseName = mapFile.getName();
+                int dot = baseName.lastIndexOf('.');
+                String stem = (dot > 0 ? baseName.substring(0, dot) : baseName).toLowerCase(Locale.ROOT);
+                File altPng = findPathICaseCached(mapFile.getParentFile(), stem + ".png", dirCache);
+                if (altPng != null && isValidPng(altPng)) preview = altPng;
+                else {
+                    File altJpg = findPathICaseCached(mapFile.getParentFile(), stem + ".jpg", dirCache);
+                    if (altJpg != null && altJpg.isFile() && altJpg.length() > 16) preview = altJpg;
+                }
+            }
             float[] wpU = new float[8];
             float[] wpV = new float[8];
             Arrays.fill(wpU, Float.NaN);
             Arrays.fill(wpV, Float.NaN);
             int wpCount = parseProjectedWaypoints(sec, mapFile, wpU, wpV);
+            int maxP = declaredMaxP >= 2 ? declaredMaxP
+                    : (wpCount >= 2 ? Math.min(8, wpCount) : 8);
+            if (wpCount > maxP) {
+                int kept = 0;
+                for (int wi = 0; wi < 8; ++wi) {
+                    if (wi >= maxP) {
+                        wpU[wi] = Float.NaN;
+                        wpV[wi] = Float.NaN;
+                    } else if (!Float.isNaN(wpU[wi]) && !Float.isNaN(wpV[wi])) {
+                        ++kept;
+                    }
+                }
+                wpCount = kept;
+            }
             mapsOut.add(new MapEntry(mapKey, mapRel, desc, maxP, modes, author, preview, wpU, wpV, wpCount));
         }
 
@@ -1596,7 +1625,15 @@ final class ModShellConfig {
      * mod versions or map files (a top cause of lockstep multiplayer desync).
      */
     static String computeContentChecksum(File modDir, MapEntry map) {
+        return computeContentChecksum(modDir, map, "");
+    }
+
+    static String computeContentChecksum(File modDir, MapEntry map, String extraSalt) {
         CRC32 crc = new CRC32();
+        if (extraSalt != null && !extraSalt.isEmpty()) {
+            byte[] sb = extraSalt.getBytes(StandardCharsets.UTF_8);
+            crc.update(sb, 0, sb.length);
+        }
         byte[] buf = new byte[8192];
         if (modDir != null && modDir.isDirectory()) {
             String[] coreFiles = {

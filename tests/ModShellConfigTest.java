@@ -326,7 +326,10 @@ public final class ModShellConfigTest {
             // Test desync prevention: contentHash, modOptionsEnv, HASH|, and computeContentChecksum
             String chk1 = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0));
             String chk2 = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0));
+            String chkSaltA = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0), "phobos=1,ares=1");
+            String chkSaltB = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0), "phobos=0,ares=1");
             check(chk1.length() == 8 && chk1.equals(chk2), "computeContentChecksum deterministic 8-hex: " + chk1);
+            check(!chkSaltA.equals(chkSaltB), "computeContentChecksum extraSalt changes hash");
             rs.contentHash = chk1;
             rs.modOptionsEnv = "chkMultiEng=true";
             slots[0].contentHash = chk1;
@@ -342,6 +345,28 @@ public final class ModShellConfigTest {
             check(LanLobbyProtocol.encodeHash(2, chk1).equals("HASH|2|" + chk1), "encodeHash mismatch");
             check(LanLobbyProtocol.encodeHello("Alice", "Mod", chk1).equals("HELLO|Alice|Mod|" + chk1),
                     "encodeHello with hash mismatch");
+
+            // Test Windows backslash MPMaps.ini section names (MO336 style) + MaxPlayers waypoint cap
+            File tmp5 = Files.createTempDirectory("modshelltest5").toFile();
+            try {
+                writeText(new File(tmp5, "INI/MPMaps.ini"),
+                        "[GameModes]\n0=Standard\n"
+                                + "[MultiMaps]\n0=Maps\\Sub\\Arena\n1=Maps\\Sub\\CoopOne\n"
+                                + "[Maps\\Sub\\Arena]\nDescription=[2] Sub Arena\nMaxPlayers=2\nGameModes=Standard\n"
+                                + "Size=0,0,92,94\nLocalSize=2,4,88,88\nWaypoint0=117052\nWaypoint1=129064\nWaypoint2=63131\n"
+                                + "[Maps\\Sub\\CoopOne]\nDescription=Hidden Coop\nMaxPlayers=2\nIsCoopMission=true\n");
+                writeText(new File(tmp5, "Maps/Sub/Arena.map"), "[Basic]\nName=Arena\n");
+                writePng(new File(tmp5, "Maps/Sub/Arena.png"));
+                writeText(new File(tmp5, "Maps/Sub/CoopOne.map"), "[Basic]\nName=CoopOne\n");
+                ModShellConfig cfg5 = ModShellConfig.load(tmp5, "BackslashMod");
+                check(cfg5.maps.size() == 1, "expected 1 skirmish map (coop skipped), got " + cfg5.maps.size());
+                ModShellConfig.MapEntry bm = cfg5.maps.get(0);
+                check(bm.maxPlayers == 2 && bm.name.equals("[2] Sub Arena") && bm.waypointCount == 2
+                        && Float.isNaN(bm.waypointU[2]),
+                        "backslash section parse mismatch: maxP=" + bm.maxPlayers + " name=" + bm.name + " wp=" + bm.waypointCount);
+            } finally {
+                deleteRec(tmp5);
+            }
 
             System.out.println("ModShellConfigTest: all checks passed");
         } finally {

@@ -130,33 +130,50 @@ struct TypeCombatData {
     double iron_curtain_mod;
 };
 
+static inline uint32_t ptr_hash(void const *p)
+{
+    uintptr_t v = (uintptr_t)p;
+    v ^= v >> 16;
+    return (uint32_t)((v >> 4) * 2654435761u);
+}
+
 struct LastDamageEntry {
     TechnoClass const *techno;
     int frame;
 };
-static const int kMaxLastDamage = 512;
-LastDamageEntry g_last_dmg[kMaxLastDamage];
-int g_last_dmg_cursor = 0;
+static const int kLastDmgMask = 2047; // 2048 slots
+LastDamageEntry g_last_dmg_hash[kLastDmgMask + 1];
 
 void note_techno_damaged(TechnoClass const *techno, int frame)
 {
     if (!techno) return;
-    for (int i = 0; i < kMaxLastDamage; ++i) {
-        if (g_last_dmg[i].techno == techno) {
-            g_last_dmg[i].frame = frame;
+    uint32_t base = ptr_hash(techno) & kLastDmgMask;
+    int evict_idx = (int)base;
+    int oldest_frame = g_last_dmg_hash[base].frame;
+    for (int step = 0; step < 8; ++step) {
+        int idx = (int)((base + (uint32_t)step) & kLastDmgMask);
+        if (g_last_dmg_hash[idx].techno == techno || g_last_dmg_hash[idx].techno == NULL) {
+            g_last_dmg_hash[idx].techno = techno;
+            g_last_dmg_hash[idx].frame = frame;
             return;
         }
+        if (g_last_dmg_hash[idx].frame < oldest_frame) {
+            oldest_frame = g_last_dmg_hash[idx].frame;
+            evict_idx = idx;
+        }
     }
-    g_last_dmg[g_last_dmg_cursor].techno = techno;
-    g_last_dmg[g_last_dmg_cursor].frame = frame;
-    g_last_dmg_cursor = (g_last_dmg_cursor + 1) % kMaxLastDamage;
+    g_last_dmg_hash[evict_idx].techno = techno;
+    g_last_dmg_hash[evict_idx].frame = frame;
 }
 
 int get_techno_last_damaged(TechnoClass const *techno)
 {
     if (!techno) return -1;
-    for (int i = 0; i < kMaxLastDamage; ++i) {
-        if (g_last_dmg[i].techno == techno) return g_last_dmg[i].frame;
+    uint32_t base = ptr_hash(techno) & kLastDmgMask;
+    for (int step = 0; step < 8; ++step) {
+        int idx = (int)((base + (uint32_t)step) & kLastDmgMask);
+        if (g_last_dmg_hash[idx].techno == techno) return g_last_dmg_hash[idx].frame;
+        if (g_last_dmg_hash[idx].techno == NULL) return -1;
     }
     return -1;
 }
@@ -202,9 +219,13 @@ BuildingSpyData *get_spy(BuildingTypeClass const *bt, bool create)
 
 WarheadEMPData g_wh_emp[kMaxWarheads];
 int g_wh_emp_count = 0;
+static const int kWhEmpHashMask = 4095; // 2x kMaxWarheads (2048)
+int g_wh_emp_hash[kWhEmpHashMask + 1];  // 1-based index into g_wh_emp, 0 = empty
 
 TypeCombatData g_type_combat[kMaxTypes];
 int g_type_combat_count = 0;
+static const int kTypeCombatHashMask = 8191; // 2x kMaxTypes (4096)
+int g_type_combat_hash[kTypeCombatHashMask + 1]; // 1-based index into g_type_combat, 0 = empty
 
 AnimTypeClass const *find_anim_type(char const *name)
 {
@@ -241,11 +262,16 @@ int find_sound_index(char const *name)
 WarheadEMPData *get_wh_emp(WarheadTypeClass const *wh, bool create)
 {
     if (!wh) return NULL;
-    for (int i = 0; i < g_wh_emp_count; ++i) {
-        if (g_wh_emp[i].wh == wh) return &g_wh_emp[i];
+    uint32_t idx = ptr_hash(wh) & kWhEmpHashMask;
+    while (g_wh_emp_hash[idx] != 0) {
+        int slot_i = g_wh_emp_hash[idx] - 1;
+        if (g_wh_emp[slot_i].wh == wh) return &g_wh_emp[slot_i];
+        idx = (idx + 1u) & kWhEmpHashMask;
     }
     if (!create || g_wh_emp_count >= kMaxWarheads) return NULL;
-    WarheadEMPData *slot = &g_wh_emp[g_wh_emp_count++];
+    int slot_i = g_wh_emp_count++;
+    g_wh_emp_hash[idx] = slot_i + 1;
+    WarheadEMPData *slot = &g_wh_emp[slot_i];
     slot->wh = wh;
     slot->duration = 0;
     slot->cap = -1;
@@ -261,11 +287,16 @@ WarheadEMPData *get_wh_emp(WarheadTypeClass const *wh, bool create)
 TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
 {
     if (!type) return NULL;
-    for (int i = 0; i < g_type_combat_count; ++i) {
-        if (g_type_combat[i].type == type) return &g_type_combat[i];
+    uint32_t idx = ptr_hash(type) & kTypeCombatHashMask;
+    while (g_type_combat_hash[idx] != 0) {
+        int slot_i = g_type_combat_hash[idx] - 1;
+        if (g_type_combat[slot_i].type == type) return &g_type_combat[slot_i];
+        idx = (idx + 1u) & kTypeCombatHashMask;
     }
     if (!create || g_type_combat_count >= kMaxTypes) return NULL;
-    TypeCombatData *slot = &g_type_combat[g_type_combat_count++];
+    int slot_i = g_type_combat_count++;
+    g_type_combat_hash[idx] = slot_i + 1;
+    TypeCombatData *slot = &g_type_combat[slot_i];
     slot->type = type;
     slot->immune_emp = -1;
     slot->emp_modifier = 1.0;
@@ -940,7 +971,10 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
     g_temp_cloak_count = 0;
     if (!ra2port_mod_active()) return;
     g_wh_emp_count = 0;
+    memset(g_wh_emp_hash, 0, sizeof(g_wh_emp_hash));
     g_type_combat_count = 0;
+    memset(g_type_combat_hash, 0, sizeof(g_type_combat_hash));
+    memset(g_last_dmg_hash, 0, sizeof(g_last_dmg_hash));
     g_spy_count = 0;
     g_has_cloak_height = false;
     g_cloak_height = 0;
@@ -1511,8 +1545,7 @@ int Yr_Mod_Techno_No_Manual_Fire(TechnoTypeClass const *tt)
 void Yr_Mod_Combat_Clear_Temp_Cloak(void)
 {
     g_temp_cloak_count = 0;
-    memset(g_last_dmg, 0, sizeof(g_last_dmg));
-    g_last_dmg_cursor = 0;
+    memset(g_last_dmg_hash, 0, sizeof(g_last_dmg_hash));
 }
 
 int Yr_Mod_Chronoshift_Allowed(TechnoClass const *techno)

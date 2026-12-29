@@ -121,6 +121,7 @@ public class ModShellActivity extends Activity {
     private Bitmap campaignBgBmp;
     private Bitmap logoBmp;
     private Bitmap previewBmp;
+    private int previewLoadGen = 0;
     private Bitmap randomFlagBmp;
     private final List<Bitmap> sideFlagBmps = new ArrayList<>();
     private final Map<String, Bitmap> menuIconCache = new LinkedHashMap<>();
@@ -1560,12 +1561,32 @@ public class ModShellActivity extends Activity {
                 }
             }
         }
-        recyclePreview();
-        if (m.previewPng != null) {
-            previewBmp = decodeBounded(m.previewPng, 1024);
-        }
-        refreshPlacementPreviews();
+        loadPreviewAsync(m.previewPng);
         refreshMapListSelectionColors();
+    }
+
+    private String extensionHashSalt() {
+        Map<String, String> st = readKeyValues(launcherSettingsFile());
+        String ph = "off".equals(st.get("ext_phobos")) ? "0" : "1";
+        String ar = "off".equals(st.get("ext_ares")) ? "0" : "1";
+        return "phobos=" + ph + ",ares=" + ar;
+    }
+
+    private void loadPreviewAsync(final File previewFile) {
+        final int gen = ++previewLoadGen;
+        recyclePreview();
+        if (previewFile == null) return;
+        new Thread(() -> {
+            final Bitmap bmp = decodeBounded(previewFile, 1024);
+            mainHandler.post(() -> {
+                if (gen != previewLoadGen || isFinishing() || isDestroyed()) {
+                    if (bmp != null && !bmp.isRecycled()) bmp.recycle();
+                    return;
+                }
+                previewBmp = bmp;
+                refreshPlacementPreviews();
+            });
+        }, "MapPreviewDecode").start();
     }
 
     private void refreshMapListSelectionColors() {
@@ -1992,8 +2013,9 @@ public class ModShellActivity extends Activity {
                         && !lanSettings.mapKey.equals(lastGuestHashMapKey)) {
                     lastGuestHashMapKey = lanSettings.mapKey;
                     final ModShellConfig.MapEntry hashMap = selectedMap;
+                    final String salt = extensionHashSalt();
                     new Thread(() -> {
-                        String h = ModShellConfig.computeContentChecksum(cfg.modDir, hashMap);
+                        String h = ModShellConfig.computeContentChecksum(cfg.modDir, hashMap, salt);
                         mainHandler.post(() -> {
                             if (lanManager != null) lanManager.sendMyHash(h);
                         });
@@ -2424,7 +2446,7 @@ public class ModShellActivity extends Activity {
             rs.mapName = selectedMap.name;
             rs.maxPlayers = selectedMap.maxPlayers;
         }
-        rs.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, selectedMap);
+        rs.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, selectedMap, extensionHashSalt());
         lanRoomChatLog.clear();
         lanManager.hostRoom(rs, hostName);
     }
@@ -2435,8 +2457,7 @@ public class ModShellActivity extends Activity {
         for (ModShellConfig.MapEntry m : cfg.maps) {
             if (m.key.equals(lanSettings.mapKey)) {
                 selectedMap = m;
-                recyclePreview();
-                if (m.previewPng != null) previewBmp = decodeBounded(m.previewPng, 1024);
+                loadPreviewAsync(m.previewPng);
                 break;
             }
         }
@@ -2932,9 +2953,8 @@ public class ModShellActivity extends Activity {
                 lanSettings.mapKey = m.key;
                 lanSettings.mapName = m.name;
                 lanSettings.maxPlayers = m.maxPlayers;
-                lanSettings.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, m);
-                recyclePreview();
-                if (m.previewPng != null) previewBmp = decodeBounded(m.previewPng, 1024);
+                lanSettings.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, m, extensionHashSalt());
+                loadPreviewAsync(m.previewPng);
                 if (lanManager != null) lanManager.updateHostState(lanSettings, lanSlots);
             });
             lanRoomMapListContainer.addView(tv);
@@ -3442,7 +3462,8 @@ public class ModShellActivity extends Activity {
             if (selectedMap == null || selectedMap.waypointCount == 0) return;
 
             float radius = dp(fullscreen ? 16 : 11);
-            for (int i = 0; i < 8; ++i) {
+            int maxPins = Math.min(8, selectedMap.maxPlayers > 0 ? selectedMap.maxPlayers : 8);
+            for (int i = 0; i < maxPins; ++i) {
                 float u = selectedMap.waypointU[i];
                 float v = selectedMap.waypointV[i];
                 if (Float.isNaN(u) || Float.isNaN(v)) continue;
