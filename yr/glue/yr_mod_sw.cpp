@@ -744,6 +744,8 @@ void read_eva_pair(CCINIClass const &ini, char const *sec,
     }
 }
 
+bool house_matches_affected_mask(HouseClass const *owner, HouseClass const *target, unsigned mask);
+
 void apply_protect_to_list(TechnoClass *t, HouseClass *owner, Cell const &center,
                            double rx, double ry, int duration, bool force_shield, unsigned house_mask)
 {
@@ -1682,7 +1684,7 @@ ActionType Yr_Mod_SW_What_Action(int sw_id, Cell const &cell, ObjectClass *objec
     if (sw_id < 0 || sw_id >= SuperWeaponTypes.Count() || !SuperWeaponTypes[sw_id]) {
         return ACTION_NONE;
     }
-    SuperWeaponTypeClass const *swt = SuperWeaponTypes[sw_id];
+    SuperWeaponTypeClass *swt = SuperWeaponTypes[sw_id];
     if (ra2port_mod_active()) {
         SWExtData *slot = get_sw(swt, false);
         if (slot && !slot->fire_into_shroud && !Map[cell].IsMapped) {
