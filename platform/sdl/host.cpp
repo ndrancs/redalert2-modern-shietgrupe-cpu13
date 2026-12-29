@@ -56,8 +56,10 @@ extern "C" __attribute__((weak)) int ra2_native_network_game(void) { return 0; }
 // for an iOS background whose time runs out. Weak default: nothing to leave (0).
 extern "C" __attribute__((weak)) int ra2_native_leave_network_game(void) { return 0; }
 // The touch app hides the game's own cursor, each mouse the game makes once (Scout1249;
-// link/native_touch_cursor.cpp). Weak default: nothing to hide.
+// link/native_touch_cursor.cpp). Weak defaults: nothing to hide/show.
 extern "C" __attribute__((weak)) int ra2_native_hide_game_cursor(void) { return 1; }
+extern "C" __attribute__((weak)) int ra2_native_show_game_cursor(void) { return 1; }
+extern "C" __attribute__((weak)) int ra2_enh_controls_mode(void) { return 2; }
 extern "C" int ra2port_last_frame(void);
 extern "C" int ra2port_text_input_wanted(void);   // port/src/user32.cpp: an edit control has the focus
 extern "C" int ra2port_focus_at(int x, int y);   // port/src/user32.cpp: the pixel is on the focused control
@@ -2569,6 +2571,13 @@ void pump_events()
         case SDL_EVENT_MOUSE_MOTION:
             if (e.motion.which == SDL_TOUCH_MOUSEID) break;     // touches have their own gestures (touch.cpp)
             if (!scripted && mouse_from_touch(e)) break;
+            if (ra2_enh_controls_mode() < 2) {
+                static bool pc_sys_cursor_hidden = false;
+                if (!pc_sys_cursor_hidden) {
+                    SDL_HideCursor();
+                    pc_sys_cursor_hidden = true;
+                }
+            }
             clamp_to_picture(e.motion.x, e.motion.y);
             if (e.motion.which == SDL_PEN_MOUSEID) {
                 hold_pen_off_edges(e.motion.x, e.motion.y);
@@ -2694,7 +2703,13 @@ void pump_events()
     forget_lost_fingers();
     touch_moves_due();
     static const bool keep_cursor = getenv("RA2_NATIVE_TOUCH_CURSOR") != nullptr;
-    if (touch_ui && !touch_auto && !keep_cursor) ra2_native_hide_game_cursor();     // touch_auto: the mouse's too (lane L13)
+    static bool cursor_hidden_by_touch = false;
+    const bool pc_controls = ra2_enh_controls_mode() < 2; // 0 Classic, 1 Modern
+    if (touch_ui && !touch_auto && !keep_cursor && !pc_controls) {
+        if (ra2_native_hide_game_cursor()) cursor_hidden_by_touch = true;
+    } else if (pc_controls && cursor_hidden_by_touch) {
+        if (ra2_native_show_game_cursor()) cursor_hidden_by_touch = false;
+    }
     if (render_scale > 1) {
         // A render scale above 1 (lane C16): the layout of a dialog in play follows the dialog on top.
         // (its handle, rectangle and visible controls: the menu's screens change them).

@@ -251,6 +251,7 @@ final class ModShellConfig {
     final File optionsBg;
     final File campaignBg;
     final File logoPng;
+    final File cursorPng;
     final File menuMusic;
     final MixWaveDecoder.MixEntry mixMenuMusic;
     final int menuCanvasW;
@@ -301,6 +302,7 @@ final class ModShellConfig {
             File modDir, String title, String themeFolder, String mapsIniRel,
             int bgColor, int panelBorderColor, int windowBorderColor, int labelColor,
             File mainMenuBg, File lobbyBg, File cncnetLobbyBg, File optionsBg, File campaignBg, File logoPng,
+            File cursorPng,
             File menuMusic, MixWaveDecoder.MixEntry mixMenuMusic, int menuCanvasW, int menuCanvasH,
             File sfxButton, File sfxCheckbox, File sfxReturn,
             File sfxDropdown, File sfxGameCreated, File sfxJoinGame,
@@ -334,6 +336,7 @@ final class ModShellConfig {
         this.optionsBg = optionsBg;
         this.campaignBg = campaignBg;
         this.logoPng = logoPng;
+        this.cursorPng = cursorPng;
         this.menuMusic = menuMusic;
         this.mixMenuMusic = mixMenuMusic;
         this.menuCanvasW = menuCanvasW;
@@ -486,6 +489,7 @@ final class ModShellConfig {
             logoPng = findValidPng(modDir, "Resources/" + themeFolder + "/splashScreen.png");
         }
         if (logoPng == null) logoPng = findValidPng(modDir, "Resources/logo.png");
+        File cursorPng = resolveThemePng(modDir, themeFolder, "cursor.png");
 
         File frameIdle = resolveThemePng(modDir, themeFolder, "MainMenu/button.png");
         File frameHover = resolveThemePng(modDir, themeFolder, "MainMenu/button_c.png");
@@ -562,6 +566,7 @@ final class ModShellConfig {
                 modDir, title, themeFolder, mapsIniRel,
                 palette[0], palette[1], palette[2], palette[3],
                 mainMenuBg, lobbyBg, cncnetLobbyBg, optionsBg, campaignBg, logoPng,
+                cursorPng,
                 menuMusic, mixMenuMusic, mmCanvas[0], mmCanvas[1],
                 sfxButton, sfxCheckbox, sfxReturn,
                 sfxDropdown, sfxGameCreated, sfxJoinGame,
@@ -889,6 +894,76 @@ final class ModShellConfig {
             mapsOut.add(new MapEntry(mapKey, mapRel, desc, maxP, modes, author, preview, wpU, wpV, wpCount));
         }
 
+        // Auto-discover loose custom maps placed under Maps/Custom/ even when unlisted in MPMaps.ini.
+        Set<String> existingPaths = new HashSet<>();
+        for (MapEntry me : mapsOut) {
+            existingPaths.add(normalizeRel(me.filePath).toLowerCase(Locale.ROOT));
+            try {
+                File ef = findPathICaseCached(modDir, me.filePath, dirCache);
+                if (ef != null) existingPaths.add(ef.getCanonicalPath().toLowerCase(Locale.ROOT));
+            } catch (Throwable ignored) {
+            }
+        }
+        int customAdded = 0;
+        File customDir = findPathICaseCached(modDir, "Maps/Custom", dirCache);
+        if (customDir != null && customDir.isDirectory()) {
+            File[] kids = customDir.listFiles();
+            if (kids != null) {
+                Arrays.sort(kids, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+                for (File f : kids) {
+                    if (!f.isFile()) continue;
+                    String nm = f.getName();
+                    String lowNm = nm.toLowerCase(Locale.ROOT);
+                    if (!lowNm.endsWith(".map") && !lowNm.endsWith(".yrm") && !lowNm.endsWith(".mpr")) continue;
+                    String relCustom = "Maps/Custom/" + nm;
+                    String canonLow = relCustom.toLowerCase(Locale.ROOT);
+                    try {
+                        canonLow = f.getCanonicalPath().toLowerCase(Locale.ROOT);
+                    } catch (Throwable ignored) {
+                    }
+                    if (!existingPaths.add(relCustom.toLowerCase(Locale.ROOT)) || !existingPaths.add(canonLow)) {
+                        continue;
+                    }
+                    String stem = nm.substring(0, nm.length() - 4);
+                    String title = stem;
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.ISO_8859_1))) {
+                        String ln;
+                        boolean inBasic = false;
+                        int linesRead = 0;
+                        while ((ln = br.readLine()) != null && linesRead++ < 250) {
+                            String t = ln.trim();
+                            if (t.startsWith("[") && t.endsWith("]")) {
+                                inBasic = t.substring(1, t.length() - 1).trim().equalsIgnoreCase("Basic");
+                                continue;
+                            }
+                            if (inBasic && t.toLowerCase(Locale.ROOT).startsWith("name=")) {
+                                String v = t.substring(5).trim();
+                                if (!v.isEmpty()) title = v;
+                                break;
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    File preview = findPathICaseCached(customDir, stem + ".png", dirCache);
+                    if (preview != null && !isValidPng(preview)) preview = null;
+                    if (preview == null) {
+                        File jpg = findPathICaseCached(customDir, stem + ".jpg", dirCache);
+                        if (jpg != null && jpg.isFile() && jpg.length() > 16) preview = jpg;
+                    }
+                    float[] wpU = new float[8];
+                    float[] wpV = new float[8];
+                    Arrays.fill(wpU, Float.NaN);
+                    Arrays.fill(wpV, Float.NaN);
+                    int wpCount = parseProjectedWaypoints(null, f, wpU, wpV);
+                    int maxP = wpCount >= 2 ? Math.min(8, wpCount) : 8;
+                    List<String> cModes = new ArrayList<>();
+                    cModes.add("Custom Maps");
+                    mapsOut.add(new MapEntry("Maps/Custom/" + stem, relCustom, title, maxP, cModes, "Custom", preview, wpU, wpV, wpCount));
+                    ++customAdded;
+                }
+            }
+        }
+
         if (!mapsOut.isEmpty()) {
             modesOut.add("All Maps");
             Set<String> addedLower = new LinkedHashSet<>();
@@ -903,6 +978,9 @@ final class ModShellConfig {
                 if (addedLower.add(e.getKey())) {
                     modesOut.add(e.getValue());
                 }
+            }
+            if (customAdded > 0 && addedLower.add("custom maps")) {
+                modesOut.add("Custom Maps");
             }
         } else {
             modesOut.addAll(declaredModes);

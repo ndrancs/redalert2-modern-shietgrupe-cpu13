@@ -286,6 +286,12 @@ extern "C" int ra2_native_hide_game_cursor(void)
     if (!MouseCursor->Is_Hidden()) MouseCursor->Hide_Mouse();
     return 1;
 }
+extern "C" int ra2_native_show_game_cursor(void)
+{
+    if (!MouseCursor) return 0;
+    if (MouseCursor->Is_Hidden()) MouseCursor->Show_Mouse();
+    return 1;
+}
 
 // ra2_native_command: the touch toolbar's commands, as the RA2 hook (ra2/glue/mainloop_native.inc):
 // a keyboard command by its unique name (AllCommands, Execute with key 0). On the game's thread; nothing while input is locked (IgnoreInput).

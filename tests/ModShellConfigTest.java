@@ -56,6 +56,7 @@ public final class ModShellConfigTest {
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/mainmenubg.png"));
             writePng(new File(tmp, "Resources/MyTheme/gamelobbybg.png"));
             writePng(new File(tmp, "Resources/MyTheme/optionsbg.png"));
+            writePng(new File(tmp, "Resources/MyTheme/cursor.png"));
             writeText(new File(tmp, "Resources/MyTheme/MainMenuTheme.ogg"), "OGG");
             writeText(new File(tmp, "Resources/MyTheme/button.wav"), "WAV");
             writeText(new File(tmp, "Resources/MyTheme/checkbox.wav"), "WAV");
@@ -95,6 +96,7 @@ public final class ModShellConfigTest {
             check(cfg.labelColor == 0xFFFFF0, "Theme UILabelColor overridden");
             check(cfg.mainMenuBg != null && cfg.lobbyBg != null, "backgrounds resolved");
             check(cfg.optionsBg != null, "optionsbg resolved");
+            check(cfg.cursorPng != null, "cursor.png resolved");
             check(cfg.menuMusic != null, "menuMusic resolved");
             check(cfg.sfxButton != null && cfg.sfxCheckbox != null && cfg.sfxReturn != null, "UI SFX resolved");
             check(cfg.skirmishIdle != null && cfg.backIdle != null, "self-labeled buttons resolved");
@@ -358,12 +360,19 @@ public final class ModShellConfigTest {
                 writeText(new File(tmp5, "Maps/Sub/Arena.map"), "[Basic]\nName=Arena\n");
                 writePng(new File(tmp5, "Maps/Sub/Arena.png"));
                 writeText(new File(tmp5, "Maps/Sub/CoopOne.map"), "[Basic]\nName=CoopOne\n");
+                writeText(new File(tmp5, "Maps/Custom/MyCustom.map"),
+                        "[Basic]\nName=My Custom Arena\n[Map]\nSize=0,0,92,94\nLocalSize=2,4,88,88\n[Waypoints]\n0=117052\n1=129064\n2=63131\n");
+                writePng(new File(tmp5, "Maps/Custom/MyCustom.png"));
                 ModShellConfig cfg5 = ModShellConfig.load(tmp5, "BackslashMod");
-                check(cfg5.maps.size() == 1, "expected 1 skirmish map (coop skipped), got " + cfg5.maps.size());
+                check(cfg5.maps.size() == 2, "expected 2 maps (1 skirmish + 1 custom, coop skipped), got " + cfg5.maps.size());
                 ModShellConfig.MapEntry bm = cfg5.maps.get(0);
                 check(bm.maxPlayers == 2 && bm.name.equals("[2] Sub Arena") && bm.waypointCount == 2
                         && Float.isNaN(bm.waypointU[2]),
                         "backslash section parse mismatch: maxP=" + bm.maxPlayers + " name=" + bm.name + " wp=" + bm.waypointCount);
+                ModShellConfig.MapEntry cm = cfg5.maps.get(1);
+                check(cm.name.equals("My Custom Arena") && cm.maxPlayers == 3 && cm.previewPng != null
+                        && cm.gameModes.contains("Custom Maps") && cfg5.gameModes.contains("Custom Maps"),
+                        "custom map auto-discovery mismatch: " + cm.name + " maxP=" + cm.maxPlayers + " modes=" + cm.gameModes);
             } finally {
                 deleteRec(tmp5);
             }

@@ -31,17 +31,20 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -120,6 +123,7 @@ public class ModShellActivity extends Activity {
     private Bitmap optionsBgBmp;
     private Bitmap campaignBgBmp;
     private Bitmap logoBmp;
+    private Bitmap cursorBmp;
     private Bitmap previewBmp;
     private int previewLoadGen = 0;
     private Bitmap randomFlagBmp;
@@ -152,9 +156,10 @@ public class ModShellActivity extends Activity {
     private final LanLobbyProtocol.RoomSlot[] lanSlots = new LanLobbyProtocol.RoomSlot[8];
     private final List<ModShellConfig.MapEntry> lanWaitingFilteredMaps = new ArrayList<>();
     private String lanWaitingMapFilter = "";
+    private int lanPlayersFilter = 0; // 0 = All, else 2/3/4/6/8
     private String lanRenderedMapFilter = null;
     private String lanRenderedMapMode = null;
-    private String lastGuestHashMapKey = "";
+    private int lanRenderedMapPlayers = -1;
     private TextView lanRoomHeaderTitle;
     private EditText lanRoomNameEdit;
     private Spinner lanModeSp;
@@ -169,7 +174,10 @@ public class ModShellActivity extends Activity {
     private final Spinner[] lanTeamSpinners = new Spinner[8];
     private final TextView[] lanKickBtns = new TextView[8];
     private LinearLayout lanRoomChatContainer;
-    private LinearLayout lanRoomMapListContainer;
+    private ListView lanRoomMapListView;
+    private BaseAdapter lanRoomMapAdapter;
+    private TextView lanMapCountView;
+    private LinearLayout lanPlayerFilterBar;
     private TextView lanRoomStatusView;
     private TextView lanActionBtnView;
     private TextView lanRoomMapSummaryView;
@@ -187,11 +195,16 @@ public class ModShellActivity extends Activity {
     private boolean lanFromOnlineBtn;
 
     // Lobby state
+    private String lastGuestHashMapKey = "";
     private final List<ModShellConfig.MapEntry> filteredMaps = new ArrayList<>();
     private ModShellConfig.MapEntry selectedMap;
     private String selectedMode = "Standard";
     private String mapFilter = "";
-    private LinearLayout mapListContainer;
+    private int selectedPlayersFilter = 0; // 0 = All, else 2/3/4/6/8
+    private ListView mapListView;
+    private BaseAdapter mapListAdapter;
+    private TextView mapCountView;
+    private LinearLayout mapPlayerFilterBar;
     private MapPlacementPreviewView mapPreviewView;
     private MapPlacementPreviewView fullscreenPreviewView;
     private TextView mapTitleView;
@@ -272,6 +285,7 @@ public class ModShellActivity extends Activity {
             Future<Bitmap> fMainBg = pool.submit(() -> decodeBounded(
                     startInLobby && loaded.lobbyBg != null ? loaded.lobbyBg : loaded.mainMenuBg, 1920));
             Future<Bitmap> fLogo = pool.submit(() -> decodeBounded(loaded.logoPng, 1024));
+            Future<Bitmap> fCursor = pool.submit(() -> decodeBounded(loaded.cursorPng, 64));
             Future<Bitmap> fRand = pool.submit(() -> decodeBounded(loaded.randomSideIcon, 96));
             List<Future<Bitmap>> fSides = new ArrayList<>(loaded.sides.size());
             for (ModShellConfig.SideEntry s : loaded.sides) {
@@ -280,11 +294,13 @@ public class ModShellActivity extends Activity {
             }
             Bitmap primaryBg = null;
             Bitmap lg = null;
+            Bitmap cur = null;
             Bitmap rFlag = null;
             List<Bitmap> sFlags = new ArrayList<>(loaded.sides.size());
             try {
                 primaryBg = fMainBg.get();
                 lg = fLogo.get();
+                cur = fCursor.get();
                 rFlag = fRand.get();
                 for (Future<Bitmap> fs : fSides) {
                     sFlags.add(fs.get());
@@ -295,11 +311,13 @@ public class ModShellActivity extends Activity {
             }
             final Bitmap finalPrimaryBg = primaryBg;
             final Bitmap finalLg = lg;
+            final Bitmap finalCur = cur;
             final Bitmap finalRFlag = rFlag;
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) {
                     if (finalPrimaryBg != null) finalPrimaryBg.recycle();
                     if (finalLg != null) finalLg.recycle();
+                    if (finalCur != null) finalCur.recycle();
                     if (finalRFlag != null) finalRFlag.recycle();
                     for (Bitmap b : sFlags) if (b != null) b.recycle();
                     return;
@@ -311,6 +329,8 @@ public class ModShellActivity extends Activity {
                     mainBgBmp = finalPrimaryBg;
                 }
                 logoBmp = finalLg;
+                cursorBmp = finalCur;
+                applyCustomPointerIcon();
                 randomFlagBmp = finalRFlag;
                 sideFlagBmps.clear();
                 sideFlagBmps.addAll(sFlags);
@@ -418,6 +438,10 @@ public class ModShellActivity extends Activity {
             logoBmp.recycle();
             logoBmp = null;
         }
+        if (cursorBmp != null) {
+            cursorBmp.recycle();
+            cursorBmp = null;
+        }
         if (randomFlagBmp != null) {
             randomFlagBmp.recycle();
             randomFlagBmp = null;
@@ -428,6 +452,15 @@ public class ModShellActivity extends Activity {
         sideFlagBmps.clear();
         invalidateFallbackIcons();
         super.onDestroy();
+    }
+
+    private void applyCustomPointerIcon() {
+        if (Build.VERSION.SDK_INT >= 24 && cursorBmp != null && !cursorBmp.isRecycled() && root != null) {
+            try {
+                root.setPointerIcon(PointerIcon.create(cursorBmp, 0f, 0f));
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private void hideSystemUi() {
@@ -1120,14 +1153,50 @@ public class ModShellActivity extends Activity {
         leftPane.addView(searchRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        ScrollView mapScroll = new ScrollView(this);
-        mapListContainer = new LinearLayout(this);
-        mapListContainer.setOrientation(LinearLayout.VERTICAL);
-        mapScroll.addView(mapListContainer);
+        mapPlayerFilterBar = buildPlayerFilterBar(false);
+        LinearLayout.LayoutParams pfbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pfbLp.topMargin = dp(4);
+        leftPane.addView(mapPlayerFilterBar, pfbLp);
+
+        mapCountView = smallLabel("");
+        mapCountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, spUi(9));
+        mapCountView.setTextColor(rgb(cfg.labelColor, 180));
+        mapCountView.setPadding(dp(2), dp(2), dp(2), dp(2));
+        leftPane.addView(mapCountView);
+
+        mapListView = new ListView(this);
+        mapListView.setDividerHeight(0);
+        mapListView.setCacheColorHint(Color.TRANSPARENT);
+        mapListView.setFastScrollEnabled(true);
+        mapListAdapter = new BaseAdapter() {
+            @Override public int getCount() { return filteredMaps.size(); }
+            @Override public Object getItem(int pos) { return filteredMaps.get(pos); }
+            @Override public long getItemId(int pos) { return pos; }
+            @Override public View getView(int pos, View convert, ViewGroup parent) {
+                TextView tv = (convert instanceof TextView) ? (TextView) convert : new TextView(ModShellActivity.this);
+                ModShellConfig.MapEntry m = filteredMaps.get(pos);
+                tv.setText("[" + m.maxPlayers + "] " + m.name);
+                tv.setSingleLine(true);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, spUi(11));
+                tv.setPadding(dp(8), dpUi(6), dp(8), dpUi(6));
+                boolean isSel = (selectedMap == m);
+                tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
+                tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
+                return tv;
+            }
+        };
+        mapListView.setAdapter(mapListAdapter);
+        mapListView.setOnItemClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < filteredMaps.size()) {
+                selectMap(filteredMaps.get(position));
+            }
+        });
         LinearLayout.LayoutParams msLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        msLp.topMargin = dp(6);
-        leftPane.addView(mapScroll, msLp);
+        msLp.topMargin = dp(2);
+        leftPane.addView(mapListView, msLp);
 
         // CENTER PANE: Players / AI slots (~42%)
         LinearLayout centerPane = new LinearLayout(this);
@@ -1497,10 +1566,58 @@ public class ModShellActivity extends Activity {
         return cb;
     }
 
+    private LinearLayout buildPlayerFilterBar(final boolean forLan) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        int[] vals = {0, 2, 3, 4, 6, 8};
+        String[] labels = {"ALL", "2P", "3P", "4P", "6P", "8P"};
+        for (int i = 0; i < vals.length; ++i) {
+            final int val = vals[i];
+            TextView chip = new TextView(this);
+            chip.setText(labels[i]);
+            chip.setTag(val);
+            chip.setGravity(Gravity.CENTER);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, spUi(9));
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+            chip.setPadding(dp(2), dpUi(3), dp(2), dpUi(3));
+            chip.setOnClickListener(v -> {
+                playSfxDrop();
+                if (forLan) {
+                    lanPlayersFilter = val;
+                    updatePlayerFilterBar(bar, lanPlayersFilter);
+                    renderLanWaitingMapList(true);
+                } else {
+                    selectedPlayersFilter = val;
+                    updatePlayerFilterBar(bar, selectedPlayersFilter);
+                    refreshMapList();
+                }
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) clp.leftMargin = dp(2);
+            bar.addView(chip, clp);
+        }
+        updatePlayerFilterBar(bar, forLan ? lanPlayersFilter : selectedPlayersFilter);
+        return bar;
+    }
+
+    private void updatePlayerFilterBar(LinearLayout bar, int activeVal) {
+        if (bar == null) return;
+        for (int i = 0; i < bar.getChildCount(); ++i) {
+            View child = bar.getChildAt(i);
+            if (!(child instanceof TextView)) continue;
+            TextView tv = (TextView) child;
+            int v = (tv.getTag() instanceof Integer) ? (Integer) tv.getTag() : 0;
+            boolean active = (v == activeVal);
+            tv.setTextColor(rgb(active ? 0xFFFFFF : cfg.labelColor, active ? 255 : 210));
+            tv.setBackground(panelBg(active ? 230 : 140, 3, active));
+        }
+    }
+
     private void refreshMapList() {
-        if (mapListContainer == null) return;
+        if (mapListAdapter == null) return;
         filteredMaps.clear();
         for (ModShellConfig.MapEntry m : cfg.maps) {
+            if (selectedPlayersFilter > 0 && m.maxPlayers != selectedPlayersFilter) continue;
             if (!mapFilter.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(mapFilter)) continue;
             boolean modeOk = m.gameModes.isEmpty() || selectedMode.isEmpty()
                     || "All Maps".equalsIgnoreCase(selectedMode);
@@ -1515,32 +1632,23 @@ public class ModShellActivity extends Activity {
             if (modeOk) filteredMaps.add(m);
         }
 
+        if (mapCountView != null) {
+            mapCountView.setText(filteredMaps.size() + " / " + cfg.maps.size() + " maps");
+        }
+
         if (selectedMap != null && !filteredMaps.contains(selectedMap)) {
             selectedMap = null;
         }
+        mapListAdapter.notifyDataSetChanged();
 
-        mapListContainer.removeAllViews();
-        int cap = Math.min(filteredMaps.size(), 160);
-        for (int i = 0; i < cap; ++i) {
-            final ModShellConfig.MapEntry m = filteredMaps.get(i);
-            TextView tv = new TextView(this);
-            tv.setText("[" + m.maxPlayers + "] " + m.name);
-            tv.setSingleLine(true);
-            tv.setEllipsize(TextUtils.TruncateAt.END);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            tv.setPadding(dp(8), dp(6), dp(8), dp(6));
-            boolean isSel = (selectedMap == m);
-            tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
-            tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
-            tv.setOnClickListener(v -> selectMap(m));
-            mapListContainer.addView(tv, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
         if (selectedMap == null && !filteredMaps.isEmpty()) {
             selectMap(filteredMaps.get(0));
         } else if (filteredMaps.isEmpty()) {
-            mapTitleView.setText("No maps found");
-            mapMetaView.setText("");
+            if (mapTitleView != null) mapTitleView.setText("No maps found");
+            if (mapMetaView != null) mapMetaView.setText("");
+        } else if (mapListView != null) {
+            int idx = filteredMaps.indexOf(selectedMap);
+            if (idx >= 0) mapListView.setSelection(idx);
         }
     }
 
@@ -1559,6 +1667,9 @@ public class ModShellActivity extends Activity {
                 if (s >= m.maxPlayers && diffSpinners[s] != null) {
                     diffSpinners[s].setSelection(0);
                 }
+            }
+            if (startSpinners[s] != null && startSpinners[s].getSelectedItemPosition() > m.maxPlayers) {
+                startSpinners[s].setSelection(0);
             }
         }
         loadPreviewAsync(m.previewPng);
@@ -1590,16 +1701,7 @@ public class ModShellActivity extends Activity {
     }
 
     private void refreshMapListSelectionColors() {
-        if (mapListContainer == null) return;
-        int n = Math.min(mapListContainer.getChildCount(), filteredMaps.size());
-        for (int i = 0; i < n; ++i) {
-            View v = mapListContainer.getChildAt(i);
-            if (!(v instanceof TextView)) continue;
-            TextView tv = (TextView) v;
-            boolean isSel = (filteredMaps.get(i) == selectedMap);
-            tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
-            tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
-        }
+        if (mapListAdapter != null) mapListAdapter.notifyDataSetChanged();
     }
 
     private void onLaunchClicked() {
@@ -2594,11 +2696,54 @@ public class ModShellActivity extends Activity {
             msLp.bottomMargin = dp(4);
             leftPane.addView(mapSearch, msLp);
 
-            ScrollView mapSc = new ScrollView(this);
-            lanRoomMapListContainer = new LinearLayout(this);
-            lanRoomMapListContainer.setOrientation(LinearLayout.VERTICAL);
-            mapSc.addView(lanRoomMapListContainer);
-            leftPane.addView(mapSc, new LinearLayout.LayoutParams(
+            lanPlayerFilterBar = buildPlayerFilterBar(true);
+            LinearLayout.LayoutParams lpfb = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpfb.bottomMargin = dp(2);
+            leftPane.addView(lanPlayerFilterBar, lpfb);
+
+            lanMapCountView = smallLabel("");
+            lanMapCountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, spUi(9));
+            lanMapCountView.setTextColor(rgb(cfg.labelColor, 180));
+            lanMapCountView.setPadding(dp(2), 0, dp(2), dp(2));
+            leftPane.addView(lanMapCountView);
+
+            lanRoomMapListView = new ListView(this);
+            lanRoomMapListView.setDividerHeight(0);
+            lanRoomMapListView.setCacheColorHint(Color.TRANSPARENT);
+            lanRoomMapListView.setFastScrollEnabled(true);
+            lanRoomMapAdapter = new BaseAdapter() {
+                @Override public int getCount() { return lanWaitingFilteredMaps.size(); }
+                @Override public Object getItem(int pos) { return lanWaitingFilteredMaps.get(pos); }
+                @Override public long getItemId(int pos) { return pos; }
+                @Override public View getView(int pos, View convert, ViewGroup parent) {
+                    TextView tv = (convert instanceof TextView) ? (TextView) convert : new TextView(ModShellActivity.this);
+                    ModShellConfig.MapEntry m = lanWaitingFilteredMaps.get(pos);
+                    tv.setText("[" + m.maxPlayers + "] " + m.name);
+                    tv.setSingleLine(true);
+                    tv.setEllipsize(TextUtils.TruncateAt.END);
+                    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, spUi(10));
+                    tv.setPadding(dp(6), dpUi(5), dp(6), dpUi(5));
+                    boolean isSel = m.key.equals(lanSettings.mapKey);
+                    tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
+                    tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
+                    return tv;
+                }
+            };
+            lanRoomMapListView.setAdapter(lanRoomMapAdapter);
+            lanRoomMapListView.setOnItemClickListener((parent, view, position, id) -> {
+                if (position < 0 || position >= lanWaitingFilteredMaps.size()) return;
+                ModShellConfig.MapEntry m = lanWaitingFilteredMaps.get(position);
+                playSfxDrop();
+                selectedMap = m;
+                lanSettings.mapKey = m.key;
+                lanSettings.mapName = m.name;
+                lanSettings.maxPlayers = m.maxPlayers;
+                lanSettings.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, m, extensionHashSalt());
+                loadPreviewAsync(m.previewPng);
+                if (lanManager != null) lanManager.updateHostState(lanSettings, lanSlots);
+            });
+            leftPane.addView(lanRoomMapListView, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.44f));
         } else {
             lanModeSp = null;
@@ -2898,27 +3043,22 @@ public class ModShellActivity extends Activity {
     }
 
     private void renderLanWaitingMapList(boolean forceRebuild) {
-        if (lanRoomMapListContainer == null || !lanIsHost) return;
+        if (lanRoomMapAdapter == null || !lanIsHost) return;
         String modeFilter = lanSettings.mode != null ? lanSettings.mode : "";
         boolean sameInputs = !forceRebuild
                 && modeFilter.equals(lanRenderedMapMode)
                 && lanWaitingMapFilter.equals(lanRenderedMapFilter)
-                && lanRoomMapListContainer.getChildCount() > 0;
+                && lanPlayersFilter == lanRenderedMapPlayers;
         if (sameInputs) {
-            int n = Math.min(lanRoomMapListContainer.getChildCount(), lanWaitingFilteredMaps.size());
-            for (int i = 0; i < n; ++i) {
-                View v = lanRoomMapListContainer.getChildAt(i);
-                if (!(v instanceof TextView)) continue;
-                boolean isSel = lanWaitingFilteredMaps.get(i).key.equals(lanSettings.mapKey);
-                ((TextView) v).setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
-                v.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
-            }
+            lanRoomMapAdapter.notifyDataSetChanged();
             return;
         }
         lanRenderedMapMode = modeFilter;
         lanRenderedMapFilter = lanWaitingMapFilter;
+        lanRenderedMapPlayers = lanPlayersFilter;
         lanWaitingFilteredMaps.clear();
         for (ModShellConfig.MapEntry m : cfg.maps) {
+            if (lanPlayersFilter > 0 && m.maxPlayers != lanPlayersFilter) continue;
             if (!lanWaitingMapFilter.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(lanWaitingMapFilter)) {
                 continue;
             }
@@ -2934,36 +3074,10 @@ public class ModShellActivity extends Activity {
             }
             if (modeOk) lanWaitingFilteredMaps.add(m);
         }
-        lanRoomMapListContainer.removeAllViews();
-        int cap = Math.min(lanWaitingFilteredMaps.size(), 120);
-        for (int i = 0; i < cap; ++i) {
-            final ModShellConfig.MapEntry m = lanWaitingFilteredMaps.get(i);
-            boolean isSel = m.key.equals(lanSettings.mapKey);
-            TextView tv = new TextView(this);
-            tv.setText("[" + m.maxPlayers + "] " + m.name);
-            tv.setSingleLine(true);
-            tv.setEllipsize(TextUtils.TruncateAt.END);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, spUi(10));
-            tv.setPadding(dp(6), dpUi(5), dp(6), dpUi(5));
-            tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
-            tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
-            tv.setOnClickListener(v -> {
-                playSfxDrop();
-                selectedMap = m;
-                lanSettings.mapKey = m.key;
-                lanSettings.mapName = m.name;
-                lanSettings.maxPlayers = m.maxPlayers;
-                lanSettings.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, m, extensionHashSalt());
-                loadPreviewAsync(m.previewPng);
-                if (lanManager != null) lanManager.updateHostState(lanSettings, lanSlots);
-            });
-            lanRoomMapListContainer.addView(tv);
+        if (lanMapCountView != null) {
+            lanMapCountView.setText(lanWaitingFilteredMaps.size() + " / " + cfg.maps.size() + " maps");
         }
-        if (cap == 0) {
-            TextView empty = smallLabel("No matching maps");
-            empty.setPadding(dp(4), dp(6), dp(4), dp(6));
-            lanRoomMapListContainer.addView(empty);
-        }
+        lanRoomMapAdapter.notifyDataSetChanged();
     }
 
     private void buildPersistentLanSlots(LinearLayout container) {

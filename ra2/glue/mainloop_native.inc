@@ -188,6 +188,13 @@ extern "C" int ra2_native_hide_game_cursor(void)  // touch: one extra Hide_Mouse
 	return 1;
 }
 
+extern "C" int ra2_native_show_game_cursor(void)  // PC controls: show the game's/mod's MOUSE.SHA cursor
+{
+	if (!MouseCursor) return 0;
+	if (MouseCursor->Is_Hidden()) MouseCursor->Show_Mouse();
+	return 1;
+}
+
 extern "C" int ra2_native_scroll_map(int, int, int dx, int dy)   // trackpad and touch pan; locked missions ignore it (N31)
 {
 	Tactical * tactical = TacticalMap;
