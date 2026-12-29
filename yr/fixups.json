@@ -1828,7 +1828,7 @@
     {
       "file": "src/techno.cpp",
       "old": "int TechnoClass::IronCurtain(int duration, HouseClass * source, bool force_shield)\n{\n\tIronCurtainTimer = duration;\n\tIronTintStage = 0;\n\tif (force_shield) {\n\t\tForceShielded = 1;\n\t} else {\n\t\tForceShielded = 0;\n\t}\n}",
-      "new": "int TechnoClass::IronCurtain(int duration, HouseClass * source, bool force_shield)\n{\n\tIronCurtainTimer = duration;\n\tIronTintStage = 0;\n\tif (force_shield) {\n\t\tForceShielded = 1;\n\t} else {\n\t\tForceShielded = 0;\n\t}\n\treturn(0);\n}",
+      "new": "int TechnoClass::IronCurtain(int duration, HouseClass * source, bool force_shield)\n{\n\t{ extern int Yr_Mod_IronCurtain_Duration(TechnoClass const *, int); duration = Yr_Mod_IronCurtain_Duration(this, duration); }\n\tIronCurtainTimer = duration;\n\tIronTintStage = 0;\n\tif (force_shield) {\n\t\tForceShielded = 1;\n\t} else {\n\t\tForceShielded = 0;\n\t}\n\treturn(0);\n}",
       "why": "clang: TechnoClass::IronCurtain (0x0070E2B0) is int and ends after the ForceShielded if/else with no return. The original is xor eax,eax followed by ret 0xC at 0x70E2F1 and 0x70E2FD, so eax is exactly 0 on both paths; return(0) reproduces it. BuildingClass::IronCurtain and FootClass::IronCurtain propagate it and their callers (taction.cpp:1997, super.cpp:758/790) discard it."
     },
     {
@@ -3170,8 +3170,8 @@
     {
       "file": "src/sidebar.cpp",
       "old": "\t\t\t\t\tif (shapefile != NULL) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);\n\t\t\t\t\t}",
-      "new": "\t\t\t\t\t{\n\t\t\t\t\t\tRect yr_vp(0, DAT_00B0B4F8, SidebarSurface->Get_Width(), DAT_00B0B504);\n\t\t\t\t\t\tRect yr_cr = Intersect(rect, yr_vp);\n\t\t\t\t\t\textern int Yr_Mod_Cameo_Blit_PCX_Clipped(Surface *, int, int, TechnoTypeClass const *, int, int, int, int, int, int);\n\t\t\t\t\t\tif (yr_cr.Width > 0 && yr_cr.Height > 0 && !Yr_Mod_Cameo_Blit_PCX_Clipped(SidebarSurface, (int)Buildables[index].BuildableType, Buildables[index].BuildableID, obj, x, y, yr_cr.X, yr_cr.Y, yr_cr.Width, yr_cr.Height) && shapefile != NULL) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), yr_cr, SHAPE_WIN_REL);\n\t\t\t\t\t\t}\n\t\t\t\t\t}",
-      "why": "Wave 3 (Ares 0x6A9A43): blit CameoPCX=/AltCameoPCX=/SidebarPCX= clipped to 60x48, falling back to SHP cameo on missing PCX. (Wave 45: clip both PCX and SHP cameos to cameo viewport to prevent scroll overlap.)"
+      "new": "\t\t\t\t\t{\n\t\t\t\t\t\tRect yr_vp = Intersect(Rect(0, DAT_00B0B4F8, SidebarSurface->Get_Width(), DAT_00B0B504), SidebarSurface->Get_Rect());\n\t\t\t\t\t\tRect yr_cr = Intersect(Rect(x, y, 60, 48), yr_vp);\n\t\t\t\t\t\textern int Yr_Mod_Cameo_Blit_PCX_Clipped(Surface *, int, int, TechnoTypeClass const *, int, int, int, int, int, int);\n\t\t\t\t\t\tif (yr_cr.Width > 0 && yr_cr.Height > 0 && !Yr_Mod_Cameo_Blit_PCX_Clipped(SidebarSurface, (int)Buildables[index].BuildableType, Buildables[index].BuildableID, obj, x, y, yr_cr.X, yr_cr.Y, yr_cr.Width, yr_cr.Height) && shapefile != NULL) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x - yr_cr.X, y - yr_cr.Y), yr_cr, SHAPE_WIN_REL);\n\t\t\t\t\t\t}\n\t\t\t\t\t}",
+      "why": "Wave 3 (Ares 0x6A9A43): blit CameoPCX=/AltCameoPCX=/SidebarPCX= clipped to 60x48, falling back to SHP cameo on missing PCX. (Wave 46: pass window-relative point x-yr_cr.X, y-yr_cr.Y so Draw_Shape does not shift SHP cameos by window origin.)"
     },
     {
       "file": "src/house.cpp",
@@ -4478,8 +4478,8 @@
     {
       "file": "src/house.cpp",
       "old": "\t} else if (IsRecalcNeeded) {\n\t\tIsRecalcNeeded = false;\n\t\tUpdate_Present_Super_Weapons();\n\t\tAISupers();\n\t}",
-      "new": "\t} else if (IsRecalcNeeded) {\n\t\tIsRecalcNeeded = false;\n\t\tUpdate_Present_Super_Weapons();\n\t\tAISupers();\n\t}\n\t{ extern int Yr_Mod_Active(void); if (Yr_Mod_Active() && !IsDefeated && (Frame % 30) == 0) { Update_Present_Super_Weapons(); AISupers(); } }",
-      "why": "Wave 40 (B27): periodically refresh SW.AlwaysGranted / SW.Designators / SuperWeapons= tech-up powers in active mod games (e.g. mobile designator units unlocking buildings)."
+      "new": "\t} else if (IsRecalcNeeded) {\n\t\tIsRecalcNeeded = false;\n\t\tUpdate_Present_Super_Weapons();\n\t\tAISupers();\n\t}\n\t{ extern int Yr_Mod_Active(void); extern int Yr_Mod_SW_Needs_Periodic_Refresh(void); if (Yr_Mod_Active() && !IsDefeated && Yr_Mod_SW_Needs_Periodic_Refresh() && ((Frame + Fetch_ID() * 7) % 60) == 0) { Update_Present_Super_Weapons(); AISupers(); } }",
+      "why": "Wave 40/46: refresh SW.AlwaysGranted / SW.Designators / SW.AuxTechnos / SW.NegTechnos periodically (staggered 60-frame interval, only when mod actually uses periodic SW gates)."
     },
     {
       "file": "src/super.cpp",
@@ -4622,14 +4622,14 @@
     {
       "file": "src/sidebar.cpp",
       "old": "\t\t\t\t\tif (darken) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_DARKEN));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (Buildables[index].FlashEndFrame > Frame && Frame % 16 > 8) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (name != NULL) {\n\t\t\t\t\t\tPrint_Cameo_Text(name, Point2D(x, y + 36), cliprect, 60);\n\t\t\t\t\t}",
-      "new": "\t\t\t\t\tRect yr_vp2(0, DAT_00B0B4F8, SidebarSurface->Get_Width(), DAT_00B0B504);\n\t\t\t\t\tRect yr_cell_clip = Intersect(Rect(x, y, 60, 48), yr_vp2);\n\t\t\t\t\tif (darken && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_DARKEN));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (Buildables[index].FlashEndFrame > Frame && Frame % 16 > 8 && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (name != NULL && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tPrint_Cameo_Text(name, Point2D(x, y + 36), yr_cell_clip, 60);\n\t\t\t\t\t}",
-      "why": "Wave 45 (B32): clip cameo darken overlay and text strictly to the cameo cell inside the viewport to stop text/icon overlap."
+      "new": "\t\t\t\t\tRect yr_vp2 = Intersect(Rect(0, DAT_00B0B4F8, SidebarSurface->Get_Width(), DAT_00B0B504), SidebarSurface->Get_Rect());\n\t\t\t\t\tRect yr_cell_clip = Intersect(Rect(x, y, 60, 48), yr_vp2);\n\t\t\t\t\tif (darken && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x - yr_cell_clip.X, y - yr_cell_clip.Y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_DARKEN));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (Buildables[index].FlashEndFrame > Frame && Frame % 16 > 8 && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x - yr_cell_clip.X, y - yr_cell_clip.Y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (name != NULL && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tPrint_Cameo_Text(name, Point2D(x, y + 36), yr_cell_clip, 60);\n\t\t\t\t\t}",
+      "why": "Wave 45/46: clip cameo darken overlay, flash, and text strictly to the cameo cell inside the viewport using window-relative point (x-yr_cell_clip.X, y-yr_cell_clip.Y) for Draw_Shape."
     },
     {
       "file": "src/sidebar.cpp",
       "old": "\t\t\t\t\t\tif (!completed) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::GCLOCK2_SHP, stage + 1, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));",
-      "new": "\t\t\t\t\t\tif (!completed && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::GCLOCK2_SHP, stage + 1, Point2D(x, y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));",
-      "why": "Wave 45 (B32): clip recharge/progress clock SHP strictly to the cameo cell inside the viewport."
+      "new": "\t\t\t\t\t\tif (!completed && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::GCLOCK2_SHP, stage + 1, Point2D(x - yr_cell_clip.X, y - yr_cell_clip.Y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));",
+      "why": "Wave 45/46: clip recharge/progress clock SHP strictly to the cameo cell inside the viewport using window-relative point (x-yr_cell_clip.X, y-yr_cell_clip.Y)."
     },
     {
       "file": "src/sidebar.cpp",
@@ -4666,6 +4666,18 @@
       "old": "\t\tColorScheme * scheme = Progress.Loading_Scheme();\n\t\tRGBClass rgb = scheme->HSV;\n\t\tint text_color = DSurface::Build_Hicolor_Pixel(rgb);",
       "new": "\t\textern ColorScheme *Yr_Mod_Country_Load_Color(int);\n\t\tColorScheme * scheme = Yr_Mod_Country_Load_Color(country);\n\t\tif (!scheme) scheme = Progress.Loading_Scheme();\n\t\tRGBClass rgb = scheme ? RGBClass(scheme->HSV) : RGBClass(240, 240, 240);\n\t\tint text_color = DSurface::Build_Hicolor_Pixel(rgb);",
       "why": "Wave 45 (B32): honor Ares LoadScreenText.Color= and guard NULL ColorScheme in skirmish/MP loading screen."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "wchar_t const * SuperClass::NameReadiness(void) const\n{\n\tif (!IsSuspended) {",
+      "new": "wchar_t const * SuperClass::NameReadiness(void) const\n{\n\t{ extern int Yr_Mod_SW_Name_Readiness(SuperClass const *, wchar_t const **); wchar_t const *yr_txt = NULL; if (Yr_Mod_SW_Name_Readiness(this, &yr_txt)) return(yr_txt); }\n\tif (!IsSuspended) {",
+      "why": "Wave 46 (B33): honor Ares Text.Ready=, Text.Preparing=, Text.Charging=, Text.Hold= (including NOSTR: empty suppression)."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "\t\t\t\tif (super->CanFire()) {\n\t\t\t\t\tif (PlayerPtr->SuperWeapon[spc]->Class->Action == ACTION_NONE) {\n\t\t\t\t\t\tCell cell;\n\t\t\t\t\t\tcell.X = 0;\n\t\t\t\t\t\tcell.Y = 0;\n\t\t\t\t\t\tOutList.Add(EventClass(\n\t\t\t\t\t\t\tPlayerPtr->HeapID, EventClass::SPECIAL_PLACE,\n\t\t\t\t\t\t\tPlayerPtr->SuperWeapon[spc]->Class->HeapID, cell));\n\t\t\t\t\t} else {",
+      "new": "\t\t\t\tif (super->CanFire()) {\n\t\t\t\t\textern int Yr_Mod_SW_Fire_Immediate_Cell(SuperClass const *, Cell *);\n\t\t\t\t\tCell yr_imm_cell(0, 0);\n\t\t\t\t\tif (PlayerPtr->SuperWeapon[spc]->Class->Action == ACTION_NONE || Yr_Mod_SW_Fire_Immediate_Cell(super, &yr_imm_cell)) {\n\t\t\t\t\t\tOutList.Add(EventClass(\n\t\t\t\t\t\t\tPlayerPtr->HeapID, EventClass::SPECIAL_PLACE,\n\t\t\t\t\t\t\tPlayerPtr->SuperWeapon[spc]->Class->HeapID, yr_imm_cell));\n\t\t\t\t\t} else {",
+      "why": "Wave 46 (B33): fire Ares SW.UseAITargeting=yes / SW.AITargeting=Self|NoTarget / SW.RequiresTarget=no superweapons immediately on single click."
     }
   ]
 }

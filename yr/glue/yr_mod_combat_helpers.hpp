@@ -214,17 +214,30 @@ inline int apply_berserk_rof(int rof, bool is_berzerk, double mult)
     return scaled < 1 ? 1 : scaled;
 }
 
-// Ares BuildTime.Cost / BuildTime.Speed override:
+// Ares BuildTime.Cost / BuildTime.Speed / BuildTimeMultiplier override:
 inline int compute_build_time(int raw_cost, int build_cost_override, bool has_cost_override,
                               double speed_override, bool has_speed_override,
-                              double rules_bias, double ticks_per_minute)
+                              double rules_bias, double ticks_per_minute,
+                              double multiplier = 1.0)
 {
     double cost = static_cast<double>(has_cost_override ? build_cost_override : raw_cost);
     double bias = has_speed_override ? speed_override : rules_bias;
     if (cost < 0.0) cost = 0.0;
     if (bias < 0.0) bias = 0.0;
-    int ticks = static_cast<int>(cost * bias * (ticks_per_minute / 1000.0));
+    if (multiplier < 0.0) multiplier = 0.0;
+    int ticks = static_cast<int>(cost * bias * multiplier * (ticks_per_minute / 1000.0));
     return ticks < 0 ? 0 : ticks;
+}
+
+// Applies BuildTimeMultiplier to an existing build time tick count, clamped >= 1 when > 0.
+inline int apply_build_time_multiplier(int base_ticks, double multiplier)
+{
+    if (base_ticks <= 0 || multiplier == 1.0) return base_ticks;
+    if (multiplier <= 0.0) return 0;
+    double scaled = static_cast<double>(base_ticks) * multiplier;
+    if (scaled < 1.0) return 1;
+    if (scaled > static_cast<double>(INT_MAX)) return INT_MAX;
+    return static_cast<int>(scaled);
 }
 
 // Ares NoAmmoWeapon / NoAmmoAmount selector:

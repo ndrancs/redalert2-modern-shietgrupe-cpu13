@@ -70,6 +70,7 @@ enum CustomSWKind {
     SW_KIND_SONAR_PULSE = 5,
     SW_KIND_HUNTER_SEEKER = 6,
     SW_KIND_DROP_POD = 7,
+    SW_KIND_EMPULSE = 8,
 };
 
 inline CustomSWKind parse_custom_sw_kind(const char *type_name)
@@ -84,7 +85,100 @@ inline CustomSWKind parse_custom_sw_kind(const char *type_name)
     if (std::strcmp(tmp, "sonarpulse") == 0) return SW_KIND_SONAR_PULSE;
     if (std::strcmp(tmp, "hunterseeker") == 0) return SW_KIND_HUNTER_SEEKER;
     if (std::strcmp(tmp, "droppod") == 0) return SW_KIND_DROP_POD;
+    if (std::strcmp(tmp, "empulse") == 0) return SW_KIND_EMPULSE;
     return SW_KIND_NONE;
+}
+
+inline bool parse_ai_targeting_self(const char *s)
+{
+    if (!s || !*s) return false;
+    char tmp[48];
+    copy_trimmed_lower(s, tmp, sizeof(tmp));
+    return std::strcmp(tmp, "self") == 0 || std::strcmp(tmp, "notarget") == 0;
+}
+
+inline bool should_fire_immediately(bool use_ai_targeting, bool requires_target,
+                                    bool ai_target_self, int custom_kind)
+{
+    return use_ai_targeting || !requires_target || ai_target_self ||
+           custom_kind == SW_KIND_BATTERY;
+}
+
+// Parses Ares Text.Ready=, Text.Preparing=, Text.Charging=, Text.Hold=.
+// If value starts with "NOSTR:" (case-insensitive), is_nostr=true and out_key
+// receives the literal suffix; an empty suffix (e.g. "NOSTR:") sets is_empty=true
+// so the caller suppresses the label completely (returns NULL).
+inline void parse_text_override(const char *raw, char *out_key, size_t cap,
+                                bool *is_nostr, bool *is_empty)
+{
+    if (out_key && cap > 0) out_key[0] = '\0';
+    if (is_nostr) *is_nostr = false;
+    if (is_empty) *is_empty = true;
+    if (!raw) return;
+    const char *b = raw;
+    const char *e = raw + std::strlen(raw);
+    while (b < e && is_space_ascii(*b)) ++b;
+    while (e > b && is_space_ascii(*(e - 1))) --e;
+    size_t len = static_cast<size_t>(e - b);
+    if (len == 0) return;
+
+    bool nostr = false;
+    if (len >= 6 &&
+        to_lower_ascii(b[0]) == 'n' && to_lower_ascii(b[1]) == 'o' &&
+        to_lower_ascii(b[2]) == 's' && to_lower_ascii(b[3]) == 't' &&
+        to_lower_ascii(b[4]) == 'r' && b[5] == ':') {
+        nostr = true;
+        b += 6;
+        len -= 6;
+    }
+    if (is_nostr) *is_nostr = nostr;
+    if (is_empty) *is_empty = (len == 0);
+    if (out_key && cap > 0 && len > 0) {
+        if (len >= cap) len = cap - 1;
+        std::memcpy(out_key, b, len);
+        out_key[len] = '\0';
+    }
+}
+
+// Parses Phobos LimboDelivery.RollChances= ("100%,50%" or "0.5,1.0") into integer [0..100].
+inline int parse_roll_chances(const char *src, int *out_pct, int max_count)
+{
+    if (!src || !*src || !out_pct || max_count <= 0) return 0;
+    int count = 0;
+    const char *p = src;
+    while (*p && count < max_count) {
+        while (*p == ' ' || *p == '\t' || *p == ',') ++p;
+        if (!*p || *p == ';') break;
+        const char *start = p;
+        bool has_pct = false;
+        while (*p && *p != ',' && *p != ';') {
+            if (*p == '%') has_pct = true;
+            ++p;
+        }
+        double val = 0.0;
+        if (std::sscanf(start, "%lf", &val) == 1) {
+            int pct = 0;
+            if (has_pct) {
+                pct = static_cast<int>(val + (val >= 0.0 ? 0.5 : -0.5));
+            } else if (val >= 0.0 && val <= 1.0) {
+                pct = static_cast<int>(val * 100.0 + 0.5);
+            } else {
+                pct = static_cast<int>(val + (val >= 0.0 ? 0.5 : -0.5));
+            }
+            if (pct < 0) pct = 0;
+            if (pct > 100) pct = 100;
+            out_pct[count++] = pct;
+        }
+        if (*p == ';') break;
+    }
+    return count;
+}
+
+inline bool roll_chance_succeeds(int pct, int rand_0_99)
+{
+    if (pct >= 100) return true;
+    if (pct <= 0) return false;
+    return rand_0_99 < pct;
 }
 
 // Determines whether a custom mod superweapon should use a fallback targeting action

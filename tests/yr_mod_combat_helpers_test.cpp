@@ -134,6 +134,14 @@ int main()
     assert(scale_iron_curtain_duration(450, 0.5) == 225);
     assert(scale_iron_curtain_duration(450, 0.0) == 0);
     assert(scale_iron_curtain_duration(100, -0.5) == 0);
+
+    // Wave 46 (B33): BuildTimeMultiplier
+    assert(compute_build_time(1000, 0, false, 0.0, false, 1.0, 900.0, 0.5) == 450);
+    assert(compute_build_time(1000, 1000, true, 0.5, true, 1.0, 900.0, 2.0) == 900);
+    assert(apply_build_time_multiplier(900, 1.0) == 900);
+    assert(apply_build_time_multiplier(900, 0.5) == 450);
+    assert(apply_build_time_multiplier(10, 0.01) == 1);
+    assert(apply_build_time_multiplier(900, 0.0) == 0);
     assert(effective_cloak_stages(0, 5) == 5);
     assert(effective_cloak_stages(-1, 5) == 5);
     assert(effective_cloak_stages(-1, 0) == 1);

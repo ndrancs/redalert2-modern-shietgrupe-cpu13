@@ -114,6 +114,36 @@ int main()
     assert(cameo_priority_compare(5, 10) > 0);
     assert(cameo_priority_compare(7, 7) == 0);
 
+    // Wave 46 (B33): EMPulse, immediate fire, Text.* overrides (NOSTR:), LimboDelivery.RollChances
+    assert(parse_custom_sw_kind("EMPulse") == SW_KIND_EMPULSE);
+    assert(parse_ai_targeting_self("Self"));
+    assert(parse_ai_targeting_self(" notarget "));
+    assert(!parse_ai_targeting_self("Nuke"));
+    assert(should_fire_immediately(true, true, false, SW_KIND_NONE));
+    assert(should_fire_immediately(false, false, false, SW_KIND_NONE));
+    assert(should_fire_immediately(false, true, true, SW_KIND_NONE));
+    assert(should_fire_immediately(false, true, false, SW_KIND_BATTERY));
+    assert(!should_fire_immediately(false, true, false, SW_KIND_GENERIC_WARHEAD));
+
+    char tkey[48];
+    bool is_nostr = false, is_empty = false;
+    parse_text_override("NOSTR:", tkey, sizeof(tkey), &is_nostr, &is_empty);
+    assert(is_nostr && is_empty && tkey[0] == '\0');
+    parse_text_override("nostr:Repair", tkey, sizeof(tkey), &is_nostr, &is_empty);
+    assert(is_nostr && !is_empty && std::strcmp(tkey, "Repair") == 0);
+    parse_text_override(" NAME:DEPLOY ", tkey, sizeof(tkey), &is_nostr, &is_empty);
+    assert(!is_nostr && !is_empty && std::strcmp(tkey, "NAME:DEPLOY") == 0);
+    parse_text_override("   ", tkey, sizeof(tkey), &is_nostr, &is_empty);
+    assert(!is_nostr && is_empty);
+
+    int rc[4] = {0};
+    assert(parse_roll_chances("100%, 50%, 0.25, 150%", rc, 4) == 4);
+    assert(rc[0] == 100 && rc[1] == 50 && rc[2] == 25 && rc[3] == 100);
+    assert(roll_chance_succeeds(100, 99));
+    assert(!roll_chance_succeeds(0, 0));
+    assert(roll_chance_succeeds(50, 49));
+    assert(!roll_chance_succeeds(50, 50));
+
     std::puts("yr_mod_sw_helpers_test: all checks passed");
     return 0;
 }

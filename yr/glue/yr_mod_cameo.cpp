@@ -24,7 +24,8 @@ extern TechnoTypeClass const * __fastcall Fetch_Techno_Type(RTTIType type, int i
 namespace {
 
 static const int kMaxTechnoCameos = 4096;
-static const int kMaxSuperCameos = 512;
+static const int kTechnoHashMask = 8191;
+static const int kMaxSuperCameos = 2048;
 
 struct TechnoCameoEntry {
     TechnoTypeClass const *type;
@@ -34,24 +35,36 @@ struct TechnoCameoEntry {
 };
 
 struct SuperCameoEntry {
-    int sw_index;
+    bool valid;
     char pcx[32];
 };
 
+static inline uint32_t cameo_ptr_hash(void const *p)
+{
+    uintptr_t v = (uintptr_t)p;
+    v ^= v >> 16;
+    return (uint32_t)((v >> 4) * 2654435761u);
+}
+
 TechnoCameoEntry g_techno_cameos[kMaxTechnoCameos];
+int g_techno_hash[kTechnoHashMask + 1];  // 1-based index into g_techno_cameos, 0 = empty
 int g_techno_count = 0;
 
 SuperCameoEntry g_super_cameos[kMaxSuperCameos];
-int g_super_count = 0;
 
 TechnoCameoEntry *find_or_add_techno(TechnoTypeClass const *type)
 {
     if (!type) return NULL;
-    for (int i = 0; i < g_techno_count; ++i) {
-        if (g_techno_cameos[i].type == type) return &g_techno_cameos[i];
+    uint32_t idx = cameo_ptr_hash(type) & kTechnoHashMask;
+    while (g_techno_hash[idx] != 0) {
+        int slot_i = g_techno_hash[idx] - 1;
+        if (g_techno_cameos[slot_i].type == type) return &g_techno_cameos[slot_i];
+        idx = (idx + 1u) & kTechnoHashMask;
     }
     if (g_techno_count >= kMaxTechnoCameos) return NULL;
-    TechnoCameoEntry *e = &g_techno_cameos[g_techno_count++];
+    int slot_i = g_techno_count++;
+    g_techno_hash[idx] = slot_i + 1;
+    TechnoCameoEntry *e = &g_techno_cameos[slot_i];
     memset(e, 0, sizeof(*e));
     e->type = type;
     return e;
@@ -59,33 +72,32 @@ TechnoCameoEntry *find_or_add_techno(TechnoTypeClass const *type)
 
 TechnoCameoEntry const *find_techno(TechnoTypeClass const *type)
 {
-    if (!type) return NULL;
-    for (int i = 0; i < g_techno_count; ++i) {
-        if (g_techno_cameos[i].type == type) return &g_techno_cameos[i];
+    if (!type || g_techno_count == 0) return NULL;
+    uint32_t idx = cameo_ptr_hash(type) & kTechnoHashMask;
+    while (g_techno_hash[idx] != 0) {
+        int slot_i = g_techno_hash[idx] - 1;
+        if (g_techno_cameos[slot_i].type == type) return &g_techno_cameos[slot_i];
+        idx = (idx + 1u) & kTechnoHashMask;
     }
     return NULL;
 }
 
 SuperCameoEntry *find_or_add_super(int sw_index)
 {
-    if (sw_index < 0) return NULL;
-    for (int i = 0; i < g_super_count; ++i) {
-        if (g_super_cameos[i].sw_index == sw_index) return &g_super_cameos[i];
+    if (sw_index < 0 || sw_index >= kMaxSuperCameos) return NULL;
+    SuperCameoEntry *e = &g_super_cameos[sw_index];
+    if (!e->valid) {
+        e->pcx[0] = '\0';
+        e->valid = true;
     }
-    if (g_super_count >= kMaxSuperCameos) return NULL;
-    SuperCameoEntry *e = &g_super_cameos[g_super_count++];
-    memset(e, 0, sizeof(*e));
-    e->sw_index = sw_index;
     return e;
 }
 
 SuperCameoEntry const *find_super(int sw_index)
 {
-    if (sw_index < 0) return NULL;
-    for (int i = 0; i < g_super_count; ++i) {
-        if (g_super_cameos[i].sw_index == sw_index) return &g_super_cameos[i];
-    }
-    return NULL;
+    if (sw_index < 0 || sw_index >= kMaxSuperCameos) return NULL;
+    SuperCameoEntry const *e = &g_super_cameos[sw_index];
+    return e->valid ? e : NULL;
 }
 
 int blit_pcx_cameo(Surface *dst, char const *name, int x, int y,

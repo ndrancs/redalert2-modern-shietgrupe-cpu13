@@ -69,10 +69,22 @@ struct CachedPaletteEntry {
     ConvertClass *convert;
 };
 
+static inline uint32_t bldg_ptr_hash(void const *p)
+{
+    uintptr_t v = (uintptr_t)p;
+    v ^= v >> 16;
+    return (uint32_t)((v >> 4) * 2654435761u);
+}
+
+static const int kBldgHashMask = 4095;
+static const int kAnimPalHashMask = 2047;
+
 BuildingExtData g_bldg[kMaxBuildings];
+int g_bldg_hash[kBldgHashMask + 1];  // 1-based index into g_bldg, 0 = empty
 int g_bldg_count = 0;
 
 AnimPalExtData g_anim_pal[kMaxAnimPalettes];
+int g_anim_pal_hash[kAnimPalHashMask + 1];  // 1-based index into g_anim_pal, 0 = empty
 int g_anim_pal_count = 0;
 
 CachedPaletteEntry g_pal_cache[kMaxCachedPalFiles];
@@ -81,11 +93,17 @@ int g_pal_cache_count = 0;
 BuildingExtData *get_bldg(BuildingTypeClass const *btype, bool create)
 {
     if (!btype) return NULL;
-    for (int i = 0; i < g_bldg_count; ++i) {
-        if (g_bldg[i].btype == btype) return &g_bldg[i];
+    if (!create && g_bldg_count == 0) return NULL;
+    uint32_t idx = bldg_ptr_hash(btype) & kBldgHashMask;
+    while (g_bldg_hash[idx] != 0) {
+        int slot_i = g_bldg_hash[idx] - 1;
+        if (g_bldg[slot_i].btype == btype) return &g_bldg[slot_i];
+        idx = (idx + 1u) & kBldgHashMask;
     }
     if (!create || g_bldg_count >= kMaxBuildings) return NULL;
-    BuildingExtData *slot = &g_bldg[g_bldg_count++];
+    int slot_i = g_bldg_count++;
+    g_bldg_hash[idx] = slot_i + 1;
+    BuildingExtData *slot = &g_bldg[slot_i];
     memset(slot, 0, sizeof(*slot));
     slot->btype = btype;
     slot->buildup_time = -1.0;
@@ -96,11 +114,17 @@ BuildingExtData *get_bldg(BuildingTypeClass const *btype, bool create)
 AnimPalExtData *get_anim_pal(AnimTypeClass const *atype, bool create)
 {
     if (!atype) return NULL;
-    for (int i = 0; i < g_anim_pal_count; ++i) {
-        if (g_anim_pal[i].atype == atype) return &g_anim_pal[i];
+    if (!create && g_anim_pal_count == 0) return NULL;
+    uint32_t idx = bldg_ptr_hash(atype) & kAnimPalHashMask;
+    while (g_anim_pal_hash[idx] != 0) {
+        int slot_i = g_anim_pal_hash[idx] - 1;
+        if (g_anim_pal[slot_i].atype == atype) return &g_anim_pal[slot_i];
+        idx = (idx + 1u) & kAnimPalHashMask;
     }
     if (!create || g_anim_pal_count >= kMaxAnimPalettes) return NULL;
-    AnimPalExtData *slot = &g_anim_pal[g_anim_pal_count++];
+    int slot_i = g_anim_pal_count++;
+    g_anim_pal_hash[idx] = slot_i + 1;
+    AnimPalExtData *slot = &g_anim_pal[slot_i];
     memset(slot, 0, sizeof(*slot));
     slot->atype = atype;
     slot->cached_theater = -1;

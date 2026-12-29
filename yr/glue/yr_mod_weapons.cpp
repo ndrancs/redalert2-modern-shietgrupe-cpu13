@@ -27,13 +27,46 @@ ExtendedWeaponsEntry *g_entries = NULL;
 int g_entry_count = 0;
 int g_entry_cap = 0;
 
+static const int kWpnHashSize = 1024;
+static const int kWpnHashMask = kWpnHashSize - 1;
+int g_wpn_hash[kWpnHashSize];  // 1-based index into g_entries, 0 = empty
+bool g_wpn_hash_overflow = false;
+
+static inline uint32_t wpn_ptr_hash(void const *p)
+{
+    uintptr_t v = (uintptr_t)p;
+    v ^= v >> 16;
+    return (uint32_t)((v >> 4) * 2654435761u);
+}
+
+void rebuild_wpn_hash()
+{
+    memset(g_wpn_hash, 0, sizeof(g_wpn_hash));
+    g_wpn_hash_overflow = (g_entry_count > (kWpnHashSize / 2));
+    if (g_wpn_hash_overflow) return;
+    for (int i = 0; i < g_entry_count; ++i) {
+        uint32_t idx = wpn_ptr_hash(g_entries[i].type) & kWpnHashMask;
+        while (g_wpn_hash[idx] != 0) idx = (idx + 1u) & kWpnHashMask;
+        g_wpn_hash[idx] = i + 1;
+    }
+}
+
 // Zeroed fallback returned for out-of-range reads (Weapon == NULL).
 YRWeaponDataStruct g_empty_weapon_const;
 YRWeaponDataStruct g_empty_weapon_mut;
 
 ExtendedWeaponsEntry *find_entry(TechnoTypeClass const *type)
 {
-    if (!type) return NULL;
+    if (!type || g_entry_count == 0) return NULL;
+    if (!g_wpn_hash_overflow) {
+        uint32_t idx = wpn_ptr_hash(type) & kWpnHashMask;
+        while (g_wpn_hash[idx] != 0) {
+            int slot_i = g_wpn_hash[idx] - 1;
+            if (g_entries[slot_i].type == type) return &g_entries[slot_i];
+            idx = (idx + 1u) & kWpnHashMask;
+        }
+        return NULL;
+    }
     for (int i = 0; i < g_entry_count; ++i) {
         if (g_entries[i].type == type) return &g_entries[i];
     }
@@ -55,9 +88,17 @@ ExtendedWeaponsEntry *find_or_create_entry(TechnoTypeClass const *type)
         g_entry_cap = new_cap;
     }
 
-    ExtendedWeaponsEntry *slot = &g_entries[g_entry_count++];
+    int slot_i = g_entry_count++;
+    ExtendedWeaponsEntry *slot = &g_entries[slot_i];
     memset(slot, 0, sizeof(*slot));
     slot->type = type;
+    if (g_entry_count > (kWpnHashSize / 2)) {
+        g_wpn_hash_overflow = true;
+    } else if (!g_wpn_hash_overflow) {
+        uint32_t idx = wpn_ptr_hash(type) & kWpnHashMask;
+        while (g_wpn_hash[idx] != 0) idx = (idx + 1u) & kWpnHashMask;
+        g_wpn_hash[idx] = slot_i + 1;
+    }
     return slot;
 }
 
@@ -201,6 +242,7 @@ void Yr_Mod_Techno_Destroy_Weapons(TechnoTypeClass const *type)
                 g_entries[i] = g_entries[g_entry_count - 1];
             }
             --g_entry_count;
+            rebuild_wpn_hash();
             return;
         }
     }

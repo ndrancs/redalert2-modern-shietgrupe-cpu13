@@ -94,6 +94,7 @@ struct TypeCombatData {
     double build_speed;
     bool has_build_cost;
     int build_cost;
+    double build_time_mult;
     TechnoTypeClass const *promote_vet_type;
     TechnoTypeClass const *promote_elite_type;
     double academy_inf_vet;
@@ -127,6 +128,7 @@ struct TypeCombatData {
     int self_heal_combat_delay;
     double self_heal_vet_max;
     double self_heal_elite_max;
+    int iron_curtain_dur;
     double iron_curtain_mod;
 };
 
@@ -322,6 +324,7 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->build_speed = 1.0;
     slot->has_build_cost = false;
     slot->build_cost = 0;
+    slot->build_time_mult = 1.0;
     slot->promote_vet_type = NULL;
     slot->promote_elite_type = NULL;
     slot->academy_inf_vet = 0.0;
@@ -355,6 +358,7 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->self_heal_combat_delay = 0;
     slot->self_heal_vet_max = -1.0;
     slot->self_heal_elite_max = -1.0;
+    slot->iron_curtain_dur = -1;
     slot->iron_curtain_mod = 1.0;
     return slot;
 }
@@ -402,6 +406,8 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     double bspeed = 1.0;
     bool has_bcost = false;
     int bcost = 0;
+    bool has_bt_mult = false;
+    double bt_mult = 1.0;
     TechnoTypeClass const *pvet_type = NULL;
     TechnoTypeClass const *pelite_type = NULL;
     double acad_inf = 0.0, acad_veh = 0.0, acad_air = 0.0, acad_bld = 0.0;
@@ -565,6 +571,11 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (yr_sec_has(sec_ptr, "BuildTime.Cost")) {
         bcost = ini.Get_Int(sec, "BuildTime.Cost", 0);
         has_bcost = true;
+        interesting = true;
+    }
+    if (yr_sec_has(sec_ptr, "BuildTimeMultiplier")) {
+        bt_mult = ini.Get_Float(sec, "BuildTimeMultiplier", 1.0);
+        has_bt_mult = true;
         interesting = true;
     }
     if (kind == 0 || kind == 1) {
@@ -755,6 +766,11 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         if (strchr(buf, '%') && sh_elite_max > 1.0) sh_elite_max *= 0.01;
         if (sh_elite_max >= 0.0) interesting = true;
     }
+    int ic_dur = -1;
+    if (yr_sec_has(sec_ptr, "IronCurtain.Duration")) {
+        ic_dur = ini.Get_Int(sec, "IronCurtain.Duration", -1);
+        if (ic_dur >= 0) interesting = true;
+    }
     double ic_mod = 1.0;
     bool has_ic_mod = false;
     if (yr_sec_has(sec_ptr, "IronCurtain.Modifier")) {
@@ -792,6 +808,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (has_berserk_mult) slot->berserk_rof_mult = berserk_mult;
     if (has_bspeed) { slot->has_build_speed = true; slot->build_speed = bspeed; }
     if (has_bcost) { slot->has_build_cost = true; slot->build_cost = bcost; }
+    if (has_bt_mult) { slot->build_time_mult = bt_mult; }
     if (pvet_type) slot->promote_vet_type = pvet_type;
     if (pelite_type) slot->promote_elite_type = pelite_type;
     if (acad_inf > 0.0) slot->academy_inf_vet = acad_inf;
@@ -820,6 +837,7 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (sh_delay > 0) { slot->self_heal_combat_delay = sh_delay; }
     if (sh_vet_max >= 0.0) { slot->self_heal_vet_max = sh_vet_max; }
     if (sh_elite_max >= 0.0) { slot->self_heal_elite_max = sh_elite_max; }
+    if (ic_dur >= 0) { slot->iron_curtain_dur = ic_dur; }
     if (has_ic_mod) { slot->iron_curtain_mod = ic_mod; }
 
     if (kind == 2 && yr_sec_has(sec_ptr, "SpyEffect.Custom")) {
@@ -924,7 +942,7 @@ bool type_keep_alive(TechnoTypeClass const *type, bool is_building)
 
 void remove_temp_cloak(TechnoClass const *techno)
 {
-    if (!techno) return;
+    if (!techno || g_temp_cloak_count == 0) return;
     for (int i = 0; i < g_temp_cloak_count; ++i) {
         if (g_temp_cloak[i].techno == techno) {
             g_temp_cloak[i] = g_temp_cloak[--g_temp_cloak_count];
@@ -955,7 +973,7 @@ void set_temp_cloak(TechnoClass const *techno, int duration)
 
 bool has_temp_cloak(TechnoClass const *techno)
 {
-    if (!techno) return false;
+    if (!techno || g_temp_cloak_count == 0) return false;
     for (int i = 0; i < g_temp_cloak_count; ++i) {
         if (g_temp_cloak[i].techno == techno && g_temp_cloak[i].remaining != 0) {
             return true;
@@ -1392,10 +1410,14 @@ int Yr_Mod_Build_Time(TechnoTypeClass const *type, int fallback)
 {
     if (!ra2port_mod_active() || !type || !Rule) return fallback;
     TypeCombatData *tc = get_type_combat(type, false);
-    if (!tc || (!tc->has_build_speed && !tc->has_build_cost)) return fallback;
+    if (!tc) return fallback;
+    if (!tc->has_build_speed && !tc->has_build_cost) {
+        return yr_mod_combat::apply_build_time_multiplier(fallback, tc->build_time_mult);
+    }
     return yr_mod_combat::compute_build_time(type->Raw_Cost(), tc->build_cost, tc->has_build_cost,
                                              tc->build_speed, tc->has_build_speed,
-                                             Rule->BuildSpeedBias, (double)TICKS_PER_MINUTE);
+                                             Rule->BuildSpeedBias, (double)TICKS_PER_MINUTE,
+                                             tc->build_time_mult);
 }
 
 void Yr_Mod_Promote_Convert(TechnoClass *techno)
@@ -1570,7 +1592,8 @@ int Yr_Mod_IronCurtain_Duration(TechnoClass const *techno, int base_dur)
     TechnoTypeClass const *tt = techno->Techno_Type_Class();
     TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
     if (!tc) return base_dur;
-    return yr_mod_combat::scale_iron_curtain_duration(base_dur, tc->iron_curtain_mod);
+    int eff = (tc->iron_curtain_dur >= 0) ? tc->iron_curtain_dur : base_dur;
+    return yr_mod_combat::scale_iron_curtain_duration(eff, tc->iron_curtain_mod);
 }
 
 void Yr_Mod_Techno_Clear_Temp_Cloak(TechnoClass const *techno)
@@ -1580,7 +1603,7 @@ void Yr_Mod_Techno_Clear_Temp_Cloak(TechnoClass const *techno)
 
 void Yr_Mod_Techno_Tick_Cloak(TechnoClass *techno)
 {
-    if (!ra2port_mod_active() || !techno) return;
+    if (!ra2port_mod_active() || !techno || g_temp_cloak_count == 0) return;
     for (int i = 0; i < g_temp_cloak_count; ++i) {
         if (g_temp_cloak[i].techno == techno) {
             int next = yr_mod_combat::tick_temp_cloak(g_temp_cloak[i].remaining);
