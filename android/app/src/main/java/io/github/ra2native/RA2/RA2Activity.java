@@ -213,6 +213,7 @@ public class RA2Activity extends SDLActivity {
         if (intent != null && lanOpts != null) {
             intent.removeExtra(EXTRA_LAN_OPTIONS);
         }
+        setOrUnsetEnv("RA2_NATIVE_LOG_OPENED", null);
     }
 
     private static void setOrUnsetEnv(String name, String value) {

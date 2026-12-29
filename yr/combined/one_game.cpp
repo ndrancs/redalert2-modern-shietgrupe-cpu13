@@ -855,6 +855,7 @@ int main(int argc, char **argv)
             fflush(stderr);
             if (host.stop_threads) host.stop_threads();
             if (host.window) SDL_DestroyWindow((SDL_Window *)host.window);
+            unsetenv("RA2_NATIVE_LOG_OPENED");
             SDL_Quit();
             return 0;
         }

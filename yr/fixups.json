@@ -4708,6 +4708,36 @@
       "old": "\t\tPrerequisiteOverride = ini.Get_BuildingType_List(ini, IniName, \"PrerequisiteOverride\", PrerequisiteOverride);",
       "new": "\t\tPrerequisiteOverride = ini.Get_BuildingType_List(ini, IniName, \"PrerequisiteOverride\", PrerequisiteOverride);\n\t\t{ extern void Yr_Mod_Prereq_Read_Techno(TechnoTypeClass const *, CCINIClass const &); Yr_Mod_Prereq_Read_Techno(this, ini); }",
       "why": "Wave 47 (B34): read Ares Prerequisite.Negative= into O(1) hash table so upgraded units cleanly replace base cameos."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "LaserDrawClass * TechnoClass::CreateLaser(AbstractClass * target, int which, WeaponTypeClass * weapon, Coord const & source_coord)\n{\n\tRGBClass color;",
+      "new": "LaserDrawClass * TechnoClass::CreateLaser(AbstractClass * target, int which, WeaponTypeClass * weapon, Coord const & source_coord)\n{\n\tif (target == NULL || weapon == NULL) return(NULL);\n\tRGBClass color;",
+      "why": "Wave 48 (B35): guard NULL target/weapon in TechnoClass::CreateLaser to prevent SIGSEGV on target->As_Coord()."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "EBolt * TechnoClass::CreateEBolt(AbstractClass * target, WeaponTypeClass * weapon, Coord const & source_coord)\n{\n\tint zadjust = 0;\n\tCoord dest;\n\tEBolt * ebolt = new EBolt();",
+      "new": "EBolt * TechnoClass::CreateEBolt(AbstractClass * target, WeaponTypeClass * weapon, Coord const & source_coord)\n{\n\tif (target == NULL) return(NULL);\n\tint zadjust = 0;\n\tCoord dest;\n\tEBolt * ebolt = new EBolt();",
+      "why": "Wave 48 (B35): guard NULL target in TechnoClass::CreateEBolt before allocation to prevent leak and SIGSEGV on target->As_Coord()."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "RadBeam * TechnoClass::CreateRadBeam(ObjectClass * target, int type)\n{\n\tRadBeam * beam = RadBeam::Allocate(1);",
+      "new": "RadBeam * TechnoClass::CreateRadBeam(ObjectClass * target, int type)\n{\n\tif (target == NULL) return(NULL);\n\tRadBeam * beam = RadBeam::Allocate(1);",
+      "why": "Wave 48 (B35): guard NULL target in TechnoClass::CreateRadBeam before allocation to prevent SIGSEGV on target->As_Coord()."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\tbeam->Set_Source(source);\n\tbeam->Set_Target(dest);\n\tbeam->Set_Period(15);\n\tbeam->Set_Amplitude(40.0);\n\tbeam->Set_Color(color);",
+      "new": "\tint yr_period = 15;\n\tdouble yr_amp = 40.0;\n\t{\n\t\textern int Yr_Mod_Weapon_RadBeam_Params(WeaponTypeClass const *, int *, int *, int *, int *, double *);\n\t\tint yr_which = What_Weapon_Should_I_Use(target);\n\t\tWeaponTypeClass const *yr_wpn = Get_Class_Weapon_Data(yr_which)->Weapon;\n\t\tif (yr_wpn != NULL) {\n\t\t\tint yr_r = 0, yr_g = 0, yr_b = 0;\n\t\t\tint yr_hit = Yr_Mod_Weapon_RadBeam_Params(yr_wpn, &yr_r, &yr_g, &yr_b, &yr_period, &yr_amp);\n\t\t\tif (yr_hit & 1) color = RGBClass(yr_r, yr_g, yr_b);\n\t\t\telse if (yr_wpn->IsHouseColor && House != NULL) color = House->LaserColor;\n\t\t}\n\t}\n\tbeam->Set_Source(source);\n\tbeam->Set_Target(dest);\n\tbeam->Set_Period(yr_period);\n\tbeam->Set_Amplitude(yr_amp);\n\tbeam->Set_Color(color);",
+      "why": "Wave 48 (B35): honor custom [Weapon] RadBeam.Color=, RadBeam.Period=, RadBeam.Amplitude=, and IsHouseColor."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "void TechnoClass::Destroy(void)\n{\n\tif (CaptureManager != NULL) {",
+      "new": "void TechnoClass::Destroy(void)\n{\n\t{ extern void Yr_Mod_Techno_Destroy_Anim(TechnoClass *); Yr_Mod_Techno_Destroy_Anim(this); }\n\tif (CaptureManager != NULL) {",
+      "why": "Wave 48 (B35): spawn Ares [TechnoType] DestroyAnim= / DestroyAnim.Random= on non-building techno destruction."
     }
   ]
 }

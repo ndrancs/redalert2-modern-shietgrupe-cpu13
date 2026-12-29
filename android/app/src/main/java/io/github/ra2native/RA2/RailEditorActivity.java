@@ -34,13 +34,52 @@ import java.util.Map;
  * (platform/sdl/command_rail.cpp is the format's authority; this mirrors its v1 fields).
  */
 public class RailEditorActivity extends Activity {
-    // id, label: the catalog of platform/sdl/command_rail.cpp.
+    // id, label, description, defaultVisible (1=shown, 0=hidden): synced with platform/sdl/command_rail.cpp.
     private static final String[][] CATALOG = {
-        {"fire", "FIRE"}, {"move", "MOVE"}, {"add", "ADD"}, {"amove", "A-MOVE"},
-        {"deploy", "DEPLOY"}, {"guard", "GUARD"},
-        {"c1", "C1"}, {"c2", "C2"}, {"c3", "C3"}, {"c4", "C4"}, {"c5", "C5"},
-        {"c6", "C6"}, {"c7", "C7"}, {"c8", "C8"}, {"c9", "C9"}, {"c10", "C10"},
-        {"keys", "KEYS"}, {"esc", "ESC"},
+        {"fire", "FIRE", "Force fire modifier (Ctrl)", "1"},
+        {"move", "MOVE", "Force move modifier (Alt)", "1"},
+        {"add", "ADD", "Add to selection modifier (Shift)", "1"},
+        {"amove", "A-MOVE", "Attack-move modifier (Ctrl+Shift)", "1"},
+        {"deploy", "DEPLOY", "Deploy or undeploy selection (D)", "1"},
+        {"guard", "GUARD", "Guard order (G)", "1"},
+        {"home", "HOME", "Jump camera to base (H)", "1"},
+        {"c1", "C1", "Control group 1", "1"},
+        {"c2", "C2", "Control group 2", "1"},
+        {"c3", "C3", "Control group 3", "1"},
+        {"c4", "C4", "Control group 4", "1"},
+        {"c5", "C5", "Control group 5", "1"},
+        {"c6", "C6", "Control group 6", "1"},
+        {"c7", "C7", "Control group 7", "1"},
+        {"c8", "C8", "Control group 8", "1"},
+        {"c9", "C9", "Control group 9", "1"},
+        {"c10", "C10", "Control group 10", "1"},
+        {"keys", "KEYS", "Toggle on-screen keyboard", "1"},
+        {"esc", "ESC", "Escape / cancel", "1"},
+        {"stop", "STOP", "Stop selected units (S)", "0"},
+        {"scatter", "SCAT", "Scatter selected units (X)", "0"},
+        {"type", "TYPE", "Select all of same type (T)", "0"},
+        {"combat", "CMBT", "Select all combat units (P)", "0"},
+        {"event", "EVNT", "Center on last radar event (Space)", "0"},
+        {"repair", "REPR", "Toggle repair mode (K)", "0"},
+        {"sell", "SELL", "Toggle sell mode (L)", "0"},
+        {"waypt", "WYPT", "Planning / waypoint mode (Z)", "0"},
+        {"beacon", "BCON", "Place beacon (B)", "0"},
+        {"next", "NEXT", "Next unit (N)", "0"},
+        {"prev", "PREV", "Previous unit (M)", "0"},
+        {"health", "HLTH", "Select damaged unit (U)", "0"},
+        {"vets", "VETS", "Select veteran unit (Y)", "0"},
+        {"follow", "FLLW", "Follow selected unit (F)", "0"},
+        {"center", "CNTR", "Center camera on selection (Home)", "0"},
+        {"cheer", "CHER", "Cheer (C)", "0"},
+        {"ally", "ALLY", "Toggle alliance (A)", "0"},
+        {"tab_s", "BLDG", "Structures sidebar tab (Q)", "0"},
+        {"tab_d", "DEF", "Defenses sidebar tab (W)", "0"},
+        {"tab_i", "INF", "Infantry sidebar tab (E)", "0"},
+        {"tab_u", "UNIT", "Units sidebar tab (R)", "0"},
+        {"bm1", "BM1", "Camera bookmark 1 (tap view / hold set)", "0"},
+        {"bm2", "BM2", "Camera bookmark 2 (tap view / hold set)", "0"},
+        {"bm3", "BM3", "Camera bookmark 3 (tap view / hold set)", "0"},
+        {"bm4", "BM4", "Camera bookmark 4 (tap view / hold set)", "0"},
     };
     private static final int BG = 0xFF101512, PANEL = 0xFF171F1B, LINE = 0xFF38483F,
             MUTED = 0xFF92A398, TEXT = 0xFFE4EDE5, ACCENT = 0xFFA8DF79, ACCENT_TEXT = 0xFF182417;
@@ -80,6 +119,23 @@ public class RailEditorActivity extends Activity {
     private static String labelOf(String id) {
         for (String[] entry : CATALOG) if (entry[0].equals(id)) return entry[1];
         return id;
+    }
+
+    private static String descOf(String id) {
+        for (String[] entry : CATALOG) if (entry[0].equals(id)) return entry[2];
+        return "";
+    }
+
+    private static boolean defaultVisibleOf(String id) {
+        for (String[] entry : CATALOG) if (entry[0].equals(id)) return "1".equals(entry[3]);
+        return true;
+    }
+
+    private static boolean isCoreId(String id) {
+        return "fire".equals(id) || "move".equals(id) || "add".equals(id) || "amove".equals(id)
+                || "deploy".equals(id) || "guard".equals(id) || "home".equals(id)
+                || "c1".equals(id) || "c2".equals(id) || "c3".equals(id) || "c4".equals(id)
+                || "keys".equals(id) || "esc".equals(id);
     }
 
     // ---- the settings file (the launcher's, and the native host's) -------------------------
@@ -122,7 +178,7 @@ public class RailEditorActivity extends Activity {
     private void loadRail() {
         order.clear();
         visible.clear();
-        for (String[] entry : CATALOG) { order.add(entry[0]); visible.put(entry[0], true); }
+        for (String[] entry : CATALOG) { order.add(entry[0]); visible.put(entry[0], "1".equals(entry[3])); }
         String value = readLines().getOrDefault("enh_rail", "");
         if (value.isEmpty()) return;
         Map<String, String> fields = new LinkedHashMap<>();
@@ -149,12 +205,12 @@ public class RailEditorActivity extends Activity {
                 boolean shown = colon < 0 || !"0".equals(entry.substring(colon + 1));
                 if (visible.containsKey(id) && !order.contains(id)) { order.add(id); visible.put(id, shown); }
             }
-            for (String[] entry : CATALOG) if (!order.contains(entry[0])) { order.add(entry[0]); visible.put(entry[0], true); }
+            for (String[] entry : CATALOG) if (!order.contains(entry[0])) { order.add(entry[0]); visible.put(entry[0], "1".equals(entry[3])); }
         }
         if (zoom < 50) zoom = 50;
         if (zoom > 200) zoom = 200;
-        if (scale < 60) scale = 60;
-        if (scale > 150) scale = 150;
+        if (scale < 25) scale = 25;
+        if (scale > 250) scale = 250;
         if (opacity < 0) opacity = 0;
         if (opacity > 255) opacity = 255;
     }
@@ -233,6 +289,34 @@ public class RailEditorActivity extends Activity {
         // Order and visibility.
         LinearLayout orderBox = panel();
         orderBox.addView(label("Order and visibility", 15, TEXT, true));
+        orderBox.addView(label("Turn off any button you do not want displayed on the command rail. Extra PC shortcuts start off so the rail stays compact.", 11, MUTED, false));
+        LinearLayout presets = new LinearLayout(this);
+        presets.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        pp.topMargin = dp(8);
+        pp.bottomMargin = dp(6);
+        String[] presetNames = {"Defaults", "Show All", "Core Only"};
+        for (int p = 0; p < presetNames.length; ++p) {
+            final int mode = p;
+            Button pb = new Button(this);
+            pb.setText(presetNames[p]);
+            pb.setAllCaps(false);
+            pb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            pb.setTextColor(TEXT);
+            pb.setBackground(shape(0xFF1B2520, 4, LINE));
+            pb.setOnClickListener(v -> {
+                for (String id : order) {
+                    if (mode == 0) visible.put(id, defaultVisibleOf(id));
+                    else if (mode == 1) visible.put(id, true);
+                    else visible.put(id, isCoreId(id));
+                }
+                refresh();
+            });
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+            if (p > 0) blp.leftMargin = dp(6);
+            presets.addView(pb, blp);
+        }
+        orderBox.addView(presets, pp);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         orderBox.addView(list);
@@ -268,11 +352,11 @@ public class RailEditorActivity extends Activity {
         scaleHead.addView(scaleValue);
         zoomBox.addView(scaleHead);
         SeekBar scaleBar = new SeekBar(this);
-        scaleBar.setMax(90);
-        scaleBar.setProgress(scale - 60);
+        scaleBar.setMax(160);
+        scaleBar.setProgress(Math.max(0, Math.min(160, scale - 40)));
         scaleBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                scale = 60 + progress;
+                scale = 40 + progress;
                 refresh();
             }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -329,7 +413,7 @@ public class RailEditorActivity extends Activity {
         reset.setOnClickListener(v -> {
             order.clear();
             visible.clear();
-            for (String[] entry : CATALOG) { order.add(entry[0]); visible.put(entry[0], true); }
+            for (String[] entry : CATALOG) { order.add(entry[0]); visible.put(entry[0], "1".equals(entry[3])); }
             zoom = 100;
             scale = 100;
             opacity = 200;
@@ -338,7 +422,7 @@ public class RailEditorActivity extends Activity {
             y = -1;
             collapsed = false;
             zoomBar.setProgress(zoom - 50);
-            scaleBar.setProgress(scale - 60);
+            scaleBar.setProgress(scale - 40);
             opacityBar.setProgress(opacity);
             refresh();
         });
@@ -378,8 +462,13 @@ public class RailEditorActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(4), 0, dp(4));
-            TextView name = label(labelOf(id), 13, TEXT, false);
-            row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout textCol = new LinearLayout(this);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            TextView name = label(labelOf(id), 13, TEXT, true);
+            textCol.addView(name);
+            String desc = descOf(id);
+            if (!desc.isEmpty()) textCol.addView(label(desc, 10, MUTED, false));
+            row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             for (int dir : new int[]{-1, 1}) {
                 final int delta = dir;
                 TextView arrow = label(dir < 0 ? "\u25B2" : "\u25BC", 12, MUTED, true);

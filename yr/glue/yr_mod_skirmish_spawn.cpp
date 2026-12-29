@@ -160,7 +160,7 @@ int Yr_Mod_Color_Index_To_Scheme(int id, int stock_scheme)
     if (g_mod_color_scheme_init && id >= 0 && id < 32 && g_mod_color_scheme_override[id] >= 0) {
         return g_mod_color_scheme_override[id];
     }
-    if (id >= 9 && ColorSchemes.Count() > 0) {
+    if (id >= 8 && ColorSchemes.Count() > 0) {
         int cand = id * 2 + 1;
         if (cand >= 0 && cand < ColorSchemes.Count()) return cand;
     }

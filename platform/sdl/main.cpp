@@ -784,11 +784,7 @@ int main(int argc, char **argv)
     if (app_mode && (run_to || skirmish || smoke)) { fprintf(stderr, "--app is the interactive game: not with --run-to, --skirmish or --smoke-test\n"); return 64; }
     if (app_mode) {
         app::install_crash_handler();
-#ifdef RA2_NATIVE_ENGINE
-        bool log_open = engine->skip_intro != 0;    // after a swap: the process's log is already open
-#else
-        bool log_open = false;
-#endif
+        bool log_open = getenv("RA2_NATIVE_LOG_OPENED") != nullptr;    // after a swap: the process's log is already open
         if (!getenv("RA2_NATIVE_LOG_STDERR") && !log_open) {
             fprintf(stderr, "app: logging to %s/ra2-native.log\n", app::log_dir().c_str());
             app::open_log();
@@ -1062,7 +1058,8 @@ int main(int argc, char **argv)
                 if (sscanf(v, "%lfx%lf", &fw, &fh) == 2 && fw > 0 && fh > 0) r.w = fw, r.h = fh;
             }
             int gw = 0, gh = 0;
-            app::game_resolution(r.w, r.h, gw, gh);
+            bool normal_view = app_settings.get("enh_displayview") == "normalscreen";
+            app::game_resolution_for_view(r.w, r.h, normal_view, gw, gh);
             // Game interface size (enhancements, C3): a sidebar column shown larger than the
             // map takes more of the width, so the game's width gives that back (never below 800).
             // The optional interface-size adjustment queries the SDL enhancement
@@ -1080,8 +1077,9 @@ int main(int argc, char **argv)
                 }
             }
 #endif
-            fprintf(stderr, "app: usable %.0fx%.0f points (window %dx%d): %s screen, play %dx%d\n", r.w, r.h, ww, wh,
-                    app::large_screen(r.w, r.h) ? "large" : "phone-sized", gw, gh);
+            fprintf(stderr, "app: usable %.0fx%.0f points (window %dx%d): %s screen, %s, play %dx%d\n", r.w, r.h, ww, wh,
+                    app::large_screen(r.w, r.h) ? "large" : "phone-sized",
+                    normal_view ? "normalscreen 4:3" : "widescreen", gw, gh);
             app::set_ini_resolution(ra2port::write_dir() ? ra2port::write_dir() : app::game_write_dir().c_str(), folder, gw, gh);
             ra2port_set_play_mode(gw, gh);   // Options lists it while a shell runs at 800x600 (YR; lane Y11)
             ra2_sdl_host_touch_options(180);

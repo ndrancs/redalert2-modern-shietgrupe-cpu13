@@ -76,6 +76,8 @@ public class LauncherActivity extends Activity {
          "How far the map moves with the finger."},
         {"modmenu", "Mod menu", "shell|classic", "CnCNet Shell|Classic Menu",
          "Use the CnCNet-style mod shell or launch straight into the classic in-game menu."},
+        {"displayview", "Display View", "widescreen|normalscreen", "Widescreen|Normalscreen",
+         "Widescreen fills the screen aspect ratio; Normalscreen uses classic 4:3. Applies to vanilla games and all mods."},
     };
     private static final String[][] SWITCHES = {
         {"tapagain", "Tap again to deploy", "A second tap on a selected unit deploys or undeploys it."},
@@ -100,6 +102,7 @@ public class LauncherActivity extends Activity {
         DEFAULTS.put("touchslop", "10");
         DEFAULTS.put("camspeed", "100");
         DEFAULTS.put("modmenu", "shell");
+        DEFAULTS.put("displayview", "widescreen");
         // The mod each game runs (mod_catalog.hpp's selection_key: plain keys, the ones
         // the engine reads). Empty is the game itself.
         DEFAULTS.put("mod_ra2", "");
@@ -1236,7 +1239,7 @@ public class LauncherActivity extends Activity {
         config.addView(systemTab);
 
         for (String[] c : CHOICES) {
-            LinearLayout into = ("camspeed".equals(c[0]) || "modmenu".equals(c[0])) ? displayTab : controlsTab;
+            LinearLayout into = ("camspeed".equals(c[0]) || "modmenu".equals(c[0]) || "displayview".equals(c[0])) ? displayTab : controlsTab;
             choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4], into);
         }
         for (String[] s : SWITCHES) {

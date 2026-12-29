@@ -982,32 +982,68 @@ void YR_Ext_Techno_AI(TechnoClass *techno)
 }
 
 // LaserTrail's draw (Phobos LaserTrailClass::Draw): the recorded positions
-// joined as one-pixel depth-shaded lines, in the type's colour or the house's.
-// The type's Thickness, SegmentLength, Beam/Bolt shape and the FLH offsets are
-// not drawn (a documented first cut).
+// joined as age-faded depth-shaded lines, honoring type Thickness (clamped 1..4)
+// and skipping segments outside the viewport.
 void YR_Ext_Techno_Draw_Trails(TechnoClass *techno)
 {
 	if (!techno || !TacticalMap || !DSurface::Composite) return;
 	int count = yr_ext_techno_trails_count(techno);
+	Rect const &vb = DSurface::ViewBounds;
 	for (int index = 0; index < count; ++index) {
 		int house_color = 0, red = 0, green = 0, blue = 0;
 		if (!yr_ext_techno_trail_info(techno, index, &house_color, &red, &green, &blue)) continue;
-		int pixel = house_color && techno->House
-			? DSurface::Build_Hicolor_Pixel(techno->House->RemapColorRGB)
-			: DSurface::Build_Hicolor_Pixel(red, green, blue);
+		if (house_color && techno->House) {
+			red = techno->House->RemapColorRGB.Get_Red();
+			green = techno->House->RemapColorRGB.Get_Green();
+			blue = techno->House->RemapColorRGB.Get_Blue();
+		}
+		int thickness = 1, fade_dur = 12;
+		yr_ext_techno_trail_style(techno, index, &thickness, &fade_dur);
+		if (thickness < 1) thickness = 1;
+		if (thickness > 4) thickness = 4;
+		if (fade_dur < 1) fade_dur = 1;
 		int points = yr_ext_techno_trail_points(techno, index);
 		bool have_previous = false;
 		Point2D previous;
+		int prev_depth = 0;
 		for (int point = 0; point < points; ++point) {
 			int x = 0, y = 0, z = 0;
 			if (!yr_ext_techno_trail_point(techno, index, point, &x, &y, &z)) continue;
 			Point2D pixel_point;
 			TacticalMap->Coord_To_Pixel(Coord(x, y, z), pixel_point);
+			int depth = -Tactical::Z_Lepton_To_Pixel(z) - 2;
 			if (have_previous) {
-				int depth = -Tactical::Z_Lepton_To_Pixel(z) - 2;
-				DSurface::Composite->Draw_Depth_Shaded_Line(DSurface::ViewBounds, previous, pixel_point, pixel, depth, depth);
+				int age = yr_ext_techno_trail_point_age(techno, index, point);
+				bool prev_out = previous.X < vb.X - 4 || previous.X >= vb.X + vb.Width + 4 ||
+				                previous.Y < vb.Y - 4 || previous.Y >= vb.Y + vb.Height + 4;
+				bool curr_out = pixel_point.X < vb.X - 4 || pixel_point.X >= vb.X + vb.Width + 4 ||
+				                pixel_point.Y < vb.Y - 4 || pixel_point.Y >= vb.Y + vb.Height + 4;
+				if (!(prev_out && curr_out)) {
+					float fade = 1.0f - (float)age / (float)(fade_dur + 1);
+					if (fade < 0.15f) fade = 0.15f;
+					if (fade > 1.0f) fade = 1.0f;
+					int pixel = DSurface::Build_Hicolor_Pixel(
+						(int)(red * fade), (int)(green * fade), (int)(blue * fade));
+					DSurface::Composite->Draw_Depth_Shaded_Line(vb, previous, pixel_point, pixel, prev_depth, depth);
+					if (thickness >= 2) {
+						DSurface::Composite->Draw_Depth_Shaded_Line(
+							vb, Point2D(previous.X + 1, previous.Y), Point2D(pixel_point.X + 1, pixel_point.Y),
+							pixel, prev_depth, depth);
+					}
+					if (thickness >= 3) {
+						DSurface::Composite->Draw_Depth_Shaded_Line(
+							vb, Point2D(previous.X, previous.Y + 1), Point2D(pixel_point.X, pixel_point.Y + 1),
+							pixel, prev_depth, depth);
+					}
+					if (thickness >= 4) {
+						DSurface::Composite->Draw_Depth_Shaded_Line(
+							vb, Point2D(previous.X - 1, previous.Y), Point2D(pixel_point.X - 1, pixel_point.Y),
+							pixel, prev_depth, depth);
+					}
+				}
 			}
 			previous = pixel_point;
+			prev_depth = depth;
 			have_previous = true;
 		}
 	}

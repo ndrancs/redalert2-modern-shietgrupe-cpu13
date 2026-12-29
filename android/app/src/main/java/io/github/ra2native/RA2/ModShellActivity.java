@@ -3927,6 +3927,8 @@ public class ModShellActivity extends Activity {
         CheckBox cbTooltips = addOptionCheck(leftList, "In-Game Tooltips", initTooltips);
         Spinner spScaling = addLabeledSpinner(leftList, "Display Scaling", Arrays.asList("Sharp", "Smooth"),
                 "smooth".equals(settings.get("enh_scaling")) ? 1 : 0);
+        Spinner spDisplayView = addLabeledSpinner(leftList, "Display View", Arrays.asList("Widescreen", "Normalscreen"),
+                "normalscreen".equals(settings.get("enh_displayview")) ? 1 : 0);
         CheckBox cbVsync = addOptionCheck(leftList, "VSync", "on".equals(settings.get("enh_vsync")));
         CheckBox cbHdVeh = addOptionCheck(leftList, "HD Vehicles", "on".equals(settings.get("enh_hdvehicles")));
 
@@ -4035,6 +4037,7 @@ public class ModShellActivity extends Activity {
                         cur.put("enh_haptics", "off");
                         cur.put("enh_perflog", "off");
                         cur.put("enh_scaling", "sharp");
+                        cur.put("enh_displayview", "widescreen");
                         cur.put("enh_vsync", "off");
                         cur.put("enh_hdvehicles", "off");
                         cur.put("ext_phobos", "on");
@@ -4097,6 +4100,7 @@ public class ModShellActivity extends Activity {
 
             Map<String, String> updated = readKeyValues(settingsFile);
             updated.put("enh_scaling", spScaling.getSelectedItemPosition() == 1 ? "smooth" : "sharp");
+            updated.put("enh_displayview", spDisplayView.getSelectedItemPosition() == 1 ? "normalscreen" : "widescreen");
             updated.put("enh_vsync", cbVsync.isChecked() ? "on" : "off");
             updated.put("enh_hdvehicles", cbHdVeh.isChecked() ? "on" : "off");
             updated.put("enh_controls", spProfile.getSelectedItemPosition() == 1 ? "classic" : "mobile");

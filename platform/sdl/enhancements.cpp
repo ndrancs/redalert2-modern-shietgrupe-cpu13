@@ -65,6 +65,8 @@ const std::vector<Row> &rows()
     static const std::vector<Row> r = {
         {"fullscreen", "Fullscreen", "Fill the screen (also " RA2_FULLSCREEN_KEYS ").",
          {"off", "on"}, {"Off", "On"}, false},
+        {"displayview", "Display view", "Widescreen fills the screen; Normalscreen uses classic 4:3. From the next start.",
+         {"widescreen", "normalscreen"}, {"Widescreen", "Normalscreen"}, false},
         {"vsync", "Vertical sync", "Draw in step with the display to avoid tearing.",
          {"off", "on"}, {"Off", "On"}, true},
         {"uisize", "Game interface size", "The sidebar in play, larger than the map. From the next game.",
@@ -256,7 +258,7 @@ void load()
     for (const Row &r : rows()) current[r.key] = default_value(r);
     if (store_get)
         for (const Row &r : rows())
-            if (r.preset) {
+            if (r.preset || std::string(r.key) == "displayview") {
                 std::string value = store_get((std::string("enh_") + r.key).c_str());
                 // Read the pre-launcher setting name once; the next save uses enh_holdms.
                 if (value.empty() && std::string(r.key) == "holdms")
@@ -897,7 +899,7 @@ static void ra2_enh_accept_page(void)
     if (!ra2_host_touch() && full != ra2_host_is_fullscreen()) ra2_host_set_fullscreen(full);
     if (store_set)
         for (const Row &r : rows())
-            if (r.preset) store_set((std::string("enh_") + r.key).c_str(), current[r.key].c_str());
+            if (r.preset || std::string(r.key) == "displayview") store_set((std::string("enh_") + r.key).c_str(), current[r.key].c_str());
     fprintf(stderr, "enhancements: accepted vsync %s, scaling %s, interface %sx, map zoom %sx, menu fill %s, queue five %s, controls %s, fullscreen %s\n",
             current["vsync"].c_str(), current["scaling"].c_str(), current["uisize"].c_str(), current["mapzoom"].c_str(),
             current["menufill"].c_str(), current["queuefive"].c_str(), current["controls"].c_str(), full ? "on" : "off");

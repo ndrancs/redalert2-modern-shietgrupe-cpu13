@@ -75,7 +75,7 @@ void olog(const char *fmt, ...)
 // RA2_NATIVE_SAVE_INDEX=<file> (lane C17, comparing saves): one line per typed read or
 // write of a save's CONTENTS stream: R|W, its position in the decompressed stream (the
 // CStreamClass byte counts, cstream.cpp fixups), the bytes in the file, the kind and map.
-std::mutex index_lock;
+std::mutex &index_lock_() { static std::mutex *m = new std::mutex; return *m; }
 std::map<std::pair<void *, int>, uint64_t> &index_positions()   // (stream, writing) -> bytes
 {
     static std::map<std::pair<void *, int>, uint64_t> positions;
@@ -96,7 +96,7 @@ void index_note(char rw, void *stream, uint32_t bytes, const char *kind, const c
 {
     FILE *f = index_file();
     if (!f) return;
-    std::lock_guard<std::mutex> g(index_lock);
+    std::lock_guard<std::mutex> g(index_lock_());
     auto &positions = index_positions();
     auto it = positions.find(std::make_pair(stream, rw == 'W' ? 1 : 0));
     uint64_t at = it == positions.end() ? 0 : it->second;
@@ -385,7 +385,7 @@ uint32_t original_vtable_named(const char *type_descriptor_name, uint32_t object
 }
 
 namespace {
-std::mutex id_lock;
+std::mutex &id_lock_() { static std::mutex *m = new std::mutex; return *m; }
 std::map<uintptr_t, uint32_t> &pointer_ids()
 {
     static std::map<uintptr_t, uint32_t> ids;
@@ -403,7 +403,7 @@ uint32_t pointer_id(uint64_t value)
 {
     if (value == 0) return 0;
     if (uint32_t va = ra2port::original_address_of((const void *)(uintptr_t)value)) return va;
-    std::lock_guard<std::mutex> g(id_lock);
+    std::lock_guard<std::mutex> g(id_lock_());
     auto &ids = pointer_ids();
     auto it = ids.find((uintptr_t)value);
     if (it != ids.end()) return it->second;
@@ -542,7 +542,7 @@ std::set<uint32_t> &load_duplicate_ids()
 // typeinfo for TeamClass). Forgotten here, every address in a save has its own id again.
 extern "C" void ra2port_original_load_begins(void)
 {
-    std::lock_guard<std::mutex> g(id_lock);
+    std::lock_guard<std::mutex> g(id_lock_());
     pointer_ids().clear();
     used_ids().clear();
     load_ids().clear();
@@ -555,7 +555,7 @@ extern "C" void ra2port_original_load_begins(void)
 // resolved, so the load fails as one whose file cannot be read: the load dialog says "Error loading game".
 extern "C" int ra2port_original_load_refused(void)
 {
-    std::lock_guard<std::mutex> g(id_lock);
+    std::lock_guard<std::mutex> g(id_lock_());
     if (!load_duplicates) return 0;
     fprintf(stderr, "load: refused: %d ids announced by two objects (a save written by a build before lane P103 after a "
                     "save and a load in one run); its pointers cannot be told apart\n", load_duplicates);
@@ -567,7 +567,7 @@ extern "C" int ra2port_original_load_refused(void)
 extern "C" void *ra2port_original_swizzle_pointer(intptr_t id, void *pointer)
 {
     if (!load_duplicates) return pointer;
-    std::lock_guard<std::mutex> g(id_lock);
+    std::lock_guard<std::mutex> g(id_lock_());
     return load_duplicate_ids().count((uint32_t)id) ? nullptr : pointer;
 }
 
@@ -576,7 +576,7 @@ extern "C" void *ra2port_original_swizzle_pointer(intptr_t id, void *pointer)
 extern "C" void ra2port_original_note_id(intptr_t id, void *pointer)
 {
     if (!ra2port_original_save_mode || !pointer || id <= 0 || (uint64_t)id > 0xFFFFFFFFu) return;
-    std::lock_guard<std::mutex> g(id_lock);
+    std::lock_guard<std::mutex> g(id_lock_());
     auto seen = load_ids().find((uint32_t)id);
     if (seen != load_ids().end() && seen->second != pointer) {
         load_duplicate_ids().insert((uint32_t)id);
@@ -636,6 +636,6 @@ extern "C" int32_t ra2port_original_write(ra2port_stream_write_fn stream_write, 
 extern "C" void ra2port_save_index_bytes(void *stream, unsigned long size, int writing)
 {
     if (!index_file()) return;
-    std::lock_guard<std::mutex> g(index_lock);
+    std::lock_guard<std::mutex> g(index_lock_());
     index_positions()[std::make_pair(stream, writing ? 1 : 0)] += size;
 }

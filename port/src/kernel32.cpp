@@ -771,6 +771,7 @@ static void *thread_main(void *arg)
 {
     ThreadStart start = *(ThreadStart *)arg;
     delete (ThreadStart *)arg;
+    HandleGuard guard(start.thread);
     start.thread->id = thread_id();
     DWORD code = start.proc(start.param);
     {
@@ -802,6 +803,7 @@ HANDLE CreateThread(void *security, uintptr_t stack, THREAD_PROC proc, void *par
     Thread *t = new Thread;
     t->kind = H_THREAD;
     HANDLE h = handle_new(t);
+    handle_acquire(h);
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setstacksize(&attr, stack > 1u << 20 ? stack : 1u << 20);
@@ -811,6 +813,7 @@ HANDLE CreateThread(void *security, uintptr_t stack, THREAD_PROC proc, void *par
     }
     if (pthread_create(&t->t, &attr, thread_main, new ThreadStart{proc, param, t}) != 0) {
         pthread_attr_destroy(&attr);
+        handle_release(t);
         handle_close(h);
         std::lock_guard<std::mutex> g(live_lock);
         for (auto it = live_threads.begin(); it != live_threads.end(); ++it)

@@ -60,6 +60,8 @@ struct WarheadEMPData {
     int ae_duration;
     int ae_cloakable;
     int ae_force_decloak;
+    int flash_duration;
+    AnimTypeClass const *pre_impact_anim;
 };
 
 struct TempCloakEntry {
@@ -131,6 +133,9 @@ struct TypeCombatData {
     double self_heal_elite_max;
     int iron_curtain_dur;
     double iron_curtain_mod;
+    AnimTypeClass const *destroy_anims[8];
+    int destroy_anim_count;
+    bool destroy_anim_random;
 };
 
 static inline uint32_t ptr_hash(void const *p)
@@ -210,6 +215,10 @@ int g_spy_count = 0;
 struct WeaponAmmoEntry {
     WeaponTypeClass const *weapon;
     int ammo_cost;
+    bool has_rad_color;
+    int rad_r, rad_g, rad_b;
+    int rad_period;
+    double rad_amp;
 };
 
 static const int kMaxWeaponAmmo = 2048;
@@ -372,6 +381,9 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->self_heal_elite_max = -1.0;
     slot->iron_curtain_dur = -1;
     slot->iron_curtain_mod = 1.0;
+    for (int da = 0; da < 8; ++da) slot->destroy_anims[da] = NULL;
+    slot->destroy_anim_count = 0;
+    slot->destroy_anim_random = true;
     return slot;
 }
 
@@ -793,6 +805,34 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         has_ic_mod = true;
         interesting = true;
     }
+    AnimTypeClass const *destroy_anims[8];
+    int destroy_anim_count = 0;
+    bool destroy_anim_random = true;
+    bool has_destroy_anim_random = false;
+    if (kind != 2 && yr_sec_has(sec_ptr, "DestroyAnim")) {
+        char dbuf[512];
+        dbuf[0] = '\0';
+        ini.Get_String(sec, "DestroyAnim", "", dbuf, sizeof(dbuf));
+        char tokens[8][64];
+        int ntok = yr_mod_combat::split_csv_tokens(dbuf, tokens, 8);
+        for (int ti = 0; ti < ntok; ++ti) {
+            AnimTypeClass const *a = find_anim_type(tokens[ti]);
+            if (a && destroy_anim_count < 8) {
+                destroy_anims[destroy_anim_count++] = a;
+            }
+        }
+        if (destroy_anim_count > 0) interesting = true;
+    }
+    if (kind != 2 && yr_sec_has(sec_ptr, "DestroyAnim.Random")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "DestroyAnim.Random", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) {
+            destroy_anim_random = (b != 0);
+            has_destroy_anim_random = true;
+            interesting = true;
+        }
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -851,6 +891,11 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (sh_elite_max >= 0.0) { slot->self_heal_elite_max = sh_elite_max; }
     if (ic_dur >= 0) { slot->iron_curtain_dur = ic_dur; }
     if (has_ic_mod) { slot->iron_curtain_mod = ic_mod; }
+    if (destroy_anim_count > 0) {
+        slot->destroy_anim_count = destroy_anim_count;
+        for (int da = 0; da < destroy_anim_count; ++da) slot->destroy_anims[da] = destroy_anims[da];
+    }
+    if (has_destroy_anim_random) { slot->destroy_anim_random = destroy_anim_random; }
 
     if (kind == 2 && yr_sec_has(sec_ptr, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -1052,12 +1097,24 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
         bool has_ae_dur = yr_sec_has(sec_ptr, "AttachEffect.Duration");
         bool has_ae_cloak = yr_sec_has(sec_ptr, "AttachEffect.Cloakable");
         bool has_ae_decloak = yr_sec_has(sec_ptr, "AttachEffect.ForceDecloak");
+        bool has_flash_dur = yr_sec_has(sec_ptr, "Flash.Duration");
+        bool has_pre_impact = yr_sec_has(sec_ptr, "PreImpactAnim");
         if (!has_dur && !has_cap && !has_spk && !has_kd &&
-            !has_ae_dur && !has_ae_cloak && !has_ae_decloak) continue;
+            !has_ae_dur && !has_ae_cloak && !has_ae_decloak &&
+            !has_flash_dur && !has_pre_impact) continue;
         WarheadEMPData *slot = get_wh_emp(wh, true);
         if (!slot) break;
         if (has_dur) slot->duration = ini.Get_Int(sec, "EMP.Duration", 0);
         if (has_cap) slot->cap = ini.Get_Int(sec, "EMP.Cap", -1);
+        if (has_flash_dur) slot->flash_duration = ini.Get_Int(sec, "Flash.Duration", 0);
+        if (has_pre_impact) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "PreImpactAnim", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+                AnimTypeClass const *pa = find_anim_type(buf);
+                if (pa) slot->pre_impact_anim = pa;
+            }
+        }
         if (has_kd) {
             buf[0] = '\0';
             ini.Get_String(sec, "KillDriver", "", buf, sizeof(buf));
@@ -1377,6 +1434,12 @@ void Yr_Mod_Combat_Post_Hit(TechnoClass *target, WarheadTypeClass const *wh,
     }
     if (wh && !result_destroyed && target->IsActive && !target->IsInLimbo && target->Strength > 0) {
         WarheadEMPData *whd = get_wh_emp(wh, false);
+        if (whd && whd->flash_duration > 0) {
+            target->Flash(whd->flash_duration);
+        }
+        if (whd && whd->pre_impact_anim) {
+            new AnimClass(whd->pre_impact_anim, target->Center_Coord());
+        }
         if (whd && whd->kill_driver && target->Fetch_RTTI() == RTTI_UNIT) {
             TechnoTypeClass const *tt = target->Techno_Type_Class();
             TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
@@ -1415,13 +1478,36 @@ void Yr_Mod_Weapon_Read_INI(WeaponTypeClass const *weapon, CCINIClass const &ini
 {
     if (!ra2port_mod_active() || !weapon) return;
     char const *sec = weapon->Name();
-    if (!sec || !*sec || !ini.Is_Present(sec, "Ammo")) return;
-    int cost = yr_mod_combat::weapon_ammo_cost(ini.Get_Int(sec, "Ammo", 1));
+    if (!sec || !*sec) return;
+    bool has_ammo = ini.Is_Present(sec, "Ammo");
+    bool has_rad_color = ini.Is_Present(sec, "RadBeam.Color");
+    bool has_rad_period = ini.Is_Present(sec, "RadBeam.Period");
+    bool has_rad_amp = ini.Is_Present(sec, "RadBeam.Amplitude");
+    if (!has_ammo && !has_rad_color && !has_rad_period && !has_rad_amp) return;
+    int cost = has_ammo ? yr_mod_combat::weapon_ammo_cost(ini.Get_Int(sec, "Ammo", 1)) : 1;
+    bool parsed_rgb = false;
+    int rr = 0, rg = 0, rb = 0;
+    if (has_rad_color) {
+        char cbuf[64];
+        cbuf[0] = '\0';
+        ini.Get_String(sec, "RadBeam.Color", "", cbuf, sizeof(cbuf));
+        parsed_rgb = yr_mod_combat::parse_rgb_triple(cbuf, &rr, &rg, &rb);
+    }
+    int rperiod = has_rad_period ? ini.Get_Int(sec, "RadBeam.Period", 0) : 0;
+    double ramp = has_rad_amp ? ini.Get_Float(sec, "RadBeam.Amplitude", 0.0) : 0.0;
     uint32_t idx = ptr_hash(weapon) & kWeaponAmmoHashMask;
     while (g_weapon_ammo_hash[idx] != 0) {
         int slot_i = g_weapon_ammo_hash[idx] - 1;
         if (g_weapon_ammo[slot_i].weapon == weapon) {
-            g_weapon_ammo[slot_i].ammo_cost = cost;
+            if (has_ammo) g_weapon_ammo[slot_i].ammo_cost = cost;
+            if (parsed_rgb) {
+                g_weapon_ammo[slot_i].has_rad_color = true;
+                g_weapon_ammo[slot_i].rad_r = rr;
+                g_weapon_ammo[slot_i].rad_g = rg;
+                g_weapon_ammo[slot_i].rad_b = rb;
+            }
+            if (rperiod > 0) g_weapon_ammo[slot_i].rad_period = rperiod;
+            if (ramp > 0.0) g_weapon_ammo[slot_i].rad_amp = ramp;
             return;
         }
         idx = (idx + 1u) & kWeaponAmmoHashMask;
@@ -1429,8 +1515,74 @@ void Yr_Mod_Weapon_Read_INI(WeaponTypeClass const *weapon, CCINIClass const &ini
     if (g_weapon_ammo_count >= kMaxWeaponAmmo) return;
     int slot_i = g_weapon_ammo_count++;
     g_weapon_ammo_hash[idx] = slot_i + 1;
-    g_weapon_ammo[slot_i].weapon = weapon;
-    g_weapon_ammo[slot_i].ammo_cost = cost;
+    WeaponAmmoEntry *slot = &g_weapon_ammo[slot_i];
+    memset(slot, 0, sizeof(*slot));
+    slot->weapon = weapon;
+    slot->ammo_cost = cost;
+    slot->has_rad_color = parsed_rgb;
+    slot->rad_r = rr;
+    slot->rad_g = rg;
+    slot->rad_b = rb;
+    slot->rad_period = rperiod > 0 ? rperiod : 0;
+    slot->rad_amp = ramp > 0.0 ? ramp : 0.0;
+}
+
+extern "C" int Yr_Mod_Weapon_RadBeam_Params(WeaponTypeClass const *weapon,
+                                            int *r, int *g, int *b,
+                                            int *period, double *amp)
+{
+    if (!ra2port_mod_active() || !weapon || g_weapon_ammo_count == 0) return 0;
+    uint32_t idx = ptr_hash(weapon) & kWeaponAmmoHashMask;
+    while (g_weapon_ammo_hash[idx] != 0) {
+        int slot_i = g_weapon_ammo_hash[idx] - 1;
+        if (g_weapon_ammo[slot_i].weapon == weapon) {
+            WeaponAmmoEntry const *slot = &g_weapon_ammo[slot_i];
+            int hit = 0;
+            if (slot->has_rad_color && r && g && b) {
+                *r = slot->rad_r;
+                *g = slot->rad_g;
+                *b = slot->rad_b;
+                hit |= 1;
+            }
+            if (slot->rad_period > 0 && period) {
+                *period = slot->rad_period;
+                hit |= 2;
+            }
+            if (slot->rad_amp > 0.0 && amp) {
+                *amp = slot->rad_amp;
+                hit |= 4;
+            }
+            return hit;
+        }
+        idx = (idx + 1u) & kWeaponAmmoHashMask;
+    }
+    return 0;
+}
+
+extern "C" void Yr_Mod_Techno_Destroy_Anim(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno || techno->IsInLimbo) return;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    if (!tt) return;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    if (!tc || tc->destroy_anim_count <= 0) return;
+    Coord where = techno->Center_Coord();
+    if (tc->destroy_anim_random) {
+        int pick = (tc->destroy_anim_count == 1) ? 0 : (int)((unsigned)Frame % (unsigned)tc->destroy_anim_count);
+        AnimTypeClass const *a = tc->destroy_anims[pick];
+        if (a) {
+            AnimClass *anim = new AnimClass(a, where);
+            if (anim) anim->Owner = techno->House;
+        }
+    } else {
+        for (int i = 0; i < tc->destroy_anim_count; ++i) {
+            AnimTypeClass const *a = tc->destroy_anims[i];
+            if (a) {
+                AnimClass *anim = new AnimClass(a, where);
+                if (anim) anim->Owner = techno->House;
+            }
+        }
+    }
 }
 
 int Yr_Mod_Weapon_Ammo_Cost(WeaponTypeClass const *weapon)

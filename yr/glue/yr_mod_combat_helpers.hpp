@@ -326,4 +326,52 @@ inline int scale_iron_curtain_duration(int base_dur, double modifier)
     return static_cast<int>(scaled);
 }
 
+// Pure-C RGB triple parser ("R,G,B" with optional whitespace), clamped to 0..255.
+inline bool parse_rgb_triple(const char *s, int *r, int *g, int *b)
+{
+    if (!s || !r || !g || !b) return false;
+    int vals[3] = {0, 0, 0};
+    const char *p = s;
+    for (int i = 0; i < 3; ++i) {
+        while (*p && (is_space_ascii(*p) || (i > 0 && *p == ','))) ++p;
+        if (*p < '0' || *p > '9') return false;
+        int v = 0;
+        while (*p >= '0' && *p <= '9') {
+            v = v * 10 + (*p - '0');
+            if (v > 255) v = 255;
+            ++p;
+        }
+        vals[i] = v;
+    }
+    *r = vals[0];
+    *g = vals[1];
+    *b = vals[2];
+    return true;
+}
+
+// Splits a comma-separated list of tokens (e.g. DestroyAnim=A,B,C) into trimmed
+// non-empty entries, stopping at max_items. Returns number of entries parsed.
+inline int split_csv_tokens(const char *src, char out[][64], int max_items)
+{
+    if (!src || !out || max_items <= 0) return 0;
+    int count = 0;
+    const char *p = src;
+    while (*p && count < max_items) {
+        while (*p && (is_space_ascii(*p) || *p == ',')) ++p;
+        if (!*p) break;
+        const char *start = p;
+        while (*p && *p != ',') ++p;
+        const char *end = p;
+        while (end > start && is_space_ascii(*(end - 1))) --end;
+        size_t len = static_cast<size_t>(end - start);
+        if (len > 0) {
+            if (len >= 64) len = 63;
+            for (size_t i = 0; i < len; ++i) out[count][i] = start[i];
+            out[count][len] = '\0';
+            if (!is_clear_token(out[count])) ++count;
+        }
+    }
+    return count;
+}
+
 }  // namespace yr_mod_combat

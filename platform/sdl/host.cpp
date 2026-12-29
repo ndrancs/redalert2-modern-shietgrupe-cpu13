@@ -1082,6 +1082,10 @@ void rail_save()
 void rail_reload_if_changed()
 {
     if (!rail_loaded || rail_grab != RailGrab::none) return;
+    static Uint64 last_check_ms = 0;
+    Uint64 now_ms = SDL_GetTicks();
+    if (now_ms - last_check_ms < 500) return;
+    last_check_ms = now_ms;
     std::error_code error;
     auto stamp = std::filesystem::last_write_time(settings_file_path(), error);
     if (error || stamp == rail_settings_stamp) return;
@@ -1117,6 +1121,10 @@ std::vector<int> rail_visible()
     std::vector<int> list;
     for (size_t i = 0; i < rail.items.size(); ++i)
         if (rail.items[i].visible) list.push_back((int)i);
+    int max_scroll = (int)list.size() - rail_rows();
+    if (max_scroll < 0) max_scroll = 0;
+    if (rail_scroll > max_scroll) rail_scroll = max_scroll;
+    if (rail_scroll < 0) rail_scroll = 0;
     return list;
 }
 hostos::Rect rail_rect()
@@ -1164,11 +1172,24 @@ void rail_group_release(int index, Uint64 held_ms)
     fprintf(stderr, "host: C%d %s %s\n", group, hold ? "hold" : "tap",
             handled ? "sent" : "ignored");
 }
+void rail_bookmark_release(int index, Uint64 held_ms)
+{
+    std::vector<int> shown = rail_visible();
+    if (index < 0 || index >= (int)shown.size()) return;
+    int bm = command_rail::bookmark_number(rail.items[shown[index]].id);
+    if (!bm) return;
+    bool hold = command_rail::group_action(held_ms) == command_rail::GroupAction::hold;
+    char cmd[16];
+    snprintf(cmd, sizeof cmd, hold ? "SetView%d" : "View%d", bm);
+    queue_command(cmd);
+    fprintf(stderr, "host: BM%d %s -> %s\n", bm, hold ? "hold" : "tap", cmd);
+}
 void rail_tapped(int index)
 {
     std::vector<int> shown = rail_visible();
     if (index < 0 || index >= (int)shown.size()) return;
     char const *id = rail.items[shown[index]].id;
+    command_rail::Shortcut const *s = command_rail::find(id);
     fprintf(stderr, "host: rail %s tapped\n", id);
     if (!strcmp(id, "fire")) press_toggle(kFireToggle);
     else if (!strcmp(id, "move")) press_toggle(1);
@@ -1178,7 +1199,7 @@ void rail_tapped(int index)
     else if (!strcmp(id, "guard")) press_toggle(kGuardItem);
     else if (!strcmp(id, "keys")) press_toggle(kKeysToggle);
     else if (!strcmp(id, "esc")) press_toggle(kEscItem);
-
+    else if (s && s->kind == command_rail::Kind::Command && s->command) queue_command(s->command);
 }
 void draw_rail(float density)
 {
@@ -2342,6 +2363,9 @@ void finger_event(SDL_TouchFingerEvent const &f, Uint32 type)
                         if (rail_tile < (int)shown.size() &&
                             command_rail::group_number(rail.items[shown[rail_tile]].id)) {
                             rail_group_release(rail_tile, SDL_GetTicks() - rail_down_ms);
+                        } else if (rail_tile < (int)shown.size() &&
+                            command_rail::bookmark_number(rail.items[shown[rail_tile]].id)) {
+                            rail_bookmark_release(rail_tile, SDL_GetTicks() - rail_down_ms);
                         } else {
                             rail_tapped(rail_tile);
                         }

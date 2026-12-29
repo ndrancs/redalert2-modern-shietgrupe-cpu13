@@ -15,15 +15,19 @@ enum class Kind {
     Modifier,    // a modifier held while the tile is on (Ctrl, Alt, Shift)
     AttackMove,  // Ctrl and Shift held together while on
     Key,         // a key press on the tap (Deploy, Guard, a control group)
+    Command,     // a unique CommandClass action executed via ra2_native_command
+    Bookmark,    // a camera bookmark (tap: ViewN, 2s hold: SetViewN)
     Keyboard,    // the on-screen keyboard toggle
     Escape,      // Escape
 };
 
 struct Shortcut {
-    char const *id;     // the stable id in the settings
-    char const *label;  // the tile's text
+    char const *id;       // the stable id in the settings
+    char const *label;    // the tile's text
     Kind kind;
-    int vk;             // the key of Key, or the modifier of Modifier
+    int vk;               // the key of Key/Command/Bookmark, or the modifier of Modifier
+    char const *command;  // CommandClass unique name (nullptr if not a Command/Bookmark)
+    bool default_visible; // shown by default when absent from enh_rail
 };
 
 struct Item {
@@ -47,6 +51,8 @@ std::vector<Shortcut> const &catalog();
 Shortcut const *find(char const *id);
 // C1-C10 use the game's group numbers 1-10. Other shortcuts return 0.
 int group_number(char const *id);
+// BM1-BM4 use the game's camera bookmark numbers 1-4. Other shortcuts return 0.
+int bookmark_number(char const *id);
 // A short tap uses the group: assign when it is empty, select, then centre.
 // A hold of two seconds adds the selection to it, or clears it.
 enum class GroupAction { tap, hold };

@@ -55,10 +55,35 @@ void test_defaults()
     CHECK(config.items.size() == catalog().size());
     for (size_t i = 0; i < catalog().size(); ++i) {
         CHECK(std::strcmp(config.items[i].id, catalog()[i].id) == 0);
-        CHECK(config.items[i].visible);
+        CHECK(config.items[i].visible == catalog()[i].default_visible);
     }
+    bool home_vis = false, stop_vis = true;
+    CHECK(has(config, "home", &home_vis) && home_vis);
+    CHECK(has(config, "stop", &stop_vis) && !stop_vis);
     CHECK(config.zoom == 100);
     CHECK(!config.collapsed);
+}
+
+void test_bookmarks_and_commands()
+{
+    for (int n = 1; n <= 4; ++n) {
+        char id[8];
+        std::snprintf(id, sizeof id, "bm%d", n);
+        CHECK(bookmark_number(id) == n);
+        CHECK(find(id) != nullptr);
+        CHECK(find(id)->kind == Kind::Bookmark);
+    }
+    CHECK(bookmark_number(nullptr) == 0);
+    CHECK(bookmark_number("bm0") == 0);
+    CHECK(bookmark_number("bm5") == 0);
+    CHECK(bookmark_number("home") == 0);
+    Shortcut const *home = find("home");
+    CHECK(home != nullptr);
+    CHECK(home->kind == Kind::Command);
+    CHECK(home->vk == 'H');
+    CHECK(home->command != nullptr && std::strcmp(home->command, "CenterBase") == 0);
+    CHECK(find("stop") != nullptr && find("stop")->command != nullptr && std::strcmp(find("stop")->command, "StopObject") == 0);
+    CHECK(find("type") != nullptr && find("type")->command != nullptr && std::strcmp(find("type")->command, "TypeSelect") == 0);
 }
 
 // A saved value survives a round trip exactly.
@@ -90,15 +115,19 @@ void test_empty_is_defaults()
 // The player's order and hidden entries are kept.
 void test_order_and_visibility()
 {
-    Config config = parse("items=c1:1,fire:0,esc:1");
+    Config config = parse("items=c1:1,fire:0,esc:1,stop:1,home:0");
     CHECK(config.items.size() == catalog().size());
     CHECK(std::strcmp(config.items[0].id, "c1") == 0);
     CHECK(std::strcmp(config.items[1].id, "fire") == 0);
     bool visible = true;
     CHECK(has(config, "fire", &visible) && !visible);
     CHECK(has(config, "esc", &visible) && visible);
-    // The ids missing from the saved value are appended, shown.
+    CHECK(has(config, "stop", &visible) && visible);
+    CHECK(has(config, "home", &visible) && !visible);
+    // Core ids missing from an older saved value are appended visible; optional addons stay hidden.
     CHECK(has(config, "amove", &visible) && visible);
+    CHECK(has(config, "scatter", &visible) && !visible);
+    CHECK(has(config, "bm1", &visible) && !visible);
 }
 
 // Unknown ids are dropped; the catalog ones survive.
@@ -148,6 +177,7 @@ void test_fields()
 int main()
 {
     test_groups();
+    test_bookmarks_and_commands();
     test_defaults();
     test_roundtrip();
     test_empty_is_defaults();

@@ -583,6 +583,18 @@ void game_resolution(double usable_w, double usable_h, int &w, int &h)
     // Any size: the menu panel is centred above 800x600 (the interface layout's fixup,
     // Scout1274; before it only 800x600 and 1024x768 laid out whole, Scout1249/r27).
 }
+// Display View: Normalscreen uses classic 4:3 (800x600 or 1024x768 on large screens);
+// Widescreen uses the full usable screen aspect ratio (game_resolution above).
+void game_resolution_for_view(double usable_w, double usable_h, bool normalscreen, int &w, int &h)
+{
+    if (normalscreen) {
+        bool large = large_screen(usable_w, usable_h);
+        w = large ? 1024 : 800;
+        h = large ? 768 : 600;
+        return;
+    }
+    game_resolution(usable_w, usable_h, w, h);
+}
 // Writes ScreenWidth/ScreenHeight into the game's RA2.INI in its write folder
 // (made from the imported ra2.ini the first time), keeping every other line. A size
 // the Options dialog lists only with AllowHiResModes (any width but 640, 800 or 1024,
@@ -693,6 +705,7 @@ void open_log()
     close(fd);
     setvbuf(stdout, nullptr, _IOLBF, 0);
 #endif
+    setenv("RA2_NATIVE_LOG_OPENED", "1", 1);
     time_t now = time(nullptr);
     char when[64];
     strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", localtime(&now));

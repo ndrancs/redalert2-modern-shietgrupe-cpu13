@@ -9,24 +9,51 @@ namespace command_rail {
 namespace {
 
 Shortcut const kCatalog[] = {
-    {"fire", "FIRE", Kind::Modifier, 0x11},
-    {"move", "MOVE", Kind::Modifier, 0x12},
-    {"add", "ADD", Kind::Modifier, 0x10},
-    {"amove", "A-MOVE", Kind::AttackMove, 0},
-    {"deploy", "DEPLOY", Kind::Key, 'D'},
-    {"guard", "GUARD", Kind::Key, 'G'},
-    {"c1", "C1", Kind::Key, '1'},
-    {"c2", "C2", Kind::Key, '2'},
-    {"c3", "C3", Kind::Key, '3'},
-    {"c4", "C4", Kind::Key, '4'},
-    {"c5", "C5", Kind::Key, '5'},
-    {"c6", "C6", Kind::Key, '6'},
-    {"c7", "C7", Kind::Key, '7'},
-    {"c8", "C8", Kind::Key, '8'},
-    {"c9", "C9", Kind::Key, '9'},
-    {"c10", "C10", Kind::Key, '0'},
-    {"keys", "KEYS", Kind::Keyboard, 0},
-    {"esc", "ESC", Kind::Escape, 0},
+    {"fire", "FIRE", Kind::Modifier, 0x11, nullptr, true},
+    {"move", "MOVE", Kind::Modifier, 0x12, nullptr, true},
+    {"add", "ADD", Kind::Modifier, 0x10, nullptr, true},
+    {"amove", "A-MOVE", Kind::AttackMove, 0, nullptr, true},
+    {"deploy", "DEPLOY", Kind::Key, 'D', "DeployObject", true},
+    {"guard", "GUARD", Kind::Key, 'G', "GuardObject", true},
+    {"home", "HOME", Kind::Command, 'H', "CenterBase", true},
+    {"c1", "C1", Kind::Key, '1', nullptr, true},
+    {"c2", "C2", Kind::Key, '2', nullptr, true},
+    {"c3", "C3", Kind::Key, '3', nullptr, true},
+    {"c4", "C4", Kind::Key, '4', nullptr, true},
+    {"c5", "C5", Kind::Key, '5', nullptr, true},
+    {"c6", "C6", Kind::Key, '6', nullptr, true},
+    {"c7", "C7", Kind::Key, '7', nullptr, true},
+    {"c8", "C8", Kind::Key, '8', nullptr, true},
+    {"c9", "C9", Kind::Key, '9', nullptr, true},
+    {"c10", "C10", Kind::Key, '0', nullptr, true},
+    {"keys", "KEYS", Kind::Keyboard, 0, nullptr, true},
+    {"esc", "ESC", Kind::Escape, 0, nullptr, true},
+    // Optional PC shortcut addons (default hidden; players toggle on/off in Rail Editor)
+    {"stop", "STOP", Kind::Command, 'S', "StopObject", false},
+    {"scatter", "SCAT", Kind::Command, 'X', "ScatterObject", false},
+    {"type", "TYPE", Kind::Command, 'T', "TypeSelect", false},
+    {"combat", "CMBT", Kind::Command, 'P', "CombatantSelect", false},
+    {"event", "EVNT", Kind::Command, 0x20, "CenterOnRadarEvent", false},
+    {"repair", "REPR", Kind::Command, 'K', "ToggleRepair", false},
+    {"sell", "SELL", Kind::Command, 'L', "ToggleSell", false},
+    {"waypt", "WYPT", Kind::Command, 'Z', "PlanningMode", false},
+    {"beacon", "BCON", Kind::Command, 'B', "PlaceBeacon", false},
+    {"next", "NEXT", Kind::Command, 'N', "NextObject", false},
+    {"prev", "PREV", Kind::Command, 'M', "PreviousObject", false},
+    {"health", "HLTH", Kind::Command, 'U', "HealthNav", false},
+    {"vets", "VETS", Kind::Command, 'Y', "VeterancyNav", false},
+    {"follow", "FLLW", Kind::Command, 'F', "Follow", false},
+    {"center", "CNTR", Kind::Command, 0x24, "CenterView", false},
+    {"cheer", "CHER", Kind::Command, 'C', "AllToCheer", false},
+    {"ally", "ALLY", Kind::Command, 'A', "ToggleAlliance", false},
+    {"tab_s", "BLDG", Kind::Command, 'Q', "StructureTab", false},
+    {"tab_d", "DEF", Kind::Command, 'W', "DefenseTab", false},
+    {"tab_i", "INF", Kind::Command, 'E', "InfantryTab", false},
+    {"tab_u", "UNIT", Kind::Command, 'R', "UnitTab", false},
+    {"bm1", "BM1", Kind::Bookmark, 0x70, "View1", false},
+    {"bm2", "BM2", Kind::Bookmark, 0x71, "View2", false},
+    {"bm3", "BM3", Kind::Bookmark, 0x72, "View3", false},
+    {"bm4", "BM4", Kind::Bookmark, 0x73, "View4", false},
 };
 
 bool id_known(char const *id)
@@ -60,6 +87,17 @@ int group_number(char const *id)
     return 0;
 }
 
+int bookmark_number(char const *id)
+{
+    if (!id) return 0;
+    for (int n = 1; n <= 4; ++n) {
+        char name[8];
+        snprintf(name, sizeof name, "bm%d", n);
+        if (strcmp(id, name) == 0) return n;
+    }
+    return 0;
+}
+
 GroupAction group_action(unsigned long long held_ms)
 {
     return held_ms >= 2000 ? GroupAction::hold : GroupAction::tap;
@@ -81,7 +119,7 @@ Shortcut const *find(char const *id)
 Config defaults()
 {
     Config config;
-    for (Shortcut const &s : kCatalog) config.items.push_back(Item{s.id, true});
+    for (Shortcut const &s : kCatalog) config.items.push_back(Item{s.id, s.default_visible});
     return config;
 }
 
@@ -139,12 +177,12 @@ Config parse(std::string const &value)
             if (id_known(id.c_str())) config.items.push_back(Item{find(id.c_str())->id, visible});
             start = end + 1;
         }
-        // An id added to the catalog after this value was saved: shown at the end, not lost.
+        // An id added to the catalog after this value was saved: appended with its default visibility.
         for (Shortcut const &s : kCatalog) {
             bool present = false;
             for (Item const &item : config.items)
                 if (strcmp(item.id, s.id) == 0) present = true;
-            if (!present) config.items.push_back(Item{s.id, true});
+            if (!present) config.items.push_back(Item{s.id, s.default_visible});
         }
     }
     clamp(config);

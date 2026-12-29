@@ -1716,6 +1716,19 @@ int yr_ext_techno_trail_info(void *techno, int index, int *house_color, int *red
     return 1;
 }
 
+int yr_ext_techno_trail_style(void *techno, int index, int *thickness, int *fade_duration)
+{
+    auto found = techno_trails().find(techno);
+    if (found == techno_trails().end() || index < 0 || index >= (int)found->second.size()) return 0;
+    int type = found->second[(size_t)index].type;
+    yr_ext::Enumerable<yr_ext::LaserTrailType> &types = yr_ext::registries().laser_trails;
+    if (type < 0 || (size_t)type >= types.size()) return 0;
+    yr_ext::LaserTrailType const &data = types.at((size_t)type);
+    if (thickness) *thickness = data.thickness > 0 ? data.thickness : 1;
+    if (fade_duration) *fade_duration = data.fade_duration >= 0 ? data.fade_duration : 12;
+    return 1;
+}
+
 int yr_ext_techno_trail_points(void *techno, int index)
 {
     auto found = techno_trails().find(techno);
@@ -1733,6 +1746,15 @@ int yr_ext_techno_trail_point(void *techno, int index, int point, int *x, int *y
     if (y) *y = points[(size_t)point].y;
     if (z) *z = points[(size_t)point].z;
     return 1;
+}
+
+int yr_ext_techno_trail_point_age(void *techno, int index, int point)
+{
+    auto found = techno_trails().find(techno);
+    if (found == techno_trails().end() || index < 0 || index >= (int)found->second.size()) return 0;
+    std::vector<yr_ext::TrailPoint> const &points = found->second[(size_t)index].points;
+    if (point < 0 || point >= (int)points.size()) return 0;
+    return points[(size_t)point].age;
 }
 
 int yr_ext_pending_anim_count(void)

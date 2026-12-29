@@ -478,7 +478,7 @@ extern "C" void ra2port_blit_window_clipped(int x, int y, int width, int height,
 // is reported (the first few) with the surface, the clip box and the position, and skipped.
 namespace {
 struct FontSurface { void const *buffer; int pitch, width, height; };
-std::mutex font_lock;
+std::mutex &font_lock_() { static std::mutex *m = new std::mutex; return *m; }
 std::map<void const *, FontSurface> &font_surfaces()
 {
     static std::map<void const *, FontSurface> surfaces;
@@ -487,7 +487,7 @@ std::map<void const *, FontSurface> &font_surfaces()
 }
 extern "C" void ra2port_font_surface(void const *font, void const *buffer, int pitch, int width, int height)
 {
-    std::lock_guard<std::mutex> g(font_lock);
+    std::lock_guard<std::mutex> g(font_lock_());
     font_surfaces()[font] = FontSurface{buffer, pitch, width, height};
 }
 extern "C" int ra2port_font_rows_ok(void const *font, void const *buffer, int x, int y, int rows, int left, int right,
@@ -495,7 +495,7 @@ extern "C" int ra2port_font_rows_ok(void const *font, void const *buffer, int x,
 {
     FontSurface s;
     {
-        std::lock_guard<std::mutex> g(font_lock);
+        std::lock_guard<std::mutex> g(font_lock_());
         auto it = font_surfaces().find(font);
         if (it == font_surfaces().end()) return 1;
         s = it->second;

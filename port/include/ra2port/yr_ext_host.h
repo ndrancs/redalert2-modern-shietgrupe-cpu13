@@ -138,8 +138,10 @@ void yr_ext_techno_trails_destroy(void *techno);
  * (1 when the type resolves), how many points it holds, and one point. */
 int yr_ext_techno_trails_count(void *techno);
 int yr_ext_techno_trail_info(void *techno, int index, int *house_color, int *red, int *green, int *blue);
+int yr_ext_techno_trail_style(void *techno, int index, int *thickness, int *fade_duration);
 int yr_ext_techno_trail_points(void *techno, int index);
 int yr_ext_techno_trail_point(void *techno, int index, int point, int *x, int *y, int *z);
+int yr_ext_techno_trail_point_age(void *techno, int index, int point);
 
 /* ---- AttachEffect animations (AttachEffect Animation=) ----
  * The host reconciles the effects' anim names once per techno update and queues
