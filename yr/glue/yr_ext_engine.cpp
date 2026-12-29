@@ -768,7 +768,6 @@ static int YR_Ext_Prerequisite_Building_Owned(void *context, char const *name)
 		AircraftType ac = AircraftTypeClass::From_Name(name);
 		if (ac != AIRCRAFT_NONE && ac >= AIRCRAFT_FIRST && ac < AircraftTypes.Count())
 			return house->AAQuantity.Value(ac) > 0 ? 1 : 0;
-		extern "C" int ra2port_mod_active();
 		if (ra2port_mod_active()) return 0;
 		return -1;
 	}
