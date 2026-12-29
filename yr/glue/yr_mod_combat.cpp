@@ -160,10 +160,6 @@ int get_techno_last_damaged(TechnoClass const *techno)
     }
     return -1;
 }
-    bool has_empty_reload_amount;
-    int empty_reload_amount;
-    bool no_manual_fire;
-};
 
 double g_berserk_rof_mult = 0.5;
 bool g_has_decloak_sound = false;
@@ -1443,7 +1439,7 @@ void Yr_Mod_Self_Heal_Tick(TechnoClass *techno)
         int interval = (int)(tc->self_heal_rate * (double)TICKS_PER_MINUTE);
         if (interval < 1) interval = 1;
         if (Frame % interval == 0) {
-            int vet_lvl = techno->Veterancy.IsElite() ? 2 : (techno->Veterancy.IsVeteran() ? 1 : 0);
+            int vet_lvl = techno->Veterancy.Is_Elite() ? 2 : (techno->Veterancy.Is_Veteran() ? 1 : 0);
             double cap = yr_mod_combat::self_heal_max_for_vet(
                 vet_lvl, tc->self_heal_max, tc->self_heal_vet_max, tc->self_heal_elite_max);
             int next = yr_mod_combat::compute_self_heal(techno->Strength, tt->MaxStrength,
