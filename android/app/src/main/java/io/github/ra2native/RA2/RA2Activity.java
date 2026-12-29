@@ -379,9 +379,6 @@ public class RA2Activity extends SDLActivity {
             return;
         }
         intent.removeExtra(EXTRA_LOADING_META);
-        if (mLayout == null) {
-            return;
-        }
         dismissLoadingOverlayImmediate();
 
         final ModShellConfig.LoadingPayload p = ModShellConfig.LoadingPayload.decode(meta);
@@ -558,7 +555,7 @@ public class RA2Activity extends SDLActivity {
         loadingHintText = hintTv;
         loadingProgressValue = 5;
 
-        mLayout.addView(overlay, new ViewGroup.LayoutParams(
+        addContentView(overlay, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // Safety failsafe: allow tap-to-dismiss after 25s if an unusual mod flow stalls before play.

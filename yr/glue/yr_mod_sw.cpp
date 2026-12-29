@@ -1274,6 +1274,14 @@ int Yr_Mod_SW_Timer_Priority(SuperWeaponTypeClass const *sw)
     return slot ? slot->show_timer_priority : 0;
 }
 
+ActionType Yr_Mod_SW_What_Action(int sw_id, Cell const &cell, ObjectClass *object)
+{
+    if (sw_id < 0 || sw_id >= SuperWeaponTypes.Count() || !SuperWeaponTypes[sw_id]) {
+        return ACTION_NONE;
+    }
+    return SuperWeaponTypes[sw_id]->What_Action(cell, object);
+}
+
 int Yr_Mod_SW_Try_ParaDrop(SuperClass *super, Cell const &cell)
 {
     if (!ra2port_mod_active() || !super || !super->Class || !super->House) return 0;
