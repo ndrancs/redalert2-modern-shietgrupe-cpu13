@@ -1435,7 +1435,9 @@ void Yr_Mod_Combat_Post_Hit(TechnoClass *target, WarheadTypeClass const *wh,
     if (wh && !result_destroyed && target->IsActive && !target->IsInLimbo && target->Strength > 0) {
         WarheadEMPData *whd = get_wh_emp(wh, false);
         if (whd && whd->flash_duration > 0) {
-            target->Flash(whd->flash_duration);
+            if ((unsigned)whd->flash_duration > target->FlashCount) {
+                target->FlashCount = (unsigned)whd->flash_duration;
+            }
         }
         if (whd && whd->pre_impact_anim) {
             new AnimClass(whd->pre_impact_anim, target->Center_Coord());
