@@ -20,6 +20,7 @@ uint64_t monotonic_ns()
                std::chrono::steady_clock::now().time_since_epoch())
         .count();
 }
+void boost_performance_thread() {}
 }  // namespace os
 void progress_count(const char *, const char *) {}
 }  // namespace ra2port
