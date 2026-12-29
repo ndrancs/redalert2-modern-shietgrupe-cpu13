@@ -218,6 +218,7 @@ char const *engine_armor_name(int index)
 
 void YR_Ext_Load_Rules(CCINIClass &ini)
 {
+	{ extern "C" __attribute__((weak)) void ra2_host_loading_progress(int, const char *); if (ra2_host_loading_progress) ra2_host_loading_progress(40, "Loading mod rules & art\xe2\x80\xa6"); }
 	// The engine's [Radiation] values are the defaults a RadType's absent field
 	// keeps (Phobos's RadTypeClass falls back to RulesClass the same way).
 	yr_ext_rad_defaults(Rule->RadLevelMax, Rule->RadLevelDelay, Rule->RadLightDelay, Rule->RadApplicationDelay,

@@ -1761,8 +1761,9 @@ public class ModShellActivity extends Activity {
             return;
         }
         playSfxLaunch();
+        ModShellConfig.LoadingPayload lp = buildSkirmishLoadingPayload(req);
         launchEngine(launchFile.getAbsolutePath(), selectedMode,
-                ModShellConfig.formatGameOptionsEnv(req.modOptions), null);
+                ModShellConfig.formatGameOptionsEnv(req.modOptions), null, -1, null, null, null, lp);
     }
 
     // ------------------------------------------------------------------
@@ -1984,13 +1985,133 @@ public class ModShellActivity extends Activity {
                 return;
             }
             playSfxLaunch();
-            launchEngineCampaign(launchFile.getAbsolutePath(), selectedCampaign.title);
+            ModShellConfig.LoadingPayload lp = buildCampaignLoadingPayload(selectedCampaign, d, sp);
+            launchEngineCampaign(launchFile.getAbsolutePath(), selectedCampaign.title, lp);
         }), new LinearLayout.LayoutParams(dp(175), dp(42)));
         outer.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
+    private ModShellConfig.LoadingPayload createBaseLoadingPayload(String mode) {
+        ModShellConfig.LoadingPayload p = new ModShellConfig.LoadingPayload();
+        p.mode = mode;
+        p.modTitle = cfg.title != null ? cfg.title : "";
+        p.bgColor = cfg.bgColor;
+        p.accentColor = cfg.windowBorderColor;
+        p.labelColor = cfg.labelColor;
+        if (cfg.loadingBg != null && cfg.loadingBg.isFile()) {
+            p.bgImagePath = cfg.loadingBg.getAbsolutePath();
+        }
+        if (cfg.logoPng != null && cfg.logoPng.isFile()) {
+            p.logoImagePath = cfg.logoPng.getAbsolutePath();
+        }
+        return p;
+    }
+
+    private ModShellConfig.LoadingPayload buildCampaignLoadingPayload(
+            ModShellConfig.CampaignEntry c, int diff, int speed) {
+        ModShellConfig.LoadingPayload p = createBaseLoadingPayload("campaign");
+        if (c != null) {
+            p.missionTitle = c.title != null ? c.title : "";
+            p.missionBrief = c.description != null ? c.description : "";
+            p.missionSideName = c.sideName != null ? c.sideName : "";
+            if (c.side >= 0) {
+                for (ModShellConfig.SideEntry s : cfg.sides) {
+                    if (s.internalIndex == c.side && s.iconPng != null && s.iconPng.isFile()) {
+                        p.missionSideIconPath = s.iconPng.getAbsolutePath();
+                        break;
+                    }
+                }
+            }
+        }
+        String[] diffs = {"Easy", "Normal", "Hard"};
+        p.difficulty = diffs[clampInt(diff, 0, diffs.length - 1)];
+        p.gameSpeed = SPEED_LABELS[clampInt(speed, 0, SPEED_LABELS.length - 1)];
+        return p;
+    }
+
+    private void populateMapPayload(ModShellConfig.LoadingPayload p, ModShellConfig.MapEntry map, String modeName) {
+        if (map == null) return;
+        p.mapName = map.name != null ? map.name : "";
+        p.mapAuthor = map.author != null ? map.author : "";
+        p.gameMode = modeName != null ? modeName : "";
+        p.maxPlayers = map.maxPlayers;
+        if (map.previewPng != null && map.previewPng.isFile()) {
+            p.mapPreviewPath = map.previewPng.getAbsolutePath();
+        }
+        for (int i = 0; i < 8; ++i) {
+            p.waypointU[i] = map.waypointU[i];
+            p.waypointV[i] = map.waypointV[i];
+        }
+    }
+
+    private ModShellConfig.RosterSlot makeRosterSlot(String name, int sidePos, int colorPos,
+                                                     int startPos, int teamPos, boolean isAi) {
+        ModShellConfig.RosterSlot slot = new ModShellConfig.RosterSlot();
+        slot.name = name != null ? name : "";
+        slot.isAi = isAi;
+        if (sidePos > 0 && sidePos - 1 < cfg.sides.size()) {
+            ModShellConfig.SideEntry se = cfg.sides.get(sidePos - 1);
+            slot.sideName = se.name;
+            if (se.iconPng != null && se.iconPng.isFile()) {
+                slot.sideIconPath = se.iconPng.getAbsolutePath();
+            }
+        } else {
+            slot.sideName = "Random";
+            if (cfg.randomSideIcon != null && cfg.randomSideIcon.isFile()) {
+                slot.sideIconPath = cfg.randomSideIcon.getAbsolutePath();
+            }
+        }
+        if (colorPos > 0 && colorPos - 1 < cfg.colors.size()) {
+            slot.colorRgb = cfg.colors.get(colorPos - 1).rgb;
+        } else {
+            slot.colorRgb = cfg.windowBorderColor;
+        }
+        slot.startPos = startPos <= 0 ? -1 : (startPos - 1);
+        slot.team = teamPos <= 0 ? -1 : (teamPos - 1);
+        return slot;
+    }
+
+    private ModShellConfig.LoadingPayload buildSkirmishLoadingPayload(ModShellConfig.LaunchRequest req) {
+        ModShellConfig.LoadingPayload p = createBaseLoadingPayload("skirmish");
+        populateMapPayload(p, selectedMap, selectedMode);
+        p.gameSpeed = SPEED_LABELS[clampInt(req.gameSpeed, 0, SPEED_LABELS.length - 1)];
+        p.roster.add(makeRosterSlot(req.playerName, pos(sideSpinners[0]), pos(colorSpinners[0]),
+                pos(startSpinners[0]), pos(teamSpinners[0]), false));
+        for (int s = 1; s < 8; ++s) {
+            int dPos = diffSpinners[s] != null ? diffSpinners[s].getSelectedItemPosition() : 0;
+            if (dPos <= 0 || dPos >= AI_DIFF_LABELS.length) continue;
+            p.roster.add(makeRosterSlot(AI_DIFF_LABELS[dPos] + " AI",
+                    pos(sideSpinners[s]), pos(colorSpinners[s]),
+                    pos(startSpinners[s]), pos(teamSpinners[s]), true));
+        }
+        return p;
+    }
+
+    private ModShellConfig.LoadingPayload buildLanLoadingPayload() {
+        ModShellConfig.LoadingPayload p = createBaseLoadingPayload("lan");
+        populateMapPayload(p, selectedMap, lanSettings.mode);
+        p.gameSpeed = SPEED_LABELS[clampInt(lanSettings.gameSpeed, 0, SPEED_LABELS.length - 1)];
+        for (int s = 0; s < 8; ++s) {
+            LanLobbyProtocol.RoomSlot sl = lanSlots[s];
+            if (sl == null) continue;
+            if (sl.type == LanLobbyProtocol.SLOT_HOST || sl.type == LanLobbyProtocol.SLOT_HUMAN) {
+                p.roster.add(makeRosterSlot(sl.name != null && !sl.name.isEmpty() ? sl.name : ("Player " + (s + 1)),
+                        sl.sidePos, sl.colorPos, sl.startPos, sl.teamPos, false));
+            } else if (sl.type == LanLobbyProtocol.SLOT_AI) {
+                p.roster.add(makeRosterSlot(AI_DIFF_LABELS[clampInt(sl.aiDiff, 1, 3)] + " AI",
+                        sl.sidePos, sl.colorPos, sl.startPos, sl.teamPos, true));
+            }
+        }
+        return p;
+    }
+
     private void launchEngineCampaign(String campaignLaunchPath, String missionTitle) {
+        launchEngineCampaign(campaignLaunchPath, missionTitle, buildCampaignLoadingPayload(selectedCampaign, 1, 1));
+    }
+
+    private void launchEngineCampaign(String campaignLaunchPath, String missionTitle,
+                                      ModShellConfig.LoadingPayload loadingPayload) {
         pauseMenuMusic();
         showLaunchOverlay("Loading " + (missionTitle != null && !missionTitle.isEmpty() ? missionTitle : "Mission") + "\u2026");
 
@@ -1998,6 +2119,9 @@ public class ModShellActivity extends Activity {
         intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, gameArg);
         intent.putExtra(RA2Activity.EXTRA_MOD_SHELL, true);
         intent.putExtra(RA2Activity.EXTRA_CAMPAIGN_LAUNCH, campaignLaunchPath);
+        if (loadingPayload != null) {
+            intent.putExtra(RA2Activity.EXTRA_LOADING_META, loadingPayload.encode());
+        }
         startActivity(intent);
     }
 
@@ -2009,13 +2133,22 @@ public class ModShellActivity extends Activity {
     private void launchEngine(String skirmishLaunchPath, String gameMode,
                               String gameOptionsEnv, String menuAction,
                               int lanSpeed, String lanPlayerName) {
-        launchEngine(skirmishLaunchPath, gameMode, gameOptionsEnv, menuAction, lanSpeed, lanPlayerName, null, null);
+        launchEngine(skirmishLaunchPath, gameMode, gameOptionsEnv, menuAction, lanSpeed, lanPlayerName, null, null, null);
     }
 
     private void launchEngine(String skirmishLaunchPath, String gameMode,
                               String gameOptionsEnv, String menuAction,
                               int lanSpeed, String lanPlayerName,
                               String lanPeersCsv, String lanOptionsCsv) {
+        launchEngine(skirmishLaunchPath, gameMode, gameOptionsEnv, menuAction, lanSpeed, lanPlayerName,
+                lanPeersCsv, lanOptionsCsv, null);
+    }
+
+    private void launchEngine(String skirmishLaunchPath, String gameMode,
+                              String gameOptionsEnv, String menuAction,
+                              int lanSpeed, String lanPlayerName,
+                              String lanPeersCsv, String lanOptionsCsv,
+                              ModShellConfig.LoadingPayload loadingPayload) {
         pauseMenuMusic();
         showLaunchOverlay(skirmishLaunchPath != null && selectedMap != null
                 ? ("Launching " + selectedMap.name + "\u2026")
@@ -2048,6 +2181,9 @@ public class ModShellActivity extends Activity {
         if (lanOptionsCsv != null && !lanOptionsCsv.trim().isEmpty()) {
             intent.putExtra(RA2Activity.EXTRA_LAN_OPTIONS, lanOptionsCsv.trim());
         }
+        ModShellConfig.LoadingPayload meta = loadingPayload != null
+                ? loadingPayload : createBaseLoadingPayload(menuAction != null ? menuAction : "menu");
+        intent.putExtra(RA2Activity.EXTRA_LOADING_META, meta.encode());
         startActivity(intent);
     }
 
@@ -3321,7 +3457,8 @@ public class ModShellActivity extends Activity {
             }
             playSfxLaunch();
             launchEngine(launchFile.getAbsolutePath(), lanSettings.mode,
-                    ModShellConfig.formatGameOptionsEnv(req.modOptions), null);
+                    ModShellConfig.formatGameOptionsEnv(req.modOptions), null, -1, null, null, null,
+                    buildLanLoadingPayload());
             return;
         }
 
@@ -3339,7 +3476,8 @@ public class ModShellActivity extends Activity {
         if (lanManager != null) lanManager.broadcastLaunch(payload);
         playSfxLaunch();
         launchEngine(null, null, payload.modOptionsEnv, "lan",
-                payload.gameSpeed, pname, payload.peerIpsCsv, payload.optionsCsv);
+                payload.gameSpeed, pname, payload.peerIpsCsv, payload.optionsCsv,
+                buildLanLoadingPayload());
     }
 
     // ------------------------------------------------------------------

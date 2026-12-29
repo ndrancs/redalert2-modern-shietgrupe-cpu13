@@ -291,6 +291,7 @@ int Yr_Mod_Try_Direct_Campaign(void)
 
     g_direct_campaign_active = 1;
     if (shell_return_enabled()) g_shell_session = 1;
+    { extern "C" __attribute__((weak)) void ra2_host_loading_progress(int, const char *); if (ra2_host_loading_progress) ra2_host_loading_progress(68, "Loading mission\xe2\x80\xa6"); }
     fprintf(stderr, "mod: direct campaign launch -> %s (diff=%d, speed=%d, ally=%d)\n",
             Scen->ScenarioName, difficulty, game_speed, build_off_ally);
     return 1;
@@ -608,6 +609,7 @@ int Yr_Mod_Try_Direct_Skirmish(void)
 
     fprintf(stderr, "mod: direct skirmish launch -> %s (scen=%d, side=%d, ai=%d, credits=%d, units=%d)\n",
             Scen->ScenarioName, scen_idx, player_side, active_ai, credits, unit_count);
+    { extern "C" __attribute__((weak)) void ra2_host_loading_progress(int, const char *); if (ra2_host_loading_progress) ra2_host_loading_progress(68, "Loading map & scenario\xe2\x80\xa6"); }
     if (shell_return_enabled()) g_shell_session = 1;
     return 1;
 }

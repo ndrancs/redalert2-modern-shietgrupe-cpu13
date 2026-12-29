@@ -1266,7 +1266,10 @@ void *create_window(const char *title, int width, int height)
         if (window) SDL_SetWindowTitle(window, title);
         else window = SDL_CreateWindow(title, width, height, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
         renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
-        if (renderer) ra2_enhancements_start();     // the saved enhancement settings (off by default)
+        if (renderer) {
+            ra2_enhancements_start();     // the saved enhancement settings (off by default)
+            hostos::loading_progress(15, "Starting game engine\xe2\x80\xa6");
+        }
         if (window) {
             SDL_SetWindowMinimumSize(window, 320, 240);
             fit_window(width, height);
@@ -4063,6 +4066,39 @@ void present_now(const void *pixels, int width, int height, int pitch)
         }
     }
     SDL_RenderPresent(renderer);
+    {
+        static bool s_loading_done = false;
+        static bool s_loading_85 = false;
+        static bool s_loading_direct = false;
+        static bool s_loading_init = false;
+        if (!s_loading_init) {
+            s_loading_init = true;
+            const char *sk = getenv("RA2_NATIVE_SKIRMISH_LAUNCH");
+            const char *cp = getenv("RA2_NATIVE_CAMPAIGN_LAUNCH");
+            s_loading_direct = (sk && *sk) || (cp && *cp);
+        }
+        if (ra2_enh_loading_shown()) {
+            s_loading_done = false;
+            if (!s_loading_85) {
+                s_loading_85 = true;
+                hostos::loading_progress(85, "Preparing battlefield\xe2\x80\xa6");
+            }
+        } else if (!s_loading_done && pixels && !ra2port::movie_playing()) {
+            bool ready = (controls == Controls::play) ||
+                         (controls == Controls::menu && !s_loading_direct);
+            if (ready) {
+                s_loading_done = true;
+                s_loading_85 = false;
+                s_loading_direct = false;
+                hostos::loading_progress(100, "Ready");
+            }
+        }
+    }
+}
+
+extern "C" void ra2_host_loading_progress(int percent, const char *stage)
+{
+    hostos::loading_progress(percent, stage);
 }
 
 // The last picture again (a toggle changed, the layout moved, folded).

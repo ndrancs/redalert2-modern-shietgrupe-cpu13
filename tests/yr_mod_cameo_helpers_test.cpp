@@ -36,6 +36,19 @@ int main()
     yr_mod_cameo::clamp_cameo_extent(-5, 10, &w, &h);
     assert(w == 0 && h == 10);
 
+    // Viewport clipping for scrolled cameos (prevent overlap with tabs/arrows).
+    int sx = 0, sy = 0, dx = 0, dy = 0, cw = 0, ch = 0;
+    assert(yr_mod_cameo::clip_cameo_blit(20, 220, 60, 48, 0, 200, 168, 200, &sx, &sy, &dx, &dy, &cw, &ch));
+    assert(sx == 0 && sy == 0 && dx == 20 && dy == 220 && cw == 60 && ch == 48);
+    // Top bleed
+    assert(yr_mod_cameo::clip_cameo_blit(20, 180, 60, 48, 0, 200, 168, 200, &sx, &sy, &dx, &dy, &cw, &ch));
+    assert(sx == 0 && sy == 20 && dx == 20 && dy == 200 && cw == 60 && ch == 28);
+    // Bottom bleed
+    assert(yr_mod_cameo::clip_cameo_blit(20, 380, 60, 48, 0, 200, 168, 200, &sx, &sy, &dx, &dy, &cw, &ch));
+    assert(sx == 0 && sy == 0 && dx == 20 && dy == 380 && cw == 60 && ch == 20);
+    // Fully clipped out above viewport
+    assert(!yr_mod_cameo::clip_cameo_blit(20, 140, 60, 48, 0, 200, 168, 200, &sx, &sy, &dx, &dy, &cw, &ch));
+
     std::puts("yr_mod_cameo_helpers_test: all checks passed");
     return 0;
 }

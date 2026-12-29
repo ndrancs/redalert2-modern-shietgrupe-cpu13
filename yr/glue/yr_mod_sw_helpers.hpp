@@ -69,6 +69,7 @@ enum CustomSWKind {
     SW_KIND_PROTECT = 4,
     SW_KIND_SONAR_PULSE = 5,
     SW_KIND_HUNTER_SEEKER = 6,
+    SW_KIND_DROP_POD = 7,
 };
 
 inline CustomSWKind parse_custom_sw_kind(const char *type_name)
@@ -82,7 +83,82 @@ inline CustomSWKind parse_custom_sw_kind(const char *type_name)
     if (std::strcmp(tmp, "protect") == 0) return SW_KIND_PROTECT;
     if (std::strcmp(tmp, "sonarpulse") == 0) return SW_KIND_SONAR_PULSE;
     if (std::strcmp(tmp, "hunterseeker") == 0) return SW_KIND_HUNTER_SEEKER;
+    if (std::strcmp(tmp, "droppod") == 0) return SW_KIND_DROP_POD;
     return SW_KIND_NONE;
+}
+
+// Determines whether a custom mod superweapon should use a fallback targeting action
+// (e.g. ACTION_PARA_DROP) when stock Action= lookup returned ACTION_NONE.
+inline bool parse_action_fallback(const char *action_str, int custom_kind,
+                                  bool manual_fire, bool requires_target)
+{
+    if (!manual_fire || !requires_target) return false;
+    if (custom_kind == SW_KIND_BATTERY) return false;
+    if (action_str && *action_str && !is_clear_token(action_str)) return true;
+    return custom_kind != SW_KIND_NONE;
+}
+
+inline int parse_csv_ints(const char *src, int *out, int max_count)
+{
+    if (!src || !*src || !out || max_count <= 0) return 0;
+    int count = 0;
+    const char *p = src;
+    while (*p && count < max_count) {
+        while (*p == ' ' || *p == '\t' || *p == ',') ++p;
+        if (!*p || *p == ';') break;
+        int val = 0;
+        if (std::sscanf(p, "%d", &val) == 1) {
+            out[count++] = val;
+        }
+        while (*p && *p != ',' && *p != ';') ++p;
+        if (*p == ';') break;
+    }
+    return count;
+}
+
+// Ares/Phobos AffectedHouse bitmask: Owner=1, Allies=2, Enemies=4, Neutral=8, Team=3, All=15.
+inline unsigned parse_affected_house_mask(const char *src)
+{
+    if (!src || !*src) return 1u;
+    unsigned mask = 0u;
+    const char *p = src;
+    while (*p) {
+        while (*p == ' ' || *p == '\t' || *p == ',') ++p;
+        if (!*p || *p == ';') break;
+        const char *start = p;
+        while (*p && *p != ',' && *p != ';') ++p;
+        const char *end = p;
+        while (end > start && is_space_ascii(*(end - 1))) --end;
+        char tok[32];
+        size_t len = static_cast<size_t>(end - start);
+        if (len >= sizeof(tok)) len = sizeof(tok) - 1;
+        for (size_t i = 0; i < len; ++i) tok[i] = to_lower_ascii(start[i]);
+        tok[len] = '\0';
+        if (std::strcmp(tok, "owner") == 0 || std::strcmp(tok, "self") == 0) mask |= 1u;
+        else if (std::strcmp(tok, "allies") == 0 || std::strcmp(tok, "ally") == 0) mask |= 2u;
+        else if (std::strcmp(tok, "enemies") == 0 || std::strcmp(tok, "enemy") == 0) mask |= 4u;
+        else if (std::strcmp(tok, "neutral") == 0) mask |= 8u;
+        else if (std::strcmp(tok, "team") == 0) mask |= 3u;
+        else if (std::strcmp(tok, "notallies") == 0) mask |= 5u;
+        else if (std::strcmp(tok, "notowner") == 0) mask |= 6u;
+        else if (std::strcmp(tok, "all") == 0) mask |= 15u;
+        if (*p == ';') break;
+    }
+    return mask ? mask : 0u;
+}
+
+inline int clamp_tab_index(int tab)
+{
+    if (tab < 0) return 0;
+    if (tab > 3) return 3;
+    return tab;
+}
+
+// Higher CameoPriority sorts first; returns 0 on tie.
+inline int cameo_priority_compare(int a_prio, int b_prio)
+{
+    if (a_prio == b_prio) return 0;
+    return (a_prio > b_prio) ? -1 : 1;
 }
 
 // Ares Money.Amount affordability contract (ares-superweapon-money.md):

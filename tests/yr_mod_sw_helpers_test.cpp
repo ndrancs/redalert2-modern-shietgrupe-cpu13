@@ -87,6 +87,33 @@ int main()
     assert(sw_deferment_elapsed(50, 10, 40));
     assert(sw_deferment_elapsed(100, 10, 40));
 
+    // Wave 45 (B32): DropPod, action fallback, CSV ints, AffectedHouse mask, TabIndex, CameoPriority
+    assert(parse_custom_sw_kind("DropPod") == SW_KIND_DROP_POD);
+    assert(parse_action_fallback("Custom", SW_KIND_NONE, true, true));
+    assert(!parse_action_fallback("Custom", SW_KIND_NONE, false, true));
+    assert(!parse_action_fallback("Custom", SW_KIND_NONE, true, false));
+    assert(!parse_action_fallback("None", SW_KIND_BATTERY, true, true));
+    assert(parse_action_fallback("", SW_KIND_DROP_POD, true, true));
+
+    int ints[4] = {0};
+    int ni = parse_csv_ints("1, 20, -3 ; ignored", ints, 4);
+    assert(ni == 3 && ints[0] == 1 && ints[1] == 20 && ints[2] == -3);
+    assert(parse_csv_ints("", ints, 4) == 0);
+
+    assert(parse_affected_house_mask("Owner") == 1u);
+    assert(parse_affected_house_mask("Team") == 3u);
+    assert(parse_affected_house_mask("All") == 15u);
+    assert(parse_affected_house_mask("Allies, Neutral") == (2u | 8u));
+    assert(parse_affected_house_mask("None") == 0u);
+
+    assert(clamp_tab_index(-2) == 0);
+    assert(clamp_tab_index(2) == 2);
+    assert(clamp_tab_index(9) == 3);
+
+    assert(cameo_priority_compare(10, 5) < 0);
+    assert(cameo_priority_compare(5, 10) > 0);
+    assert(cameo_priority_compare(7, 7) == 0);
+
     std::puts("yr_mod_sw_helpers_test: all checks passed");
     return 0;
 }

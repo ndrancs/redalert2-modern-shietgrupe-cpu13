@@ -16,6 +16,7 @@
 #include "surface.h"
 #include "rect.h"
 #include "srfcache.h"
+#include "scheme.h"
 #include "yr_mod_country_helpers.hpp"
 
 #include <stdio.h>
@@ -38,6 +39,7 @@ struct CountryPresentation {
     char load_name[64];
     char load_special_name[64];
     char load_brief[64];
+    char load_color[48];
     char start_mp_types[256];
     int list_index;
     int random_weight;
@@ -50,6 +52,7 @@ struct CountryPresentation {
     bool has_load_name;
     bool has_load_special_name;
     bool has_load_brief;
+    bool has_load_color;
     bool has_start_mp_types;
     bool has_list_index;
     bool has_random_weight;
@@ -151,6 +154,11 @@ void Yr_Mod_Country_Read_INI(HouseTypeClass *ht, CCINIClass &ini)
         c.load_brief[sizeof(c.load_brief) - 1] = '\0';
         c.has_load_brief = true;
     }
+    if (read_nonempty_key(ini, section, "LoadScreenText.Color", val, sizeof(val)) && val[0] != '\0') {
+        strncpy(c.load_color, val, sizeof(c.load_color) - 1);
+        c.load_color[sizeof(c.load_color) - 1] = '\0';
+        c.has_load_color = true;
+    }
     if (ini.Is_Present(section, "StartInMultiplayer.Types")) {
         char sbuf[256];
         sbuf[0] = '\0';
@@ -194,6 +202,10 @@ void Yr_Mod_Country_Read_INI(HouseTypeClass *ht, CCINIClass &ini)
             if (!c.has_load_brief) {
                 memcpy(c.load_brief, p.load_brief, sizeof(c.load_brief));
                 c.has_load_brief = p.has_load_brief;
+            }
+            if (!c.has_load_color) {
+                memcpy(c.load_color, p.load_color, sizeof(c.load_color));
+                c.has_load_color = p.has_load_color;
             }
             if (!c.has_start_mp_types) {
                 memcpy(c.start_mp_types, p.start_mp_types, sizeof(c.start_mp_types));
@@ -290,6 +302,17 @@ int Yr_Mod_Country_Is_PCX(char const *name)
     return yr_mod_country::ends_with_pcx(name) ? 1 : 0;
 }
 
+ColorScheme *Yr_Mod_Country_Load_Color(int country)
+{
+    if (!ra2port_mod_active() || country < 0 || country >= kMaxCountries) return NULL;
+    ensure_initialized(country);
+    const CountryPresentation &c = g_countries[country];
+    if (!c.has_load_color || !c.load_color[0] || yr_mod_country::is_none_value(c.load_color)) {
+        return NULL;
+    }
+    return Fetch_Scheme_By_Name(c.load_color, 1);
+}
+
 static const int kMaxMissingPcx = 256;
 static char g_missing_pcx[kMaxMissingPcx][64];
 static int g_missing_pcx_count = 0;
@@ -324,8 +347,27 @@ int Yr_Mod_Country_Blit_PCX(Surface *dst, char const *name, int x, int y)
     Surface *pcx = SurfaceCache.GetSurface(name, NULL);
     if (!pcx) return 0;
     Rect src_rect = pcx->Get_Rect();
-    Rect dst_rect(x, y, src_rect.Width, src_rect.Height);
-    dst->Blit_From(dst_rect, *pcx, src_rect, false, false);
+    int dst_w = dst->Get_Width();
+    int dst_h = dst->Get_Height();
+    if (src_rect.Width <= 0 || src_rect.Height <= 0 || dst_w <= 0 || dst_h <= 0) return 0;
+    int draw_x = x;
+    int draw_y = y;
+    int draw_w = src_rect.Width;
+    int draw_h = src_rect.Height;
+    // Center if oversized or mismatched relative to target surface, clamped cleanly.
+    if (draw_x + draw_w > dst_w || draw_y + draw_h > dst_h || draw_x < 0 || draw_y < 0) {
+        draw_x = (dst_w - draw_w) / 2;
+        draw_y = (dst_h - draw_h) / 2;
+    }
+    int src_x = 0, src_y = 0;
+    if (draw_x < 0) { src_x = -draw_x; draw_w -= src_x; draw_x = 0; }
+    if (draw_y < 0) { src_y = -draw_y; draw_h -= src_y; draw_y = 0; }
+    if (draw_x + draw_w > dst_w) draw_w = dst_w - draw_x;
+    if (draw_y + draw_h > dst_h) draw_h = dst_h - draw_y;
+    if (draw_w <= 0 || draw_h <= 0) return 0;
+    Rect clip_src(src_x, src_y, draw_w, draw_h);
+    Rect dst_rect(draw_x, draw_y, draw_w, draw_h);
+    dst->Blit_From(dst_rect, *pcx, clip_src, false, false);
     return 1;
 }
 

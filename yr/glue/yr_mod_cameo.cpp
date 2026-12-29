@@ -18,6 +18,8 @@
 #include <string.h>
 
 extern "C" int ra2port_mod_active();
+extern int Yr_Mod_SW_Cameo_Priority(int sw_id);
+extern TechnoTypeClass const * __fastcall Fetch_Techno_Type(RTTIType type, int id);
 
 namespace {
 
@@ -28,6 +30,7 @@ struct TechnoCameoEntry {
     TechnoTypeClass const *type;
     char normal_pcx[32];
     char alt_pcx[32];
+    int priority;
 };
 
 struct SuperCameoEntry {
@@ -85,7 +88,8 @@ SuperCameoEntry const *find_super(int sw_index)
     return NULL;
 }
 
-int blit_pcx_cameo(Surface *dst, char const *name, int x, int y)
+int blit_pcx_cameo(Surface *dst, char const *name, int x, int y,
+                   int clip_x, int clip_y, int clip_w, int clip_h)
 {
     if (!dst || !name || !*name) return 0;
     Surface *pcx = SurfaceCache.GetSurface(name, NULL);
@@ -95,8 +99,13 @@ int blit_pcx_cameo(Surface *dst, char const *name, int x, int y)
     int h = 0;
     yr_mod_cameo::clamp_cameo_extent(src_rect.Width, src_rect.Height, &w, &h);
     if (w <= 0 || h <= 0) return 0;
-    Rect clip_src(0, 0, w, h);
-    Rect dst_rect(x, y, w, h);
+    int sx = 0, sy = 0, dx = x, dy = y, cw = w, ch = h;
+    if (!yr_mod_cameo::clip_cameo_blit(x, y, w, h, clip_x, clip_y, clip_w, clip_h,
+                                       &sx, &sy, &dx, &dy, &cw, &ch)) {
+        return 1; // Fully clipped out of the cameo viewport; suppress SHP fallback bleed.
+    }
+    Rect clip_src(sx, sy, cw, ch);
+    Rect dst_rect(dx, dy, cw, ch);
     dst->Blit_From(dst_rect, *pcx, clip_src, false, false);
     return 1;
 }
@@ -124,6 +133,28 @@ void Yr_Mod_Cameo_Read_Techno(TechnoTypeClass const *type, char const *graphic_n
     }
 }
 
+void Yr_Mod_Cameo_Read_Priority(TechnoTypeClass const *type, CCINIClass const &ini)
+{
+    if (!ra2port_mod_active() || !type) return;
+    char const *sec = type->Name();
+    if (!sec || !*sec || !ini.Is_Present(sec, "CameoPriority")) return;
+    TechnoCameoEntry *e = find_or_add_techno(type);
+    if (!e) return;
+    e->priority = ini.Get_Int(sec, "CameoPriority", e->priority);
+}
+
+int Yr_Mod_Cameo_Priority(RTTIType type, int id)
+{
+    if (!ra2port_mod_active()) return 0;
+    if (type == RTTI_SPECIAL || type == RTTI_SUPERWEAPON || type == RTTI_SUPERWEAPONTYPE) {
+        return Yr_Mod_SW_Cameo_Priority(id);
+    }
+    TechnoTypeClass const *obj = Fetch_Techno_Type(type, id);
+    if (!obj) return 0;
+    TechnoCameoEntry const *e = find_techno(obj);
+    return e ? e->priority : 0;
+}
+
 void Yr_Mod_Cameo_Read_Super(int sw_index, CCINIClass const &ini, char const *section)
 {
     if (!ra2port_mod_active() || sw_index < 0 || !section || !*section) return;
@@ -136,14 +167,15 @@ void Yr_Mod_Cameo_Read_Super(int sw_index, CCINIClass const &ini, char const *se
     yr_mod_cameo::normalize_pcx_name(raw, e->pcx, sizeof(e->pcx));
 }
 
-int Yr_Mod_Cameo_Blit_PCX(Surface *dst, int buildable_type, int buildable_id,
-                          TechnoTypeClass const *obj, int x, int y)
+int Yr_Mod_Cameo_Blit_PCX_Clipped(Surface *dst, int buildable_type, int buildable_id,
+                                  TechnoTypeClass const *obj, int x, int y,
+                                  int clip_x, int clip_y, int clip_w, int clip_h)
 {
     if (!ra2port_mod_active() || !dst) return 0;
     if (buildable_type == RTTI_SPECIAL) {
         SuperCameoEntry const *se = find_super(buildable_id);
         if (!se || !se->pcx[0]) return 0;
-        return blit_pcx_cameo(dst, se->pcx, x, y);
+        return blit_pcx_cameo(dst, se->pcx, x, y, clip_x, clip_y, clip_w, clip_h);
     }
     TechnoCameoEntry const *te = find_techno(obj);
     if (!te) return 0;
@@ -152,11 +184,19 @@ int Yr_Mod_Cameo_Blit_PCX(Surface *dst, int buildable_type, int buildable_id,
         is_elite = true;
     }
     char const *chosen = yr_mod_cameo::pick_cameo_pcx(te->normal_pcx, te->alt_pcx, is_elite);
-    if (chosen && blit_pcx_cameo(dst, chosen, x, y)) {
+    if (chosen && blit_pcx_cameo(dst, chosen, x, y, clip_x, clip_y, clip_w, clip_h)) {
         return 1;
     }
     if (is_elite && te->normal_pcx[0]) {
-        return blit_pcx_cameo(dst, te->normal_pcx, x, y);
+        return blit_pcx_cameo(dst, te->normal_pcx, x, y, clip_x, clip_y, clip_w, clip_h);
     }
     return 0;
+}
+
+int Yr_Mod_Cameo_Blit_PCX(Surface *dst, int buildable_type, int buildable_id,
+                          TechnoTypeClass const *obj, int x, int y)
+{
+    if (!dst) return 0;
+    return Yr_Mod_Cameo_Blit_PCX_Clipped(dst, buildable_type, buildable_id, obj, x, y,
+                                         0, 0, dst->Get_Width(), dst->Get_Height());
 }

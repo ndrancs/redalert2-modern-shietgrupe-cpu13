@@ -423,6 +423,19 @@ void haptic(Haptic kind)
     env->DeleteLocalRef(cls);
 }
 
+void loading_progress(int percent, const char *stage)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jclass cls = nullptr;
+    jmethodID m = activity_method(env, &cls, "onNativeLoadingProgress", "(ILjava/lang/String;)V");
+    if (!m) return;
+    jstring jstage = env->NewStringUTF(stage ? stage : "");
+    env->CallStaticVoidMethod(cls, m, (jint)percent, jstage);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (jstage) env->DeleteLocalRef(jstage);
+    env->DeleteLocalRef(cls);
+}
+
 // SDL's lifecycle events are the report on Android.
 bool app_active() { return false; }
 bool background_task_begin(const char *) { return false; }

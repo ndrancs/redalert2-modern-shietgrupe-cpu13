@@ -3170,8 +3170,8 @@
     {
       "file": "src/sidebar.cpp",
       "old": "\t\t\t\t\tif (shapefile != NULL) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);\n\t\t\t\t\t}",
-      "new": "\t\t\t\t\t{\n\t\t\t\t\t\textern int Yr_Mod_Cameo_Blit_PCX(Surface *, int, int, TechnoTypeClass const *, int, int);\n\t\t\t\t\t\tif (!Yr_Mod_Cameo_Blit_PCX(SidebarSurface, (int)Buildables[index].BuildableType, Buildables[index].BuildableID, obj, x, y) && shapefile != NULL) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);\n\t\t\t\t\t\t}\n\t\t\t\t\t}",
-      "why": "Wave 3 (Ares 0x6A9A43): blit CameoPCX=/AltCameoPCX=/SidebarPCX= clipped to 60x48, falling back to SHP cameo on missing PCX."
+      "new": "\t\t\t\t\t{\n\t\t\t\t\t\tRect yr_vp(0, DAT_00B0B4F8, SidebarSurface->Get_Width(), DAT_00B0B504);\n\t\t\t\t\t\tRect yr_cr = Intersect(rect, yr_vp);\n\t\t\t\t\t\textern int Yr_Mod_Cameo_Blit_PCX_Clipped(Surface *, int, int, TechnoTypeClass const *, int, int, int, int, int, int);\n\t\t\t\t\t\tif (yr_cr.Width > 0 && yr_cr.Height > 0 && !Yr_Mod_Cameo_Blit_PCX_Clipped(SidebarSurface, (int)Buildables[index].BuildableType, Buildables[index].BuildableID, obj, x, y, yr_cr.X, yr_cr.Y, yr_cr.Width, yr_cr.Height) && shapefile != NULL) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), yr_cr, SHAPE_WIN_REL);\n\t\t\t\t\t\t}\n\t\t\t\t\t}",
+      "why": "Wave 3 (Ares 0x6A9A43): blit CameoPCX=/AltCameoPCX=/SidebarPCX= clipped to 60x48, falling back to SHP cameo on missing PCX. (Wave 45: clip both PCX and SHP cameos to cameo viewport to prevent scroll overlap.)"
     },
     {
       "file": "src/house.cpp",
@@ -3350,8 +3350,8 @@
     {
       "file": "src/super.cpp",
       "old": "\tLaunch(cell, player);\n\tif (!Class->PostClick) IsReady = false;",
-      "new": "\t{ extern int Yr_Mod_SW_Check_Afford(SuperClass *); if (!Yr_Mod_SW_Check_Afford(this)) return(false); }\n\tLaunch(cell, player);\n\t{ extern void Yr_Mod_SW_Post_Launch(SuperClass *, Cell const &); Yr_Mod_SW_Post_Launch(this, cell); }\n\tif (!Class->PostClick) IsReady = false;",
-      "why": "Wave 7 (ares-superweapon-common.md / ares-superweapon-money.md): enforce Money.Amount=, play SW.Sound/SW.Animation/SW.EVA.Activated, and detonate GenericWarhead."
+      "new": "\t{ extern int Yr_Mod_SW_Check_Afford_At(SuperClass *, Cell const *); if (!Yr_Mod_SW_Check_Afford_At(this, &cell)) return(false); }\n\tLaunch(cell, player);\n\t{ extern void Yr_Mod_SW_Post_Launch(SuperClass *, Cell const &); Yr_Mod_SW_Post_Launch(this, cell); }\n\tif (!Class->PostClick) IsReady = false;",
+      "why": "Wave 7 (ares-superweapon-common.md / ares-superweapon-money.md): enforce Money.Amount=, play SW.Sound/SW.Animation/SW.EVA.Activated, and detonate GenericWarhead. (Wave 45: pass target cell for range-based SW.Inhibitors and launch-site range checks.)"
     },
     {
       "file": "src/super.cpp",
@@ -4528,6 +4528,144 @@
       "old": "\t\t\t\t\tDo_Destruction(NULL, source, forced, offset);\n\t\t\t\t\tif (CountDown > 0) {\n\t\t\t\t\t\tDelete_Me();\n\t\t\t\t\t\tAfterDestruction();\n\t\t\t\t\t}",
       "new": "\t\t\t\t\tDo_Destruction(NULL, source, forced, offset);\n\t\t\t\t\tif (CountDown > 0) {\n\t\t\t\t\t\textern void Yr_Mod_Building_On_Destroy(BuildingClass *);\n\t\t\t\t\t\tYr_Mod_Building_On_Destroy(this);\n\t\t\t\t\t\tDelete_Me();\n\t\t\t\t\t\tAfterDestruction();\n\t\t\t\t\t}",
       "why": "Wave 41 (B28): spawn Ares Rubble.Destroyed= and Rubble.Destroyed.Anim= (e.g. GLA holes) when a building is destroyed."
+    },
+    {
+      "file": "src/display.cpp",
+      "old": "\t\tSuperWeaponTypeClass * stype = SuperWeaponTypeClass::From_Action(action);\n\t\tif (stype) {\n\t\t\tOutList.Add(EventClass(PlayerPtr->HeapID, EventClass::SPECIAL_PLACE, stype->HeapID, cell));\n\t\t}",
+      "new": "\t\tSuperWeaponTypeClass * stype = NULL;\n\t\tif (Map.IsTargettingMode != SUPER_NONE && (unsigned)Map.IsTargettingMode < (unsigned)SuperWeaponTypes.Count()) {\n\t\t\tSuperWeaponTypeClass * cand = SuperWeaponTypes[Map.IsTargettingMode];\n\t\t\tif (cand && cand->What_Action(cell, object) == action) {\n\t\t\t\tstype = cand;\n\t\t\t}\n\t\t}\n\t\tif (stype == NULL) {\n\t\t\tstype = SuperWeaponTypeClass::From_Action(action);\n\t\t}\n\t\tif (stype) {\n\t\t\tOutList.Add(EventClass(PlayerPtr->HeapID, EventClass::SPECIAL_PLACE, stype->HeapID, cell));\n\t\t}",
+      "why": "Wave 45 (B32): dispatch the exact targeted SuperWeapon HeapID when multiple mod special abilities share the same Action= (e.g. Action=ParaDrop/Custom)."
+    },
+    {
+      "file": "src/radar.cpp",
+      "old": "\t\tbool psychic_reveal = Map.IsTargettingMode == SUPER_PSYCHIC_REVEAL;\n\t\tbool right = (flags & (RIGHTPRESS | RIGHTRELEASE)) != 0;\n\t\tif (!right && (CurrentObject.Count() || multi_missile || iron_curtain || lightning_storm ||\n\t               para_drop || psychic_dominator || spy_plane || genetic_converter ||\n\t               psychic_reveal || amer_para_drop)) {\n\t\t\tif (multi_missile) {\n\t\t\t\taction = ACTION_NUKE_BOMB;\n\t\t\t} else if (iron_curtain) {\n\t\t\t\taction = ACTION_IRON_CURTAIN;\n\t\t\t} else if (lightning_storm) {\n\t\t\t\taction = ACTION_LIGHTNING_STORM;\n\t\t\t} else if (psychic_dominator) {\n\t\t\t\taction = ACTION_PSYCHIC_DOMINATOR;\n\t\t\t} else if (spy_plane) {\n\t\t\t\taction = ACTION_SPY_PLANE;\n\t\t\t} else if (genetic_converter) {\n\t\t\t\taction = ACTION_GENETIC_CONVERTER;\n\t\t\t} else if (psychic_reveal) {\n\t\t\t\taction = ACTION_PSYCHIC_REVEAL;\n\t\t\t} else if (para_drop) {\n\t\t\t\taction = ACTION_PARA_DROP;\n\t\t\t} else if (amer_para_drop) {\n\t\t\t\taction = ACTION_AMER_PARA_DROP;\n\t\t\t} else if (object) {",
+      "new": "\t\tbool psychic_reveal = Map.IsTargettingMode == SUPER_PSYCHIC_REVEAL;\n\t\tbool custom_sw = (Map.IsTargettingMode >= SUPER_COUNT && (unsigned)Map.IsTargettingMode < (unsigned)SuperWeaponTypes.Count());\n\t\tbool right = (flags & (RIGHTPRESS | RIGHTRELEASE)) != 0;\n\t\tif (!right && (CurrentObject.Count() || multi_missile || iron_curtain || lightning_storm ||\n\t               para_drop || psychic_dominator || spy_plane || genetic_converter ||\n\t               psychic_reveal || amer_para_drop || custom_sw)) {\n\t\t\tif (custom_sw) {\n\t\t\t\taction = SuperWeaponTypes[Map.IsTargettingMode]->What_Action(cell, object);\n\t\t\t} else if (multi_missile) {\n\t\t\t\taction = ACTION_NUKE_BOMB;\n\t\t\t} else if (iron_curtain) {\n\t\t\t\taction = ACTION_IRON_CURTAIN;\n\t\t\t} else if (lightning_storm) {\n\t\t\t\taction = ACTION_LIGHTNING_STORM;\n\t\t\t} else if (psychic_dominator) {\n\t\t\t\taction = ACTION_PSYCHIC_DOMINATOR;\n\t\t\t} else if (spy_plane) {\n\t\t\t\taction = ACTION_SPY_PLANE;\n\t\t\t} else if (genetic_converter) {\n\t\t\t\taction = ACTION_GENETIC_CONVERTER;\n\t\t\t} else if (psychic_reveal) {\n\t\t\t\taction = ACTION_PSYCHIC_REVEAL;\n\t\t\t} else if (para_drop) {\n\t\t\t\taction = ACTION_PARA_DROP;\n\t\t\t} else if (amer_para_drop) {\n\t\t\t\taction = ACTION_AMER_PARA_DROP;\n\t\t\t} else if (object) {",
+      "why": "Wave 45 (B32): allow targeting custom mod superweapons (HeapID >= SUPER_COUNT) on the minimap."
+    },
+    {
+      "file": "src/suprtype.cpp",
+      "old": "\t\tdouble recharge = ini.Get_Float(IniName, \"RechargeTime\");\n\t\tif (recharge != 0.0) {\n\t\t\tRechargeTime = (float)recharge * 900.0f;\n\t\t}",
+      "new": "\t\tif (ini.Is_Present(IniName, \"RechargeTime\")) {\n\t\t\tdouble recharge = ini.Get_Float(IniName, \"RechargeTime\", 0.0);\n\t\t\tRechargeTime = (int)((float)recharge * 900.0f);\n\t\t}",
+      "why": "Wave 45 (B32): honor RechargeTime=0 in SuperWeaponTypeClass::Read_INI."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\tif (Class->ShowTimer && !House->Class->IsMultiplayPassive) {\n\t\t\tShowTimers.Add(this);\n\t\t}",
+      "new": "\t\tif (Class->ShowTimer && !House->Class->IsMultiplayPassive) {\n\t\t\tShowTimers.Add(this);\n\t\t\t{ extern int Yr_Mod_SW_Timer_Priority(SuperWeaponTypeClass const *); for (int ti = ShowTimers.Count() - 1; ti > 0; --ti) { SuperClass *a = ShowTimers[ti], *b = ShowTimers[ti - 1]; if (a && b && Yr_Mod_SW_Timer_Priority(a->Class) > Yr_Mod_SW_Timer_Priority(b->Class)) { ShowTimers[ti] = b; ShowTimers[ti - 1] = a; } else { break; } } }\n\t\t}",
+      "why": "Wave 45 (B32): sort ShowTimers descending by Phobos ShowTimer.Priority."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\t\t\tIonStormClass::Ion_Storm_Begin(Rule->LightningStormDuration, Rule->LightningDeferment, cell, House);",
+      "new": "\t\t\t\t{ extern void Yr_Mod_SW_Lightning_Params(SuperWeaponTypeClass const *, int *, int *); int yr_ldur = Rule->LightningStormDuration, yr_ldef = Rule->LightningDeferment; Yr_Mod_SW_Lightning_Params(Class, &yr_ldur, &yr_ldef); IonStormClass::Ion_Storm_Begin(yr_ldur, yr_ldef, cell, House); }",
+      "why": "Wave 45 (B32): honor Ares Lightning.Duration= and Lightning.Deferment= overrides."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\tcase SUPER_IRON_CURTAIN:\n\t\t\tif (Is_Ready()) {\n\t\t\t\tCoord coord = Map[cell].Center_Coord();\n\t\t\t\tif (Map[cell].IsUnderBridge) {\n\t\t\t\t\tcoord.Z += BRIDGE_LEPTON_HEIGHT;\n\t\t\t\t}\n\t\t\t\tnew AnimClass(Rule->IronCurtainInvokeAnim, coord + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);\n\t\t\t\tif (!Session.MultiplayerObserver) {\n\t\t\t\t\tVoxClass::Play(\"EVA_IronCurtainActivated\");\n\t\t\t\t}\n\t\t\t\tRadarEventClass::Create(RADAREVENT_SUPERWEAPON_ACTIVATED, cell);\n\t\t\t\tint index = 0; for(; index < 9; index++) {",
+      "new": "\t\tcase SUPER_IRON_CURTAIN:\n\t\t\tif (Is_Ready()) {\n\t\t\t\tCoord coord = Map[cell].Center_Coord();\n\t\t\t\tif (Map[cell].IsUnderBridge) {\n\t\t\t\t\tcoord.Z += BRIDGE_LEPTON_HEIGHT;\n\t\t\t\t}\n\t\t\t\tnew AnimClass(Rule->IronCurtainInvokeAnim, coord + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);\n\t\t\t\tif (!Session.MultiplayerObserver) {\n\t\t\t\t\tVoxClass::Play(\"EVA_IronCurtainActivated\");\n\t\t\t\t}\n\t\t\t\tRadarEventClass::Create(RADAREVENT_SUPERWEAPON_ACTIVATED, cell);\n\t\t\t\t{ extern int Yr_Mod_SW_Protect_Override(SuperClass *, Cell const &, bool); if (!Yr_Mod_SW_Protect_Override(this, cell, false)) { int index = 0; for(; index < 9; index++) {",
+      "why": "Wave 45 (B32): honor Ares Protect.Duration= / SW.Range= on IronCurtain superweapons."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\t\t\t\twhile (object != NULL) {\n\t\t\t\t\t\tFootClass * foot = As_Foot(object);\n\t\t\t\t\t\tif (foot == NULL || !foot->IsImmobilized) {\n\t\t\t\t\t\t\tobject->IronCurtain(Rule->IronCurtainDuration, House, false);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tobject = object->Next;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tif (player) {\n\t\t\t\t\tReady_Voice(\"EVA_IronCurtainReady\");",
+      "new": "\t\t\t\t\twhile (object != NULL) {\n\t\t\t\t\t\tFootClass * foot = As_Foot(object);\n\t\t\t\t\t\tif (foot == NULL || !foot->IsImmobilized) {\n\t\t\t\t\t\t\tobject->IronCurtain(Rule->IronCurtainDuration, House, false);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tobject = object->Next;\n\t\t\t\t\t}\n\t\t\t\t} } }\n\t\t\t\tif (player) {\n\t\t\t\t\tReady_Voice(\"EVA_IronCurtainReady\");",
+      "why": "Wave 45 (B32): close IronCurtain override block."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\t\t\t\tif (Yr_Mod_Active() && Yr_Mod_ParaDrop_Has_Override(House)) {",
+      "new": "\t\t\t\t\textern int Yr_Mod_SW_Try_ParaDrop(SuperClass *, Cell const &);\n\t\t\t\t\tif (Yr_Mod_Active() && Yr_Mod_SW_Try_ParaDrop(this, cell)) {\n\t\t\t\t\t} else if (Yr_Mod_Active() && Yr_Mod_ParaDrop_Has_Override(House)) {",
+      "why": "Wave 45 (B32): honor per-SW Ares ParaDrop.Types=/ParaDrop.Num=/ParaDrop.Aircraft= before Country/Side fallback."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\t\t\t\tif (Rule->AmerParaDropInf.Count() == Rule->AmerParaDropNum.Count()) {",
+      "new": "\t\t\t\t\textern int Yr_Mod_SW_Try_ParaDrop(SuperClass *, Cell const &);\n\t\t\t\t\textern int Yr_Mod_Active();\n\t\t\t\t\tif (Yr_Mod_Active() && Yr_Mod_SW_Try_ParaDrop(this, cell)) {\n\t\t\t\t\t} else if (Rule->AmerParaDropInf.Count() == Rule->AmerParaDropNum.Count()) {",
+      "why": "Wave 45 (B32): honor per-SW Ares ParaDrop.Types= on AmerParaDrop superweapons."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\tcase SUPER_SPY_PLANE:\n\t\t\tif (Is_Ready()) {\n\t\t\t\tAircraftType plane = AircraftTypeClass::From_Name(\"SPYP\");\n\t\t\t\tCellClass * cellptr = &Map[cell];\n\t\t\t\tif (cellptr != NULL && cellptr != &InvalidCell) {\n\t\t\t\t\tif (Rule->AllyParaDropInf.Count() == Rule->AllyParaDropNum.Count()) {\n\t\t\t\t\t\tint index = 0; for(; index < Rule->AllyParaDropInf.Count(); index++) {\n\t\t\t\t\t\t\tif (plane != -1) {\n\t\t\t\t\t\t\t\tCreate_Spy_Planes(House, plane, 1, MISSION_SPYPLANE_APPROACH, cellptr, NULL);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}",
+      "new": "\t\tcase SUPER_SPY_PLANE:\n\t\t\tif (Is_Ready()) {\n\t\t\t\textern int Yr_Mod_SW_Try_SpyPlane(SuperClass *, Cell const &);\n\t\t\t\tif (!Yr_Mod_SW_Try_SpyPlane(this, cell)) {\n\t\t\t\t\tAircraftType plane = AircraftTypeClass::From_Name(\"SPYP\");\n\t\t\t\t\tCellClass * cellptr = &Map[cell];\n\t\t\t\t\tif (plane != -1 && cellptr != NULL && cellptr != &InvalidCell) {\n\t\t\t\t\t\tCreate_Spy_Planes(House, plane, 1, MISSION_SPYPLANE_APPROACH, cellptr, NULL);\n\t\t\t\t\t}\n\t\t\t\t}",
+      "why": "Wave 45 (B32): honor Ares SpyPlane.Type= and SpyPlane.Count= and fix vanilla AllyParaDropInf loop bug."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\tcase SUPER_GENETIC_CONVERTER:\n\t\t\tif (Is_Ready()) {\n\t\t\t\tCoord coord = Map[cell].Center_Coord();",
+      "new": "\t\tcase SUPER_GENETIC_CONVERTER:\n\t\t\tif (Is_Ready()) {\n\t\t\t\textern int Yr_Mod_SW_Try_Mutate(SuperClass *, Cell const &);\n\t\t\t\tif (Yr_Mod_SW_Try_Mutate(this, cell)) {\n\t\t\t\t\tif (player) Ready_Voice(\"EVA_GeneticMutatorReady\");\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t\tCoord coord = Map[cell].Center_Coord();",
+      "why": "Wave 45 (B32): honor Ares Mutate.Explosion= / SW.Warhead= / SW.Range= on GeneticConverter superweapons."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\tcase SUPER_MULTI_MISSILE:\n\t\t\tif (Is_Ready()) {\n\t\t\t\tif (Is_One_Time()) {",
+      "new": "\t\tcase SUPER_MULTI_MISSILE:\n\t\t\tif (Is_Ready()) {\n\t\t\t\textern int Yr_Mod_SW_Try_Nuke(SuperClass *, Cell const &);\n\t\t\t\tif (Yr_Mod_SW_Try_Nuke(this, cell)) {\n\t\t\t\t\tif (player) Ready_Voice(\"EVA_NuclearMissileReady\");\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t\tif (Is_One_Time()) {",
+      "why": "Wave 45 (B32): honor Ares Nuke.Payload=, Nuke.SiloLaunch=, Nuke.PsiWarning= with NULL-safe fallback."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "bool SidebarClass::StripClass::Add(RTTIType type, int id)\n{\n\tif (BuildableCount <= MAX_BUILDABLES) {",
+      "new": "bool SidebarClass::StripClass::Add(RTTIType type, int id)\n{\n\tif (BuildableCount < MAX_BUILDABLES) {",
+      "why": "Wave 45 (B32): fix off-by-one overflow in StripClass::Add when BuildableCount == MAX_BUILDABLES."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "\tif (otherType == RTTI_NONE) {\n\t\treturn true;\n\t}",
+      "new": "\tif (otherType == RTTI_NONE) {\n\t\treturn true;\n\t}\n\t{\n\t\textern int Yr_Mod_Cameo_Priority(RTTIType, int);\n\t\tint yr_lp = Yr_Mod_Cameo_Priority(type, id);\n\t\tint yr_rp = Yr_Mod_Cameo_Priority(otherType, otherId);\n\t\tif (yr_lp != yr_rp) return yr_lp > yr_rp;\n\t}",
+      "why": "Wave 45 (B32): honor Phobos CameoPriority= when sorting sidebar cameos (higher sorts first)."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "\tbool building_tab = ID == 0 || ID == 1;\n\tif (building_tab) {",
+      "new": "\tbool building_tab = (ID >= 0 && ID < STRIPS);\n\tif (building_tab) {",
+      "why": "Wave 45 (B32): flash whichever sidebar tab holds a ready superweapon (supports Phobos TabIndex=0..3)."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "\t\t\t\t\tif (darken) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_DARKEN));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (Buildables[index].FlashEndFrame > Frame && Frame % 16 > 8) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (name != NULL) {\n\t\t\t\t\t\tPrint_Cameo_Text(name, Point2D(x, y + 36), cliprect, 60);\n\t\t\t\t\t}",
+      "new": "\t\t\t\t\tRect yr_vp2(0, DAT_00B0B4F8, SidebarSurface->Get_Width(), DAT_00B0B504);\n\t\t\t\t\tRect yr_cell_clip = Intersect(Rect(x, y, 60, 48), yr_vp2);\n\t\t\t\t\tif (darken && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_DARKEN));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (Buildables[index].FlashEndFrame > Frame && Frame % 16 > 8 && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));\n\t\t\t\t\t}\n\n\t\t\t\t\tif (name != NULL && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\tPrint_Cameo_Text(name, Point2D(x, y + 36), yr_cell_clip, 60);\n\t\t\t\t\t}",
+      "why": "Wave 45 (B32): clip cameo darken overlay and text strictly to the cameo cell inside the viewport to stop text/icon overlap."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "\t\t\t\t\t\tif (!completed) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::GCLOCK2_SHP, stage + 1, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));",
+      "new": "\t\t\t\t\t\tif (!completed && yr_cell_clip.Width > 0 && yr_cell_clip.Height > 0) {\n\t\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::GCLOCK2_SHP, stage + 1, Point2D(x, y), yr_cell_clip, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));",
+      "why": "Wave 45 (B32): clip recharge/progress clock SHP strictly to the cameo cell inside the viewport."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "\t\t\t\t\t\tVoxClass::Play(\"EVA_SelectTarget\", -1, -1);\n\t\t\t\t\t}\n\t\t\t\t} else {\n\t\t\t\t\tsuper->Impatient_Click();",
+      "new": "\t\t\t\t\t\t{ extern int Yr_Mod_SW_Play_Select_EVA(SuperWeaponTypeClass const *); if (!Yr_Mod_SW_Play_Select_EVA(super->Class)) VoxClass::Play(\"EVA_SelectTarget\", -1, -1); }\n\t\t\t\t\t}\n\t\t\t\t} else {\n\t\t\t\t\t{ extern int Yr_Mod_SW_Play_Impatient_EVA(SuperWeaponTypeClass const *); if (!Yr_Mod_SW_Play_Impatient_EVA(super->Class)) super->Impatient_Click(); }",
+      "why": "Wave 45 (B32): honor Ares/Phobos EVA.SelectTarget= and EVA.Impatient= on superweapon cameo clicks."
+    },
+    {
+      "file": "src/sidebar.cpp",
+      "old": "\tif (type == RTTI_SUPERWEAPON || type == RTTI_SUPERWEAPONTYPE || type == RTTI_SPECIAL) {\n\t\treturn 1;\n\t}",
+      "new": "\tif (type == RTTI_SUPERWEAPON || type == RTTI_SUPERWEAPONTYPE || type == RTTI_SPECIAL) {\n\t\textern int Yr_Mod_SW_Tab_Index(int);\n\t\treturn Yr_Mod_SW_Tab_Index(id);\n\t}",
+      "why": "Wave 45 (B32): honor Phobos TabIndex= (0..3) when placing superweapon cameos on sidebar tabs."
+    },
+    {
+      "file": "src/techtype.cpp",
+      "old": "\t\tBuildLimit = ini.Get_Int(IniName, \"BuildLimit\", BuildLimit);",
+      "new": "\t\tBuildLimit = ini.Get_Int(IniName, \"BuildLimit\", BuildLimit);\n\t\t{ extern void Yr_Mod_Cameo_Read_Priority(TechnoTypeClass const *, CCINIClass const &); Yr_Mod_Cameo_Read_Priority(this, ini); }",
+      "why": "Wave 45 (B32): read Phobos CameoPriority= for TechnoTypes."
+    },
+    {
+      "file": "src/progress.cpp",
+      "old": "ColorScheme * ProgressScreenClass::Side_Scheme(void) const\n{\n\tif (Side == 0) {\n\t\treturn Fetch_Scheme_By_Name(\"AlliedLoad\");\n\t}\n\treturn Fetch_Scheme_By_Name(\"SovietLoad\");\n}\n\n// FUNCTION: GAMEMD 0x00642B60\n// ProgressScreenClass::Loading_Scheme\nColorScheme * ProgressScreenClass::Loading_Scheme(void) const\n{\n\tif (Is_Spectator(0)) {\n\t\treturn Fetch_Scheme_By_Name(\"LightGrey\");\n\t}\n\tif (Side == 0) {\n\t\treturn Fetch_Scheme_By_Name(\"AlliedLoad\");\n\t}\n\treturn Fetch_Scheme_By_Name(\"SovietLoad\");\n}",
+      "new": "static ColorScheme * Yr_Safe_Load_Scheme(int side)\n{\n\tColorScheme * s = NULL;\n\tif (side == 0) s = Fetch_Scheme_By_Name(\"AlliedLoad\");\n\telse if (side == 2) { s = Fetch_Scheme_By_Name(\"YuriLoad\"); if (!s) s = Fetch_Scheme_By_Name(\"Purple\"); }\n\tif (!s) s = Fetch_Scheme_By_Name(\"SovietLoad\");\n\tif (!s) s = Fetch_Scheme_By_Name(\"White\");\n\tif (!s && ColorSchemes.Count() > 0) s = ColorSchemes[0];\n\treturn s;\n}\nColorScheme * ProgressScreenClass::Side_Scheme(void) const\n{\n\treturn Yr_Safe_Load_Scheme(Side);\n}\n\n// FUNCTION: GAMEMD 0x00642B60\n// ProgressScreenClass::Loading_Scheme\nColorScheme * ProgressScreenClass::Loading_Scheme(void) const\n{\n\tif (Is_Spectator(0)) {\n\t\tColorScheme * s = Fetch_Scheme_By_Name(\"LightGrey\");\n\t\tif (s) return s;\n\t}\n\treturn Yr_Safe_Load_Scheme(Side);\n}",
+      "why": "Wave 45 (B32): NULL-safe Side_Scheme/Loading_Scheme with YuriLoad/Purple/White fallbacks so loading text never vanishes or crashes."
+    },
+    {
+      "file": "src/ldprgmgr.cpp",
+      "old": "\t\tpt.Y = LoadBarSHPRect.Y;\n\t\tDraw_Shape(*ProgressSurface, *screen_drawer, (ShapeSet *)LoadScreenSHP, 0, pt, rect, SHAPE_WIN_REL);",
+      "new": "\t\tpt.Y = LoadBarSHPRect.Y;\n\t\tif (LoadScreenSHP != NULL && screen_drawer != NULL) {\n\t\t\tDraw_Shape(*ProgressSurface, *screen_drawer, (ShapeSet *)LoadScreenSHP, 0, pt, rect, SHAPE_WIN_REL);\n\t\t}",
+      "why": "Wave 45 (B32): guard NULL LoadScreenSHP/screen_drawer in campaign LoadProgressMgr::Draw."
+    },
+    {
+      "file": "src/ldprgmgr.cpp",
+      "old": "\t\tColorScheme * scheme = Progress.Loading_Scheme();\n\t\tRGBClass rgb = scheme->HSV;\n\t\tint text_color = DSurface::Build_Hicolor_Pixel(rgb);",
+      "new": "\t\textern ColorScheme *Yr_Mod_Country_Load_Color(int);\n\t\tColorScheme * scheme = Yr_Mod_Country_Load_Color(country);\n\t\tif (!scheme) scheme = Progress.Loading_Scheme();\n\t\tRGBClass rgb = scheme ? scheme->HSV : RGBClass(240, 240, 240);\n\t\tint text_color = DSurface::Build_Hicolor_Pixel(rgb);",
+      "why": "Wave 45 (B32): honor Ares LoadScreenText.Color= and guard NULL ColorScheme in skirmish/MP loading screen."
     }
   ]
 }

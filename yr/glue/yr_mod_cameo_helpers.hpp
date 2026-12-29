@@ -55,4 +55,27 @@ inline void clamp_cameo_extent(int src_w, int src_h, int *out_w, int *out_h)
     if (out_h) *out_h = h;
 }
 
+// Clips a cameo blit (x, y, w, h) against a viewport rectangle
+// (clip_x, clip_y, clip_w, clip_h) so scrolling PCX cameos never bleed
+// over tab buttons or scroll arrows. Returns false if fully clipped out.
+inline bool clip_cameo_blit(int x, int y, int w, int h,
+                            int clip_x, int clip_y, int clip_w, int clip_h,
+                            int *src_x, int *src_y, int *dst_x, int *dst_y,
+                            int *out_w, int *out_h)
+{
+    if (w <= 0 || h <= 0 || clip_w <= 0 || clip_h <= 0) return false;
+    int left = x > clip_x ? x : clip_x;
+    int top = y > clip_y ? y : clip_y;
+    int right = (x + w) < (clip_x + clip_w) ? (x + w) : (clip_x + clip_w);
+    int bottom = (y + h) < (clip_y + clip_h) ? (y + h) : (clip_y + clip_h);
+    if (right <= left || bottom <= top) return false;
+    if (src_x) *src_x = left - x;
+    if (src_y) *src_y = top - y;
+    if (dst_x) *dst_x = left;
+    if (dst_y) *dst_y = top;
+    if (out_w) *out_w = right - left;
+    if (out_h) *out_h = bottom - top;
+    return true;
+}
+
 }  // namespace yr_mod_cameo

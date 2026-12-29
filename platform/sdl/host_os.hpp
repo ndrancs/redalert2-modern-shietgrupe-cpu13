@@ -144,6 +144,9 @@ void keys_button_place(Rect r);
 // where there is no such motor (the Mac, Windows, Linux).
 enum class Haptic { hold, button };
 void haptic(Haptic kind);
+// Reports engine boot/scenario loading progress (0..100) and a human-readable stage
+// to the host's native loading overlay (Android RA2Activity; no-op elsewhere).
+void loading_progress(int percent, const char *stage);
 // A window point (points) lies on one of the toolbar's controls (the "…" button, a shown
 // item, the Skip or Keys button): a finger that lands there is the control's, never the game's
 // (lane C8). False where there is no system toolbar.

@@ -250,6 +250,7 @@ final class ModShellConfig {
     final File cncnetLobbyBg;
     final File optionsBg;
     final File campaignBg;
+    final File loadingBg;
     final File logoPng;
     final File cursorPng;
     final File menuMusic;
@@ -301,7 +302,7 @@ final class ModShellConfig {
     private ModShellConfig(
             File modDir, String title, String themeFolder, String mapsIniRel,
             int bgColor, int panelBorderColor, int windowBorderColor, int labelColor,
-            File mainMenuBg, File lobbyBg, File cncnetLobbyBg, File optionsBg, File campaignBg, File logoPng,
+            File mainMenuBg, File lobbyBg, File cncnetLobbyBg, File optionsBg, File campaignBg, File loadingBg, File logoPng,
             File cursorPng,
             File menuMusic, MixWaveDecoder.MixEntry mixMenuMusic, int menuCanvasW, int menuCanvasH,
             File sfxButton, File sfxCheckbox, File sfxReturn,
@@ -335,6 +336,7 @@ final class ModShellConfig {
         this.cncnetLobbyBg = cncnetLobbyBg;
         this.optionsBg = optionsBg;
         this.campaignBg = campaignBg;
+        this.loadingBg = loadingBg;
         this.logoPng = logoPng;
         this.cursorPng = cursorPng;
         this.menuMusic = menuMusic;
@@ -459,6 +461,11 @@ final class ModShellConfig {
         }, "campaignwindowbg");
         if (campaignBg == null) campaignBg = lobbyBg;
 
+        File loadingBg = resolveLoadingBg(modDir, themeFolder);
+        if (loadingBg == null) loadingBg = lobbyBg;
+        if (loadingBg == null) loadingBg = campaignBg;
+        if (loadingBg == null) loadingBg = mainMenuBg;
+
         File menuMusic = resolveMenuMusic(modDir, themeFolder, dtaMusicKey);
         MixWaveDecoder.MixEntry mixMenuMusic = null;
         if (menuMusic == null || menuMusic.getName().toLowerCase(Locale.ROOT).endsWith(".wma")) {
@@ -565,7 +572,7 @@ final class ModShellConfig {
         return new ModShellConfig(
                 modDir, title, themeFolder, mapsIniRel,
                 palette[0], palette[1], palette[2], palette[3],
-                mainMenuBg, lobbyBg, cncnetLobbyBg, optionsBg, campaignBg, logoPng,
+                mainMenuBg, lobbyBg, cncnetLobbyBg, optionsBg, campaignBg, loadingBg, logoPng,
                 cursorPng,
                 menuMusic, mixMenuMusic, mmCanvas[0], mmCanvas[1],
                 sfxButton, sfxCheckbox, sfxReturn,
@@ -1748,6 +1755,223 @@ final class ModShellConfig {
                 rem -= r;
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Resolves a mod's loading screen background generically:
+     * 1) LoadingScreen.ini [LoadingScreen] BackgroundTexture= (theme folder or Resources/)
+     * 2) Common CnCNet PNG names: loading.png, loadingscreen.png, loadmissionbg.png
+     */
+    private static File resolveLoadingBg(File modDir, String themeFolder) {
+        String[] iniCands = themeFolder != null && !themeFolder.isEmpty()
+                ? new String[]{"Resources/" + themeFolder + "/LoadingScreen.ini", "Resources/LoadingScreen.ini"}
+                : new String[]{"Resources/LoadingScreen.ini"};
+        for (String rel : iniCands) {
+            File f = findPathICase(modDir, rel);
+            if (f != null && f.isFile()) {
+                IniDoc ini = readIni(f);
+                String tex = ini.get("LoadingScreen", "BackgroundTexture", "").trim();
+                if (!tex.isEmpty()) {
+                    tex = normalizeRel(tex);
+                    File found = resolveThemePng(modDir, themeFolder, tex);
+                    if (found != null) return found;
+                    found = findValidPng(modDir, "Resources/" + tex);
+                    if (found != null) return found;
+                    found = findValidPng(modDir, tex);
+                    if (found != null) return found;
+                }
+            }
+        }
+        return resolveBgAsset(modDir, themeFolder, new String[]{
+                "loading.png", "loadingscreen.png", "loadmissionbg.png",
+                "MainMenu/loading.png", "MainMenu/loadingscreen.png"
+        }, "loading");
+    }
+
+    /** One slot displayed on the adaptive native Android loading screen roster. */
+    static final class RosterSlot {
+        String name = "";
+        String sideName = "";
+        String sideIconPath = "";
+        int colorRgb = 0x808080;
+        int team = -1;     // -1=none, 0..3=A..D
+        int startPos = -1; // -1=random, 0..7=1..8
+        boolean isAi = false;
+    }
+
+    /** Structured, pure-Java payload serialized from ModShellActivity to RA2Activity. */
+    static final class LoadingPayload {
+        String mode = "menu"; // skirmish, lan, campaign, menu
+        String modTitle = "";
+        int bgColor = 0x0E1216;
+        int accentColor = 0xDCBE60;
+        int labelColor = 0xF5F5EB;
+        String bgImagePath = "";
+        String logoImagePath = "";
+        String mapName = "";
+        String mapAuthor = "";
+        String gameMode = "";
+        int maxPlayers = 0;
+        String mapPreviewPath = "";
+        final float[] waypointU = {Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN};
+        final float[] waypointV = {Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN};
+        final List<RosterSlot> roster = new ArrayList<>();
+        String missionTitle = "";
+        String missionBrief = "";
+        String missionSideName = "";
+        String missionSideIconPath = "";
+        String difficulty = "";
+        String gameSpeed = "";
+
+        private static String esc(String s) {
+            if (s == null) return "";
+            return s.replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n").replace("|", "\\p");
+        }
+
+        private static String unesc(String s) {
+            if (s == null || s.isEmpty()) return "";
+            StringBuilder out = new StringBuilder(s.length());
+            for (int i = 0; i < s.length(); ++i) {
+                char c = s.charAt(i);
+                if (c == '\\' && i + 1 < s.length()) {
+                    char n = s.charAt(++i);
+                    if (n == 'n') out.append('\n');
+                    else if (n == 'p') out.append('|');
+                    else out.append(n);
+                } else {
+                    out.append(c);
+                }
+            }
+            return out.toString();
+        }
+
+        private static String[] splitEscapedPipes(String line) {
+            List<String> parts = new ArrayList<>();
+            StringBuilder cur = new StringBuilder();
+            for (int i = 0; i < line.length(); ++i) {
+                char c = line.charAt(i);
+                if (c == '\\' && i + 1 < line.length()) {
+                    cur.append(c).append(line.charAt(++i));
+                } else if (c == '|') {
+                    parts.add(cur.toString());
+                    cur.setLength(0);
+                } else {
+                    cur.append(c);
+                }
+            }
+            parts.add(cur.toString());
+            return parts.toArray(new String[0]);
+        }
+
+        String encode() {
+            StringBuilder sb = new StringBuilder(1024);
+            sb.append("mode=").append(esc(mode)).append('\n');
+            sb.append("modTitle=").append(esc(modTitle)).append('\n');
+            sb.append("bgColor=").append(String.format(Locale.US, "%06x", bgColor & 0xFFFFFF)).append('\n');
+            sb.append("accentColor=").append(String.format(Locale.US, "%06x", accentColor & 0xFFFFFF)).append('\n');
+            sb.append("labelColor=").append(String.format(Locale.US, "%06x", labelColor & 0xFFFFFF)).append('\n');
+            sb.append("bgImagePath=").append(esc(bgImagePath)).append('\n');
+            sb.append("logoImagePath=").append(esc(logoImagePath)).append('\n');
+            sb.append("mapName=").append(esc(mapName)).append('\n');
+            sb.append("mapAuthor=").append(esc(mapAuthor)).append('\n');
+            sb.append("gameMode=").append(esc(gameMode)).append('\n');
+            sb.append("maxPlayers=").append(maxPlayers).append('\n');
+            sb.append("mapPreviewPath=").append(esc(mapPreviewPath)).append('\n');
+            for (int i = 0; i < 8; ++i) {
+                if (!Float.isNaN(waypointU[i]) && !Float.isNaN(waypointV[i])) {
+                    sb.append("wp").append(i).append('=')
+                            .append(String.format(Locale.US, "%.4f,%.4f", waypointU[i], waypointV[i])).append('\n');
+                }
+            }
+            for (RosterSlot s : roster) {
+                sb.append("slot=")
+                        .append(esc(s.name)).append('|')
+                        .append(esc(s.sideName)).append('|')
+                        .append(esc(s.sideIconPath)).append('|')
+                        .append(String.format(Locale.US, "%06x", s.colorRgb & 0xFFFFFF)).append('|')
+                        .append(s.team).append('|')
+                        .append(s.startPos).append('|')
+                        .append(s.isAi ? 1 : 0).append('\n');
+            }
+            sb.append("missionTitle=").append(esc(missionTitle)).append('\n');
+            sb.append("missionBrief=").append(esc(missionBrief)).append('\n');
+            sb.append("missionSideName=").append(esc(missionSideName)).append('\n');
+            sb.append("missionSideIconPath=").append(esc(missionSideIconPath)).append('\n');
+            sb.append("difficulty=").append(esc(difficulty)).append('\n');
+            sb.append("gameSpeed=").append(esc(gameSpeed)).append('\n');
+            return sb.toString();
+        }
+
+        static LoadingPayload decode(String encoded) {
+            LoadingPayload p = new LoadingPayload();
+            if (encoded == null || encoded.isEmpty()) return p;
+            String[] lines = encoded.split("\n");
+            for (String line : lines) {
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                String k = line.substring(0, eq);
+                String v = line.substring(eq + 1);
+                if ("mode".equals(k)) p.mode = unesc(v);
+                else if ("modTitle".equals(k)) p.modTitle = unesc(v);
+                else if ("bgColor".equals(k)) p.bgColor = parseHexSafe(v, p.bgColor);
+                else if ("accentColor".equals(k)) p.accentColor = parseHexSafe(v, p.accentColor);
+                else if ("labelColor".equals(k)) p.labelColor = parseHexSafe(v, p.labelColor);
+                else if ("bgImagePath".equals(k)) p.bgImagePath = unesc(v);
+                else if ("logoImagePath".equals(k)) p.logoImagePath = unesc(v);
+                else if ("mapName".equals(k)) p.mapName = unesc(v);
+                else if ("mapAuthor".equals(k)) p.mapAuthor = unesc(v);
+                else if ("gameMode".equals(k)) p.gameMode = unesc(v);
+                else if ("maxPlayers".equals(k)) p.maxPlayers = parseIntSafe(v, 0);
+                else if ("mapPreviewPath".equals(k)) p.mapPreviewPath = unesc(v);
+                else if ("missionTitle".equals(k)) p.missionTitle = unesc(v);
+                else if ("missionBrief".equals(k)) p.missionBrief = unesc(v);
+                else if ("missionSideName".equals(k)) p.missionSideName = unesc(v);
+                else if ("missionSideIconPath".equals(k)) p.missionSideIconPath = unesc(v);
+                else if ("difficulty".equals(k)) p.difficulty = unesc(v);
+                else if ("gameSpeed".equals(k)) p.gameSpeed = unesc(v);
+                else if (k.length() == 3 && k.startsWith("wp")) {
+                    int idx = k.charAt(2) - '0';
+                    int comma = v.indexOf(',');
+                    if (idx >= 0 && idx < 8 && comma > 0) {
+                        try {
+                            p.waypointU[idx] = Float.parseFloat(v.substring(0, comma));
+                            p.waypointV[idx] = Float.parseFloat(v.substring(comma + 1));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                } else if ("slot".equals(k)) {
+                    String[] parts = splitEscapedPipes(v);
+                    if (parts.length >= 7) {
+                        RosterSlot s = new RosterSlot();
+                        s.name = unesc(parts[0]);
+                        s.sideName = unesc(parts[1]);
+                        s.sideIconPath = unesc(parts[2]);
+                        s.colorRgb = parseHexSafe(parts[3], 0x808080);
+                        s.team = parseIntSafe(parts[4], -1);
+                        s.startPos = parseIntSafe(parts[5], -1);
+                        s.isAi = "1".equals(parts[6]);
+                        p.roster.add(s);
+                    }
+                }
+            }
+            return p;
+        }
+
+        private static int parseHexSafe(String s, int fallback) {
+            try {
+                return Integer.parseInt(s.trim(), 16) & 0xFFFFFF;
+            } catch (Exception e) {
+                return fallback;
+            }
+        }
+
+        private static int parseIntSafe(String s, int fallback) {
+            try {
+                return Integer.parseInt(s.trim());
+            } catch (Exception e) {
+                return fallback;
+            }
         }
     }
 }

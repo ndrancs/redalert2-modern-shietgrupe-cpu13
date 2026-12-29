@@ -146,5 +146,6 @@ bool background_task_expired() { return false; }
 double background_time_remaining() { return -1; }
 std::string device_report() { return ""; }
 void exclude_from_backup(const char *) {}
+void loading_progress(int, const char *) {}
 
 }  // namespace hostos

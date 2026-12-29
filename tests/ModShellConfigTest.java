@@ -377,6 +377,81 @@ public final class ModShellConfigTest {
                 deleteRec(tmp5);
             }
 
+            // Wave 45 (B32): LoadingScreen.ini resolution & LoadingPayload encode/decode round-trip
+            File tmp6 = Files.createTempDirectory("modshelltest6").toFile();
+            try {
+                writeText(new File(tmp6, "Resources/ClientDefinitions.ini"),
+                        "[Themes]\n0=LoadMod,ThemeA\\\n[Settings]\nLongGameName=Load Test\n");
+                writeText(new File(tmp6, "Resources/LoadingScreen.ini"),
+                        "[LoadingScreen]\nBackgroundTexture=custom_loading.png\n");
+                writePng(new File(tmp6, "Resources/ThemeA/custom_loading.png"));
+                ModShellConfig cfg6 = ModShellConfig.load(tmp6, "LoadMod");
+                check(cfg6.loadingBg != null && cfg6.loadingBg.getName().equals("custom_loading.png"),
+                        "LoadingScreen.ini BackgroundTexture not resolved: " + cfg6.loadingBg);
+
+                ModShellConfig.LoadingPayload loadPayload = new ModShellConfig.LoadingPayload();
+                loadPayload.mode = "skirmish";
+                loadPayload.modTitle = "Test | Mod";
+                loadPayload.bgColor = 0x112233;
+                loadPayload.accentColor = 0x44AAFF;
+                loadPayload.labelColor = 0xEFEFE0;
+                loadPayload.bgImagePath = "/tmp/bg.png";
+                loadPayload.logoImagePath = "/tmp/logo.png";
+                loadPayload.mapName = "Arena [2]";
+                loadPayload.mapAuthor = "Justin";
+                loadPayload.gameMode = "Standard";
+                loadPayload.maxPlayers = 4;
+                loadPayload.mapPreviewPath = "/tmp/arena.png";
+                loadPayload.waypointU[0] = 0.25f;
+                loadPayload.waypointV[0] = 0.75f;
+                loadPayload.missionBrief = "Line 1\nLine 2 | Part B";
+                ModShellConfig.RosterSlot rs0 = new ModShellConfig.RosterSlot();
+                rs0.name = "Host|1";
+                rs0.sideName = "Allies";
+                rs0.sideIconPath = "/tmp/allies.png";
+                rs0.colorRgb = 0x2266FF;
+                rs0.team = 0;
+                rs0.startPos = 0;
+                rs0.isAi = false;
+                loadPayload.roster.add(rs0);
+                ModShellConfig.RosterSlot rs1 = new ModShellConfig.RosterSlot();
+                rs1.name = "Brutal AI";
+                rs1.sideName = "Soviets";
+                rs1.colorRgb = 0xFF3333;
+                rs1.team = 1;
+                rs1.startPos = 1;
+                rs1.isAi = true;
+                loadPayload.roster.add(rs1);
+
+                ModShellConfig.LoadingPayload dec = ModShellConfig.LoadingPayload.decode(loadPayload.encode());
+                check("skirmish".equals(dec.mode) && "Test | Mod".equals(dec.modTitle)
+                        && dec.bgColor == 0x112233 && dec.accentColor == 0x44AAFF
+                        && dec.maxPlayers == 4 && "Arena [2]".equals(dec.mapName)
+                        && "Line 1\nLine 2 | Part B".equals(dec.missionBrief)
+                        && !Float.isNaN(dec.waypointU[0]) && Math.abs(dec.waypointU[0] - 0.25f) < 0.002f
+                        && dec.roster.size() == 2
+                        && "Host|1".equals(dec.roster.get(0).name)
+                        && dec.roster.get(0).colorRgb == 0x2266FF
+                        && !dec.roster.get(0).isAi
+                        && dec.roster.get(1).isAi && dec.roster.get(1).team == 1,
+                        "LoadingPayload round-trip mismatch");
+            } finally {
+                deleteRec(tmp6);
+            }
+
+            File moDir = new File("D:/Games/RA2MODS/MO336");
+            if (moDir.isDirectory()) {
+                ModShellConfig mo = ModShellConfig.load(moDir, "MO");
+                check(mo.loadingBg != null && mo.loadingBg.isFile(), "MO336 loadingBg missing");
+                System.out.println("  MO336 loadingBg: " + mo.loadingBg.getName());
+            }
+            File roteDir = new File("D:/Games/RA2MODS/Rise of the East");
+            if (roteDir.isDirectory()) {
+                ModShellConfig rote = ModShellConfig.load(roteDir, "RotE");
+                check(rote.loadingBg != null && rote.loadingBg.isFile(), "RotE loadingBg missing");
+                System.out.println("  RotE loadingBg: " + rote.loadingBg.getName());
+            }
+
             System.out.println("ModShellConfigTest: all checks passed");
         } finally {
             deleteRec(tmp);
