@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -42,6 +43,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
@@ -118,6 +120,13 @@ public class ModShellActivity extends Activity {
     private Bitmap previewBmp;
     private Bitmap randomFlagBmp;
     private final List<Bitmap> sideFlagBmps = new ArrayList<>();
+    private final Map<String, Bitmap> menuIconCache = new LinkedHashMap<>();
+    private final List<Bitmap> sideFallbackBmps = new ArrayList<>();
+    private Bitmap randomFallbackBmp;
+    private int cachedIconAccent = -1;
+
+    // Campaign state
+    private ModShellConfig.CampaignEntry selectedCampaign;
 
     // LAN Lobby & Waiting Room state
     private LanLobbyManager lanManager;
@@ -137,6 +146,11 @@ public class ModShellActivity extends Activity {
     private boolean lanSuppressSync;
     private LanLobbyProtocol.RoomSettings lanSettings = new LanLobbyProtocol.RoomSettings();
     private final LanLobbyProtocol.RoomSlot[] lanSlots = new LanLobbyProtocol.RoomSlot[8];
+    private final List<ModShellConfig.MapEntry> lanWaitingFilteredMaps = new ArrayList<>();
+    private String lanWaitingMapFilter = "";
+    private TextView lanRoomHeaderTitle;
+    private EditText lanRoomNameEdit;
+    private Spinner lanModeSp;
     private LinearLayout lanSlotsContainer;
     private LinearLayout lanRoomChatContainer;
     private LinearLayout lanRoomMapListContainer;
@@ -152,6 +166,8 @@ public class ModShellActivity extends Activity {
     private CheckBox lanCbCrates;
     private CheckBox lanCbAlly;
     private CheckBox lanCbBases;
+    private final Map<String, CheckBox> lanDynamicChecks = new LinkedHashMap<>();
+    private final Map<String, Spinner> lanDynamicDropdowns = new LinkedHashMap<>();
     private boolean lanFromOnlineBtn;
 
     // Lobby state
@@ -386,6 +402,7 @@ public class ModShellActivity extends Activity {
             if (b != null) b.recycle();
         }
         sideFlagBmps.clear();
+        invalidateFallbackIcons();
         super.onDestroy();
     }
 
@@ -408,12 +425,120 @@ public class ModShellActivity extends Activity {
                 getResources().getDisplayMetrics()));
     }
 
+    private int accentColor() {
+        if (cfg == null) return 0xFFA8DF79;
+        int idx = prefs().getInt("shell_accent_idx", 0);
+        if (idx > 0 && idx - 1 < cfg.colors.size()) {
+            return cfg.colors.get(idx - 1).rgb;
+        }
+        return cfg.windowBorderColor;
+    }
+
+    private void invalidateFallbackIcons() {
+        for (Bitmap b : menuIconCache.values()) {
+            if (b != null && !b.isRecycled()) b.recycle();
+        }
+        menuIconCache.clear();
+        for (Bitmap b : sideFallbackBmps) {
+            if (b != null && !b.isRecycled()) b.recycle();
+        }
+        sideFallbackBmps.clear();
+        if (randomFallbackBmp != null && !randomFallbackBmp.isRecycled()) {
+            randomFallbackBmp.recycle();
+        }
+        randomFallbackBmp = null;
+        cachedIconAccent = -1;
+    }
+
+    private void ensureFallbackIconAccent() {
+        int acc = accentColor();
+        if (cachedIconAccent != acc) {
+            invalidateFallbackIcons();
+            cachedIconAccent = acc;
+        }
+    }
+
+    private Bitmap fallbackMenuIcon(String actionId, int sizeDp) {
+        if (cfg == null) return null;
+        ensureFallbackIconAccent();
+        String key = (actionId != null ? actionId : "") + "@" + sizeDp;
+        Bitmap cached = menuIconCache.get(key);
+        if (cached != null && !cached.isRecycled()) return cached;
+        Bitmap bmp = ModIconFactory.menuIcon(actionId, dp(sizeDp), accentColor(), cfg.labelColor);
+        menuIconCache.put(key, bmp);
+        return bmp;
+    }
+
+    private Bitmap sideBadgeBitmap(int sidePos) {
+        if (cfg == null) return null;
+        if (sidePos == 0) {
+            if (randomFlagBmp != null && !randomFlagBmp.isRecycled()) return randomFlagBmp;
+            ensureFallbackIconAccent();
+            if (randomFallbackBmp == null || randomFallbackBmp.isRecycled()) {
+                randomFallbackBmp = ModIconFactory.randomBadge(dp(30), accentColor(), cfg.labelColor);
+            }
+            return randomFallbackBmp;
+        }
+        int idx = sidePos - 1;
+        if (idx >= 0 && idx < sideFlagBmps.size()) {
+            Bitmap modFlag = sideFlagBmps.get(idx);
+            if (modFlag != null && !modFlag.isRecycled()) return modFlag;
+        }
+        if (idx >= 0 && idx < cfg.sides.size()) {
+            ensureFallbackIconAccent();
+            while (sideFallbackBmps.size() <= idx) sideFallbackBmps.add(null);
+            Bitmap fb = sideFallbackBmps.get(idx);
+            if (fb == null || fb.isRecycled()) {
+                fb = ModIconFactory.factionBadge(idx, cfg.sides.get(idx).name,
+                        dp(30), accentColor(), cfg.labelColor);
+                sideFallbackBmps.set(idx, fb);
+            }
+            return fb;
+        }
+        return null;
+    }
+
+    private int campaignSidePos(ModShellConfig.CampaignEntry e) {
+        if (e == null || cfg == null) return 0;
+        if (e.side >= 0) {
+            for (int i = 0; i < cfg.sides.size(); ++i) {
+                if (cfg.sides.get(i).internalIndex == e.side) return i + 1;
+            }
+        }
+        if (e.sideName != null && !e.sideName.isEmpty()) {
+            String sn = e.sideName.trim().toLowerCase(Locale.ROOT);
+            for (int i = 0; i < cfg.sides.size(); ++i) {
+                String n = cfg.sides.get(i).name.toLowerCase(Locale.ROOT);
+                if (n.equals(sn) || n.contains(sn) || sn.contains(n)) return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    private void armSpinnerListener(Spinner sp, AdapterView.OnItemSelectedListener listener) {
+        final boolean[] armed = {false};
+        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                if (!armed[0]) return;
+                listener.onItemSelected(p, v, pos, id);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {
+                if (!armed[0]) return;
+                listener.onNothingSelected(p);
+            }
+        });
+        sp.post(() -> armed[0] = true);
+    }
+
     private GradientDrawable panelBg(int alpha, int radiusDp, boolean accentBorder) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(rgb(cfg.bgColor, alpha));
         d.setCornerRadius(dp(radiusDp));
         d.setStroke(dp(accentBorder ? 2 : 1),
-                rgb(accentBorder ? cfg.windowBorderColor : cfg.panelBorderColor, accentBorder ? 220 : 155));
+                rgb(accentBorder ? accentColor() : cfg.panelBorderColor, accentBorder ? 220 : 155));
         return d;
     }
 
@@ -494,13 +619,22 @@ public class ModShellActivity extends Activity {
                 bottomLeft.addView(ev, elp);
             }
         }
-        TextView classicPill = new TextView(this);
-        classicPill.setText("CLASSIC MENU");
-        classicPill.setTextColor(rgb(cfg.labelColor, 220));
-        classicPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
-        classicPill.setTypeface(Typeface.DEFAULT_BOLD);
-        classicPill.setPadding(dp(10), dp(7), dp(10), dp(7));
+        LinearLayout classicPill = new LinearLayout(this);
+        classicPill.setOrientation(LinearLayout.HORIZONTAL);
+        classicPill.setGravity(Gravity.CENTER_VERTICAL);
+        classicPill.setPadding(dp(8), dp(6), dp(10), dp(6));
         classicPill.setBackground(panelBg(175, 14, false));
+        ImageView classicIcon = new ImageView(this);
+        classicIcon.setImageBitmap(fallbackMenuIcon("classic", 16));
+        LinearLayout.LayoutParams cilp = new LinearLayout.LayoutParams(dp(15), dp(15));
+        cilp.rightMargin = dp(5);
+        classicPill.addView(classicIcon, cilp);
+        TextView classicTxt = new TextView(this);
+        classicTxt.setText("CLASSIC MENU");
+        classicTxt.setTextColor(rgb(cfg.labelColor, 220));
+        classicTxt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        classicTxt.setTypeface(Typeface.DEFAULT_BOLD);
+        classicPill.addView(classicTxt);
         classicPill.setOnClickListener(v -> { playSfxButton(); launchEngine(null, null, null, null); });
         bottomLeft.addView(classicPill);
         root.addView(bottomLeft, new FrameLayout.LayoutParams(
@@ -517,7 +651,7 @@ public class ModShellActivity extends Activity {
         sidebar.setBackground(sideBg);
 
         View accentBar = new View(this);
-        accentBar.setBackgroundColor(rgb(cfg.windowBorderColor, 190));
+        accentBar.setBackgroundColor(rgb(accentColor(), 190));
 
         LinearLayout menuWrap = new LinearLayout(this);
         menuWrap.setOrientation(LinearLayout.HORIZONTAL);
@@ -526,7 +660,7 @@ public class ModShellActivity extends Activity {
 
         TextView header = new TextView(this);
         header.setText(cfg.title.toUpperCase(Locale.ROOT));
-        header.setTextColor(rgb(cfg.windowBorderColor, 240));
+        header.setTextColor(rgb(accentColor(), 240));
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setGravity(Gravity.CENTER);
@@ -549,19 +683,19 @@ public class ModShellActivity extends Activity {
                 btnList.addView(buildAdaptedMenuButton(mb, isPrimary, click));
             }
         } else {
-            btnList.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
+            btnList.addView(buildMenuButton("SKIRMISH", "skirmish", cfg.skirmishIdle, cfg.skirmishHover, true,
                     v -> { playSfxButton(); showSkirmishLobby(); }));
-            btnList.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
+            btnList.addView(buildMenuButton("CAMPAIGN", "campaign", cfg.campaignIdle, cfg.campaignHover, false,
                     actionClickFor("campaign")));
             File lanI = cfg.lanIdle != null ? cfg.lanIdle : cfg.multiIdle;
             File lanH = cfg.lanIdle != null ? cfg.lanHover : cfg.multiHover;
-            btnList.addView(buildMenuButton("LAN / MULTIPLAYER", lanI, lanH, false,
+            btnList.addView(buildMenuButton("LAN / MULTIPLAYER", "lan", lanI, lanH, false,
                     actionClickFor("lan")));
-            btnList.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
+            btnList.addView(buildMenuButton("LOAD GAME", "load", cfg.loadGameIdle, cfg.loadGameHover, false,
                     actionClickFor("load")));
-            btnList.addView(buildMenuButton("OPTIONS", cfg.optionsIdle, cfg.optionsHover, false,
+            btnList.addView(buildMenuButton("OPTIONS", "options", cfg.optionsIdle, cfg.optionsHover, false,
                     actionClickFor("options")));
-            btnList.addView(buildMenuButton("EXIT", cfg.exitIdle, cfg.exitHover, false,
+            btnList.addView(buildMenuButton("EXIT", "exit", cfg.exitIdle, cfg.exitHover, false,
                     actionClickFor("exit")));
         }
 
@@ -660,7 +794,7 @@ public class ModShellActivity extends Activity {
                 return row;
             }
         }
-        return buildMenuButton(mb.label, null, null, primary, onClick);
+        return buildMenuButton(mb.label, mb.actionId, null, null, primary, onClick);
     }
 
     private View buildAdaptedExtraButton(final ModShellConfig.MenuButtonEntry ext) {
@@ -696,7 +830,7 @@ public class ModShellActivity extends Activity {
         return tv;
     }
 
-    private View buildMenuButton(String label, File idlePng, File hoverPng,
+    private View buildMenuButton(String label, String actionId, File idlePng, File hoverPng,
                                  boolean primary, View.OnClickListener onClick) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
@@ -727,16 +861,14 @@ public class ModShellActivity extends Activity {
             }
         }
 
-        // Blank-frame theme (e.g. Mental Omega, RA20XX, Red Resurrection) or fallback styled button.
-        TextView btn = new TextView(this);
-        btn.setLayoutParams(lp);
-        btn.setText(label);
-        btn.setTextColor(rgb(cfg.labelColor, 255));
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setGravity(Gravity.CENTER);
-        btn.setClickable(true);
-        btn.setFocusable(true);
+        // Blank-frame theme or fallback styled button paired with procedural vector icon.
+        LinearLayout row = new LinearLayout(this);
+        row.setLayoutParams(lp);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), 0, dp(12), 0);
+        row.setClickable(true);
+        row.setFocusable(true);
 
         Bitmap fIdle = decodeBounded(cfg.buttonFrameIdle, 512);
         Bitmap fHover = decodeBounded(cfg.buttonFrameHover, 512);
@@ -746,13 +878,33 @@ public class ModShellActivity extends Activity {
                 sld.addState(new int[]{android.R.attr.state_pressed}, new BitmapDrawable(getResources(), fHover));
             }
             sld.addState(new int[]{}, new BitmapDrawable(getResources(), fIdle));
-            btn.setBackground(sld);
-            btn.setShadowLayer(4, 0, 1, 0xDD000000);
+            row.setBackground(sld);
         } else {
-            btn.setBackground(panelBg(primary ? 235 : 195, 6, primary));
+            row.setBackground(panelBg(primary ? 235 : 195, 6, primary));
         }
-        btn.setOnClickListener(onClick);
-        return btn;
+
+        Bitmap fbIcon = fallbackMenuIcon(actionId, 24);
+        if (fbIcon != null) {
+            ImageView icon = new ImageView(this);
+            icon.setImageBitmap(fbIcon);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            ilp.rightMargin = dp(10);
+            row.addView(icon, ilp);
+        }
+
+        TextView btn = new TextView(this);
+        btn.setText(label);
+        btn.setTextColor(rgb(cfg.labelColor, 255));
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        btn.setSingleLine(true);
+        btn.setEllipsize(TextUtils.TruncateAt.END);
+        if (fIdle != null) btn.setShadowLayer(4, 0, 1, 0xDD000000);
+        row.addView(btn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.setOnClickListener(onClick);
+        return row;
     }
 
     // ------------------------------------------------------------------
@@ -787,7 +939,7 @@ public class ModShellActivity extends Activity {
         topBar.setPadding(0, 0, 0, dp(6));
         TextView hTitle = new TextView(this);
         hTitle.setText(cfg.title + " \u2014 Skirmish");
-        hTitle.setTextColor(rgb(cfg.windowBorderColor, 255));
+        hTitle.setTextColor(rgb(accentColor(), 255));
         hTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         hTitle.setTypeface(Typeface.DEFAULT_BOLD);
         hTitle.setSingleLine(true);
@@ -1077,7 +1229,7 @@ public class ModShellActivity extends Activity {
     private TextView headerCell(String text, float weight) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(rgb(cfg.windowBorderColor, 225));
+        tv.setTextColor(rgb(accentColor(), 225));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));
@@ -1197,7 +1349,7 @@ public class ModShellActivity extends Activity {
         if (!cfg.checkOptions.isEmpty() || !cfg.dropDownOptions.isEmpty()) {
             TextView hdr = new TextView(this);
             hdr.setText("MOD OPTIONS");
-            hdr.setTextColor(rgb(cfg.windowBorderColor, 225));
+            hdr.setTextColor(rgb(accentColor(), 225));
             hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
             hdr.setTypeface(Typeface.DEFAULT_BOLD);
             hdr.setPadding(0, dp(6), 0, dp(2));
@@ -1278,8 +1430,8 @@ public class ModShellActivity extends Activity {
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             tv.setPadding(dp(8), dp(6), dp(8), dp(6));
             boolean isSel = (selectedMap == m);
-            tv.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
-            tv.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+            tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
+            tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
             tv.setOnClickListener(v -> selectMap(m));
             mapListContainer.addView(tv, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1325,8 +1477,8 @@ public class ModShellActivity extends Activity {
             if (!(v instanceof TextView)) continue;
             TextView tv = (TextView) v;
             boolean isSel = (filteredMaps.get(i) == selectedMap);
-            tv.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
-            tv.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+            tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
+            tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
         }
     }
 
@@ -1419,7 +1571,7 @@ public class ModShellActivity extends Activity {
 
         TextView header = new TextView(this);
         header.setText(cfg.title + " \u2014 Campaign");
-        header.setTextColor(rgb(cfg.windowBorderColor, 255));
+        header.setTextColor(rgb(accentColor(), 255));
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setPadding(0, 0, 0, dp(8));
@@ -1430,7 +1582,7 @@ public class ModShellActivity extends Activity {
         outer.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Left pane: grouped mission list
+        // Left pane: grouped mission list with faction badges
         LinearLayout leftPane = makeOptionPane();
         LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.44f);
         lpLeft.rightMargin = dp(8);
@@ -1441,14 +1593,26 @@ public class ModShellActivity extends Activity {
         listScroll.addView(missionList);
         leftPane.addView(listScroll, matchParent());
 
-        // Right pane: mission briefing
+        // Right pane: mission briefing + difficulty/speed controls
         LinearLayout rightPane = makeOptionPane();
         body.addView(rightPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.56f));
+
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mBadge = new ImageView(this);
+        mBadge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(dp(34), dp(22));
+        mbLp.rightMargin = dp(8);
+        titleRow.addView(mBadge, mbLp);
         TextView mTitle = new TextView(this);
-        mTitle.setTextColor(rgb(cfg.windowBorderColor, 255));
+        mTitle.setTextColor(rgb(accentColor(), 255));
         mTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         mTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        rightPane.addView(mTitle);
+        mTitle.setSingleLine(true);
+        mTitle.setEllipsize(TextUtils.TruncateAt.END);
+        titleRow.addView(mTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        rightPane.addView(titleRow);
 
         TextView mMeta = smallLabel("");
         mMeta.setPadding(0, dp(2), 0, dp(6));
@@ -1463,14 +1627,39 @@ public class ModShellActivity extends Activity {
         rightPane.addView(briefScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        View cDiv = new View(this);
+        cDiv.setBackgroundColor(rgb(cfg.panelBorderColor, 120));
+        LinearLayout.LayoutParams cdvLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        cdvLp.topMargin = dp(8);
+        cdvLp.bottomMargin = dp(6);
+        rightPane.addView(cDiv, cdvLp);
+
+        LinearLayout launchOptsRow = new LinearLayout(this);
+        launchOptsRow.setOrientation(LinearLayout.HORIZONTAL);
+        launchOptsRow.setGravity(Gravity.CENTER_VERTICAL);
+        launchOptsRow.addView(smallLabel("Difficulty: "));
+        Spinner diffSp = styledSpinner(Arrays.asList("Easy / Casual", "Normal", "Hard / Mental"));
+        setPos(diffSp, clampInt(prefs().getInt("camp_diff", 1), 0, 2));
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(0, dp(32), 1f);
+        dLp.rightMargin = dp(10);
+        launchOptsRow.addView(diffSp, dLp);
+        launchOptsRow.addView(smallLabel("Speed: "));
+        Spinner campSpeedSp = styledSpinner(Arrays.asList(SPEED_LABELS));
+        setPos(campSpeedSp, clampInt(prefs().getInt("camp_speed", 1), 0, SPEED_LABELS.length - 1));
+        launchOptsRow.addView(campSpeedSp, new LinearLayout.LayoutParams(0, dp(32), 0.9f));
+        rightPane.addView(launchOptsRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         ModShellConfig.CampaignEntry firstMission = null;
+        selectedCampaign = null;
+        final List<LinearLayout> itemRows = new ArrayList<>();
         final List<TextView> itemViews = new ArrayList<>();
         final List<ModShellConfig.CampaignEntry> itemEntries = new ArrayList<>();
         for (ModShellConfig.CampaignEntry entry : cfg.campaigns) {
             if (entry.isHeader) {
                 TextView hdr = new TextView(this);
                 hdr.setText(entry.title);
-                hdr.setTextColor(rgb(cfg.windowBorderColor, 230));
+                hdr.setTextColor(rgb(accentColor(), 230));
                 hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
                 hdr.setTypeface(Typeface.DEFAULT_BOLD);
                 hdr.setPadding(dp(6), dp(8), dp(6), dp(3));
@@ -1478,21 +1667,46 @@ public class ModShellActivity extends Activity {
                 continue;
             }
             if (firstMission == null) firstMission = entry;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(8), dp(5), dp(8), dp(5));
+
+            Bitmap badgeBmp = sideBadgeBitmap(campaignSidePos(entry));
+            if (badgeBmp != null) {
+                ImageView biv = new ImageView(this);
+                biv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                biv.setImageBitmap(badgeBmp);
+                LinearLayout.LayoutParams bilp = new LinearLayout.LayoutParams(dp(24), dp(15));
+                bilp.rightMargin = dp(7);
+                row.addView(biv, bilp);
+            }
+
             TextView tv = new TextView(this);
             tv.setText(entry.title);
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             tv.setSingleLine(true);
             tv.setEllipsize(TextUtils.TruncateAt.END);
-            tv.setPadding(dp(10), dp(6), dp(8), dp(6));
             tv.setTextColor(rgb(cfg.labelColor, 245));
+            row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            itemRows.add(row);
             itemViews.add(tv);
             itemEntries.add(entry);
-            tv.setOnClickListener(v -> {
+            row.setOnClickListener(v -> {
                 playSfxDrop();
-                for (int i = 0; i < itemViews.size(); ++i) {
+                selectedCampaign = entry;
+                for (int i = 0; i < itemRows.size(); ++i) {
                     boolean sel = (itemEntries.get(i) == entry);
-                    itemViews.get(i).setTextColor(rgb(sel ? cfg.windowBorderColor : cfg.labelColor, 255));
-                    itemViews.get(i).setBackgroundColor(sel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+                    itemViews.get(i).setTextColor(rgb(sel ? accentColor() : cfg.labelColor, 255));
+                    itemRows.get(i).setBackgroundColor(sel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
+                }
+                Bitmap curBadge = sideBadgeBitmap(campaignSidePos(entry));
+                if (curBadge != null) {
+                    mBadge.setImageBitmap(curBadge);
+                    mBadge.setVisibility(View.VISIBLE);
+                } else {
+                    mBadge.setVisibility(View.GONE);
                 }
                 mTitle.setText(entry.title);
                 String meta = entry.scenario;
@@ -1500,10 +1714,10 @@ public class ModShellActivity extends Activity {
                 mMeta.setText(meta);
                 mBrief.setText(entry.description.isEmpty() ? "No briefing text provided." : entry.description);
             });
-            missionList.addView(tv);
+            missionList.addView(row);
         }
-        if (firstMission != null && !itemViews.isEmpty()) {
-            itemViews.get(0).performClick();
+        if (firstMission != null && !itemRows.isEmpty()) {
+            itemRows.get(0).performClick();
         }
 
         LinearLayout bottomBar = new LinearLayout(this);
@@ -1515,12 +1729,54 @@ public class ModShellActivity extends Activity {
             showMainMenu();
         }), new LinearLayout.LayoutParams(dp(110), dp(42)));
         bottomBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        bottomBar.addView(smallButton("OPEN IN-GAME CAMPAIGN", true, v -> {
+
+        TextView classicCampBtn = smallButton("CLASSIC CAMPAIGN", false, v -> {
             playSfxLaunch();
             launchEngine(null, null, null, "campaign");
-        }), new LinearLayout.LayoutParams(dp(230), dp(42)));
+        });
+        LinearLayout.LayoutParams ccLp = new LinearLayout.LayoutParams(dp(170), dp(42));
+        ccLp.rightMargin = dp(8);
+        bottomBar.addView(classicCampBtn, ccLp);
+
+        bottomBar.addView(smallButton("PLAY MISSION", true, v -> {
+            if (selectedCampaign == null || selectedCampaign.scenario.isEmpty()) {
+                Toast.makeText(this, "Select a mission first", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int d = clampInt(pos(diffSp), 0, 2);
+            int sp = clampInt(pos(campSpeedSp), 0, SPEED_LABELS.length - 1);
+            prefs().edit().putInt("camp_diff", d).putInt("camp_speed", sp).apply();
+            ModShellConfig.CampaignLaunchRequest req = new ModShellConfig.CampaignLaunchRequest();
+            req.scenario = selectedCampaign.scenario;
+            req.difficulty = d;
+            req.gameSpeed = sp;
+            req.buildOffAlly = selectedCampaign.buildOffAlly;
+            File outDir = getExternalFilesDir(null);
+            if (outDir == null) outDir = getFilesDir();
+            if (!outDir.isDirectory()) outDir.mkdirs();
+            File launchFile = new File(outDir, "mod_campaign_launch.ini");
+            try (FileOutputStream fos = new FileOutputStream(launchFile)) {
+                fos.write(ModShellConfig.formatCampaignLaunchIni(req).getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not write campaign config: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                return;
+            }
+            playSfxLaunch();
+            launchEngineCampaign(launchFile.getAbsolutePath(), selectedCampaign.title);
+        }), new LinearLayout.LayoutParams(dp(175), dp(42)));
         outer.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void launchEngineCampaign(String campaignLaunchPath, String missionTitle) {
+        pauseMenuMusic();
+        showLaunchOverlay("Loading " + (missionTitle != null && !missionTitle.isEmpty() ? missionTitle : "Mission") + "\u2026");
+
+        Intent intent = new Intent(this, RA2Activity.class);
+        intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, gameArg);
+        intent.putExtra(RA2Activity.EXTRA_MOD_SHELL, true);
+        intent.putExtra(RA2Activity.EXTRA_CAMPAIGN_LAUNCH, campaignLaunchPath);
+        startActivity(intent);
     }
 
     private void launchEngine(String skirmishLaunchPath, String gameMode,
@@ -1600,6 +1856,9 @@ public class ModShellActivity extends Activity {
                         }
                     }
                     if (!still) selectedLanRoom = null;
+                }
+                if (selectedLanRoom == null && !lanRooms.isEmpty()) {
+                    selectedLanRoom = lanRooms.get(0);
                 }
                 if (viewMode == ViewMode.LAN_LOBBY) {
                     renderLanRooms();
@@ -1721,7 +1980,7 @@ public class ModShellActivity extends Activity {
 
         TextView titleTv = new TextView(this);
         titleTv.setText(cfg.title + " \u2014 " + (onlineHint ? "Multiplayer / VPN" : "LAN Lobby"));
-        titleTv.setTextColor(rgb(cfg.windowBorderColor, 255));
+        titleTv.setTextColor(rgb(accentColor(), 255));
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         titleTv.setSingleLine(true);
@@ -1805,6 +2064,7 @@ public class ModShellActivity extends Activity {
             }
             playSfxButton();
             lanRoomChatLog.clear();
+            Toast.makeText(this, "Connecting to " + hostIp + ":" + port + "\u2026", Toast.LENGTH_SHORT).show();
             lanManager.joinRoom(hostIp, port, currentLanPlayerName(), cfg.title);
         }), new LinearLayout.LayoutParams(dp(96), dp(30)));
         outer.addView(connectRow, crLp);
@@ -1909,6 +2169,8 @@ public class ModShellActivity extends Activity {
             }
             playSfxButton();
             lanRoomChatLog.clear();
+            Toast.makeText(this, "Connecting to " + selectedLanRoom.hostIp + ":" + selectedLanRoom.hostPort + "\u2026",
+                    Toast.LENGTH_SHORT).show();
             lanManager.joinRoom(selectedLanRoom.hostIp, selectedLanRoom.hostPort,
                     currentLanPlayerName(), cfg.title);
         });
@@ -1971,13 +2233,13 @@ public class ModShellActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(8), dp(6), dp(8), dp(6));
-            row.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 55) : 0x33161C22);
+            row.setBackgroundColor(isSel ? rgb(accentColor(), 55) : 0x33161C22);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rlp.bottomMargin = dp(4);
             TextView line1 = new TextView(this);
             line1.setText(r.roomName + "  (" + r.players + "/" + r.maxPlayers + ")  •  " + SPEED_LABELS[clampInt(r.gameSpeed, 0, 6)]);
-            line1.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
+            line1.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
             line1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             line1.setTypeface(Typeface.DEFAULT_BOLD);
             TextView line2 = smallLabel("Host: " + r.hostName + " • Map: " + (r.mapName.isEmpty() ? "-" : r.mapName) + " • " + r.hostIp);
@@ -1988,13 +2250,23 @@ public class ModShellActivity extends Activity {
                 playSfxDrop();
                 selectedLanRoom = r;
                 renderLanRooms();
-                if (lanSelectedRoomInfo != null) {
-                    lanSelectedRoomInfo.setText(r.roomName + "\nHost: " + r.hostName + " (" + r.hostIp + ")\n"
-                            + "Map: " + r.mapName + "\nSpeed: " + SPEED_LABELS[clampInt(r.gameSpeed, 0, 6)]);
-                }
             });
             lanRoomsContainer.addView(row, rlp);
         }
+        updateLanSelectedRoomInfo();
+    }
+
+    private void updateLanSelectedRoomInfo() {
+        if (lanSelectedRoomInfo == null) return;
+        if (selectedLanRoom == null) {
+            lanSelectedRoomInfo.setText("Select a room to join, or host your own waiting room.");
+            return;
+        }
+        LanLobbyProtocol.DiscoveredRoom r = selectedLanRoom;
+        lanSelectedRoomInfo.setText(r.roomName + "\nHost: " + r.hostName + " (" + r.hostIp + ")\n"
+                + "Map: " + (r.mapName.isEmpty() ? "-" : r.mapName) + "\n"
+                + "Players: " + r.players + "/" + r.maxPlayers + "\n"
+                + "Speed: " + SPEED_LABELS[clampInt(r.gameSpeed, 0, 6)]);
     }
 
     private void renderLanPeers() {
@@ -2084,17 +2356,48 @@ public class ModShellActivity extends Activity {
         outer.setPadding(dp(12), dp(8), dp(12), dp(8));
         root.addView(outer, matchParent());
 
-        // Header
+        // Header (with host-editable Room Name)
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(0, 0, 0, dp(6));
-        TextView hdr = new TextView(this);
-        hdr.setText(lanSettings.roomName + (lanIsHost ? "  [HOST]" : "  [GUEST]"));
-        hdr.setTextColor(rgb(cfg.windowBorderColor, 255));
-        hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        hdr.setTypeface(Typeface.DEFAULT_BOLD);
-        topBar.addView(hdr, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        lanRoomHeaderTitle = new TextView(this);
+        lanRoomHeaderTitle.setText(lanSettings.roomName + (lanIsHost ? "  [HOST]" : "  [GUEST]"));
+        lanRoomHeaderTitle.setTextColor(rgb(accentColor(), 255));
+        lanRoomHeaderTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        lanRoomHeaderTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        lanRoomHeaderTitle.setSingleLine(true);
+        lanRoomHeaderTitle.setEllipsize(TextUtils.TruncateAt.END);
+        if (lanIsHost) {
+            lanRoomNameEdit = new EditText(this);
+            lanRoomNameEdit.setText(lanSettings.roomName);
+            lanRoomNameEdit.setHint("Room name");
+            lanRoomNameEdit.setHintTextColor(rgb(cfg.labelColor, 110));
+            lanRoomNameEdit.setTextColor(rgb(accentColor(), 255));
+            lanRoomNameEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            lanRoomNameEdit.setTypeface(Typeface.DEFAULT_BOLD);
+            lanRoomNameEdit.setSingleLine(true);
+            lanRoomNameEdit.setBackground(panelBg(220, 4, true));
+            lanRoomNameEdit.setPadding(dp(8), dp(2), dp(8), dp(2));
+            LinearLayout.LayoutParams rnLp = new LinearLayout.LayoutParams(dp(180), dp(30));
+            rnLp.rightMargin = dp(4);
+            topBar.addView(lanRoomNameEdit, rnLp);
+            TextView setRoomBtn = smallButton("SET", false, v -> {
+                String rn = lanRoomNameEdit.getText().toString().trim();
+                if (!rn.isEmpty() && lanManager != null) {
+                    playSfxButton();
+                    lanSettings.roomName = rn;
+                    lanManager.updateHostState(lanSettings, lanSlots);
+                }
+            });
+            LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(dp(46), dp(30));
+            sbLp.rightMargin = dp(8);
+            topBar.addView(setRoomBtn, sbLp);
+            topBar.addView(lanRoomHeaderTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        } else {
+            lanRoomNameEdit = null;
+            topBar.addView(lanRoomHeaderTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
         lanRoomStatusView = smallLabel("Host IP: " + (lanManager != null ? lanManager.getLocalIp() : ""));
         topBar.addView(lanRoomStatusView);
         outer.addView(topBar, new LinearLayout.LayoutParams(
@@ -2106,7 +2409,7 @@ public class ModShellActivity extends Activity {
         outer.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // LEFT PANE (28%): Map picker (Host) / Map summary (Guest) + Room Chat
+        // LEFT PANE (28%): Mode + Map search + picker (Host) / Map summary (Guest) + Room Chat
         LinearLayout leftPane = makeOptionPane();
         LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.28f);
         lpLeft.rightMargin = dp(8);
@@ -2114,13 +2417,53 @@ public class ModShellActivity extends Activity {
 
         if (lanIsHost) {
             leftPane.addView(sectionHeader("MAP SELECTION"));
+            lanModeSp = styledSpinner(cfg.gameModes);
+            int lmi = cfg.gameModes.indexOf(lanSettings.mode);
+            if (lmi >= 0) lanModeSp.setSelection(lmi);
+            armSpinnerListener(lanModeSp, new AdapterView.OnItemSelectedListener() {
+                @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                    if (lanSuppressSync || lanManager == null) return;
+                    lanSettings.mode = cfg.gameModes.get(pos);
+                    renderLanWaitingMapList();
+                    lanManager.updateHostState(lanSettings, lanSlots);
+                }
+                @Override public void onNothingSelected(AdapterView<?> p) {}
+            });
+            LinearLayout.LayoutParams lmLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(28));
+            lmLp.bottomMargin = dp(4);
+            leftPane.addView(lanModeSp, lmLp);
+
+            EditText mapSearch = new EditText(this);
+            mapSearch.setHint("Search maps\u2026");
+            mapSearch.setText(lanWaitingMapFilter);
+            mapSearch.setHintTextColor(rgb(cfg.labelColor, 110));
+            mapSearch.setTextColor(rgb(cfg.labelColor, 255));
+            mapSearch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            mapSearch.setSingleLine(true);
+            mapSearch.setBackground(panelBg(230, 3, false));
+            mapSearch.setPadding(dp(6), dp(2), dp(6), dp(2));
+            mapSearch.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    lanWaitingMapFilter = s.toString().trim().toLowerCase(Locale.ROOT);
+                    renderLanWaitingMapList();
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            });
+            LinearLayout.LayoutParams msLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(28));
+            msLp.bottomMargin = dp(4);
+            leftPane.addView(mapSearch, msLp);
+
             ScrollView mapSc = new ScrollView(this);
             lanRoomMapListContainer = new LinearLayout(this);
             lanRoomMapListContainer.setOrientation(LinearLayout.VERTICAL);
             mapSc.addView(lanRoomMapListContainer);
             leftPane.addView(mapSc, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.48f));
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.44f));
         } else {
+            lanModeSp = null;
             leftPane.addView(sectionHeader("ROOM MAP"));
             lanRoomMapSummaryView = smallLabel(lanSettings.mapName);
             leftPane.addView(lanRoomMapSummaryView, new LinearLayout.LayoutParams(
@@ -2214,14 +2557,30 @@ public class ModShellActivity extends Activity {
         lanCbAlly = addCheck(optList, "Build Off Ally", lanSettings.buildOffAlly);
         lanCbBases = addCheck(optList, "Start With MCV", lanSettings.bases);
 
+        lanDynamicChecks.clear();
+        lanDynamicDropdowns.clear();
+        if (!cfg.checkOptions.isEmpty() || !cfg.dropDownOptions.isEmpty()) {
+            optList.addView(sectionHeader("MOD OPTIONS (SOLO/HOST)"));
+            for (ModShellConfig.DropDownOption dd : cfg.dropDownOptions) {
+                Spinner sp = addLabeledSpinner(optList, dd.label, dd.itemLabels, dd.defaultIndex);
+                sp.setEnabled(lanIsHost);
+                lanDynamicDropdowns.put(dd.id, sp);
+            }
+            for (ModShellConfig.CheckOption co : cfg.checkOptions) {
+                CheckBox cb = addCheck(optList, co.text, co.defaultChecked);
+                cb.setEnabled(lanIsHost);
+                lanDynamicChecks.put(co.id, cb);
+            }
+        }
+
         if (lanIsHost) {
             AdapterView.OnItemSelectedListener pushOpts = new AdapterView.OnItemSelectedListener() {
                 @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { pushHostOptions(); }
                 @Override public void onNothingSelected(AdapterView<?> p) {}
             };
-            lanSpeedSp.setOnItemSelectedListener(pushOpts);
-            lanCreditsSp.setOnItemSelectedListener(pushOpts);
-            lanUnitsSp.setOnItemSelectedListener(pushOpts);
+            armSpinnerListener(lanSpeedSp, pushOpts);
+            armSpinnerListener(lanCreditsSp, pushOpts);
+            armSpinnerListener(lanUnitsSp, pushOpts);
             View.OnClickListener pushChk = v -> { playSfxCheck(); pushHostOptions(); };
             lanCbShort.setOnClickListener(pushChk);
             lanCbSw.setOnClickListener(pushChk);
@@ -2277,6 +2636,17 @@ public class ModShellActivity extends Activity {
     private void refreshLanWaitingUi() {
         lanSuppressSync = true;
         try {
+            if (lanRoomHeaderTitle != null) {
+                lanRoomHeaderTitle.setText(lanIsHost ? "[HOST]" : (lanSettings.roomName + "  [GUEST]"));
+            }
+            if (lanRoomNameEdit != null && !lanRoomNameEdit.hasFocus()
+                    && !lanRoomNameEdit.getText().toString().equals(lanSettings.roomName)) {
+                lanRoomNameEdit.setText(lanSettings.roomName);
+            }
+            if (lanModeSp != null) {
+                int lmi = cfg.gameModes.indexOf(lanSettings.mode);
+                if (lmi >= 0 && pos(lanModeSp) != lmi) setPos(lanModeSp, lmi);
+            }
             if (lanRoomStatusView != null) {
                 int humans = 0, readyHumans = 0;
                 for (int i = 0; i < 8; ++i) {
@@ -2328,10 +2698,28 @@ public class ModShellActivity extends Activity {
 
     private void renderLanWaitingMapList() {
         if (lanRoomMapListContainer == null || !lanIsHost) return;
+        lanWaitingFilteredMaps.clear();
+        String modeFilter = lanSettings.mode != null ? lanSettings.mode : "";
+        for (ModShellConfig.MapEntry m : cfg.maps) {
+            if (!lanWaitingMapFilter.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(lanWaitingMapFilter)) {
+                continue;
+            }
+            boolean modeOk = m.gameModes.isEmpty() || modeFilter.isEmpty()
+                    || "All Maps".equalsIgnoreCase(modeFilter);
+            if (!modeOk) {
+                for (String gm : m.gameModes) {
+                    if (gm.equalsIgnoreCase(modeFilter)) {
+                        modeOk = true;
+                        break;
+                    }
+                }
+            }
+            if (modeOk) lanWaitingFilteredMaps.add(m);
+        }
         lanRoomMapListContainer.removeAllViews();
-        int cap = Math.min(cfg.maps.size(), 120);
+        int cap = Math.min(lanWaitingFilteredMaps.size(), 120);
         for (int i = 0; i < cap; ++i) {
-            final ModShellConfig.MapEntry m = cfg.maps.get(i);
+            final ModShellConfig.MapEntry m = lanWaitingFilteredMaps.get(i);
             boolean isSel = m.key.equals(lanSettings.mapKey);
             TextView tv = new TextView(this);
             tv.setText("[" + m.maxPlayers + "] " + m.name);
@@ -2339,8 +2727,8 @@ public class ModShellActivity extends Activity {
             tv.setEllipsize(TextUtils.TruncateAt.END);
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
             tv.setPadding(dp(6), dp(5), dp(6), dp(5));
-            tv.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
-            tv.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+            tv.setTextColor(rgb(isSel ? accentColor() : cfg.labelColor, 255));
+            tv.setBackgroundColor(isSel ? rgb(accentColor(), 48) : Color.TRANSPARENT);
             tv.setOnClickListener(v -> {
                 playSfxDrop();
                 selectedMap = m;
@@ -2352,6 +2740,11 @@ public class ModShellActivity extends Activity {
                 if (lanManager != null) lanManager.updateHostState(lanSettings, lanSlots);
             });
             lanRoomMapListContainer.addView(tv);
+        }
+        if (cap == 0) {
+            TextView empty = smallLabel("No matching maps");
+            empty.setPadding(dp(4), dp(6), dp(4), dp(6));
+            lanRoomMapListContainer.addView(empty);
         }
     }
 
@@ -2402,7 +2795,7 @@ public class ModShellActivity extends Activity {
             } else if (lanIsHost) {
                 Spinner aiSp = styledSpinner(Arrays.asList(AI_DIFF_LABELS));
                 setPos(aiSp, sl.type == LanLobbyProtocol.SLOT_AI ? clampInt(sl.aiDiff, 1, 3) : 0);
-                aiSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                armSpinnerListener(aiSp, new AdapterView.OnItemSelectedListener() {
                     @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                         if (lanSuppressSync || lanManager == null) return;
                         if (pos == 0) {
@@ -2424,10 +2817,10 @@ public class ModShellActivity extends Activity {
                 row.addView(slotLbl, weightLp(0.28f, dp(28)));
             }
 
-            Spinner sideSp = styledSpinner(sideNames);
+            Spinner sideSp = factionSpinner(sideNames);
             setPos(sideSp, clampInt(sl.sidePos, 0, sideNames.size() - 1));
             sideSp.setEnabled(canEdit);
-            Spinner colSp = styledSpinner(colorNames);
+            Spinner colSp = colorSpinner(colorNames);
             setPos(colSp, clampInt(sl.colorPos, 0, colorNames.size() - 1));
             colSp.setEnabled(canEdit);
             Spinner stSp = styledSpinner(starts, true);
@@ -2443,6 +2836,13 @@ public class ModShellActivity extends Activity {
                         if (lanSuppressSync || lanManager == null) return;
                         int sd = pos(sideSp), cl = pos(colSp), st = pos(stSp), tm = pos(tmSp);
                         if (lanIsHost) {
+                            if (st > 0) {
+                                for (int k = 0; k < 8; ++k) {
+                                    if (k != slotIdx && lanSlots[k] != null && lanSlots[k].startPos == st) {
+                                        lanSlots[k].startPos = 0;
+                                    }
+                                }
+                            }
                             sl.sidePos = sd;
                             sl.colorPos = cl;
                             sl.startPos = st;
@@ -2454,10 +2854,10 @@ public class ModShellActivity extends Activity {
                     }
                     @Override public void onNothingSelected(AdapterView<?> p) {}
                 };
-                sideSp.setOnItemSelectedListener(onEdit);
-                colSp.setOnItemSelectedListener(onEdit);
-                stSp.setOnItemSelectedListener(onEdit);
-                tmSp.setOnItemSelectedListener(onEdit);
+                armSpinnerListener(sideSp, onEdit);
+                armSpinnerListener(colSp, onEdit);
+                armSpinnerListener(stSp, onEdit);
+                armSpinnerListener(tmSp, onEdit);
             }
 
             row.addView(sideSp, weightLp(0.24f, dp(28)));
@@ -2524,6 +2924,12 @@ public class ModShellActivity extends Activity {
                     req.aiDiff[s] = -1;
                 }
             }
+            for (Map.Entry<String, CheckBox> e : lanDynamicChecks.entrySet()) {
+                req.modOptions.put(e.getKey(), e.getValue().isChecked() ? "true" : "false");
+            }
+            for (Map.Entry<String, Spinner> e : lanDynamicDropdowns.entrySet()) {
+                req.modOptions.put(e.getKey(), String.valueOf(Math.max(0, e.getValue().getSelectedItemPosition())));
+            }
             File outDir = getExternalFilesDir(null);
             if (outDir == null) outDir = getFilesDir();
             if (!outDir.isDirectory()) outDir.mkdirs();
@@ -2535,7 +2941,8 @@ public class ModShellActivity extends Activity {
                 return;
             }
             playSfxLaunch();
-            launchEngine(launchFile.getAbsolutePath(), lanSettings.mode, "", null);
+            launchEngine(launchFile.getAbsolutePath(), lanSettings.mode,
+                    ModShellConfig.formatGameOptionsEnv(req.modOptions), null);
             return;
         }
 
@@ -2806,7 +3213,7 @@ public class ModShellActivity extends Activity {
 
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(dp(assigned >= 0 ? 2 : 1));
-                paint.setColor(assigned >= 0 ? 0xFFFFFFFF : rgb(cfg.windowBorderColor, 240));
+                paint.setColor(assigned >= 0 ? 0xFFFFFFFF : rgb(accentColor(), 240));
                 canvas.drawCircle(cx, cy, radius, paint);
 
                 double lum = (Color.red(fillColor) * 0.299 + Color.green(fillColor) * 0.587 + Color.blue(fillColor) * 0.114);
@@ -2932,7 +3339,7 @@ public class ModShellActivity extends Activity {
 
         TextView header = new TextView(this);
         header.setText(cfg.title + " \u2014 Options");
-        header.setTextColor(rgb(cfg.windowBorderColor, 255));
+        header.setTextColor(rgb(accentColor(), 255));
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setPadding(0, 0, 0, dp(8));
@@ -2943,7 +3350,7 @@ public class ModShellActivity extends Activity {
         outer.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // LEFT PANE: Audio & Display
+        // LEFT PANE: Theme, Audio, Display & Extension Layers
         LinearLayout leftPane = makeOptionPane();
         LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.5f);
         lpLeft.rightMargin = dp(8);
@@ -2954,7 +3361,23 @@ public class ModShellActivity extends Activity {
         leftScroll.addView(leftList);
         leftPane.addView(leftScroll, matchParent());
 
-        leftList.addView(sectionHeader("AUDIO & DISPLAY"));
+        leftList.addView(sectionHeader("THEME & AUDIO"));
+        List<String> accentNames = new ArrayList<>();
+        accentNames.add("Mod Default");
+        for (ModShellConfig.ColorEntry c : cfg.colors) accentNames.add(c.name);
+        int curAccentIdx = clampInt(prefs().getInt("shell_accent_idx", 0), 0, Math.max(0, accentNames.size() - 1));
+        Spinner spAccent = colorSpinner(accentNames);
+        setPos(spAccent, curAccentIdx);
+        LinearLayout accentRow = new LinearLayout(this);
+        accentRow.setOrientation(LinearLayout.HORIZONTAL);
+        accentRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams aRlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(32));
+        aRlp.bottomMargin = dp(3);
+        accentRow.addView(smallLabel("Accent Theme"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.46f));
+        accentRow.addView(spAccent, new LinearLayout.LayoutParams(0, dp(30), 0.54f));
+        leftList.addView(accentRow, aRlp);
+
         CheckBox cbMenuMusic = addOptionCheck(leftList, "Mod Menu Music", musicEnabled);
         cbMenuMusic.setOnCheckedChangeListener((b, chk) -> {
             musicEnabled = chk;
@@ -2971,6 +3394,8 @@ public class ModShellActivity extends Activity {
         SeekBar sbMusic = addLabeledSeekBar(leftList, "In-Game Music Volume", 100, initScore, "%");
         SeekBar sbSfx = addLabeledSeekBar(leftList, "In-Game SFX Volume", 100, initSfx, "%");
         SeekBar sbVoice = addLabeledSeekBar(leftList, "In-Game Voice Volume", 100, initVoice, "%");
+
+        leftList.addView(sectionHeader("DISPLAY & ENGINE"));
         SeekBar sbScroll = addLabeledSeekBar(leftList, "Scroll Speed", 6, initScroll, "");
         Spinner spDetail = addLabeledSpinner(leftList, "Detail Level", Arrays.asList("Low", "Medium", "High"), initDetail);
         CheckBox cbTooltips = addOptionCheck(leftList, "In-Game Tooltips", initTooltips);
@@ -2979,7 +3404,11 @@ public class ModShellActivity extends Activity {
         CheckBox cbVsync = addOptionCheck(leftList, "VSync", "on".equals(settings.get("enh_vsync")));
         CheckBox cbHdVeh = addOptionCheck(leftList, "HD Vehicles", "on".equals(settings.get("enh_hdvehicles")));
 
-        // RIGHT PANE: Controls & Shell
+        leftList.addView(sectionHeader("EXTENSION LAYERS"));
+        CheckBox cbPhobos = addOptionCheck(leftList, "Phobos Extension Layer", !"off".equals(settings.get("ext_phobos")));
+        CheckBox cbAres = addOptionCheck(leftList, "Ares Extension Layer", !"off".equals(settings.get("ext_ares")));
+
+        // RIGHT PANE: All Launcher Controls, Gestures & Quick Tools
         LinearLayout rightPane = makeOptionPane();
         body.addView(rightPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.5f));
         ScrollView rightScroll = new ScrollView(this);
@@ -3003,12 +3432,94 @@ public class ModShellActivity extends Activity {
         Spinner spTwo = addLabeledSpinner(rightList, "Two-Finger Tap",
                 Arrays.asList("Right Click", "Nothing"),
                 "none".equals(settings.get("enh_twofinger")) ? 1 : 0);
+        List<String> holdVals = Arrays.asList("450", "350", "600");
+        int holdIdx = Math.max(0, holdVals.indexOf(settings.getOrDefault("enh_holdms", "450")));
+        Spinner spHold = addLabeledSpinner(rightList, "Long-Press Time",
+                Arrays.asList("450 ms", "350 ms", "600 ms"), holdIdx);
+        List<String> dblVals = Arrays.asList("500", "300", "700");
+        int dblIdx = Math.max(0, dblVals.indexOf(settings.getOrDefault("enh_doubletapms", "500")));
+        Spinner spDbl = addLabeledSpinner(rightList, "Double-Tap Time",
+                Arrays.asList("500 ms", "300 ms", "700 ms"), dblIdx);
+        List<String> slopVals = Arrays.asList("10", "6", "16");
+        int slopIdx = Math.max(0, slopVals.indexOf(settings.getOrDefault("enh_touchslop", "10")));
+        Spinner spSlop = addLabeledSpinner(rightList, "Gesture Sensitivity",
+                Arrays.asList("Normal", "High", "Low"), slopIdx);
         CheckBox cbZoom = addOptionCheck(rightList, "Pinch Zoom", !"off".equals(settings.get("enh_zoomgestures")));
         CheckBox cbEdge = addOptionCheck(rightList, "Edge Scrolling", !"off".equals(settings.get("enh_edgescroll")));
         CheckBox cbTapAgain = addOptionCheck(rightList, "Tap Again to Deploy", !"off".equals(settings.get("enh_tapagain")));
         CheckBox cbDoubleTap = addOptionCheck(rightList, "Double-Tap Type Select", !"off".equals(settings.get("enh_doubletap")));
         CheckBox cbHaptics = addOptionCheck(rightList, "Haptics", "on".equals(settings.get("enh_haptics")));
         CheckBox cbPerf = addOptionCheck(rightList, "Performance Stats", "on".equals(settings.get("enh_perflog")));
+
+        rightList.addView(sectionHeader("QUICK TOOLS"));
+        LinearLayout toolsRow = new LinearLayout(this);
+        toolsRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView railBtn = smallButton("EDIT COMMAND RAIL", false, v -> {
+            playSfxButton();
+            try {
+                startActivity(new Intent(this, RailEditorActivity.class));
+            } catch (Throwable t) {
+                Toast.makeText(this, "Could not open rail editor: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+        LinearLayout.LayoutParams t1Lp = new LinearLayout.LayoutParams(0, dp(36), 1f);
+        t1Lp.rightMargin = dp(6);
+        toolsRow.addView(railBtn, t1Lp);
+        TextView diagBtn = smallButton("EXPORT DIAGNOSTICS", false, v -> {
+            playSfxButton();
+            File shared = Diagnostics.share(this, "ModShell export (" + cfg.title + ")", settingsFile);
+            if (shared == null) {
+                Toast.makeText(this, "Diagnostics could not be packaged.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        toolsRow.addView(diagBtn, new LinearLayout.LayoutParams(0, dp(36), 1f));
+        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        trLp.bottomMargin = dp(6);
+        rightList.addView(toolsRow, trLp);
+
+        TextView resetBtn = smallButton("RESET DEFAULTS", false, v -> {
+            playSfxButton();
+            new AlertDialog.Builder(this)
+                    .setTitle("Reset Options")
+                    .setMessage("Reset shell theme, controls, and engine options to defaults? Your selected game and mod will be kept.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Reset", (d, w) -> {
+                        prefs().edit()
+                                .putInt("shell_accent_idx", 0)
+                                .putBoolean("shell_music", true)
+                                .putBoolean("shell_sfx", true)
+                                .apply();
+                        invalidateFallbackIcons();
+                        musicEnabled = true;
+                        sfxEnabled = true;
+                        Map<String, String> cur = readKeyValues(settingsFile);
+                        cur.put("enh_controls", "mobile");
+                        cur.put("enh_modmenu", "shell");
+                        cur.put("enh_camspeed", "100");
+                        cur.put("enh_twofinger", "rightclick");
+                        cur.put("enh_holdms", "450");
+                        cur.put("enh_doubletapms", "500");
+                        cur.put("enh_touchslop", "10");
+                        cur.put("enh_zoomgestures", "on");
+                        cur.put("enh_edgescroll", "on");
+                        cur.put("enh_tapagain", "on");
+                        cur.put("enh_doubletap", "on");
+                        cur.put("enh_haptics", "off");
+                        cur.put("enh_perflog", "off");
+                        cur.put("enh_scaling", "sharp");
+                        cur.put("enh_vsync", "off");
+                        cur.put("enh_hdvehicles", "off");
+                        cur.put("ext_phobos", "on");
+                        cur.put("ext_ares", "on");
+                        writeKeyValues(settingsFile, cur);
+                        Toast.makeText(this, "Options reset to defaults", Toast.LENGTH_SHORT).show();
+                        showOptionsView();
+                    })
+                    .show();
+        });
+        rightList.addView(resetBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(34)));
 
         // Bottom Bar
         LinearLayout bottomBar = new LinearLayout(this);
@@ -3034,10 +3545,13 @@ public class ModShellActivity extends Activity {
 
         bottomBar.addView(smallButton("SAVE & APPLY", true, v -> {
             playSfxButton();
+            int newAccent = Math.max(0, Math.min(cfg.colors.size(), spAccent.getSelectedItemPosition()));
             prefs().edit()
+                    .putInt("shell_accent_idx", newAccent)
                     .putBoolean("shell_music", cbMenuMusic.isChecked())
                     .putBoolean("shell_sfx", cbMenuSfx.isChecked())
                     .apply();
+            invalidateFallbackIcons();
 
             Map<String, Map<String, String>> iniPatch = new LinkedHashMap<>();
             Map<String, String> snd = new LinkedHashMap<>();
@@ -3058,14 +3572,19 @@ public class ModShellActivity extends Activity {
             updated.put("enh_hdvehicles", cbHdVeh.isChecked() ? "on" : "off");
             updated.put("enh_controls", spProfile.getSelectedItemPosition() == 1 ? "classic" : "mobile");
             updated.put("enh_modmenu", spModMenu.getSelectedItemPosition() == 1 ? "classic" : "shell");
-            updated.put("enh_camspeed", camVals.get(Math.max(0, Math.min(camVals.size() - 1, spCam.getSelectedItemPosition()))));
+            updated.put("enh_camspeed", camVals.get(clampInt(spCam.getSelectedItemPosition(), 0, camVals.size() - 1)));
             updated.put("enh_twofinger", spTwo.getSelectedItemPosition() == 1 ? "none" : "rightclick");
+            updated.put("enh_holdms", holdVals.get(clampInt(spHold.getSelectedItemPosition(), 0, holdVals.size() - 1)));
+            updated.put("enh_doubletapms", dblVals.get(clampInt(spDbl.getSelectedItemPosition(), 0, dblVals.size() - 1)));
+            updated.put("enh_touchslop", slopVals.get(clampInt(spSlop.getSelectedItemPosition(), 0, slopVals.size() - 1)));
             updated.put("enh_zoomgestures", cbZoom.isChecked() ? "on" : "off");
             updated.put("enh_edgescroll", cbEdge.isChecked() ? "on" : "off");
             updated.put("enh_tapagain", cbTapAgain.isChecked() ? "on" : "off");
             updated.put("enh_doubletap", cbDoubleTap.isChecked() ? "on" : "off");
             updated.put("enh_haptics", cbHaptics.isChecked() ? "on" : "off");
             updated.put("enh_perflog", cbPerf.isChecked() ? "on" : "off");
+            updated.put("ext_phobos", cbPhobos.isChecked() ? "on" : "off");
+            updated.put("ext_ares", cbAres.isChecked() ? "on" : "off");
             writeKeyValues(settingsFile, updated);
 
             Toast.makeText(this, "Options saved", Toast.LENGTH_SHORT).show();
@@ -3087,7 +3606,7 @@ public class ModShellActivity extends Activity {
     private TextView sectionHeader(String text) {
         TextView hdr = new TextView(this);
         hdr.setText(text);
-        hdr.setTextColor(rgb(cfg.windowBorderColor, 235));
+        hdr.setTextColor(rgb(accentColor(), 235));
         hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         hdr.setTypeface(Typeface.DEFAULT_BOLD);
         hdr.setPadding(0, dp(2), 0, dp(6));
@@ -3119,7 +3638,7 @@ public class ModShellActivity extends Activity {
         TextView lbl = smallLabel(label);
         top.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView valTv = smallLabel(value + suffix);
-        valTv.setTextColor(rgb(cfg.windowBorderColor, 245));
+        valTv.setTextColor(rgb(accentColor(), 245));
         top.addView(valTv);
         wrap.addView(top);
 
@@ -3150,18 +3669,86 @@ public class ModShellActivity extends Activity {
         if (launchOverlay != null && root != null) {
             root.removeView(launchOverlay);
         }
-        LinearLayout overlay = new LinearLayout(this);
-        overlay.setOrientation(LinearLayout.VERTICAL);
-        overlay.setGravity(Gravity.CENTER);
-        overlay.setBackgroundColor(0xD8080A0E);
+        FrameLayout overlay = new FrameLayout(this);
         overlay.setClickable(true);
         overlay.setFocusable(true);
+        overlay.setBackgroundColor(0xFF06080C);
+
+        Bitmap bgBmp = (viewMode == ViewMode.LOBBY || viewMode == ViewMode.LAN_WAITING) && previewBmp != null && !previewBmp.isRecycled()
+                ? previewBmp
+                : (viewMode == ViewMode.CAMPAIGN && campaignBgBmp != null && !campaignBgBmp.isRecycled()
+                    ? campaignBgBmp
+                    : (lobbyBgBmp != null && !lobbyBgBmp.isRecycled() ? lobbyBgBmp : mainBgBmp));
+        if (bgBmp != null && !bgBmp.isRecycled()) {
+            ImageView bg = new ImageView(this);
+            bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bg.setImageBitmap(bgBmp);
+            overlay.addView(bg, matchParent());
+        }
+
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0xB805070B);
+        overlay.addView(scrim, matchParent());
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(28), dp(22), dp(28), dp(22));
+        card.setBackground(panelBg(232, 10, true));
+
+        if (logoBmp != null && !logoBmp.isRecycled()) {
+            ImageView lg = new ImageView(this);
+            lg.setAdjustViewBounds(true);
+            lg.setMaxHeight(dp(56));
+            lg.setMaxWidth(dp(220));
+            lg.setImageBitmap(logoBmp);
+            LinearLayout.LayoutParams lglp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lglp.bottomMargin = dp(10);
+            card.addView(lg, lglp);
+        } else {
+            Bitmap ic = fallbackMenuIcon(viewMode == ViewMode.CAMPAIGN ? "campaign"
+                    : (viewMode == ViewMode.LAN_WAITING || viewMode == ViewMode.LAN_LOBBY ? "lan" : "skirmish"), 40);
+            if (ic != null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageBitmap(ic);
+                LinearLayout.LayoutParams ivlp = new LinearLayout.LayoutParams(dp(40), dp(40));
+                ivlp.bottomMargin = dp(8);
+                card.addView(iv, ivlp);
+            }
+        }
+
+        if (cfg != null) {
+            TextView modTv = new TextView(this);
+            modTv.setText(cfg.title.toUpperCase(Locale.ROOT));
+            modTv.setTextColor(rgb(accentColor(), 245));
+            modTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            modTv.setTypeface(Typeface.DEFAULT_BOLD);
+            modTv.setPadding(0, 0, 0, dp(4));
+            card.addView(modTv);
+        }
+
         TextView tv = new TextView(this);
         tv.setText(message);
         tv.setTextColor(rgb(cfg != null ? cfg.labelColor : 0xF5F5EB, 255));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        overlay.addView(tv);
+        tv.setGravity(Gravity.CENTER);
+        card.addView(tv);
+
+        ProgressBar pb = new ProgressBar(this);
+        pb.setIndeterminate(true);
+        if (Build.VERSION.SDK_INT >= 21) {
+            pb.setIndeterminateTintList(ColorStateList.valueOf(rgb(accentColor(), 255)));
+        }
+        LinearLayout.LayoutParams pblp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        pblp.topMargin = dp(12);
+        card.addView(pb, pblp);
+
+        FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        overlay.addView(card, cLp);
+
         launchOverlay = overlay;
         root.addView(overlay, matchParent());
     }
@@ -3441,12 +4028,7 @@ public class ModShellActivity extends Activity {
         ivLp.rightMargin = dp(dropdown ? 8 : 4);
         iv.setLayoutParams(ivLp);
 
-        Bitmap bmp = null;
-        if (pos == 0) {
-            bmp = randomFlagBmp;
-        } else if (pos - 1 < sideFlagBmps.size()) {
-            bmp = sideFlagBmps.get(pos - 1);
-        }
+        Bitmap bmp = sideBadgeBitmap(pos);
         if (bmp != null) {
             iv.setImageBitmap(bmp);
             iv.setVisibility(View.VISIBLE);

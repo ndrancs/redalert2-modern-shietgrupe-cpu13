@@ -14,7 +14,12 @@
 #include "_palette.h"
 #include "_surface.h"
 #include "builtype.h"
+#include "building.h"
+#include "anim.h"
 #include "animtype.h"
+#include "house.h"
+#include "map.h"
+#include "mission.h"
 #include "ccfile.h"
 #include "convert.h"
 #include "data.h"
@@ -48,6 +53,8 @@ struct BuildingExtData {
     double buildup_time;
     double sell_time;
     bool is_passable;
+    char rubble_destroyed[32];
+    char rubble_anim[32];
 };
 
 struct AnimPalExtData {
@@ -176,6 +183,10 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
     double buildup_time = -1.0;
     double sell_time = -1.0;
     bool is_passable = false;
+    char rubble_destroyed[32];
+    char rubble_anim[32];
+    rubble_destroyed[0] = '\0';
+    rubble_anim[0] = '\0';
 
     // Match builtype.cpp:1275-1278 precedence: IniName overrides GraphicName if present.
     char const *fsec = NULL;
@@ -273,6 +284,24 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
                 interesting = true;
             }
         }
+        if (ini.Is_Present(sec, "Rubble.Destroyed")) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "Rubble.Destroyed", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_building::is_clear_token(buf)) {
+                strncpy(rubble_destroyed, buf, sizeof(rubble_destroyed) - 1);
+                rubble_destroyed[sizeof(rubble_destroyed) - 1] = '\0';
+                interesting = true;
+            }
+        }
+        if (ini.Is_Present(sec, "Rubble.Destroyed.Anim")) {
+            buf[0] = '\0';
+            ini.Get_String(sec, "Rubble.Destroyed.Anim", "", buf, sizeof(buf));
+            if (buf[0] && !yr_mod_building::is_clear_token(buf)) {
+                strncpy(rubble_anim, buf, sizeof(rubble_anim) - 1);
+                rubble_anim[sizeof(rubble_anim) - 1] = '\0';
+                interesting = true;
+            }
+        }
     }
 
     if (!interesting) return;
@@ -310,6 +339,54 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
     if (buildup_time >= 0.0) slot->buildup_time = buildup_time;
     if (sell_time >= 0.0) slot->sell_time = sell_time;
     if (is_passable) slot->is_passable = true;
+    if (rubble_destroyed[0]) {
+        strncpy(slot->rubble_destroyed, rubble_destroyed, sizeof(slot->rubble_destroyed) - 1);
+        slot->rubble_destroyed[sizeof(slot->rubble_destroyed) - 1] = '\0';
+    }
+    if (rubble_anim[0]) {
+        strncpy(slot->rubble_anim, rubble_anim, sizeof(slot->rubble_anim) - 1);
+        slot->rubble_anim[sizeof(slot->rubble_anim) - 1] = '\0';
+    }
+}
+
+void Yr_Mod_Building_On_Destroy(BuildingClass *bldg)
+{
+    if (!ra2port_mod_active() || !bldg || !bldg->Class || !bldg->House) return;
+    if (bldg->Get_Mission() == MISSION_DECONSTRUCTION || bldg->MissionQueue == MISSION_DECONSTRUCTION) return;
+    BuildingExtData *slot = get_bldg(bldg->Class, false);
+    if (!slot || !slot->rubble_destroyed[0]) return;
+
+    static bool s_rubble_busy = false;
+    if (s_rubble_busy) return;
+
+    BuildingTypeClass *rbt = NULL;
+    for (int i = 0; i < BuildingTypes.Count(); ++i) {
+        if (BuildingTypes[i] && stricmp(BuildingTypes[i]->Name(), slot->rubble_destroyed) == 0) {
+            rbt = BuildingTypes[i];
+            break;
+        }
+    }
+    if (!rbt) return;
+
+    Coord where = bldg->Center_Coord();
+    HouseClass *owner = bldg->House;
+    s_rubble_busy = true;
+    BuildingClass *rubble = new BuildingClass(rbt, owner);
+    if (rubble) {
+        if (rubble->Unlimbo(where, DIR_N)) {
+            rubble->QueueMission(MISSION_GUARD, false);
+            owner->IsRecalcNeeded = true;
+        } else {
+            delete rubble;
+        }
+    }
+    if (slot->rubble_anim[0]) {
+        int aidx = AnimTypeClass::From_Name(slot->rubble_anim);
+        if (aidx >= 0 && aidx < AnimTypes.Count() && AnimTypes[aidx]) {
+            new AnimClass(AnimTypes[aidx], where, 0, 1, ShapeFlags_Type(0x600), 0, false);
+        }
+    }
+    s_rubble_busy = false;
 }
 
 void Yr_Mod_Building_Post_Load(BuildingTypeClass *btype)

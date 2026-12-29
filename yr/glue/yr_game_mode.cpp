@@ -53,11 +53,121 @@ char const *Base_Name(char const *path)
     for (char const *p = path; *p; ++p) if (*p == '\\' || *p == '/') base = p + 1;
     return base;
 }
+
+void norm_map_key_gm(char const *in, char *out, size_t cap)
+{
+    if (!out || cap == 0) return;
+    out[0] = '\0';
+    if (!in) return;
+    size_t n = 0;
+    for (size_t i = 0; in[i] && n + 1 < cap; ++i) {
+        char c = in[i];
+        if (c == '\\') c = '/';
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+        out[n++] = c;
+    }
+    out[n] = '\0';
+    if (n >= 4 && strcmp(out + n - 4, ".map") == 0) out[n - 4] = '\0';
+}
+
+bool read_skirmish_target_map(char *out, size_t cap)
+{
+    out[0] = '\0';
+    char const *path = getenv("RA2_NATIVE_SKIRMISH_LAUNCH");
+    if (!path || !*path) return false;
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    char line[512];
+    bool found = false;
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        char *k = line;
+        char *v = eq + 1;
+        while (*k == ' ' || *k == '\t') ++k;
+        size_t kl = strlen(k);
+        while (kl > 0 && (k[kl - 1] == ' ' || k[kl - 1] == '\t' || k[kl - 1] == '\r' || k[kl - 1] == '\n')) k[--kl] = '\0';
+        if (stricmp(k, "map") == 0) {
+            while (*v == ' ' || *v == '\t') ++v;
+            size_t vl = strlen(v);
+            while (vl > 0 && (v[vl - 1] == ' ' || v[vl - 1] == '\t' || v[vl - 1] == '\r' || v[vl - 1] == '\n')) v[--vl] = '\0';
+            if (vl > 0) {
+                strncpy(out, v, cap - 1);
+                out[cap - 1] = '\0';
+                found = true;
+            }
+            break;
+        }
+    }
+    fclose(f);
+    return found;
+}
 }
 
 void Yr_Mod_Add_Maps(DynamicVectorClass<MultiMission *> &scenarios)
 {
     if (ra2port_mod_dir_c() == NULL) return;
+    // Fast-path: direct campaign launch does not need the multiplayer map list at all.
+    char const *camp_env = getenv("RA2_NATIVE_CAMPAIGN_LAUNCH");
+    if (camp_env && *camp_env) {
+        fprintf(stderr, "mod: direct campaign launch: skipping client multiplayer map scan\n");
+        return;
+    }
+    // Fast-path: direct skirmish launch only needs its target map instead of scanning 400+ .map headers.
+    char target_map[260];
+    bool has_target = read_skirmish_target_map(target_map, sizeof(target_map));
+    if (has_target) {
+        char want_norm[260], want_base[128];
+        norm_map_key_gm(target_map, want_norm, sizeof(want_norm));
+        norm_map_key_gm(Base_Name(target_map), want_base, sizeof(want_base));
+        char file[260], text[128];
+        int match_idx = -1, min_p = 2, max_p = 8;
+        int base_match = -1, b_min = 2, b_max = 8;
+        char b_file[260], b_text[128];
+        b_file[0] = b_text[0] = '\0';
+        for (int index = 0; ; ++index) {
+            int mn = 2, mx = 8;
+            if (!ra2port_mod_map(index, file, sizeof(file), text, sizeof(text), &mn, &mx)) break;
+            char cand_norm[260], cand_base[128];
+            norm_map_key_gm(file, cand_norm, sizeof(cand_norm));
+            if (strcmp(cand_norm, want_norm) == 0) {
+                match_idx = index; min_p = mn; max_p = mx;
+                break;
+            }
+            if (base_match < 0) {
+                norm_map_key_gm(Base_Name(file), cand_base, sizeof(cand_base));
+                if (cand_base[0] && strcmp(cand_base, want_base) == 0) {
+                    base_match = index; b_min = mn; b_max = mx;
+                    strncpy(b_file, file, sizeof(b_file) - 1); b_file[sizeof(b_file) - 1] = '\0';
+                    strncpy(b_text, text, sizeof(b_text) - 1); b_text[sizeof(b_text) - 1] = '\0';
+                }
+            }
+        }
+        if (match_idx >= 0 || base_match >= 0) {
+            char const *use_file = (match_idx >= 0) ? file : b_file;
+            char const *use_text = (match_idx >= 0) ? text : b_text;
+            int use_min = (match_idx >= 0) ? min_p : b_min;
+            int use_max = (match_idx >= 0) ? max_p : b_max;
+            for (int i = 0; i < scenarios.Count(); ++i) delete scenarios[i];
+            scenarios.Clear();
+            wchar_t description[64];
+            char digest[32] = "No Digest", modes[256] = "";
+            bool official = false;
+            int map_min = use_min, map_max = use_max;
+            description[0] = L'\0';
+            Read_Map_Header(use_file, description, digest, modes, &official, &map_min, &map_max);
+            if (use_text[0] != '\0') {
+                size_t n = 0;
+                for (; use_text[n] != '\0' && n + 1 < sizeof(description) / sizeof(description[0]); ++n)
+                    description[n] = (wchar_t)(unsigned char)use_text[n];
+                description[n] = L'\0';
+            }
+            scenarios.Add(new MultiMission(use_file, description, digest, official, modes, use_min, use_max));
+            fprintf(stderr, "mod: fast-path skirmish launch: loaded single map %s\n", use_file);
+            return;
+        }
+    }
     // A mod with a client maps list offers only the client's maps, as its client does: the game's own list (its
     // MISSIONSMD.PKT, .yro and .yrm maps, which such mods often leave pointing at maps they replaced) is dropped.
     {

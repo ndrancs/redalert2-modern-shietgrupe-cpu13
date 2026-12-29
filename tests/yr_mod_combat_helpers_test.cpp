@@ -118,6 +118,22 @@ int main()
 
     // Cloakable.Stages
     assert(effective_cloak_stages(3, 5) == 3);
+
+    // SelfHealing.CombatDelay / VeteranMax / EliteMax
+    assert(self_heal_delay_elapsed(100, -1, 50));
+    assert(self_heal_delay_elapsed(100, 99, 0));
+    assert(!self_heal_delay_elapsed(100, 60, 50));
+    assert(self_heal_delay_elapsed(110, 60, 50));
+    assert(self_heal_max_for_vet(0, 0.5, 0.75, 1.0) == 0.5);
+    assert(self_heal_max_for_vet(1, 0.5, 0.75, 1.0) == 0.75);
+    assert(self_heal_max_for_vet(2, 0.5, 0.75, 1.0) == 1.0);
+    assert(self_heal_max_for_vet(2, 0.5, -1.0, -1.0) == 0.5);
+
+    // IronCurtain.Modifier
+    assert(scale_iron_curtain_duration(450, 1.0) == 450);
+    assert(scale_iron_curtain_duration(450, 0.5) == 225);
+    assert(scale_iron_curtain_duration(450, 0.0) == 0);
+    assert(scale_iron_curtain_duration(100, -0.5) == 0);
     assert(effective_cloak_stages(0, 5) == 5);
     assert(effective_cloak_stages(-1, 5) == 5);
     assert(effective_cloak_stages(-1, 0) == 1);

@@ -167,7 +167,7 @@ public final class ModShellConfigTest {
                 writeText(new File(tmp3, "INI/SPMaps.ini"),
                         "[HDR]\nDescription=--- Act One ---\n"
                                 + "[SEP]\nDescription=------\n"
-                                + "[M1]\nScenario=M1.MAP\nSide=0\nSideName=Allies\nDescription=Mission 1\nLongDescription=Line A@Line B\n"
+                                + "[M1]\nScenario=M1.MAP\nSide=0\nSideName=Allies\nDescription=Mission 1\nLongDescription=Line A@Line B\nBuildOffAlly=no\n"
                                 + "[M2]\nScenario=M2.MAP\nEnabled=false\nDescription=Disabled Mission\n"
                                 + "[Battles]\n0=HDR\n1=SEP\n2=M1\n3=M2\n");
                 ModShellConfig cfg3 = ModShellConfig.load(tmp3, "CampMod");
@@ -177,8 +177,32 @@ public final class ModShellConfigTest {
                         && cfg3.campaigns.get(0).isHeader
                         && !cfg3.campaigns.get(1).isHeader
                         && cfg3.campaigns.get(1).scenario.equals("M1.MAP")
-                        && cfg3.campaigns.get(1).description.equals("Line A\nLine B"),
+                        && cfg3.campaigns.get(1).description.equals("Line A\nLine B")
+                        && !cfg3.campaigns.get(1).buildOffAlly,
                         "Campaign entries parsed cleanly: " + cfg3.campaigns.size());
+                ModShellConfig.CampaignLaunchRequest creq = new ModShellConfig.CampaignLaunchRequest();
+                creq.scenario = "M1.MAP";
+                creq.difficulty = 2;
+                creq.gameSpeed = 0;
+                creq.buildOffAlly = cfg3.campaigns.get(1).buildOffAlly;
+                String cini = ModShellConfig.formatCampaignLaunchIni(creq);
+                check(cini.contains("scenario=M1.MAP\n")
+                        && cini.contains("difficulty=2\n")
+                        && cini.contains("game_speed=0\n")
+                        && cini.contains("build_off_ally=0\n"),
+                        "formatCampaignLaunchIni mismatch: " + cini);
+                ModShellConfig.CampaignLaunchRequest creqClamp = new ModShellConfig.CampaignLaunchRequest();
+                creqClamp.scenario = "M2.MAP\nBAD";
+                creqClamp.difficulty = 9;
+                creqClamp.gameSpeed = -3;
+                creqClamp.buildOffAlly = true;
+                String ciniClamp = ModShellConfig.formatCampaignLaunchIni(creqClamp);
+                check(ciniClamp.contains("scenario=M2.MAP BAD\n")
+                        && ciniClamp.contains("difficulty=2\n")
+                        && ciniClamp.contains("game_speed=0\n")
+                        && ciniClamp.contains("build_off_ally=1\n")
+                        && !ciniClamp.contains("\nBAD"),
+                        "formatCampaignLaunchIni clamp/sanitize mismatch: " + ciniClamp);
             } finally {
                 deleteRec(tmp3);
             }

@@ -273,4 +273,29 @@ inline int tick_temp_cloak(int remaining)
     return remaining - 1;
 }
 
+// Ares SelfHealing.CombatDelay check: returns true if unit may heal on this frame.
+inline bool self_heal_delay_elapsed(int current_frame, int last_damaged_frame, int combat_delay)
+{
+    if (combat_delay <= 0 || last_damaged_frame < 0) return true;
+    return (static_cast<int64_t>(current_frame) - static_cast<int64_t>(last_damaged_frame)) >= combat_delay;
+}
+
+// Ares SelfHealing max cap selection based on veterancy level (0=rookie, 1=vet, 2=elite).
+inline double self_heal_max_for_vet(int vet_level, double base_max, double vet_max, double elite_max)
+{
+    if (vet_level >= 2 && elite_max >= 0.0) return elite_max;
+    if (vet_level >= 1 && vet_max >= 0.0) return vet_max;
+    return base_max;
+}
+
+// Ares IronCurtain.Modifier= scaling (clamped non-negative, 0 disables IC).
+inline int scale_iron_curtain_duration(int base_dur, double modifier)
+{
+    if (base_dur <= 0 || modifier <= 0.0) return 0;
+    double scaled = static_cast<double>(base_dur) * modifier;
+    if (scaled < 1.0) return 0;
+    if (scaled > static_cast<double>(INT_MAX)) return INT_MAX;
+    return static_cast<int>(scaled);
+}
+
 }  // namespace yr_mod_combat

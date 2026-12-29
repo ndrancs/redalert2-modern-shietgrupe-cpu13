@@ -38,6 +38,7 @@ import java.io.OutputStream;
 public class RA2Activity extends SDLActivity {
     static final String EXTRA_ANDROID_GAME = "ra2_android_game";
     static final String EXTRA_SKIRMISH_LAUNCH = "ra2_skirmish_launch";
+    static final String EXTRA_CAMPAIGN_LAUNCH = "ra2_campaign_launch";
     static final String EXTRA_GAME_MODE = "ra2_game_mode";
     static final String EXTRA_GAME_OPTIONS = "ra2_game_options";
     static final String EXTRA_MENU_ACTION = "ra2_menu_action";
@@ -130,6 +131,17 @@ public class RA2Activity extends SDLActivity {
             intent.removeExtra(EXTRA_SKIRMISH_LAUNCH);
         } else {
             setOrUnsetEnv("RA2_NATIVE_SKIRMISH_LAUNCH", null);
+        }
+        String campPath = intent != null ? intent.getStringExtra(EXTRA_CAMPAIGN_LAUNCH) : null;
+        if (campPath != null && !campPath.isEmpty()) {
+            if (new File(campPath).isFile()) {
+                setOrUnsetEnv("RA2_NATIVE_CAMPAIGN_LAUNCH", campPath);
+            } else {
+                setOrUnsetEnv("RA2_NATIVE_CAMPAIGN_LAUNCH", null);
+            }
+            intent.removeExtra(EXTRA_CAMPAIGN_LAUNCH);
+        } else {
+            setOrUnsetEnv("RA2_NATIVE_CAMPAIGN_LAUNCH", null);
         }
         setOrUnsetEnv("RA2_NATIVE_GAME_MODE",
                 intent != null ? intent.getStringExtra(EXTRA_GAME_MODE) : null);

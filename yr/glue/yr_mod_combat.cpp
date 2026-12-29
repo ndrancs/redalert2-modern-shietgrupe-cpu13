@@ -121,6 +121,48 @@ struct TypeCombatData {
     bool has_empty_reload_amount;
     int empty_reload_amount;
     bool no_manual_fire;
+    int chronoshift_allow;   // -1 unset (true), 0 false, 1 true
+    bool protected_driver;
+    int vehicle_thief_allow; // -1 unset (true), 0 false, 1 true
+    int self_heal_combat_delay;
+    double self_heal_vet_max;
+    double self_heal_elite_max;
+    double iron_curtain_mod;
+};
+
+struct LastDamageEntry {
+    TechnoClass const *techno;
+    int frame;
+};
+static const int kMaxLastDamage = 512;
+LastDamageEntry g_last_dmg[kMaxLastDamage];
+int g_last_dmg_cursor = 0;
+
+void note_techno_damaged(TechnoClass const *techno, int frame)
+{
+    if (!techno) return;
+    for (int i = 0; i < kMaxLastDamage; ++i) {
+        if (g_last_dmg[i].techno == techno) {
+            g_last_dmg[i].frame = frame;
+            return;
+        }
+    }
+    g_last_dmg[g_last_dmg_cursor].techno = techno;
+    g_last_dmg[g_last_dmg_cursor].frame = frame;
+    g_last_dmg_cursor = (g_last_dmg_cursor + 1) % kMaxLastDamage;
+}
+
+int get_techno_last_damaged(TechnoClass const *techno)
+{
+    if (!techno) return -1;
+    for (int i = 0; i < kMaxLastDamage; ++i) {
+        if (g_last_dmg[i].techno == techno) return g_last_dmg[i].frame;
+    }
+    return -1;
+}
+    bool has_empty_reload_amount;
+    int empty_reload_amount;
+    bool no_manual_fire;
 };
 
 double g_berserk_rof_mult = 0.5;
@@ -280,6 +322,13 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->has_empty_reload_amount = false;
     slot->empty_reload_amount = 1;
     slot->no_manual_fire = false;
+    slot->chronoshift_allow = -1;
+    slot->protected_driver = false;
+    slot->vehicle_thief_allow = -1;
+    slot->self_heal_combat_delay = 0;
+    slot->self_heal_vet_max = -1.0;
+    slot->self_heal_elite_max = -1.0;
+    slot->iron_curtain_mod = 1.0;
     return slot;
 }
 
@@ -635,6 +684,60 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             interesting = true;
         }
     }
+    int chrono_allow = -1;
+    if (yr_sec_has(sec_ptr, "Chronoshift.Allow")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Chronoshift.Allow", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { chrono_allow = b; interesting = true; }
+    }
+    bool prot_driver = false;
+    if (yr_sec_has(sec_ptr, "ProtectedDriver")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "ProtectedDriver", "", buf, sizeof(buf));
+        if (yr_mod_combat::parse_optional_bool(buf) == 1) {
+            prot_driver = true;
+            interesting = true;
+        }
+    }
+    int vthief_allow = -1;
+    if (yr_sec_has(sec_ptr, "VehicleThief.Allowed")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "VehicleThief.Allowed", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { vthief_allow = b; interesting = true; }
+    }
+    int sh_delay = 0;
+    if (yr_sec_has(sec_ptr, "SelfHealing.CombatDelay")) {
+        sh_delay = ini.Get_Int(sec, "SelfHealing.CombatDelay", 0);
+        if (sh_delay > 0) interesting = true;
+    }
+    double sh_vet_max = -1.0;
+    if (yr_sec_has(sec_ptr, "SelfHealing.VeteranMax")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SelfHealing.VeteranMax", "", buf, sizeof(buf));
+        sh_vet_max = ini.Get_Float(sec, "SelfHealing.VeteranMax", -1.0);
+        if (strchr(buf, '%') && sh_vet_max > 1.0) sh_vet_max *= 0.01;
+        if (sh_vet_max >= 0.0) interesting = true;
+    }
+    double sh_elite_max = -1.0;
+    if (yr_sec_has(sec_ptr, "SelfHealing.EliteMax")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SelfHealing.EliteMax", "", buf, sizeof(buf));
+        sh_elite_max = ini.Get_Float(sec, "SelfHealing.EliteMax", -1.0);
+        if (strchr(buf, '%') && sh_elite_max > 1.0) sh_elite_max *= 0.01;
+        if (sh_elite_max >= 0.0) interesting = true;
+    }
+    double ic_mod = 1.0;
+    bool has_ic_mod = false;
+    if (yr_sec_has(sec_ptr, "IronCurtain.Modifier")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "IronCurtain.Modifier", "", buf, sizeof(buf));
+        ic_mod = ini.Get_Float(sec, "IronCurtain.Modifier", 1.0);
+        if (strchr(buf, '%') && ic_mod > 1.0) ic_mod *= 0.01;
+        has_ic_mod = true;
+        interesting = true;
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -684,6 +787,13 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (has_reload_amt) { slot->has_reload_amount = true; slot->reload_amount = reload_amt; }
     if (has_empty_reload_amt) { slot->has_empty_reload_amount = true; slot->empty_reload_amount = empty_reload_amt; }
     if (no_manual_fire) { slot->no_manual_fire = true; }
+    if (chrono_allow >= 0) { slot->chronoshift_allow = chrono_allow; }
+    if (prot_driver) { slot->protected_driver = true; }
+    if (vthief_allow >= 0) { slot->vehicle_thief_allow = vthief_allow; }
+    if (sh_delay > 0) { slot->self_heal_combat_delay = sh_delay; }
+    if (sh_vet_max >= 0.0) { slot->self_heal_vet_max = sh_vet_max; }
+    if (sh_elite_max >= 0.0) { slot->self_heal_elite_max = sh_elite_max; }
+    if (has_ic_mod) { slot->iron_curtain_mod = ic_mod; }
 
     if (kind == 2 && yr_sec_has(sec_ptr, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -1200,11 +1310,15 @@ void Yr_Mod_Combat_Post_Hit(TechnoClass *target, WarheadTypeClass const *wh,
                             TechnoClass *source, int result_destroyed)
 {
     if (!ra2port_mod_active() || !target) return;
+    if (!result_destroyed) {
+        note_techno_damaged(target, Frame);
+    }
     if (wh && !result_destroyed && target->IsActive && !target->IsInLimbo && target->Strength > 0) {
         WarheadEMPData *whd = get_wh_emp(wh, false);
         if (whd && whd->kill_driver && target->Fetch_RTTI() == RTTI_UNIT) {
             TechnoTypeClass const *tt = target->Techno_Type_Class();
-            if (tt && !tt->Organic && !target->IsIronCurtained()) {
+            TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+            if (tt && !tt->Organic && !target->IsIronCurtained() && !(tc && tc->protected_driver)) {
                 for (int i = 0; i < Houses.Count(); ++i) {
                     if (Houses[i] && Houses[i]->Class && Houses[i]->Class->IsMultiplayPassive) {
                         target->Captured(Houses[i], false);
@@ -1322,11 +1436,18 @@ void Yr_Mod_Self_Heal_Tick(TechnoClass *techno)
         techno->IsCloakable = false;
     }
     if (tc->self_heal_amount > 0 && tc->self_heal_rate > 0.0) {
+        int last_dmg = get_techno_last_damaged(techno);
+        if (!yr_mod_combat::self_heal_delay_elapsed(Frame, last_dmg, tc->self_heal_combat_delay)) {
+            return;
+        }
         int interval = (int)(tc->self_heal_rate * (double)TICKS_PER_MINUTE);
         if (interval < 1) interval = 1;
         if (Frame % interval == 0) {
+            int vet_lvl = techno->Veterancy.IsElite() ? 2 : (techno->Veterancy.IsVeteran() ? 1 : 0);
+            double cap = yr_mod_combat::self_heal_max_for_vet(
+                vet_lvl, tc->self_heal_max, tc->self_heal_vet_max, tc->self_heal_elite_max);
             int next = yr_mod_combat::compute_self_heal(techno->Strength, tt->MaxStrength,
-                                                        tc->self_heal_amount, tc->self_heal_max);
+                                                        tc->self_heal_amount, cap);
             if (next > techno->Strength) {
                 techno->Strength = next;
             }
@@ -1394,6 +1515,33 @@ int Yr_Mod_Techno_No_Manual_Fire(TechnoTypeClass const *tt)
 void Yr_Mod_Combat_Clear_Temp_Cloak(void)
 {
     g_temp_cloak_count = 0;
+    memset(g_last_dmg, 0, sizeof(g_last_dmg));
+    g_last_dmg_cursor = 0;
+}
+
+int Yr_Mod_Chronoshift_Allowed(TechnoClass const *techno)
+{
+    if (!ra2port_mod_active() || !techno) return 1;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    return (tc && tc->chronoshift_allow == 0) ? 0 : 1;
+}
+
+int Yr_Mod_VehicleThief_Allowed(TechnoClass const *target)
+{
+    if (!ra2port_mod_active() || !target) return 1;
+    TechnoTypeClass const *tt = target->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    return (tc && tc->vehicle_thief_allow == 0) ? 0 : 1;
+}
+
+int Yr_Mod_IronCurtain_Duration(TechnoClass const *techno, int base_dur)
+{
+    if (!ra2port_mod_active() || !techno) return base_dur;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    TypeCombatData *tc = tt ? get_type_combat(tt, false) : NULL;
+    if (!tc) return base_dur;
+    return yr_mod_combat::scale_iron_curtain_duration(base_dur, tc->iron_curtain_mod);
 }
 
 void Yr_Mod_Techno_Clear_Temp_Cloak(TechnoClass const *techno)

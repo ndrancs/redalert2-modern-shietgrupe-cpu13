@@ -417,10 +417,18 @@ final class LanLobbyManager {
                     String[] f = LanLobbyProtocol.splitFields(line);
                     if (f.length >= 6) {
                         synchronized (this) {
+                            int newStart = parseInt(f[4], 0);
+                            if (newStart > 0) {
+                                for (int k = 0; k < 8; ++k) {
+                                    if (k != conn.slotIndex && roomSlots[k] != null && roomSlots[k].startPos == newStart) {
+                                        roomSlots[k].startPos = 0;
+                                    }
+                                }
+                            }
                             LanLobbyProtocol.RoomSlot sl = roomSlots[conn.slotIndex];
                             sl.sidePos = parseInt(f[2], 0);
                             sl.colorPos = parseInt(f[3], 0);
-                            sl.startPos = parseInt(f[4], 0);
+                            sl.startPos = newStart;
                             sl.teamPos = parseInt(f[5], 0);
                             notifyRoomStateAndBroadcast();
                         }
@@ -573,6 +581,13 @@ final class LanLobbyManager {
         if (!inRoom || mySlotIndex < 0) return;
         if (isHost) {
             synchronized (this) {
+                if (startPos > 0) {
+                    for (int k = 1; k < 8; ++k) {
+                        if (roomSlots[k] != null && roomSlots[k].startPos == startPos) {
+                            roomSlots[k].startPos = 0;
+                        }
+                    }
+                }
                 roomSlots[0].sidePos = sidePos;
                 roomSlots[0].colorPos = colorPos;
                 roomSlots[0].startPos = startPos;

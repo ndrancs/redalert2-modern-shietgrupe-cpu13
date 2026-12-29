@@ -163,16 +163,37 @@ final class ModShellConfig {
         final int side;           // -1 if unspecified
         final String sideName;
         final String description; // '@' converted to '\n'
+        final boolean buildOffAlly;
 
         CampaignEntry(boolean isHeader, String title, String scenario,
                       int side, String sideName, String description) {
+            this(isHeader, title, scenario, side, sideName, description, true);
+        }
+
+        CampaignEntry(boolean isHeader, String title, String scenario,
+                      int side, String sideName, String description, boolean buildOffAlly) {
             this.isHeader = isHeader;
             this.title = title;
             this.scenario = scenario;
             this.side = side;
             this.sideName = sideName;
             this.description = description;
+            this.buildOffAlly = buildOffAlly;
         }
+    }
+
+    static final class CampaignLaunchRequest {
+        String scenario = "";
+        int difficulty = 1; // 0=Easy, 1=Normal, 2=Hard
+        int gameSpeed = 1;  // 0..6
+        boolean buildOffAlly = true;
+    }
+
+    static String formatCampaignLaunchIni(CampaignLaunchRequest r) {
+        return "scenario=" + sanitizeLine(r.scenario) + "\n"
+                + "difficulty=" + Math.max(0, Math.min(2, r.difficulty)) + "\n"
+                + "game_speed=" + Math.max(0, Math.min(6, r.gameSpeed)) + "\n"
+                + "build_off_ally=" + (r.buildOffAlly ? 1 : 0) + "\n";
     }
 
     static final class LaunchRequest {
@@ -530,6 +551,8 @@ final class ModShellConfig {
         }
         if (battleFile == null) battleFile = findPathICase(modDir, "INI/BattleClient.ini");
         if (battleFile == null) battleFile = findPathICase(modDir, "INI/SPMaps.ini");
+        if (battleFile == null) battleFile = findPathICase(modDir, "INI/BattleYR.ini");
+        if (battleFile == null) battleFile = findPathICase(modDir, "INI/BattleRA2.ini");
         if (battleFile != null && battleFile.isFile()) {
             parseCampaigns(readIni(battleFile), campaigns);
         }
@@ -1196,8 +1219,11 @@ final class ModShellConfig {
             }
             String sideName = sec.get("SideName", "").trim();
             String longDesc = sec.get("LongDescription", "").replace('@', '\n').trim();
+            boolean buildOffAlly = !sec.get("BuildOffAlly", "yes").trim().equalsIgnoreCase("no")
+                    && !sec.get("BuildOffAlly", "yes").trim().equalsIgnoreCase("false")
+                    && !sec.get("BuildOffAlly", "yes").trim().equals("0");
             String title = desc.isEmpty() ? key : desc;
-            out.add(new CampaignEntry(false, title, scenario, side, sideName, longDesc));
+            out.add(new CampaignEntry(false, title, scenario, side, sideName, longDesc, buildOffAlly));
         }
     }
 

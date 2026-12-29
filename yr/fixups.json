@@ -4498,6 +4498,36 @@
       "old": "\t{ extern void Yr_Mod_Building_Clear(void); Yr_Mod_Building_Clear(); } { extern void Yr_Mod_Combat_Clear_Temp_Cloak(void); Yr_Mod_Combat_Clear_Temp_Cloak(); }",
       "new": "\t{ extern void Yr_Mod_Building_Clear(void); Yr_Mod_Building_Clear(); } { extern void Yr_Mod_Combat_Clear_Temp_Cloak(void); Yr_Mod_Combat_Clear_Temp_Cloak(); } { extern void Yr_Mod_SW_Reset_Match(void); Yr_Mod_SW_Reset_Match(); }",
       "why": "Wave 40 (B27): reset per-house SW.Shots counters on Clear_Scenario."
+    },
+    {
+      "file": "src/init.cpp",
+      "old": "\t\t{ extern int Yr_Mod_Try_Direct_Skirmish(void); extern int Yr_Mod_Initial_Menu_Selection(void); if (Yr_Mod_Try_Direct_Skirmish()) { process = false; } else { int _msel = Yr_Mod_Initial_Menu_Selection(); if (_msel != 0x12) selection = _msel; } }",
+      "new": "\t\t{ extern int Yr_Mod_Try_Direct_Skirmish(void); extern int Yr_Mod_Try_Direct_Campaign(void); extern int Yr_Mod_Initial_Menu_Selection(void); if (Yr_Mod_Try_Direct_Skirmish() || Yr_Mod_Try_Direct_Campaign()) { process = false; } else { int _msel = Yr_Mod_Initial_Menu_Selection(); if (_msel != 0x12) selection = _msel; } }",
+      "why": "Wave 41 (B28): support instant direct mod campaign launch from ModShellActivity without entering stock menus."
+    },
+    {
+      "file": "src/init.cpp",
+      "old": "\t\tif (Session.Type != GAME_NORMAL || Debug_ForceScenario || Session.Play) {\n\t\t\tif (!Start_Scenario(Scen->ScenarioName, true, CAMPAIGN_NONE)) {\n\t\t\t\tif (Debug_Map) {\n\t\t\t\t\tFUN_0078ABF0(false, L\"\");\n\t\t\t\t\treturn(false);\n\t\t\t\t} else {\n\t\t\t\t\tgoto restart;\n\t\t\t\t}\n\t\t\t}",
+      "new": "\t\textern int Yr_Mod_Direct_Campaign_Active(void);\n\t\textern int Yr_Mod_Is_Shell_Session(void);\n\t\tif (Session.Type != GAME_NORMAL || Debug_ForceScenario || Session.Play || Yr_Mod_Direct_Campaign_Active()) {\n\t\t\tif (!Start_Scenario(Scen->ScenarioName, true, CAMPAIGN_NONE)) {\n\t\t\t\tif (Debug_Map || Yr_Mod_Is_Shell_Session()) {\n\t\t\t\t\tFUN_0078ABF0(false, L\"\");\n\t\t\t\t\treturn(false);\n\t\t\t\t} else {\n\t\t\t\t\tgoto restart;\n\t\t\t\t}\n\t\t\t}",
+      "why": "Wave 41 (B28): launch direct mod campaign scenario via Scen->ScenarioName and return cleanly to Mod Shell instead of recursing to stock menu on failure."
+    },
+    {
+      "file": "src/super.cpp",
+      "old": "\t\t\t\t\t} else if (!foot->IsIronCurtained() && !foot->IsImmobilized && !foot->IsBeingWarpedOut() && !foot->IsWarpingIn() && !bunkered) {",
+      "new": "\t\t\t\t\t} else if (!foot->IsIronCurtained() && !foot->IsImmobilized && !foot->IsBeingWarpedOut() && !foot->IsWarpingIn() && !bunkered && ({ extern int Yr_Mod_Chronoshift_Allowed(TechnoClass const *); Yr_Mod_Chronoshift_Allowed(foot); })) {",
+      "why": "Wave 41 (B28): honor Ares Chronoshift.Allow=no in SUPER_CHRONO_WARP (used 1,033x in MO336, 413x in RotE)."
+    },
+    {
+      "file": "src/infantry.cpp",
+      "old": "\t\tif (Class->IsVehicleThief) {\n\t\t\ttechno = Get_Cell_Ptr()->Cell_Unit(IsOnBridge);\n\t\t\tif (techno == NULL) techno = Get_Cell_Ptr()->Cell_Aircraft(IsOnBridge);\n\t\t\tif (techno == NULL) techno = Get_Cell_Ptr()->Cell_Building();\n\t\t} else {",
+      "new": "\t\tif (Class->IsVehicleThief) {\n\t\t\ttechno = Get_Cell_Ptr()->Cell_Unit(IsOnBridge);\n\t\t\tif (techno == NULL) techno = Get_Cell_Ptr()->Cell_Aircraft(IsOnBridge);\n\t\t\tif (techno == NULL) techno = Get_Cell_Ptr()->Cell_Building();\n\t\t\t{ extern int Yr_Mod_VehicleThief_Allowed(TechnoClass const *); if (techno != NULL && !Yr_Mod_VehicleThief_Allowed(techno)) techno = NULL; }\n\t\t} else {",
+      "why": "Wave 41 (B28): honor Ares VehicleThief.Allowed=no when a vehicle thief selects a target."
+    },
+    {
+      "file": "src/building.cpp",
+      "old": "\t\t\t\t\tDo_Destruction(NULL, source, forced, offset);\n\t\t\t\t\tif (CountDown > 0) {\n\t\t\t\t\t\tDelete_Me();\n\t\t\t\t\t\tAfterDestruction();\n\t\t\t\t\t}",
+      "new": "\t\t\t\t\tDo_Destruction(NULL, source, forced, offset);\n\t\t\t\t\tif (CountDown > 0) {\n\t\t\t\t\t\textern void Yr_Mod_Building_On_Destroy(BuildingClass *);\n\t\t\t\t\t\tYr_Mod_Building_On_Destroy(this);\n\t\t\t\t\t\tDelete_Me();\n\t\t\t\t\t\tAfterDestruction();\n\t\t\t\t\t}",
+      "why": "Wave 41 (B28): spawn Ares Rubble.Destroyed= and Rubble.Destroyed.Anim= (e.g. GLA holes) when a building is destroyed."
     }
   ]
 }

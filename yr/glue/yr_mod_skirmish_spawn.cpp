@@ -124,6 +124,7 @@ int find_scenario_index(char const *wanted)
 // Single Player) ends the engine instead, so Android resumes the Mod Shell screen the
 // player came from. Engine data is reset at each engine start, so these reset too.
 int g_shell_session = 0;
+int g_direct_campaign_active = 0;
 int g_select_game_entries = 0;
 int g_mod_color_scheme_override[32];
 bool g_mod_color_scheme_init = false;
@@ -174,6 +175,125 @@ int Yr_Mod_Max_MP_Color_Index(void)
 int Yr_Mod_Is_Shell_Session(void)
 {
     return g_shell_session;
+}
+
+int Yr_Mod_Direct_Campaign_Active(void)
+{
+    return g_direct_campaign_active;
+}
+
+int Yr_Mod_Try_Direct_Campaign(void)
+{
+    static bool g_camp_launched_once = false;
+    if (g_camp_launched_once) return 0;
+
+    char const *path = getenv("RA2_NATIVE_CAMPAIGN_LAUNCH");
+    if (!path || !*path) return 0;
+
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "mod: direct campaign file missing: %s\n", path);
+        return 0;
+    }
+    g_camp_launched_once = true;
+
+    char scenario[260];
+    scenario[0] = '\0';
+    int difficulty = 1;    // 0=Easy, 1=Normal, 2=Hard
+    int game_speed = 1;
+    int build_off_ally = 1;
+
+    char line[512];
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        char *k = line;
+        char *v = eq + 1;
+        trim_inplace(k);
+        trim_inplace(v);
+        if (!k[0] || k[0] == ';' || k[0] == '#' || k[0] == '[') continue;
+        if (streq_icase(k, "scenario")) {
+            strncpy(scenario, v, sizeof(scenario) - 1);
+            scenario[sizeof(scenario) - 1] = '\0';
+        } else if (streq_icase(k, "difficulty")) {
+            difficulty = atoi(v);
+        } else if (streq_icase(k, "game_speed")) {
+            game_speed = atoi(v);
+        } else if (streq_icase(k, "build_off_ally")) {
+            build_off_ally = atoi(v);
+        }
+    }
+    fclose(f);
+    unsetenv("RA2_NATIVE_CAMPAIGN_LAUNCH");
+
+    if (!scenario[0]) {
+        fprintf(stderr, "mod: direct campaign file has empty scenario\n");
+        return 0;
+    }
+    if (difficulty < 0) difficulty = 0;
+    if (difficulty > 2) difficulty = 2;
+    if (game_speed < 0) game_speed = 0;
+    if (game_speed > 6) game_speed = 6;
+
+    // Resolve scenario file through CCFileClass (loose file, Maps/, or inside MIX).
+    char resolved[260];
+    resolved[0] = '\0';
+    char cand[260];
+    char const *base = basename_slash(scenario);
+    char const *tries[6];
+    char buf_ext[260], buf_maps[260], buf_maps_ext[260], buf_base_ext[260];
+    snprintf(buf_ext, sizeof(buf_ext), "%s.MAP", scenario);
+    snprintf(buf_maps, sizeof(buf_maps), "Maps/%s", scenario);
+    snprintf(buf_maps_ext, sizeof(buf_maps_ext), "Maps/%s.MAP", scenario);
+    snprintf(buf_base_ext, sizeof(buf_base_ext), "%s.MAP", base);
+    tries[0] = scenario;
+    tries[1] = buf_ext;
+    tries[2] = buf_maps;
+    tries[3] = buf_maps_ext;
+    tries[4] = base;
+    tries[5] = buf_base_ext;
+    for (int i = 0; i < 6; ++i) {
+        if (!tries[i] || !*tries[i]) continue;
+        CCFileClass probe(tries[i]);
+        if (probe.Is_Available()) {
+            strncpy(resolved, tries[i], sizeof(resolved) - 1);
+            resolved[sizeof(resolved) - 1] = '\0';
+            break;
+        }
+    }
+    if (!resolved[0]) {
+        // Still pass original name so Start_Scenario reports exact missing mission error.
+        strncpy(cand, scenario, sizeof(cand) - 1);
+        cand[sizeof(cand) - 1] = '\0';
+        strncpy(resolved, cand, sizeof(resolved) - 1);
+        resolved[sizeof(resolved) - 1] = '\0';
+    }
+
+    Session.Type = GAME_NORMAL;
+    Session.Play = false;
+    Session.LoadGame = false;
+    Session.Options.BuildOffAlly = (build_off_ally != 0);
+    Options.GameSpeed = game_speed;
+    Scen->Campaign = CAMPAIGN_NONE;
+    if (difficulty == 0) {
+        Scen->Difficulty = DIFF_EASY;
+        Scen->CDifficulty = DIFF_HARD;
+    } else if (difficulty == 2) {
+        Scen->Difficulty = DIFF_HARD;
+        Scen->CDifficulty = DIFF_EASY;
+    } else {
+        Scen->Difficulty = DIFF_NORMAL;
+        Scen->CDifficulty = DIFF_NORMAL;
+    }
+    strncpy(Scen->ScenarioName, resolved, sizeof(Scen->ScenarioName) - 1);
+    Scen->ScenarioName[sizeof(Scen->ScenarioName) - 1] = '\0';
+
+    g_direct_campaign_active = 1;
+    if (shell_return_enabled()) g_shell_session = 1;
+    fprintf(stderr, "mod: direct campaign launch -> %s (diff=%d, speed=%d, ally=%d)\n",
+            Scen->ScenarioName, difficulty, game_speed, build_off_ally);
+    return 1;
 }
 
 int Yr_Mod_Try_Direct_Skirmish(void)
