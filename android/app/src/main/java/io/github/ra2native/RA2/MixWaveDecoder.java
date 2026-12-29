@@ -116,6 +116,22 @@ final class MixWaveDecoder {
         return (int) (crc.getValue() & 0xFFFFFFFFL);
     }
 
+    /** Classic C&C1/RA1 rotating MIX filename hash (used by older 6-byte MIX archives). */
+    static int mixIdOld(String filename) {
+        if (filename == null || filename.isEmpty()) return 0;
+        String upper = filename.toUpperCase(Locale.ROOT);
+        byte[] s = upper.getBytes(StandardCharsets.US_ASCII);
+        int id = 0;
+        for (int i = 0; i < s.length; i += 4) {
+            int a = 0;
+            for (int j = 0; j < 4 && i + j < s.length; ++j) {
+                a |= (s[i + j] & 0xFF) << (j * 8);
+            }
+            id = Integer.rotateLeft(id, 1) + a;
+        }
+        return id;
+    }
+
     private static final class MixIndex {
         final long bodyOffset;
         final int[] ids;
@@ -174,10 +190,11 @@ final class MixWaveDecoder {
     static MixEntry findInMix(File mixFile, String entryName) {
         MixIndex idx = readMixIndex(mixFile);
         if (idx == null) return null;
-        int want = mixIdTs(entryName);
+        int wantTs = mixIdTs(entryName);
+        int wantOld = mixIdOld(entryName);
         long fileLen = mixFile.length();
         for (int i = 0; i < idx.ids.length; ++i) {
-            if (idx.ids[i] == want) {
+            if (idx.ids[i] == wantTs || idx.ids[i] == wantOld) {
                 long off = idx.bodyOffset + idx.offsets[i];
                 int sz = idx.sizes[i];
                 if (sz > 0 && off >= 0 && off + sz <= fileLen) {
@@ -368,6 +385,28 @@ final class MixWaveDecoder {
         for (File mix : themeMixes) {
             MixEntry first = findFirstWavInMix(mix);
             if (first != null) return first;
+        }
+        // Secondary fallback: sibling base Game/ folder if theme*.mix is not inside the mod folder.
+        File parent = modDir.getParentFile();
+        if (parent != null) {
+            File gameDir = new File(parent, "Game");
+            if (gameDir.isDirectory() && !gameDir.equals(modDir)) {
+                File[] gTop = gameDir.listFiles();
+                if (gTop != null) {
+                    List<File> gTheme = new ArrayList<>();
+                    for (File f : gTop) {
+                        if (f.isFile() && f.length() >= 16 && f.getName().toLowerCase(Locale.ROOT).startsWith("theme")
+                                && f.getName().toLowerCase(Locale.ROOT).endsWith(".mix")) {
+                            gTheme.add(f);
+                        }
+                    }
+                    gTheme.sort(desc);
+                    for (File mix : gTheme) {
+                        MixEntry first = findFirstWavInMix(mix);
+                        if (first != null) return first;
+                    }
+                }
+            }
         }
         return null;
     }

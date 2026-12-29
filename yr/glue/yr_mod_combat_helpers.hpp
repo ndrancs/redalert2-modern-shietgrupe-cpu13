@@ -247,6 +247,21 @@ inline int select_no_ammo_weapon(int ammo, int no_ammo_amount, int no_ammo_weapo
     return -1;
 }
 
+// Ares [Weapon] Ammo= cost (default 1 when unset or negative).
+inline int weapon_ammo_cost(int explicit_cost)
+{
+    return explicit_cost >= 0 ? explicit_cost : 1;
+}
+
+// Allows firing a weapon when unit Ammo == 0 if the weapon costs 0 ammo
+// or matches the unit's NoAmmoWeapon index (e.g. dual-weapon upgrades).
+inline bool can_fire_at_zero_ammo(int ammo, int weapon_index, int no_ammo_weapon, int ammo_cost)
+{
+    if (ammo != 0) return true;
+    if (ammo_cost == 0) return true;
+    return no_ammo_weapon >= 0 && no_ammo_weapon == weapon_index;
+}
+
 // Ares SelfHealing helper: clamps healed HP to [strength, floor(max_strength * cap_fraction)].
 inline int compute_self_heal(int strength, int max_strength, int amount, double cap_fraction)
 {

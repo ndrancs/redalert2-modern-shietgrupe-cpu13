@@ -4,6 +4,7 @@ package io.github.ra2native.RA2;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.util.Log;
 
 import java.io.RandomAccessFile;
 
@@ -151,8 +152,9 @@ final class MixWaveMusicPlayer {
                     at.write(pcmBuf, 0, samples);
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
             // Best-effort soundtrack streaming; never crash the shell.
+            Log.w("MixWaveMusic", "menu music playback failed for " + entry.trackName + ": " + t.getMessage());
         } finally {
             if (raf != null) {
                 try {

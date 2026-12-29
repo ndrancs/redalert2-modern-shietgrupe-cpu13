@@ -12,6 +12,7 @@
 #include "unittype.h"
 #include "infatype.h"
 #include "airctype.h"
+#include "techtype.h"
 #include "building.h"
 #include "house.h"
 #include "houstype.h"
@@ -57,6 +58,51 @@ struct PrereqGroup {
 
 PrereqGroup g_groups[kMaxGroups];
 int g_group_count = 0;
+
+static const int kMaxNegPrereqTypes = 4096;
+static const int kNegPrereqHashMask = 8191;
+static const int kMaxNegTokens = 16;
+
+struct NegPrereqEntry {
+    TechnoTypeClass const *type;
+    char names[kMaxNegTokens][32];
+    int raw_count;
+    bool resolved;
+    int entries[kMaxNegTokens];   // >= 0 building heap id, < 0 prereq group id
+    int entry_count;
+    AltEntry alts[kMaxNegTokens];
+    int alt_count;
+};
+
+NegPrereqEntry g_neg_prereq[kMaxNegPrereqTypes];
+int g_neg_prereq_hash[kNegPrereqHashMask + 1];  // 1-based index into g_neg_prereq, 0 = empty
+int g_neg_prereq_count = 0;
+
+static inline unsigned prereq_ptr_hash(void const *p)
+{
+    uintptr_t v = (uintptr_t)p;
+    v ^= v >> 16;
+    return (unsigned)((v >> 4) * 2654435761u);
+}
+
+NegPrereqEntry *find_neg_prereq(TechnoTypeClass const *type, bool create)
+{
+    if (!type) return NULL;
+    if (!create && g_neg_prereq_count == 0) return NULL;
+    unsigned idx = prereq_ptr_hash(type) & kNegPrereqHashMask;
+    while (g_neg_prereq_hash[idx] != 0) {
+        int slot_i = g_neg_prereq_hash[idx] - 1;
+        if (g_neg_prereq[slot_i].type == type) return &g_neg_prereq[slot_i];
+        idx = (idx + 1u) & kNegPrereqHashMask;
+    }
+    if (!create || g_neg_prereq_count >= kMaxNegPrereqTypes) return NULL;
+    int slot_i = g_neg_prereq_count++;
+    g_neg_prereq_hash[idx] = slot_i + 1;
+    NegPrereqEntry *e = &g_neg_prereq[slot_i];
+    memset(e, 0, sizeof(*e));
+    e->type = type;
+    return e;
+}
 
 void init_builtins()
 {
@@ -223,7 +269,87 @@ bool house_owns_building_or_upgrade(HouseClass const *house, int bindex)
 void Yr_Mod_Prereq_Reset()
 {
     g_group_count = 0;
+    g_neg_prereq_count = 0;
+    memset(g_neg_prereq_hash, 0, sizeof(g_neg_prereq_hash));
     init_builtins();
+}
+
+void Yr_Mod_Prereq_Read_Techno(TechnoTypeClass const *type, CCINIClass const &ini)
+{
+    if (!ra2port_mod_active() || !type) return;
+    char const *sec = type->Name();
+    if (!sec || !*sec || !ini.Is_Present(sec, "Prerequisite.Negative")) return;
+    char buf[512];
+    buf[0] = '\0';
+    ini.Get_String(sec, "Prerequisite.Negative", "", buf, sizeof(buf));
+    if (!buf[0]) return;
+    char tokens[kMaxNegTokens][48];
+    int n = yr_mod_prereq::split_comma_tokens(buf, tokens, kMaxNegTokens);
+    if (n <= 0) return;
+    NegPrereqEntry *e = find_neg_prereq(type, true);
+    if (!e) return;
+    e->raw_count = 0;
+    e->resolved = false;
+    e->entry_count = 0;
+    e->alt_count = 0;
+    for (int i = 0; i < n && e->raw_count < kMaxNegTokens; ++i) {
+        if (!tokens[i][0]) continue;
+        strncpy(e->names[e->raw_count], tokens[i], 31);
+        e->names[e->raw_count][31] = '\0';
+        ++e->raw_count;
+    }
+}
+
+int Yr_Mod_Prereq_Is_Negative_Blocked(HouseClass const *house, TechnoTypeClass const *type)
+{
+    if (!ra2port_mod_active() || !house || !type || g_neg_prereq_count == 0) return 0;
+    NegPrereqEntry *e = find_neg_prereq(type, false);
+    if (!e || e->raw_count <= 0) return 0;
+    if (!e->resolved) {
+        e->entry_count = 0;
+        e->alt_count = 0;
+        for (int i = 0; i < e->raw_count; ++i) {
+            char const *tok = e->names[i];
+            int grp = Yr_Mod_Prereq_Resolve_Any_Group(tok);
+            if (grp < 0) {
+                if (e->entry_count < kMaxNegTokens) e->entries[e->entry_count++] = grp;
+                continue;
+            }
+            int bid = resolve_building_id(tok);
+            if (bid >= 0) {
+                if (e->entry_count < kMaxNegTokens) e->entries[e->entry_count++] = bid;
+                continue;
+            }
+            AltEntry alt = resolve_alt(tok);
+            if (alt.kind != ALT_NONE && alt.heap_id >= 0 && e->alt_count < kMaxNegTokens) {
+                e->alts[e->alt_count++] = alt;
+            }
+        }
+        e->resolved = true;
+    }
+    for (int i = 0; i < e->entry_count; ++i) {
+        if (Yr_Mod_Prereq_House_Has_Entry(house, e->entries[i])) return 1;
+    }
+    for (int i = 0; i < e->alt_count; ++i) {
+        AltEntry const &alt = e->alts[i];
+        switch (alt.kind) {
+        case ALT_BUILDING:
+            if (house_owns_building_or_upgrade(house, alt.heap_id)) return 1;
+            break;
+        case ALT_UNIT:
+            if (house->AUQuantity.Value(alt.heap_id) > 0) return 1;
+            break;
+        case ALT_INFANTRY:
+            if (house->AIQuantity.Value(alt.heap_id) > 0) return 1;
+            break;
+        case ALT_AIRCRAFT:
+            if (house->AAQuantity.Value(alt.heap_id) > 0) return 1;
+            break;
+        default:
+            break;
+        }
+    }
+    return 0;
 }
 
 void Yr_Mod_Prereq_Read_INI(CCINIClass const &ini)

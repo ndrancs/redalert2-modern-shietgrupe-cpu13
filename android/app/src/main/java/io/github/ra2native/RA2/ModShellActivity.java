@@ -4322,9 +4322,8 @@ public class ModShellActivity extends Activity {
 
     private void startMenuMusic() {
         if (!musicEnabled || cfg == null) return;
-        boolean hasPlayableFile = cfg.menuMusic != null
-                && !cfg.menuMusic.getName().toLowerCase(Locale.ROOT).endsWith(".wma");
-        if (!hasPlayableFile) {
+        boolean hasFile = cfg.menuMusic != null && cfg.menuMusic.isFile();
+        if (!hasFile) {
             startMixMenuMusic();
             return;
         }

@@ -35,6 +35,7 @@
 #include "vox.h"
 #include "super.h"
 #include "suprtype.h"
+#include "weapon.h"
 #include "yr_mod_combat_helpers.hpp"
 
 #include <stdio.h>
@@ -205,6 +206,17 @@ struct BuildingSpyData {
 static const int kMaxSpyBuildings = 256;
 BuildingSpyData g_spy[kMaxSpyBuildings];
 int g_spy_count = 0;
+
+struct WeaponAmmoEntry {
+    WeaponTypeClass const *weapon;
+    int ammo_cost;
+};
+
+static const int kMaxWeaponAmmo = 2048;
+static const int kWeaponAmmoHashMask = 4095;
+WeaponAmmoEntry g_weapon_ammo[kMaxWeaponAmmo];
+int g_weapon_ammo_hash[kWeaponAmmoHashMask + 1];  // 1-based index into g_weapon_ammo, 0 = empty
+int g_weapon_ammo_count = 0;
 
 BuildingSpyData *get_spy(BuildingTypeClass const *bt, bool create)
 {
@@ -993,6 +1005,8 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
     g_type_combat_count = 0;
     memset(g_type_combat_hash, 0, sizeof(g_type_combat_hash));
     memset(g_last_dmg_hash, 0, sizeof(g_last_dmg_hash));
+    g_weapon_ammo_count = 0;
+    memset(g_weapon_ammo_hash, 0, sizeof(g_weapon_ammo_hash));
     g_spy_count = 0;
     g_has_cloak_height = false;
     g_cloak_height = 0;
@@ -1395,6 +1409,65 @@ int Yr_Mod_No_Ammo_Weapon(TechnoClass const *techno)
     TypeCombatData *tc = get_type_combat(tt, false);
     if (!tc) return -1;
     return yr_mod_combat::select_no_ammo_weapon(techno->Ammo, tc->no_ammo_amount, tc->no_ammo_weapon);
+}
+
+void Yr_Mod_Weapon_Read_INI(WeaponTypeClass const *weapon, CCINIClass const &ini)
+{
+    if (!ra2port_mod_active() || !weapon) return;
+    char const *sec = weapon->Name();
+    if (!sec || !*sec || !ini.Is_Present(sec, "Ammo")) return;
+    int cost = yr_mod_combat::weapon_ammo_cost(ini.Get_Int(sec, "Ammo", 1));
+    uint32_t idx = ptr_hash(weapon) & kWeaponAmmoHashMask;
+    while (g_weapon_ammo_hash[idx] != 0) {
+        int slot_i = g_weapon_ammo_hash[idx] - 1;
+        if (g_weapon_ammo[slot_i].weapon == weapon) {
+            g_weapon_ammo[slot_i].ammo_cost = cost;
+            return;
+        }
+        idx = (idx + 1u) & kWeaponAmmoHashMask;
+    }
+    if (g_weapon_ammo_count >= kMaxWeaponAmmo) return;
+    int slot_i = g_weapon_ammo_count++;
+    g_weapon_ammo_hash[idx] = slot_i + 1;
+    g_weapon_ammo[slot_i].weapon = weapon;
+    g_weapon_ammo[slot_i].ammo_cost = cost;
+}
+
+int Yr_Mod_Weapon_Ammo_Cost(WeaponTypeClass const *weapon)
+{
+    if (!ra2port_mod_active() || !weapon || g_weapon_ammo_count == 0) return 1;
+    uint32_t idx = ptr_hash(weapon) & kWeaponAmmoHashMask;
+    while (g_weapon_ammo_hash[idx] != 0) {
+        int slot_i = g_weapon_ammo_hash[idx] - 1;
+        if (g_weapon_ammo[slot_i].weapon == weapon) {
+            return g_weapon_ammo[slot_i].ammo_cost;
+        }
+        idx = (idx + 1u) & kWeaponAmmoHashMask;
+    }
+    return 1;
+}
+
+int Yr_Mod_Can_Fire_Zero_Ammo(TechnoClass const *techno, int weapon_index, WeaponTypeClass const *weapon)
+{
+    if (!ra2port_mod_active() || !techno) return 0;
+    return yr_mod_combat::can_fire_at_zero_ammo(
+        techno->Ammo,
+        weapon_index,
+        Yr_Mod_No_Ammo_Weapon(techno),
+        Yr_Mod_Weapon_Ammo_Cost(weapon)) ? 1 : 0;
+}
+
+void Yr_Mod_Weapon_Consume_Ammo(TechnoClass *techno, WeaponTypeClass const *weapon)
+{
+    if (!techno) return;
+    if (!ra2port_mod_active()) {
+        techno->Reduce_Ammunition();
+        return;
+    }
+    int cost = Yr_Mod_Weapon_Ammo_Cost(weapon);
+    for (int i = 0; i < cost; ++i) {
+        techno->Reduce_Ammunition();
+    }
 }
 
 int Yr_Mod_Berserk_ROF(TechnoClass const *techno, int rof)

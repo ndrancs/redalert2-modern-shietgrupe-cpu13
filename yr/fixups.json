@@ -2737,7 +2737,7 @@
     {
       "file": "src/house.cpp",
       "old": "\t\tif (ttype->IsUnbuildable) return(0);",
-      "new": "\t\tif (ttype->IsUnbuildable) return(0);\n\t\t{ extern int YR_Ext_House_Negative_Prerequisites(HouseClass const *, TechnoTypeClass const *); if (YR_Ext_House_Negative_Prerequisites(this, ttype) > 0) return(0); }\n\t\t{ extern int YR_Ext_House_Required_Theater(TechnoTypeClass const *); if (YR_Ext_House_Required_Theater(ttype) == 0) return(0); }",
+      "new": "\t\tif (ttype->IsUnbuildable) return(0);\n\t\t{ extern int Yr_Mod_Prereq_Is_Negative_Blocked(HouseClass const *, TechnoTypeClass const *); if (Yr_Mod_Prereq_Is_Negative_Blocked(this, ttype)) return(0); }\n\t\t{ extern int YR_Ext_House_Negative_Prerequisites(HouseClass const *, TechnoTypeClass const *); if (YR_Ext_House_Negative_Prerequisites(this, ttype) > 0) return(0); }\n\t\t{ extern int YR_Ext_House_Required_Theater(TechnoTypeClass const *); if (YR_Ext_House_Required_Theater(ttype) == 0) return(0); }",
       "why": "Implement Ares-documented Prerequisite.Negative= and Prerequisite.RequiredTheaters= from the official prerequisite specification (https://ares-developers.github.io/Ares-docs/new/prerequisites.html). Evaluate both before the engine's PrerequisiteOverride path so an override cannot bypass either restriction. Resolve ownership and the active scenario theater through verified engine APIs and host side tables; unsupported values are logged and masked. No Ares code or headers are used and no saved class layout changes."
     },
     {
@@ -4678,6 +4678,36 @@
       "old": "\t\t\t\tif (super->CanFire()) {\n\t\t\t\t\tif (PlayerPtr->SuperWeapon[spc]->Class->Action == ACTION_NONE) {\n\t\t\t\t\t\tCell cell;\n\t\t\t\t\t\tcell.X = 0;\n\t\t\t\t\t\tcell.Y = 0;\n\t\t\t\t\t\tOutList.Add(EventClass(\n\t\t\t\t\t\t\tPlayerPtr->HeapID, EventClass::SPECIAL_PLACE,\n\t\t\t\t\t\t\tPlayerPtr->SuperWeapon[spc]->Class->HeapID, cell));\n\t\t\t\t\t} else {",
       "new": "\t\t\t\tif (super->CanFire()) {\n\t\t\t\t\textern int Yr_Mod_SW_Fire_Immediate_Cell(SuperClass const *, Cell *);\n\t\t\t\t\tCell yr_imm_cell(0, 0);\n\t\t\t\t\tif (PlayerPtr->SuperWeapon[spc]->Class->Action == ACTION_NONE || Yr_Mod_SW_Fire_Immediate_Cell(super, &yr_imm_cell)) {\n\t\t\t\t\t\tOutList.Add(EventClass(\n\t\t\t\t\t\t\tPlayerPtr->HeapID, EventClass::SPECIAL_PLACE,\n\t\t\t\t\t\t\tPlayerPtr->SuperWeapon[spc]->Class->HeapID, yr_imm_cell));\n\t\t\t\t\t} else {",
       "why": "Wave 46 (B33): fire Ares SW.UseAITargeting=yes / SW.AITargeting=Self|NoTarget / SW.RequiresTarget=no superweapons immediately on single click."
+    },
+    {
+      "file": "src/weapon.cpp",
+      "old": "\t\tAmbientDamage = ini.Get_Int(IniName, \"AmbientDamage\", AmbientDamage);",
+      "new": "\t\tAmbientDamage = ini.Get_Int(IniName, \"AmbientDamage\", AmbientDamage);\n\t\t{ extern void Yr_Mod_Weapon_Read_INI(WeaponTypeClass const *, CCINIClass const &); Yr_Mod_Weapon_Read_INI(this, ini); }",
+      "why": "Wave 47 (B34): read Ares [Weapon] Ammo= cost so dual-weapon units can fire Ammo=0 weapons while reloading."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\tif (Ammo == 0) {\n\t\treturn FIRE_AMMO;\n\t}",
+      "new": "\tif (Ammo == 0) {\n\t\textern int Yr_Mod_Can_Fire_Zero_Ammo(TechnoClass const *, int, WeaponTypeClass const *);\n\t\tif (!Yr_Mod_Can_Fire_Zero_Ammo(this, weaponIndex, weapon)) return FIRE_AMMO;\n\t}",
+      "why": "Wave 47 (B34): allow NoAmmoWeapon or [Weapon] Ammo=0 secondary weapons to fire when unit Ammo == 0."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\t\t\t\tReduce_Ammunition();",
+      "new": "\t\t\t\t{ extern void Yr_Mod_Weapon_Consume_Ammo(TechnoClass *, WeaponTypeClass const *); Yr_Mod_Weapon_Consume_Ammo(this, weapon); }",
+      "why": "Wave 47 (B34): honor [Weapon] Ammo= consumption cost (0 skips decrementing unit ammo)."
+    },
+    {
+      "file": "src/unit.cpp",
+      "old": "\t\t\tif (Class->MaxAmmo > 0 && Ammo < Class->MaxAmmo && !Class->IsManualReload) {\n\t\t\t\tStartReloading();\n\t\t\t}",
+      "new": "\t\t\tif (Class->MaxAmmo > 0 && Ammo < Class->MaxAmmo && !Class->IsManualReload && ReloadTimer == 0) {\n\t\t\t\tStartReloading();\n\t\t\t}",
+      "why": "Wave 47 (B34): do not reset an active ReloadTimer when firing secondary Ammo=0 weapons."
+    },
+    {
+      "file": "src/techtype.cpp",
+      "old": "\t\tPrerequisiteOverride = ini.Get_BuildingType_List(ini, IniName, \"PrerequisiteOverride\", PrerequisiteOverride);",
+      "new": "\t\tPrerequisiteOverride = ini.Get_BuildingType_List(ini, IniName, \"PrerequisiteOverride\", PrerequisiteOverride);\n\t\t{ extern void Yr_Mod_Prereq_Read_Techno(TechnoTypeClass const *, CCINIClass const &); Yr_Mod_Prereq_Read_Techno(this, ini); }",
+      "why": "Wave 47 (B34): read Ares Prerequisite.Negative= into O(1) hash table so upgraded units cleanly replace base cameos."
     }
   ]
 }

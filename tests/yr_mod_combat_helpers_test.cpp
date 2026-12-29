@@ -101,6 +101,16 @@ int main()
     assert(select_no_ammo_weapon(2, 2, 1) == 1);
     assert(select_no_ammo_weapon(0, 0, -1) == -1);
 
+    // Wave 47 (B34): [Weapon] Ammo= cost & dual-weapon zero-ammo firing
+    assert(weapon_ammo_cost(-1) == 1);
+    assert(weapon_ammo_cost(0) == 0);
+    assert(weapon_ammo_cost(2) == 2);
+    assert(can_fire_at_zero_ammo(1, 0, 1, 1));
+    assert(!can_fire_at_zero_ammo(0, 0, 1, 1));
+    assert(can_fire_at_zero_ammo(0, 1, 1, 1));
+    assert(can_fire_at_zero_ammo(0, 1, -1, 0));
+    assert(!can_fire_at_zero_ammo(0, 0, -1, 1));
+
     // SelfHealing
     assert(compute_self_heal(50, 100, 10, 1.0) == 60);
     assert(compute_self_heal(95, 100, 10, 1.0) == 100);
