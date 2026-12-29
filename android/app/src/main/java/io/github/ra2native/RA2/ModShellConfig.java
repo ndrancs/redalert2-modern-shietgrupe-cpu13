@@ -103,11 +103,32 @@ final class ModShellConfig {
         }
     }
 
+    static final class CampaignEntry {
+        final boolean isHeader;
+        final String title;
+        final String scenario;    // empty for headers
+        final int side;           // -1 if unspecified
+        final String sideName;
+        final String description; // '@' converted to '\n'
+
+        CampaignEntry(boolean isHeader, String title, String scenario,
+                      int side, String sideName, String description) {
+            this.isHeader = isHeader;
+            this.title = title;
+            this.scenario = scenario;
+            this.side = side;
+            this.sideName = sideName;
+            this.description = description;
+        }
+    }
+
     static final class LaunchRequest {
         String mapPath = "";
         String playerName = "Commander";
         int playerSide = -2;
         int playerColor = -2;
+        String playerColorName = "";
+        int mpColorCount = 0;
         int playerStart = -2;
         int playerTeam = -1;
         int credits = 10000;
@@ -122,6 +143,7 @@ final class ModShellConfig {
         final int[] aiDiff = {-1, 1, -1, -1, -1, -1, -1, -1};
         final int[] aiSide = {-2, -2, -2, -2, -2, -2, -2, -2};
         final int[] aiColor = {-2, -2, -2, -2, -2, -2, -2, -2};
+        final String[] aiColorName = {"", "", "", "", "", "", "", ""};
         final int[] aiStart = {-2, -2, -2, -2, -2, -2, -2, -2};
         final int[] aiTeam = {-1, -1, -1, -1, -1, -1, -1, -1};
         String gameMode = "";
@@ -151,11 +173,15 @@ final class ModShellConfig {
     final File mainMenuBg;
     final File lobbyBg;
     final File optionsBg;
+    final File campaignBg;
     final File logoPng;
     final File menuMusic;
     final File sfxButton;
     final File sfxCheckbox;
     final File sfxReturn;
+    final File sfxDropdown;
+    final File sfxGameCreated;
+    final File sfxJoinGame;
     final File buttonFrameIdle;
     final File buttonFrameHover;
     final File skirmishIdle;
@@ -179,12 +205,14 @@ final class ModShellConfig {
     final List<DropDownOption> dropDownOptions;
     final List<String> gameModes;
     final List<MapEntry> maps;
+    final List<CampaignEntry> campaigns;
 
     private ModShellConfig(
             File modDir, String title, String themeFolder, String mapsIniRel,
             int bgColor, int panelBorderColor, int windowBorderColor, int labelColor,
-            File mainMenuBg, File lobbyBg, File optionsBg, File logoPng,
+            File mainMenuBg, File lobbyBg, File optionsBg, File campaignBg, File logoPng,
             File menuMusic, File sfxButton, File sfxCheckbox, File sfxReturn,
+            File sfxDropdown, File sfxGameCreated, File sfxJoinGame,
             File buttonFrameIdle, File buttonFrameHover,
             File skirmishIdle, File skirmishHover,
             File campaignIdle, File campaignHover,
@@ -194,7 +222,7 @@ final class ModShellConfig {
             File backIdle, File backHover,
             List<SideEntry> sides, File randomSideIcon, List<ColorEntry> colors,
             List<CheckOption> checkOptions, List<DropDownOption> dropDownOptions,
-            List<String> gameModes, List<MapEntry> maps) {
+            List<String> gameModes, List<MapEntry> maps, List<CampaignEntry> campaigns) {
         this.modDir = modDir;
         this.title = title;
         this.themeFolder = themeFolder;
@@ -206,11 +234,15 @@ final class ModShellConfig {
         this.mainMenuBg = mainMenuBg;
         this.lobbyBg = lobbyBg;
         this.optionsBg = optionsBg;
+        this.campaignBg = campaignBg;
         this.logoPng = logoPng;
         this.menuMusic = menuMusic;
         this.sfxButton = sfxButton;
         this.sfxCheckbox = sfxCheckbox;
         this.sfxReturn = sfxReturn;
+        this.sfxDropdown = sfxDropdown;
+        this.sfxGameCreated = sfxGameCreated;
+        this.sfxJoinGame = sfxJoinGame;
         this.buttonFrameIdle = buttonFrameIdle;
         this.buttonFrameHover = buttonFrameHover;
         this.skirmishIdle = skirmishIdle;
@@ -232,6 +264,7 @@ final class ModShellConfig {
         this.dropDownOptions = Collections.unmodifiableList(dropDownOptions);
         this.gameModes = Collections.unmodifiableList(gameModes);
         this.maps = Collections.unmodifiableList(maps);
+        this.campaigns = Collections.unmodifiableList(campaigns);
     }
 
     /** Fast check used by LauncherActivity to decide whether to open ModShellActivity. */
@@ -250,6 +283,7 @@ final class ModShellConfig {
                 ? fallbackTitle.trim() : modDir.getName();
         String themeFolder = "";
         String mapsIniRel = "INI/MPMaps.ini";
+        String battleIniRel = "";
 
         File clientDefsFile = findPathICase(modDir, "Resources/ClientDefinitions.ini");
         if (clientDefsFile != null) {
@@ -258,6 +292,8 @@ final class ModShellConfig {
             if (!longName.isEmpty()) title = longName;
             String mp = defs.get("Settings", "MPMapsPath", "");
             if (!mp.isEmpty()) mapsIniRel = normalizeRel(mp);
+            String bf = defs.get("Settings", "BattleFSFileName", "");
+            if (!bf.isEmpty()) battleIniRel = normalizeRel(bf);
             themeFolder = parseDefaultThemeFolder(defs);
         }
 
@@ -266,8 +302,13 @@ final class ModShellConfig {
         File globalIni = findPathICase(modDir, "Resources/GlobalThemeSettings.ini");
         if (globalIni != null) applyPalette(readIni(globalIni), palette, hasWinBorder);
 
+        String dtaMusicKey = "";
         File dtaIni = resolveThemeFile(modDir, themeFolder, "DTACnCNetClient.ini");
-        if (dtaIni != null) applyPalette(readIni(dtaIni), palette, hasWinBorder);
+        if (dtaIni != null) {
+            IniDoc dtaDoc = readIni(dtaIni);
+            applyPalette(dtaDoc, palette, hasWinBorder);
+            dtaMusicKey = normalizeRel(dtaDoc.get("General", "MainMenuTheme", ""));
+        }
 
         File mmIniFile = resolveThemeFile(modDir, themeFolder, "MainMenu.ini");
         if (mmIniFile == null) mmIniFile = resolveThemeFile(modDir, themeFolder, "MainMenu/MainMenu.ini");
@@ -291,12 +332,13 @@ final class ModShellConfig {
         }, "optionsbg");
         if (optionsBg == null) optionsBg = lobbyBg;
 
-        File menuMusic = resolveFirstThemeFile(modDir, themeFolder, new String[]{
-                "MainMenuTheme.ogg", "MainMenuTheme.mp3", "MainMenuTheme.wav", "MainMenuTheme.wma",
-                "MainMenu/MainMenuTheme.ogg", "MainMenu/MainMenuTheme.mp3",
-                "MainMenu/MainMenuTheme.wav", "MainMenu/MainMenuTheme.wma",
-                "theme.ogg", "theme.mp3", "theme.wav", "music.ogg", "music.mp3"
-        });
+        File campaignBg = resolveBgAsset(modDir, themeFolder, new String[]{
+                "MainMenu/campaignwindowbg.png", "campaignwindowbg.png",
+                "MainMenu/campaignbg.png", "campaignbg.png"
+        }, "campaignwindowbg");
+        if (campaignBg == null) campaignBg = lobbyBg;
+
+        File menuMusic = resolveMenuMusic(modDir, themeFolder, dtaMusicKey);
         File sfxButton = resolveFirstThemeFile(modDir, themeFolder, new String[]{
                 "MainMenu/button.wav", "button.wav"
         });
@@ -305,6 +347,15 @@ final class ModShellConfig {
         });
         File sfxReturn = resolveFirstThemeFile(modDir, themeFolder, new String[]{
                 "return.wav"
+        });
+        File sfxDropdown = resolveFirstThemeFile(modDir, themeFolder, new String[]{
+                "dropdown.wav"
+        });
+        File sfxGameCreated = resolveFirstThemeFile(modDir, themeFolder, new String[]{
+                "gamecreated.wav"
+        });
+        File sfxJoinGame = resolveFirstThemeFile(modDir, themeFolder, new String[]{
+                "joingame.wav"
         });
 
         File logoPng = findValidPng(modDir, "Resources/splashScreen.png");
@@ -358,22 +409,41 @@ final class ModShellConfig {
         }
         if (gameModes.isEmpty()) gameModes.add("All Maps");
 
+        List<CampaignEntry> campaigns = new ArrayList<>();
+        File battleFile = null;
+        if (!battleIniRel.isEmpty()) {
+            battleFile = findPathICase(modDir, "INI/" + battleIniRel);
+            if (battleFile == null) battleFile = findPathICase(modDir, battleIniRel);
+        }
+        if (battleFile == null) battleFile = findPathICase(modDir, "INI/BattleClient.ini");
+        if (battleFile == null) battleFile = findPathICase(modDir, "INI/SPMaps.ini");
+        if (battleFile != null && battleFile.isFile()) {
+            parseCampaigns(readIni(battleFile), campaigns);
+        }
+
         return new ModShellConfig(
                 modDir, title, themeFolder, mapsIniRel,
                 palette[0], palette[1], palette[2], palette[3],
-                mainMenuBg, lobbyBg, optionsBg, logoPng,
+                mainMenuBg, lobbyBg, optionsBg, campaignBg, logoPng,
                 menuMusic, sfxButton, sfxCheckbox, sfxReturn,
+                sfxDropdown, sfxGameCreated, sfxJoinGame,
                 frameIdle, frameHover,
                 sk[0], sk[1], ca[0], ca[1], lg[0], lg[1], op[0], op[1], ex[0], ex[1], bk[0], bk[1],
-                sides, randomSideIcon, colors, checks, dropdowns, gameModes, maps);
+                sides, randomSideIcon, colors, checks, dropdowns, gameModes, maps, campaigns);
     }
 
     static String formatLaunchIni(LaunchRequest r) {
-        StringBuilder sb = new StringBuilder(512);
+        StringBuilder sb = new StringBuilder(640);
         sb.append("map=").append(sanitizeLine(r.mapPath)).append('\n');
         sb.append("player_name=").append(sanitizeLine(r.playerName)).append('\n');
         sb.append("player_side=").append(r.playerSide).append('\n');
         sb.append("player_color=").append(r.playerColor).append('\n');
+        if (r.playerColorName != null && !r.playerColorName.isEmpty()) {
+            sb.append("player_color_name=").append(sanitizeLine(r.playerColorName)).append('\n');
+        }
+        if (r.mpColorCount > 0) {
+            sb.append("mp_color_count=").append(r.mpColorCount).append('\n');
+        }
         sb.append("player_start=").append(r.playerStart).append('\n');
         sb.append("player_team=").append(r.playerTeam).append('\n');
         sb.append("credits=").append(r.credits).append('\n');
@@ -391,6 +461,9 @@ final class ModShellConfig {
             sb.append("ai").append(i).append("_diff=").append(r.aiDiff[i]).append('\n');
             sb.append("ai").append(i).append("_side=").append(r.aiSide[i]).append('\n');
             sb.append("ai").append(i).append("_color=").append(r.aiColor[i]).append('\n');
+            if (r.aiColorName[i] != null && !r.aiColorName[i].isEmpty()) {
+                sb.append("ai").append(i).append("_color_name=").append(sanitizeLine(r.aiColorName[i])).append('\n');
+            }
             sb.append("ai").append(i).append("_start=").append(r.aiStart[i]).append('\n');
             sb.append("ai").append(i).append("_team=").append(r.aiTeam[i]).append('\n');
         }
@@ -633,9 +706,12 @@ final class ModShellConfig {
             }
 
             String pngBase = hasMapExt ? rel.substring(0, rel.length() - 4) : rel;
-            String pngRel = pngBase + ".png";
-            File preview = findPathICaseCached(modDir, pngRel, dirCache);
+            File preview = findPathICaseCached(modDir, pngBase + ".png", dirCache);
             if (preview != null && !isValidPng(preview)) preview = null;
+            if (preview == null) {
+                File jpg = findPathICaseCached(modDir, pngBase + ".jpg", dirCache);
+                if (jpg != null && jpg.isFile() && jpg.length() > 16) preview = jpg;
+            }
             mapsOut.add(new MapEntry(mapKey, mapRel, desc, maxP, modes, author, preview));
         }
 
@@ -718,6 +794,82 @@ final class ModShellConfig {
         }
         File hit = findPathICase(modDir, "Resources/" + norm);
         return (hit != null && hit.isFile()) ? hit : null;
+    }
+
+    private static void parseCampaigns(IniDoc doc, List<CampaignEntry> out) {
+        Map<String, String> battles = doc.section("Battles");
+        if (battles == null || battles.isEmpty()) return;
+        for (String secName : battles.values()) {
+            String key = secName.trim();
+            if (key.isEmpty()) continue;
+            IniDoc.SecData sec = doc.sectionIgnoreCase(key);
+            if (sec == null) continue;
+            String scenario = sec.get("Scenario", "").trim();
+            String desc = sec.get("Description", "").trim();
+            if (scenario.isEmpty()) {
+                // Header/separator entry: keep readable act/faction headers, skip blank/dashed dividers.
+                String stripped = desc.replace("-", "").replace("=", "").trim();
+                if (!stripped.isEmpty()) {
+                    out.add(new CampaignEntry(true, desc, "", -1, "", ""));
+                }
+                continue;
+            }
+            String enabled = sec.get("Enabled", "true");
+            if (enabled.equalsIgnoreCase("false") || enabled.equalsIgnoreCase("no") || enabled.equals("0")) {
+                continue;
+            }
+            int side = -1;
+            try {
+                side = Integer.parseInt(sec.get("Side", "-1").trim());
+            } catch (NumberFormatException ignored) {
+                side = -1;
+            }
+            String sideName = sec.get("SideName", "").trim();
+            String longDesc = sec.get("LongDescription", "").replace('@', '\n').trim();
+            String title = desc.isEmpty() ? key : desc;
+            out.add(new CampaignEntry(false, title, scenario, side, sideName, longDesc));
+        }
+    }
+
+    private static File resolveMenuMusic(File modDir, String themeFolder, String dtaMusicKey) {
+        String[] playableExts = {".ogg", ".mp3", ".wav"};
+        List<String> preferred = new ArrayList<>();
+        List<String> fallbackWma = new ArrayList<>();
+        if (dtaMusicKey != null && !dtaMusicKey.isEmpty() && !dtaMusicKey.contains("..")) {
+            String base = dtaMusicKey;
+            int dot = base.lastIndexOf('.');
+            if (dot > Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'))) {
+                base = base.substring(0, dot);
+            }
+            for (String ext : playableExts) preferred.add(base + ext);
+            fallbackWma.add(base + ".wma");
+        }
+        String[] stems = {"MainMenuTheme", "MainMenu/MainMenuTheme", "theme", "music"};
+        for (String stem : stems) {
+            for (String ext : playableExts) preferred.add(stem + ext);
+            fallbackWma.add(stem + ".wma");
+        }
+        File hit = resolveFirstThemeFile(modDir, themeFolder, preferred.toArray(new String[0]));
+        if (hit != null) return hit;
+
+        // Scan Resources/<theme>/MainMenu and Resources/MainMenu for any playable audio file.
+        List<File> scanDirs = new ArrayList<>();
+        if (!themeFolder.isEmpty()) {
+            scanDirs.add(findPathICase(modDir, "Resources/" + themeFolder + "/MainMenu"));
+            scanDirs.add(findPathICase(modDir, "Resources/" + themeFolder));
+        }
+        scanDirs.add(findPathICase(modDir, "Resources/MainMenu"));
+        for (File d : scanDirs) {
+            if (d == null || !d.isDirectory()) continue;
+            File[] files = d.listFiles();
+            if (files == null) continue;
+            for (File f : files) {
+                if (!f.isFile() || f.length() < 1024) continue;
+                String low = f.getName().toLowerCase(Locale.ROOT);
+                if (low.endsWith(".ogg") || low.endsWith(".mp3")) return f;
+            }
+        }
+        return resolveFirstThemeFile(modDir, themeFolder, fallbackWma.toArray(new String[0]));
     }
 
     private static File resolveFirstThemeFile(File modDir, String themeFolder, String[] rels) {

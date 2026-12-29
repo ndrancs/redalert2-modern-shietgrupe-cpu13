@@ -44,6 +44,53 @@ inline bool is_custom_foundation_token(const char *s)
     return std::strcmp(tmp, "custom") == 0;
 }
 
+// Parses a "<W>x<H>" foundation token (case-insensitive 'x'), rejecting "0x0"
+// and malformed strings. Clamps valid dimensions to [1..32].
+inline bool parse_wxh_foundation(const char *s, int &w, int &h)
+{
+    if (!s) return false;
+    const char *p = s;
+    while (is_space_ascii(*p)) ++p;
+    if (*p < '0' || *p > '9') return false;
+
+    char *end1 = NULL;
+    long vw = std::strtol(p, &end1, 10);
+    if (end1 == p) return false;
+    p = end1;
+    while (is_space_ascii(*p)) ++p;
+    if (to_lower_ascii(*p) != 'x') return false;
+    ++p;
+    while (is_space_ascii(*p)) ++p;
+    if (*p < '0' || *p > '9') return false;
+
+    char *end2 = NULL;
+    long vh = std::strtol(p, &end2, 10);
+    if (end2 == p) return false;
+    p = end2;
+    while (is_space_ascii(*p)) ++p;
+    if (*p != '\0') return false;
+
+    if (vw <= 0 || vh <= 0) return false;
+    w = clamp_foundation_dim(static_cast<int>(vw));
+    h = clamp_foundation_dim(static_cast<int>(vh));
+    return true;
+}
+
+// Returns true if (w, h) matches one of the 20 non-zero rectangular stock
+// foundations in CCINIClass::_foundations[] (ccini.cpp).
+inline bool is_stock_foundation_dims(int w, int h)
+{
+    static const int kStock[][2] = {
+        {1, 1}, {2, 1}, {1, 2}, {2, 2}, {2, 3}, {3, 2}, {3, 3}, {3, 5},
+        {4, 2}, {1, 3}, {3, 1}, {4, 3}, {1, 4}, {1, 5}, {2, 6}, {2, 5},
+        {5, 3}, {4, 4}, {3, 4}, {6, 4}
+    };
+    for (size_t i = 0; i < sizeof(kStock) / sizeof(kStock[0]); ++i) {
+        if (kStock[i][0] == w && kStock[i][1] == h) return true;
+    }
+    return false;
+}
+
 inline bool is_clear_token(const char *s)
 {
     if (!s) return false;

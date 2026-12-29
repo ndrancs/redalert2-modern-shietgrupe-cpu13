@@ -31,7 +31,7 @@ extern "C" int ra2port_mod_active();
 
 namespace {
 
-static const int kMaxBuildings = 1024;
+static const int kMaxBuildings = 2048;
 static const int kMaxOccupy = 256;
 static const int kMaxOutline = 160;
 static const int kMinOutlineSlots = 30;
@@ -188,20 +188,26 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
     if (fsec) {
         buf[0] = '\0';
         ArtINI.Get_String(fsec, "Foundation", "", buf, sizeof(buf));
+        int parsed_w = 0, parsed_h = 0;
         if (yr_mod_building::is_custom_foundation_token(buf)) {
             has_custom = true;
             interesting = true;
-            custom_w = yr_mod_building::clamp_foundation_dim(ArtINI.Get_Int(fsec, "Foundation.X", 1));
-            custom_h = yr_mod_building::clamp_foundation_dim(ArtINI.Get_Int(fsec, "Foundation.Y", 1));
+            char const *dsec = fsec;
+            if (!ArtINI.Is_Present(dsec, "Foundation.X") && btype->GraphicName[0] &&
+                ArtINI.Is_Present(btype->GraphicName, "Foundation.X")) {
+                dsec = btype->GraphicName;
+            }
+            custom_w = yr_mod_building::clamp_foundation_dim(ArtINI.Get_Int(dsec, "Foundation.X", 1));
+            custom_h = yr_mod_building::clamp_foundation_dim(ArtINI.Get_Int(dsec, "Foundation.Y", 1));
 
             int max_cells = custom_w * custom_h;
             if (max_cells > kMaxOccupy) max_cells = kMaxOccupy;
 
             for (int i = 0; i < max_cells; ++i) {
                 sprintf(key, "Foundation.%d", i);
-                if (!ArtINI.Is_Present(fsec, key)) continue;
+                if (!ArtINI.Is_Present(dsec, key)) continue;
                 buf[0] = '\0';
-                ArtINI.Get_String(fsec, key, "", buf, sizeof(buf));
+                ArtINI.Get_String(dsec, key, "", buf, sizeof(buf));
                 int cx = 0, cy = 0;
                 if (yr_mod_building::parse_cell_pair(buf, cx, cy)) {
                     occ_x[occ_count] = cx;
@@ -215,14 +221,14 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
                     custom_w, custom_h, occ_x, occ_y, kMaxOccupy);
             }
 
-            int outline_len = ArtINI.Get_Int(fsec, "FoundationOutline.Length", 0);
+            int outline_len = ArtINI.Get_Int(dsec, "FoundationOutline.Length", 0);
             if (outline_len > 0) {
                 if (outline_len > kMaxOutline) outline_len = kMaxOutline;
                 for (int i = 0; i < outline_len; ++i) {
                     sprintf(key, "FoundationOutline.%d", i);
-                    if (!ArtINI.Is_Present(fsec, key)) continue;
+                    if (!ArtINI.Is_Present(dsec, key)) continue;
                     buf[0] = '\0';
-                    ArtINI.Get_String(fsec, key, "", buf, sizeof(buf));
+                    ArtINI.Get_String(dsec, key, "", buf, sizeof(buf));
                     int ox = 0, oy = 0;
                     if (yr_mod_building::parse_cell_pair(buf, ox, oy)) {
                         out_x[out_count] = ox;
@@ -236,6 +242,16 @@ void Yr_Mod_Building_Read_INI(BuildingTypeClass *btype, CCINIClass const &ini)
                 out_count = yr_mod_building::generate_perimeter_outline(
                     occ_x, occ_y, occ_count, out_x, out_y, kMaxOutline);
             }
+        } else if (yr_mod_building::parse_wxh_foundation(buf, parsed_w, parsed_h) &&
+                   !yr_mod_building::is_stock_foundation_dims(parsed_w, parsed_h)) {
+            has_custom = true;
+            interesting = true;
+            custom_w = parsed_w;
+            custom_h = parsed_h;
+            occ_count = yr_mod_building::generate_default_rect_cells(
+                custom_w, custom_h, occ_x, occ_y, kMaxOccupy);
+            out_count = yr_mod_building::generate_perimeter_outline(
+                occ_x, occ_y, occ_count, out_x, out_y, kMaxOutline);
         }
     }
 

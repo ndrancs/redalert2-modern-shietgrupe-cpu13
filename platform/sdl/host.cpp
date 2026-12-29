@@ -3978,7 +3978,15 @@ void present_now(const void *pixels, int width, int height, int pitch)
                         }
                     }
                 } else {
-                    if (!draw_mod_lobby_bg(density) && !draw_mod_menu_bg(density, true)) return false;
+                    static const bool direct_skirmish_boot =
+                        (getenv("RA2_NATIVE_SKIRMISH_LAUNCH") && *getenv("RA2_NATIVE_SKIRMISH_LAUNCH")) ||
+                        (getenv("RA2_NATIVE_MOD_SHELL") && getenv("RA2_NATIVE_MOD_SHELL")[0] == '1');
+                    if (ra2_enh_loading_shown()) {
+                        if (!draw_mod_loading_bg(density) && !direct_skirmish_boot &&
+                            !draw_mod_menu_bg(density, true)) return false;
+                    } else {
+                        if (!draw_mod_lobby_bg(density) && !draw_mod_menu_bg(density, true)) return false;
+                    }
                     if (pic_w == 800 && pic_h == 600 && ra2port_menu_shown() &&
                         !ra2_enh_loading_shown() && !ra2port::movie_playing() && !ra2_enh_game_in_play()) {
                         draw_mod_submenu_layout(texture, hd_texture, hd_shown, dst);

@@ -77,7 +77,7 @@ public class ModShellActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Random rng = new Random();
 
-    private enum ViewMode { MENU, LOBBY, OPTIONS }
+    private enum ViewMode { MENU, LOBBY, OPTIONS, CAMPAIGN }
 
     private ModShellConfig cfg;
     private String gameArg = "yr";
@@ -95,6 +95,8 @@ public class ModShellActivity extends Activity {
     private int sfxBtnId;
     private int sfxChkId;
     private int sfxRetId;
+    private int sfxDropId;
+    private int sfxLaunchId;
     private boolean musicEnabled = true;
     private boolean sfxEnabled = true;
 
@@ -102,6 +104,7 @@ public class ModShellActivity extends Activity {
     private Bitmap mainBgBmp;
     private Bitmap lobbyBgBmp;
     private Bitmap optionsBgBmp;
+    private Bitmap campaignBgBmp;
     private Bitmap logoBmp;
     private Bitmap previewBmp;
     private Bitmap randomFlagBmp;
@@ -192,6 +195,14 @@ public class ModShellActivity extends Activity {
             } else {
                 oBg = decodeBounded(loaded.optionsBg, 1920);
             }
+            Bitmap cBg;
+            if (loaded.campaignBg != null && loaded.campaignBg.equals(loaded.lobbyBg)) {
+                cBg = lBg != null ? lBg : mBg;
+            } else if (loaded.campaignBg != null && loaded.campaignBg.equals(loaded.mainMenuBg)) {
+                cBg = mBg;
+            } else {
+                cBg = decodeBounded(loaded.campaignBg, 1920);
+            }
             Bitmap lg = decodeBounded(loaded.logoPng, 1024);
             Bitmap rFlag = decodeBounded(loaded.randomSideIcon, 96);
             List<Bitmap> sFlags = new ArrayList<>(loaded.sides.size());
@@ -208,6 +219,7 @@ public class ModShellActivity extends Activity {
                 mainBgBmp = mBg;
                 lobbyBgBmp = lBg != null ? lBg : mBg;
                 optionsBgBmp = oBg != null ? oBg : lobbyBgBmp;
+                campaignBgBmp = cBg != null ? cBg : lobbyBgBmp;
                 logoBmp = lg;
                 randomFlagBmp = rFlag;
                 sideFlagBmps.clear();
@@ -245,7 +257,7 @@ public class ModShellActivity extends Activity {
             playSfxReturn();
             saveLobbyPrefs();
             showMainMenu();
-        } else if (viewMode == ViewMode.OPTIONS) {
+        } else if (viewMode == ViewMode.OPTIONS || viewMode == ViewMode.CAMPAIGN) {
             playSfxReturn();
             showMainMenu();
         } else {
@@ -283,6 +295,10 @@ public class ModShellActivity extends Activity {
     protected void onDestroy() {
         releaseAudio();
         recyclePreview();
+        if (campaignBgBmp != null && campaignBgBmp != optionsBgBmp && campaignBgBmp != lobbyBgBmp && campaignBgBmp != mainBgBmp) {
+            campaignBgBmp.recycle();
+        }
+        campaignBgBmp = null;
         if (optionsBgBmp != null && optionsBgBmp != lobbyBgBmp && optionsBgBmp != mainBgBmp) {
             optionsBgBmp.recycle();
         }
@@ -427,7 +443,11 @@ public class ModShellActivity extends Activity {
         sidebar.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
                 v -> { playSfxButton(); showSkirmishLobby(); }));
         sidebar.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
-                v -> { playSfxButton(); launchEngine(null, null, null, "campaign"); }));
+                v -> {
+                    playSfxButton();
+                    if (!cfg.campaigns.isEmpty()) showCampaignView();
+                    else launchEngine(null, null, null, "campaign");
+                }));
         sidebar.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
                 v -> { playSfxButton(); launchEngine(null, null, null, "load"); }));
         sidebar.addView(buildMenuButton("OPTIONS", cfg.optionsIdle, cfg.optionsHover, false,
@@ -605,6 +625,7 @@ public class ModShellActivity extends Activity {
 
         TextView randBtn = smallButton("RND", false, v -> {
             if (!filteredMaps.isEmpty()) {
+                playSfxDrop();
                 selectMap(filteredMaps.get(rng.nextInt(filteredMaps.size())));
             }
         });
@@ -1053,6 +1074,8 @@ public class ModShellActivity extends Activity {
 
         req.playerSide = pickSideIndex(sideSpinners[0]);
         req.playerColor = pickColorIndex(colorSpinners[0]);
+        req.playerColorName = pickColorName(colorSpinners[0]);
+        req.mpColorCount = cfg.colors.size();
         req.playerStart = pickStart(startSpinners[0]);
         req.playerTeam = pickTeam(teamSpinners[0]);
 
@@ -1061,6 +1084,7 @@ public class ModShellActivity extends Activity {
             req.aiDiff[s] = (dPos >= 0 && dPos < AI_DIFF_CODES.length) ? AI_DIFF_CODES[dPos] : -1;
             req.aiSide[s] = pickSideIndex(sideSpinners[s]);
             req.aiColor[s] = pickColorIndex(colorSpinners[s]);
+            req.aiColorName[s] = pickColorName(colorSpinners[s]);
             req.aiStart[s] = pickStart(startSpinners[s]);
             req.aiTeam[s] = pickTeam(teamSpinners[s]);
         }
@@ -1094,8 +1118,141 @@ public class ModShellActivity extends Activity {
             Toast.makeText(this, "Could not write skirmish config: " + e.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
+        playSfxLaunch();
         launchEngine(launchFile.getAbsolutePath(), selectedMode,
                 ModShellConfig.formatGameOptionsEnv(req.modOptions), null);
+    }
+
+    // ------------------------------------------------------------------
+    // View 4: Native Mod-Themed Campaign Browser
+    // ------------------------------------------------------------------
+
+    private void showCampaignView() {
+        viewMode = ViewMode.CAMPAIGN;
+        root.removeAllViews();
+
+        Bitmap bgBmp = campaignBgBmp != null ? campaignBgBmp : lobbyBgBmp;
+        if (bgBmp != null) {
+            ImageView bg = new ImageView(this);
+            bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bg.setImageBitmap(bgBmp);
+            root.addView(bg, matchParent());
+        } else {
+            root.setBackgroundColor(rgb(cfg.bgColor, 255));
+        }
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0xAD000000);
+        root.addView(scrim, matchParent());
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPadding(dp(12), dp(10), dp(12), dp(10));
+        root.addView(outer, matchParent());
+
+        TextView header = new TextView(this);
+        header.setText(cfg.title + " \u2014 Campaign");
+        header.setTextColor(rgb(cfg.windowBorderColor, 255));
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        header.setTypeface(Typeface.DEFAULT_BOLD);
+        header.setPadding(0, 0, 0, dp(8));
+        outer.addView(header);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        outer.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Left pane: grouped mission list
+        LinearLayout leftPane = makeOptionPane();
+        LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.44f);
+        lpLeft.rightMargin = dp(8);
+        body.addView(leftPane, lpLeft);
+        ScrollView listScroll = new ScrollView(this);
+        LinearLayout missionList = new LinearLayout(this);
+        missionList.setOrientation(LinearLayout.VERTICAL);
+        listScroll.addView(missionList);
+        leftPane.addView(listScroll, matchParent());
+
+        // Right pane: mission briefing
+        LinearLayout rightPane = makeOptionPane();
+        body.addView(rightPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.56f));
+        TextView mTitle = new TextView(this);
+        mTitle.setTextColor(rgb(cfg.windowBorderColor, 255));
+        mTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        mTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        rightPane.addView(mTitle);
+
+        TextView mMeta = smallLabel("");
+        mMeta.setPadding(0, dp(2), 0, dp(6));
+        rightPane.addView(mMeta);
+
+        ScrollView briefScroll = new ScrollView(this);
+        TextView mBrief = new TextView(this);
+        mBrief.setTextColor(rgb(cfg.labelColor, 235));
+        mBrief.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        mBrief.setLineSpacing(dp(2), 1.0f);
+        briefScroll.addView(mBrief);
+        rightPane.addView(briefScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        ModShellConfig.CampaignEntry firstMission = null;
+        final List<TextView> itemViews = new ArrayList<>();
+        final List<ModShellConfig.CampaignEntry> itemEntries = new ArrayList<>();
+        for (ModShellConfig.CampaignEntry entry : cfg.campaigns) {
+            if (entry.isHeader) {
+                TextView hdr = new TextView(this);
+                hdr.setText(entry.title);
+                hdr.setTextColor(rgb(cfg.windowBorderColor, 230));
+                hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+                hdr.setTypeface(Typeface.DEFAULT_BOLD);
+                hdr.setPadding(dp(6), dp(8), dp(6), dp(3));
+                missionList.addView(hdr);
+                continue;
+            }
+            if (firstMission == null) firstMission = entry;
+            TextView tv = new TextView(this);
+            tv.setText(entry.title);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setPadding(dp(10), dp(6), dp(8), dp(6));
+            tv.setTextColor(rgb(cfg.labelColor, 245));
+            itemViews.add(tv);
+            itemEntries.add(entry);
+            tv.setOnClickListener(v -> {
+                playSfxDrop();
+                for (int i = 0; i < itemViews.size(); ++i) {
+                    boolean sel = (itemEntries.get(i) == entry);
+                    itemViews.get(i).setTextColor(rgb(sel ? cfg.windowBorderColor : cfg.labelColor, 255));
+                    itemViews.get(i).setBackgroundColor(sel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+                }
+                mTitle.setText(entry.title);
+                String meta = entry.scenario;
+                if (!entry.sideName.isEmpty()) meta = entry.sideName + " \u2022 " + meta;
+                mMeta.setText(meta);
+                mBrief.setText(entry.description.isEmpty() ? "No briefing text provided." : entry.description);
+            });
+            missionList.addView(tv);
+        }
+        if (firstMission != null && !itemViews.isEmpty()) {
+            itemViews.get(0).performClick();
+        }
+
+        LinearLayout bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
+        bottomBar.setPadding(0, dp(8), 0, 0);
+        bottomBar.addView(smallButton("BACK", false, v -> {
+            playSfxReturn();
+            showMainMenu();
+        }), new LinearLayout.LayoutParams(dp(110), dp(42)));
+        bottomBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        bottomBar.addView(smallButton("OPEN IN-GAME CAMPAIGN", true, v -> {
+            playSfxLaunch();
+            launchEngine(null, null, null, "campaign");
+        }), new LinearLayout.LayoutParams(dp(230), dp(42)));
+        outer.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void launchEngine(String skirmishLaunchPath, String gameMode,
@@ -1463,6 +1620,9 @@ public class ModShellActivity extends Activity {
             if (cfg.sfxButton != null) sfxBtnId = soundPool.load(cfg.sfxButton.getAbsolutePath(), 1);
             if (cfg.sfxCheckbox != null) sfxChkId = soundPool.load(cfg.sfxCheckbox.getAbsolutePath(), 1);
             if (cfg.sfxReturn != null) sfxRetId = soundPool.load(cfg.sfxReturn.getAbsolutePath(), 1);
+            if (cfg.sfxDropdown != null) sfxDropId = soundPool.load(cfg.sfxDropdown.getAbsolutePath(), 1);
+            if (cfg.sfxGameCreated != null) sfxLaunchId = soundPool.load(cfg.sfxGameCreated.getAbsolutePath(), 1);
+            else if (cfg.sfxJoinGame != null) sfxLaunchId = soundPool.load(cfg.sfxJoinGame.getAbsolutePath(), 1);
         } catch (Throwable ignored) {
             soundPool = null;
         }
@@ -1479,6 +1639,8 @@ public class ModShellActivity extends Activity {
     private void playSfxButton() { playSfx(sfxBtnId); }
     private void playSfxCheck() { playSfx(sfxChkId != 0 ? sfxChkId : sfxBtnId); }
     private void playSfxReturn() { playSfx(sfxRetId != 0 ? sfxRetId : sfxBtnId); }
+    private void playSfxDrop() { playSfx(sfxDropId != 0 ? sfxDropId : sfxBtnId); }
+    private void playSfxLaunch() { playSfx(sfxLaunchId != 0 ? sfxLaunchId : sfxBtnId); }
 
     private void startMenuMusic() {
         if (!musicEnabled || cfg == null || cfg.menuMusic == null) return;
@@ -1551,7 +1713,7 @@ public class ModShellActivity extends Activity {
             }
             soundPool = null;
         }
-        sfxBtnId = sfxChkId = sfxRetId = 0;
+        sfxBtnId = sfxChkId = sfxRetId = sfxDropId = sfxLaunchId = 0;
     }
 
     private static int parsePercent(String raw, int fallback) {
@@ -1585,6 +1747,12 @@ public class ModShellActivity extends Activity {
         if (sp == null) return -2;
         int pos = sp.getSelectedItemPosition();
         return (pos <= 0 || pos - 1 >= cfg.colors.size()) ? -2 : cfg.colors.get(pos - 1).gameIndex;
+    }
+
+    private String pickColorName(Spinner sp) {
+        if (sp == null) return "";
+        int pos = sp.getSelectedItemPosition();
+        return (pos <= 0 || pos - 1 >= cfg.colors.size()) ? "" : cfg.colors.get(pos - 1).name;
     }
 
     private int pickStart(Spinner sp) {

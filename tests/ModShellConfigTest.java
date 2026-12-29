@@ -127,13 +127,48 @@ public final class ModShellConfigTest {
             ModShellConfig.LaunchRequest req = new ModShellConfig.LaunchRequest();
             req.mapPath = "Maps/Alpha.map";
             req.playerSide = 11;
+            req.playerColor = 13;
+            req.playerColorName = "Azure";
+            req.mpColorCount = 15;
             req.credits = 15000;
             req.aiDiff[1] = 2;
+            req.aiColor[1] = 7;
+            req.aiColorName[1] = "Crimson";
             String ini = ModShellConfig.formatLaunchIni(req);
             check(ini.contains("map=Maps/Alpha.map\n"), "launch ini has map");
             check(ini.contains("player_side=11\n"), "launch ini has player_side");
+            check(ini.contains("player_color_name=Azure\n"), "launch ini has player_color_name");
+            check(ini.contains("mp_color_count=15\n"), "launch ini has mp_color_count");
             check(ini.contains("credits=15000\n"), "launch ini has credits");
             check(ini.contains("ai1_diff=2\n"), "launch ini has ai1_diff");
+            check(ini.contains("ai1_color_name=Crimson\n"), "launch ini has ai1_color_name");
+
+            // Test BattleFSFileName campaign parsing and DTACnCNetClient.ini MainMenuTheme resolution
+            File tmp3 = Files.createTempDirectory("modshelltest3").toFile();
+            try {
+                writeText(new File(tmp3, "Resources/ClientDefinitions.ini"),
+                        "[Themes]\n0=CampMod,T/\n[Settings]\nBattleFSFileName=SPMaps.ini\n");
+                writeText(new File(tmp3, "Resources/T/DTACnCNetClient.ini"),
+                        "[General]\nMainMenuTheme=T/CustomTheme\n");
+                writeText(new File(tmp3, "Resources/T/CustomTheme.ogg"), new String(new byte[2048], StandardCharsets.ISO_8859_1));
+                writeText(new File(tmp3, "INI/SPMaps.ini"),
+                        "[HDR]\nDescription=--- Act One ---\n"
+                                + "[SEP]\nDescription=------\n"
+                                + "[M1]\nScenario=M1.MAP\nSide=0\nSideName=Allies\nDescription=Mission 1\nLongDescription=Line A@Line B\n"
+                                + "[M2]\nScenario=M2.MAP\nEnabled=false\nDescription=Disabled Mission\n"
+                                + "[Battles]\n0=HDR\n1=SEP\n2=M1\n3=M2\n");
+                ModShellConfig cfg3 = ModShellConfig.load(tmp3, "CampMod");
+                check(cfg3.menuMusic != null && cfg3.menuMusic.getName().equals("CustomTheme.ogg"),
+                        "MainMenuTheme resolved playable .ogg");
+                check(cfg3.campaigns.size() == 2
+                        && cfg3.campaigns.get(0).isHeader
+                        && !cfg3.campaigns.get(1).isHeader
+                        && cfg3.campaigns.get(1).scenario.equals("M1.MAP")
+                        && cfg3.campaigns.get(1).description.equals("Line A\nLine B"),
+                        "Campaign entries parsed cleanly: " + cfg3.campaigns.size());
+            } finally {
+                deleteRec(tmp3);
+            }
 
             Map<String, String> opts = new LinkedHashMap<>();
             opts.put("chkMultiEng", "true");

@@ -4368,6 +4368,18 @@
    "why": "Wave 34: inside an Android Mod Shell session, the engine's Main Menu / Single Player menu return to the Mod Shell (closed Options, cancelled Campaign/Load/Skirmish) instead of showing YR's classic menus."
   },
   {
+   "file": "src/session.cpp",
+   "old": "int SessionClass::Color_Index_To_Scheme(int id)\n{\n\tif (id == -2) {\n\t\tid = 8;\n\t}\n\tif ((unsigned)id < 9) {\n\t\treturn PlayerColorToColorSchemeLUT[id];\n\t}\n\treturn id;\n}",
+   "new": "int SessionClass::Color_Index_To_Scheme(int id)\n{\n\tint yr_stock = id;\n\tif (yr_stock == -2) {\n\t\tyr_stock = 8;\n\t}\n\tif ((unsigned)yr_stock < 9) {\n\t\tyr_stock = PlayerColorToColorSchemeLUT[yr_stock];\n\t}\n\textern int Yr_Mod_Color_Index_To_Scheme(int, int);\n\treturn Yr_Mod_Color_Index_To_Scheme(id, yr_stock);\n}",
+   "why": "Wave 38: synchronize Mod Shell [MPColors] names and extended color indices (>=9) with engine ColorSchemes."
+  },
+  {
+   "file": "src/session.cpp",
+   "old": "\t\tcolor = Scen->RandomNumber(0, 7);\n\t} while (Is_Color_Used(color));",
+   "new": "\t\textern int Yr_Mod_Max_MP_Color_Index(void);\n\t\tcolor = Scen->RandomNumber(0, Yr_Mod_Max_MP_Color_Index());\n\t} while (Is_Color_Used(color));",
+   "why": "Wave 38: allow Random_Color() to pick across all mod-defined [MPColors] slots."
+  },
+  {
    "file": "src/txtlabel2.cpp",
    "old": "\tint w = shape->Width;\n\tint h = shape->Height;",
    "new": "\tif (!shape || !DAT_00B0FB08 || !RadarFrameShape || !RadarAnimShape || !DAT_00B0FA70 || !DAT_00B0FAFC || !DAT_00B0FA8C || !DAT_00B0FA48 || !DAT_00B0FA3C || !DAT_00B0FA90 || !DAT_00B0FAA8 || !DAT_00B0FABC) {\n\t\tfprintf(stderr, \"mod: Layout_Sidebar_Art skipped (missing sidebar SHP)\\n\");\n\t\treturn;\n\t}\n\tint w = shape->Width;\n\tint h = shape->Height;",

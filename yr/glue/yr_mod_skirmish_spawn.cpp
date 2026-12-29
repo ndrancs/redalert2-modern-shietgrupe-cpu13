@@ -16,6 +16,7 @@
 #include "_rules.h"
 #include "rules.h"
 #include "scenario.h"
+#include "scheme.h"
 #include "session.h"
 
 #include <stdio.h>
@@ -124,6 +125,26 @@ int find_scenario_index(char const *wanted)
 // player came from. Engine data is reset at each engine start, so these reset too.
 int g_shell_session = 0;
 int g_select_game_entries = 0;
+int g_mod_color_scheme_override[32];
+bool g_mod_color_scheme_init = false;
+int g_mod_mp_color_count = 0;
+
+void reset_mod_color_overrides(void)
+{
+    for (int i = 0; i < 32; ++i) g_mod_color_scheme_override[i] = -1;
+    g_mod_color_scheme_init = true;
+    g_mod_mp_color_count = 0;
+}
+
+void bind_mod_color_override(int color_id, char const *color_name)
+{
+    if (color_id < 0 || color_id >= 32 || !color_name || !*color_name) return;
+    int scheme = Fetch_Scheme_Index_By_Name(color_name, 53);
+    if (scheme >= 0) {
+        g_mod_color_scheme_override[color_id] = scheme;
+        fprintf(stderr, "mod: color sync id=%d name='%s' -> scheme=%d\n", color_id, color_name, scheme);
+    }
+}
 
 bool shell_return_enabled(void)
 {
@@ -132,6 +153,23 @@ bool shell_return_enabled(void)
 }
 
 }  // namespace
+
+int Yr_Mod_Color_Index_To_Scheme(int id, int stock_scheme)
+{
+    if (g_mod_color_scheme_init && id >= 0 && id < 32 && g_mod_color_scheme_override[id] >= 0) {
+        return g_mod_color_scheme_override[id];
+    }
+    if (id >= 9 && ColorSchemes.Count() > 0) {
+        int cand = id * 2 + 1;
+        if (cand >= 0 && cand < ColorSchemes.Count()) return cand;
+    }
+    return stock_scheme;
+}
+
+int Yr_Mod_Max_MP_Color_Index(void)
+{
+    return g_mod_mp_color_count > 8 ? (g_mod_mp_color_count - 1) : 7;
+}
 
 int Yr_Mod_Is_Shell_Session(void)
 {
@@ -163,6 +201,9 @@ int Yr_Mod_Try_Direct_Skirmish(void)
 
     int player_side = -2;
     int player_color = -2;
+    char player_color_name[64];
+    player_color_name[0] = '\0';
+    int mp_color_count = 0;
     int player_start = -2;
     int player_team = -1;
     int credits = 10000;
@@ -178,12 +219,14 @@ int Yr_Mod_Try_Direct_Skirmish(void)
     int ai_diff[8];
     int ai_side[8];
     int ai_color[8];
+    char ai_color_name[8][64];
     int ai_start[8];
     int ai_team[8];
     for (int i = 0; i < 8; ++i) {
         ai_diff[i] = -1;
         ai_side[i] = -2;
         ai_color[i] = -2;
+        ai_color_name[i][0] = '\0';
         ai_start[i] = -2;
         ai_team[i] = -1;
     }
@@ -210,6 +253,11 @@ int Yr_Mod_Try_Direct_Skirmish(void)
             player_side = atoi(val);
         } else if (streq_icase(key, "player_color")) {
             player_color = atoi(val);
+        } else if (streq_icase(key, "player_color_name")) {
+            strncpy(player_color_name, val, sizeof(player_color_name) - 1);
+            player_color_name[sizeof(player_color_name) - 1] = '\0';
+        } else if (streq_icase(key, "mp_color_count")) {
+            mp_color_count = atoi(val);
         } else if (streq_icase(key, "player_start")) {
             player_start = atoi(val);
         } else if (streq_icase(key, "player_team")) {
@@ -241,6 +289,10 @@ int Yr_Mod_Try_Direct_Skirmish(void)
             if (streq_icase(sub, "diff")) ai_diff[slot] = atoi(val);
             else if (streq_icase(sub, "side")) ai_side[slot] = atoi(val);
             else if (streq_icase(sub, "color")) ai_color[slot] = atoi(val);
+            else if (streq_icase(sub, "color_name")) {
+                strncpy(ai_color_name[slot], val, sizeof(ai_color_name[slot]) - 1);
+                ai_color_name[slot][sizeof(ai_color_name[slot]) - 1] = '\0';
+            }
             else if (streq_icase(sub, "start")) ai_start[slot] = atoi(val);
             else if (streq_icase(sub, "team")) ai_team[slot] = atoi(val);
         }
@@ -256,6 +308,13 @@ int Yr_Mod_Try_Direct_Skirmish(void)
     if (game_speed > 6) game_speed = 6;
     if (ai_count < 0) ai_count = 0;
     if (ai_count > 7) ai_count = 7;
+
+    reset_mod_color_overrides();
+    g_mod_mp_color_count = mp_color_count > 0 ? mp_color_count : 0;
+    bind_mod_color_override(player_color, player_color_name);
+    for (int slot = 1; slot <= 7; ++slot) {
+        bind_mod_color_override(ai_color[slot], ai_color_name[slot]);
+    }
 
     Session.Type = GAME_SKIRMISH;
     Session.Read_MultiPlayer_Settings();
