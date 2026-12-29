@@ -389,6 +389,7 @@ final class LanLobbyManager {
             }
             String[] hf = LanLobbyProtocol.splitFields(hello);
             String gname = (hf.length > 1 && !hf[1].trim().isEmpty()) ? hf[1].trim() : "Guest";
+            String ghash = hf.length >= 4 ? hf[3].trim() : "";
 
             int slotIdx;
             synchronized (this) {
@@ -403,6 +404,7 @@ final class LanLobbyManager {
                 roomSlots[slotIdx].name = gname;
                 roomSlots[slotIdx].ip = ip;
                 roomSlots[slotIdx].ready = false;
+                roomSlots[slotIdx].contentHash = ghash;
                 conn = new GuestConn(socket, bw, ip, slotIdx, gname);
                 guests.add(conn);
                 conn.send(LanLobbyProtocol.encodeWelcome(slotIdx));
@@ -438,6 +440,14 @@ final class LanLobbyManager {
                     if (f.length >= 3) {
                         synchronized (this) {
                             roomSlots[conn.slotIndex].ready = "1".equals(f[2]);
+                            notifyRoomStateAndBroadcast();
+                        }
+                    }
+                } else if (line.startsWith("HASH|")) {
+                    String[] f = LanLobbyProtocol.splitFields(line);
+                    if (f.length >= 3) {
+                        synchronized (this) {
+                            roomSlots[conn.slotIndex].contentHash = f[2].trim();
                             notifyRoomStateAndBroadcast();
                         }
                     }
@@ -602,6 +612,11 @@ final class LanLobbyManager {
     void setReady(boolean ready) {
         if (!inRoom || mySlotIndex < 0 || isHost) return;
         sendGuestLine(LanLobbyProtocol.encodeReady(mySlotIndex, ready));
+    }
+
+    void sendMyHash(String contentHash) {
+        if (!inRoom || mySlotIndex < 0 || isHost) return;
+        sendGuestLine(LanLobbyProtocol.encodeHash(mySlotIndex, contentHash != null ? contentHash : ""));
     }
 
     void sendRoomChat(String text) {

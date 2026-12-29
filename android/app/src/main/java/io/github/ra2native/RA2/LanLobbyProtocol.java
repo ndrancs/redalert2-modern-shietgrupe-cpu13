@@ -79,6 +79,7 @@ final class LanLobbyProtocol {
         int startPos = 0; // 0=random, 1..8
         int teamPos = 0;  // 0='-', 1..4=A..D
         boolean ready;
+        String contentHash = "";
 
         RoomSlot(int index, int type) {
             this.index = index;
@@ -95,6 +96,7 @@ final class LanLobbyProtocol {
             s.startPos = startPos;
             s.teamPos = teamPos;
             s.ready = ready;
+            s.contentHash = contentHash;
             return s;
         }
     }
@@ -115,6 +117,8 @@ final class LanLobbyProtocol {
         boolean crates = false;
         boolean buildOffAlly = true;
         boolean bases = true;
+        String contentHash = "";
+        String modOptionsEnv = "";
 
         RoomSettings copy() {
             RoomSettings r = new RoomSettings();
@@ -133,6 +137,8 @@ final class LanLobbyProtocol {
             r.crates = crates;
             r.buildOffAlly = buildOffAlly;
             r.bases = bases;
+            r.contentHash = contentHash;
+            r.modOptionsEnv = modOptionsEnv;
             return r;
         }
     }
@@ -141,11 +147,17 @@ final class LanLobbyProtocol {
         final int gameSpeed;
         final String peerIpsCsv;
         final String optionsCsv;
+        final String modOptionsEnv;
 
         LaunchPayload(int gameSpeed, String peerIpsCsv, String optionsCsv) {
+            this(gameSpeed, peerIpsCsv, optionsCsv, "");
+        }
+
+        LaunchPayload(int gameSpeed, String peerIpsCsv, String optionsCsv, String modOptionsEnv) {
             this.gameSpeed = clamp(gameSpeed, 0, 6);
             this.peerIpsCsv = safe(peerIpsCsv);
             this.optionsCsv = safe(optionsCsv);
+            this.modOptionsEnv = safe(modOptionsEnv);
         }
     }
 
@@ -229,7 +241,15 @@ final class LanLobbyProtocol {
     }
 
     static String encodeHello(String name, String modName) {
-        return "HELLO|" + escape(name) + "|" + escape(modName);
+        return encodeHello(name, modName, "");
+    }
+
+    static String encodeHello(String name, String modName, String contentHash) {
+        return "HELLO|" + escape(name) + "|" + escape(modName) + "|" + escape(contentHash);
+    }
+
+    static String encodeHash(int slotIndex, String contentHash) {
+        return "HASH|" + slotIndex + "|" + escape(contentHash);
     }
 
     static String encodeWelcome(int slotIndex) {
@@ -253,13 +273,15 @@ final class LanLobbyProtocol {
     }
 
     static String encodeLaunch(LaunchPayload p) {
-        return "LAUNCH|" + p.gameSpeed + "|" + escape(p.peerIpsCsv) + "|" + escape(p.optionsCsv);
+        return "LAUNCH|" + p.gameSpeed + "|" + escape(p.peerIpsCsv) + "|" + escape(p.optionsCsv)
+                + "|" + escape(p.modOptionsEnv);
     }
 
     static LaunchPayload decodeLaunch(String line) {
         String[] f = splitFields(line);
         if (f.length < 4 || !"LAUNCH".equals(f[0])) return null;
-        return new LaunchPayload(parseInt(f[1], 1), f[2], f[3]);
+        String modOpts = f.length >= 5 ? f[4] : "";
+        return new LaunchPayload(parseInt(f[1], 1), f[2], f[3], modOpts);
     }
 
     static String encodeState(RoomSettings rs, RoomSlot[] slots) {
@@ -292,8 +314,11 @@ final class LanLobbyProtocol {
                     .append(s.colorPos).append(',')
                     .append(s.startPos).append(',')
                     .append(s.teamPos).append(',')
-                    .append(s.ready ? 1 : 0);
+                    .append(s.ready ? 1 : 0).append(',')
+                    .append(escapeSlotField(s.contentHash));
         }
+        sb.append('|').append(escape(rs.contentHash))
+                .append('|').append(escape(rs.modOptionsEnv));
         return sb.toString();
     }
 
@@ -326,8 +351,11 @@ final class LanLobbyProtocol {
             if (sf.length > 6) s.startPos = clamp(parseInt(sf[6], 0), 0, 8);
             if (sf.length > 7) s.teamPos = clamp(parseInt(sf[7], 0), 0, 4);
             if (sf.length > 8) s.ready = "1".equals(sf[8]);
+            if (sf.length > 9) s.contentHash = unescapeSlotField(sf[9]);
             slotsOut[i] = s;
         }
+        rsOut.contentHash = f.length >= 25 ? f[24] : "";
+        rsOut.modOptionsEnv = f.length >= 26 ? f[25] : "";
         return true;
     }
 

@@ -314,12 +314,34 @@ public final class ModShellConfigTest {
 
             LanLobbyProtocol.LaunchPayload lp = new LanLobbyProtocol.LaunchPayload(
                     2, LanLobbyProtocol.joinPeerIps(java.util.Arrays.asList("192.168.1.4", "192.168.1.9", "192.168.1.4")),
-                    LanLobbyProtocol.formatLanOptionsCsv(15000, 2, true, false, true, false, true, true));
+                    LanLobbyProtocol.formatLanOptionsCsv(15000, 2, true, false, true, false, true, true),
+                    "chkMultiEng=true");
             LanLobbyProtocol.LaunchPayload lp2 = LanLobbyProtocol.decodeLaunch(LanLobbyProtocol.encodeLaunch(lp));
             check(lp2 != null && lp2.gameSpeed == 2
                     && lp2.peerIpsCsv.equals("192.168.1.4,192.168.1.9")
-                    && lp2.optionsCsv.contains("credits=15000") && lp2.optionsCsv.contains("sw=0"),
+                    && lp2.optionsCsv.contains("credits=15000") && lp2.optionsCsv.contains("sw=0")
+                    && lp2.modOptionsEnv.equals("chkMultiEng=true"),
                     "LAUNCH round-trip failed");
+
+            // Test desync prevention: contentHash, modOptionsEnv, HASH|, and computeContentChecksum
+            String chk1 = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0));
+            String chk2 = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0));
+            check(chk1.length() == 8 && chk1.equals(chk2), "computeContentChecksum deterministic 8-hex: " + chk1);
+            rs.contentHash = chk1;
+            rs.modOptionsEnv = "chkMultiEng=true";
+            slots[0].contentHash = chk1;
+            slots[1].contentHash = "deadbeef";
+            LanLobbyProtocol.RoomSettings rsHashOut = new LanLobbyProtocol.RoomSettings();
+            LanLobbyProtocol.RoomSlot[] slotsHashOut = new LanLobbyProtocol.RoomSlot[8];
+            check(LanLobbyProtocol.decodeState(LanLobbyProtocol.encodeState(rs, slots), rsHashOut, slotsHashOut)
+                    && rsHashOut.contentHash.equals(chk1)
+                    && rsHashOut.modOptionsEnv.equals("chkMultiEng=true")
+                    && slotsHashOut[0].contentHash.equals(chk1)
+                    && slotsHashOut[1].contentHash.equals("deadbeef"),
+                    "STATE contentHash/modOptionsEnv round-trip failed");
+            check(LanLobbyProtocol.encodeHash(2, chk1).equals("HASH|2|" + chk1), "encodeHash mismatch");
+            check(LanLobbyProtocol.encodeHello("Alice", "Mod", chk1).equals("HELLO|Alice|Mod|" + chk1),
+                    "encodeHello with hash mismatch");
 
             System.out.println("ModShellConfigTest: all checks passed");
         } finally {

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.zip.CRC32;
 
 /**
  * Pure-Java parser for generic CnCNet / DTA mod client metadata:
@@ -1587,5 +1588,51 @@ final class ModShellConfig {
             outLines.add(kn.get(kv.getKey()) + "=" + kv.getValue());
         }
         pending.clear();
+    }
+
+    /**
+     * Fast CRC32 fingerprint of the active mod's core rule/art files + selected map.
+     * Used by the LAN waiting room to warn players BEFORE launch if anyone has mismatched
+     * mod versions or map files (a top cause of lockstep multiplayer desync).
+     */
+    static String computeContentChecksum(File modDir, MapEntry map) {
+        CRC32 crc = new CRC32();
+        byte[] buf = new byte[8192];
+        if (modDir != null && modDir.isDirectory()) {
+            String[] coreFiles = {
+                "rulesmd.ini", "artmd.ini", "rulesmo.ini", "artmo.ini", "Resources/GameOptions.ini"
+            };
+            for (String rel : coreFiles) {
+                File f = findPathICase(modDir, rel);
+                if (f != null && f.isFile()) {
+                    updateCrcFile(crc, rel.toLowerCase(Locale.ROOT), f, 65536, buf);
+                }
+            }
+        }
+        if (map != null && map.filePath != null && !map.filePath.isEmpty()) {
+            File mf = new File(map.filePath);
+            if (!mf.isFile() && modDir != null) mf = findPathICase(modDir, map.filePath);
+            if (mf != null && mf.isFile()) {
+                updateCrcFile(crc, "map", mf, 524288, buf);
+            }
+        }
+        return String.format(Locale.US, "%08x", crc.getValue());
+    }
+
+    private static void updateCrcFile(CRC32 crc, String tag, File f, int maxBytes, byte[] buf) {
+        byte[] tagBytes = tag.getBytes(StandardCharsets.UTF_8);
+        crc.update(tagBytes, 0, tagBytes.length);
+        long len = f.length();
+        for (int shift = 56; shift >= 0; shift -= 8) crc.update((int) ((len >>> shift) & 0xFF));
+        try (FileInputStream in = new FileInputStream(f)) {
+            int rem = maxBytes;
+            while (rem > 0) {
+                int r = in.read(buf, 0, Math.min(buf.length, rem));
+                if (r <= 0) break;
+                crc.update(buf, 0, r);
+                rem -= r;
+            }
+        } catch (Throwable ignored) {
+        }
     }
 }

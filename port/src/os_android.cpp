@@ -7,8 +7,11 @@
 #include "os.hpp"
 
 #include <errno.h>
+#include <sched.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/statvfs.h>
 #include <sys/syscall.h>
 #include <sys/ucontext.h>
@@ -66,6 +69,46 @@ bool fault_registers(void *context, uintptr_t *pc, uintptr_t *lr, uintptr_t *fp)
     (void)pc; (void)lr; (void)fp;
     return false;
 #endif
+}
+
+void boost_performance_thread()
+{
+    static bool done = false;
+    if (done) return;
+    done = true;
+
+    long freqs[16] = {};
+    long max_khz = 0;
+    for (int cpu = 0; cpu < 16; ++cpu) {
+        char path[96];
+        snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", cpu);
+        FILE *f = fopen(path, "r");
+        if (!f) continue;
+        long khz = 0;
+        if (fscanf(f, "%ld", &khz) == 1 && khz > 0) {
+            freqs[cpu] = khz;
+            if (khz > max_khz) max_khz = khz;
+        }
+        fclose(f);
+    }
+
+    int pinned = 0;
+    if (max_khz > 0) {
+        const long threshold = (max_khz * 85) / 100;
+        cpu_set_t mask;
+        CPU_ZERO(&mask);
+        for (int cpu = 0; cpu < 16; ++cpu) {
+            if (freqs[cpu] >= threshold) {
+                CPU_SET(cpu, &mask);
+                ++pinned;
+            }
+        }
+        if (pinned > 0) {
+            if (sched_setaffinity(0, sizeof(mask), &mask) != 0) pinned = 0;
+        }
+    }
+    (void)setpriority(PRIO_PROCESS, 0, -10);
+    fprintf(stderr, "perf: boosted engine thread (max_khz=%ld, pinned_cores=%d)\n", max_khz, pinned);
 }
 
 }  // namespace os

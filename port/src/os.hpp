@@ -33,6 +33,10 @@ uint64_t physical_memory();               // bytes of RAM (0 if unknown)
 // pointer (false where the platform's layout is not known).
 bool fault_registers(void *context, uintptr_t *pc, uintptr_t *lr, uintptr_t *fp);
 
+// Best-effort pin of the calling engine thread to the highest-clock CPU cores
+// and slight priority boost (Android big.LITTLE loading & simulation speed).
+void boost_performance_thread();
+
 }  // namespace os
 }  // namespace ra2port
 

@@ -768,7 +768,11 @@ size_t wlen(const WCHAR *s)
     return n;
 }
 
-void set_host(const Host *h) { current_host = h; }
+void set_host(const Host *h)
+{
+    current_host = h;
+    if (h != nullptr) os::boost_performance_thread();
+}
 const Host *host() { return current_host; }
 
 // Host pause (win32_port.hpp, Scout1247).

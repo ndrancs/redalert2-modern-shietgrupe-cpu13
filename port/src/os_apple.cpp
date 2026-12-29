@@ -73,6 +73,8 @@ bool fault_registers(void *context, uintptr_t *pc, uintptr_t *lr, uintptr_t *fp)
 #endif
 }
 
+void boost_performance_thread() {}
+
 }  // namespace os
 }  // namespace ra2port
 #endif
