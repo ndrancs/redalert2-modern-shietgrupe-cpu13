@@ -42,6 +42,8 @@ public class RA2Activity extends SDLActivity {
     static final String EXTRA_GAME_OPTIONS = "ra2_game_options";
     static final String EXTRA_MENU_ACTION = "ra2_menu_action";
     static final String EXTRA_MOD_SHELL = "ra2_mod_shell";
+    static final String EXTRA_LAN_GAMESPEED = "ra2_lan_gamespeed";
+    static final String EXTRA_LAN_PLAYERNAME = "ra2_lan_playername";
     private static final String TAG = "RA2Import";
     private static final int REQUEST_TREE = 0x5241;   // 'RA'
     private static RA2Activity instance;
@@ -138,6 +140,16 @@ public class RA2Activity extends SDLActivity {
         }
         boolean modShell = intent != null && intent.getBooleanExtra(EXTRA_MOD_SHELL, false);
         setOrUnsetEnv("RA2_NATIVE_MOD_SHELL", modShell ? "1" : null);
+        String lanSpeed = intent != null ? intent.getStringExtra(EXTRA_LAN_GAMESPEED) : null;
+        setOrUnsetEnv("RA2_NATIVE_LAN_GAMESPEED", lanSpeed);
+        if (intent != null && lanSpeed != null) {
+            intent.removeExtra(EXTRA_LAN_GAMESPEED);
+        }
+        String lanName = intent != null ? intent.getStringExtra(EXTRA_LAN_PLAYERNAME) : null;
+        setOrUnsetEnv("RA2_NATIVE_LAN_PLAYERNAME", lanName);
+        if (intent != null && lanName != null) {
+            intent.removeExtra(EXTRA_LAN_PLAYERNAME);
+        }
     }
 
     private static void setOrUnsetEnv(String name, String value) {

@@ -4408,6 +4408,30 @@
    "old": "\t\tif (Session.Options.ScenarioIndex != -1) {\n\t\t\tMultiMission * multi = Session.Scenarios[Session.Options.ScenarioIndex];",
    "new": "\t\tif (Session.Options.ScenarioIndex >= 0 && Session.Options.ScenarioIndex < Session.Scenarios.Count() && Session.Scenarios[Session.Options.ScenarioIndex] != NULL) {\n\t\t\tMultiMission * multi = Session.Scenarios[Session.Options.ScenarioIndex];",
    "why": "Wave 35: guard Start_Scenario against out-of-range/NULL Session.Scenarios[ScenarioIndex] (fixes fault=0x1a0 crash on direct skirmish fast-path)."
+  },
+  {
+   "file": "src/conquer.cpp",
+   "old": "int Owner_From_Name(char const * text)\n{\n\tint ownable = 0;\n\tHousesType h = HouseTypeClass::From_Name(text);\n\tif (h != HOUSE_NONE) {\n\t\townable |= (1 << h);\n\t}\n\treturn(ownable);\n}",
+   "new": "int Owner_From_Name(char const * text)\n{\n\textern int Yr_Mod_Active();\n\textern int Yr_Mod_Owner_From_Name(char const *);\n\tif (Yr_Mod_Active()) {\n\t\treturn(Yr_Mod_Owner_From_Name(text));\n\t}\n\tint ownable = 0;\n\tHousesType h = HouseTypeClass::From_Name(text);\n\tif (h != HOUSE_NONE && h >= 0 && h < 32) {\n\t\townable |= (1 << h);\n\t}\n\treturn(ownable);\n}",
+   "why": "Wave 39: trim whitespace, guard 1<<h UB, and expand Ares [Sides] names in Owner_From_Name for Owner=/RequiredHouses=/ForbiddenHouses=."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\tif (ABQuantity.Value(building) > 0) goto classify;",
+   "new": "\t\t\textern int Yr_Mod_Prereq_House_Has_Entry(HouseClass const *, int);\n\t\t\tif ((building >= 0 && ABQuantity.Value(building) > 0) || Yr_Mod_Prereq_House_Has_Entry(this, building)) goto classify;",
+   "why": "Wave 39: allow PrerequisiteOverride to reference [GenericPrerequisites] groups and installed upgrades safely without negative index OOB."
+  },
+  {
+   "file": "src/netdlg2.cpp",
+   "old": "\t\tSession.Options.GameSpeed = 6 - SendDlgItemMessage(window, 0x529, 0x400, 0, 0);",
+   "new": "\t\tSession.Options.GameSpeed = 6 - SendDlgItemMessage(window, 0x529, 0x400, 0, 0);\n\t\tSession.LAN.GameSpeed = Session.Options.GameSpeed;\n\t\tOptions.GameSpeed = Session.Options.GameSpeed;",
+   "why": "Wave 39: keep LAN GameSpeed slider synchronized across Session.Options, Session.LAN, and global Options."
+  },
+  {
+   "file": "src/netdlg2.cpp",
+   "old": "\t\t\t\tSession.Options.GameSpeed = 6 - SendDlgItemMessage(window, 0x529, WM_USER, 0, 0);",
+   "new": "\t\t\t\tSession.Options.GameSpeed = 6 - SendDlgItemMessage(window, 0x529, WM_USER, 0, 0);\n\t\t\t\tSession.LAN.GameSpeed = Session.Options.GameSpeed;\n\t\t\t\tOptions.GameSpeed = Session.Options.GameSpeed;",
+   "why": "Wave 39: keep LAN Options_Dialog_Proc GameSpeed slider synchronized across Session.Options, Session.LAN, and global Options."
   }
  ]
 }

@@ -14,7 +14,11 @@
 #include "airctype.h"
 #include "building.h"
 #include "house.h"
+#include "houstype.h"
+#include "side.h"
 #include "mission.h"
+#include "_rules.h"
+#include "rules.h"
 #include "yr_mod_prereq_helpers.hpp"
 
 #include <stdio.h>
@@ -142,17 +146,34 @@ AltEntry resolve_alt(char const *name)
 void add_members_csv(PrereqGroup &g, char const *csv, bool replace)
 {
     if (!csv || !*csv) return;
-    if (replace) g.member_count = 0;
+    if (replace) {
+        g.member_count = 0;
+        g.alt_count = 0;
+    }
     char tokens[kMaxMembers][48];
     int n = yr_mod_prereq::split_comma_tokens(csv, tokens, kMaxMembers);
-    for (int i = 0; i < n && g.member_count < kMaxMembers; ++i) {
+    for (int i = 0; i < n; ++i) {
         int b = resolve_building_id(tokens[i]);
         if (b >= 0) {
-            bool dup = false;
-            for (int j = 0; j < g.member_count; ++j) {
-                if (g.members[j] == b) { dup = true; break; }
+            if (g.member_count < kMaxMembers) {
+                bool dup = false;
+                for (int j = 0; j < g.member_count; ++j) {
+                    if (g.members[j] == b) { dup = true; break; }
+                }
+                if (!dup) g.members[g.member_count++] = b;
             }
-            if (!dup) g.members[g.member_count++] = b;
+        } else if (g.alt_count < kMaxAlts) {
+            AltEntry alt = resolve_alt(tokens[i]);
+            if (alt.kind != ALT_NONE && alt.heap_id >= 0) {
+                bool dup = false;
+                for (int j = 0; j < g.alt_count; ++j) {
+                    if (g.alts[j].kind == alt.kind && g.alts[j].heap_id == alt.heap_id) {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (!dup) g.alts[g.alt_count++] = alt;
+            }
         }
     }
 }
@@ -166,7 +187,14 @@ void add_alts_csv(PrereqGroup &g, char const *csv, bool replace)
     for (int i = 0; i < n && g.alt_count < kMaxAlts; ++i) {
         AltEntry alt = resolve_alt(tokens[i]);
         if (alt.kind != ALT_NONE && alt.heap_id >= 0) {
-            g.alts[g.alt_count++] = alt;
+            bool dup = false;
+            for (int j = 0; j < g.alt_count; ++j) {
+                if (g.alts[j].kind == alt.kind && g.alts[j].heap_id == alt.heap_id) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (!dup) g.alts[g.alt_count++] = alt;
         }
     }
 }
@@ -180,7 +208,8 @@ bool house_owns_building_or_upgrade(HouseClass const *house, int bindex)
     if (btype->PowersUpBuilding[0] != '\0') {
         for (int i = house->Buildings.Count() - 1; i >= 0; --i) {
             BuildingClass *b = house->Buildings[i];
-            if (!b) continue;
+            if (!b || b->House != house || b->IsInLimbo || !b->IsOn) continue;
+            if (b->Get_Mission() == MISSION_DECONSTRUCTION || b->MissionQueue == MISSION_DECONSTRUCTION) continue;
             for (int slot = 0; slot < BUILDING_UPGRADE_MAX; ++slot) {
                 if (b->Upgrades[slot] == btype) return true;
             }
@@ -203,12 +232,22 @@ void Yr_Mod_Prereq_Read_INI(CCINIClass const &ini)
     init_builtins();
 
     char buf[2048];
-    // 1. Register any custom groups declared under [GenericPrerequisites].
+    // 1. Register any custom groups declared under [GenericPrerequisites] or
+    //    via [General] Prerequisite<Name> / Prerequisite<Name>Alternate.
     int entry_count = ini.Entry_Count("GenericPrerequisites");
     for (int i = 0; i < entry_count; ++i) {
         char const *key = ini.Get_Entry("GenericPrerequisites", i);
         if (!key || !*key) continue;
         find_or_add_group_slot(key);
+    }
+    int gen_count = ini.Entry_Count("General");
+    for (int i = 0; i < gen_count; ++i) {
+        char const *key = ini.Get_Entry("General", i);
+        if (!key || !*key) continue;
+        char grp[48];
+        if (yr_mod_prereq::extract_general_prereq_group(key, grp, sizeof(grp))) {
+            find_or_add_group_slot(grp);
+        }
     }
 
     // 2. Load [General] Prerequisite<Name>, [GenericPrerequisites] <Name>,
@@ -233,7 +272,7 @@ void Yr_Mod_Prereq_Read_INI(CCINIClass const &ini)
         if (ini.Is_Present("General", alt_key)) {
             buf[0] = '\0';
             ini.Get_String("General", alt_key, "", buf, sizeof(buf));
-            if (buf[0] != '\0') add_alts_csv(g, buf, true);
+            if (buf[0] != '\0') add_alts_csv(g, buf, false);
         }
     }
 }
@@ -303,4 +342,67 @@ int Yr_Mod_Prereq_AI_Has_Group(int group_id, BuildingTypeClass const *const *own
         }
     }
     return 0;
+}
+
+int Yr_Mod_Prereq_House_Has_Entry(HouseClass const *house, int entry_id)
+{
+    if (!ra2port_mod_active() || !house) return 0;
+    if (entry_id >= 0) {
+        return house_owns_building_or_upgrade(house, entry_id) ? 1 : 0;
+    }
+    if (Rule) {
+        TypeList<int> const *group = NULL;
+        switch (entry_id) {
+        case -1: group = &Rule->PrerequisitePower; break;
+        case -2: group = &Rule->PrerequisiteFactory; break;
+        case -3: group = &Rule->PrerequisiteBarracks; break;
+        case -4: group = &Rule->PrerequisiteRadar; break;
+        case -5: group = &Rule->PrerequisiteTech; break;
+        case -6: group = &Rule->PrerequisiteProc; break;
+        default: break;
+        }
+        if (group) {
+            for (int j = 0; j < group->Count(); ++j) {
+                if (house_owns_building_or_upgrade(house, (*group)[j])) return 1;
+            }
+            if (entry_id == -6 && Rule->PrerequisiteProcAlternate &&
+                house->AUQuantity.Value(Rule->PrerequisiteProcAlternate->HeapID) > 0) {
+                return 1;
+            }
+        }
+    }
+    return Yr_Mod_Prereq_House_Has_Group(house, entry_id);
+}
+
+int Yr_Mod_Owner_From_Name(char const *text)
+{
+    if (!ra2port_mod_active() || !text || !*text) return 0;
+    char trimmed[64];
+    char const *b = text;
+    while (*b && yr_mod_prereq::is_space_ascii(*b)) ++b;
+    size_t len = strlen(b);
+    while (len > 0 && yr_mod_prereq::is_space_ascii(b[len - 1])) --len;
+    if (len == 0 || len >= sizeof(trimmed)) return 0;
+    memcpy(trimmed, b, len);
+    trimmed[len] = '\0';
+
+    int mask = 0;
+    HousesType h = HouseTypeClass::From_Name(trimmed);
+    if (h >= HOUSE_FIRST && h < 32) {
+        mask |= (1 << h);
+    }
+    if (mask == 0) {
+        for (int s = 0; s < SideClass::Array.Count(); ++s) {
+            SideClass *sc = SideClass::Array[s];
+            if (!sc) continue;
+            if (yr_mod_prereq::equals_ignore_case(sc->Name(), trimmed)) {
+                for (int j = 0; j < sc->Houses.Count(); ++j) {
+                    int hidx = sc->Houses[j];
+                    if (hidx >= 0 && hidx < 32) mask |= (1 << hidx);
+                }
+                break;
+            }
+        }
+    }
+    return mask;
 }

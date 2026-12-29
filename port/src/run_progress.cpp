@@ -199,13 +199,13 @@ void progress(const char *milestone, const char *detail)
         // LAN pair) on stderr. Each distinct one once: the app's log must stay bounded.
         static const bool log = getenv("RA2_NATIVE_PROGRESS_LOG") != nullptr;
         if (log) {
-            static std::mutex seen_lock;
-            static std::set<std::string> seen;
+            static std::mutex *seen_lock = new std::mutex;
+            static std::set<std::string> *seen = new std::set<std::string>;
             std::string key = std::string(milestone) + (detail ? "  " : "") + (detail ? detail : "");
             bool first = false;
             {
-                std::lock_guard<std::mutex> g(seen_lock);
-                first = seen.size() < 20000 && seen.insert(key).second;
+                std::lock_guard<std::mutex> g(*seen_lock);
+                first = seen->size() < 20000 && seen->insert(key).second;
             }
             if (first) fprintf(stderr, "progress: %s\n", key.c_str());
         }

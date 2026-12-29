@@ -67,6 +67,41 @@ inline void format_general_alt_key(const char *group_name, char *out, size_t cap
     std::snprintf(out, cap, "Prerequisite%sAlternate", suffix);
 }
 
+// Extracts <Group> from a [General] key like "PrerequisiteRhitnkupg" or
+// "PrerequisiteGatupgAlternate". Returns false for non-matching keys, keys
+// containing '.' (per-type Ares tags), or empty suffixes.
+inline bool extract_general_prereq_group(const char *key, char *out, size_t cap)
+{
+    if (!key || !out || cap == 0) return false;
+    out[0] = '\0';
+    if (std::strchr(key, '.') != NULL) return false;
+    static const char kPrefix[] = "prerequisite";
+    static const size_t kPrefixLen = 12;
+    for (size_t i = 0; i < kPrefixLen; ++i) {
+        if (key[i] == '\0' || to_lower_ascii(key[i]) != kPrefix[i]) return false;
+    }
+    const char *rest = key + kPrefixLen;
+    size_t len = std::strlen(rest);
+    if (len == 0) return false;
+    static const char kAlt[] = "alternate";
+    static const size_t kAltLen = 9;
+    if (len >= kAltLen) {
+        bool is_alt = true;
+        for (size_t i = 0; i < kAltLen; ++i) {
+            if (to_lower_ascii(rest[len - kAltLen + i]) != kAlt[i]) {
+                is_alt = false;
+                break;
+            }
+        }
+        if (is_alt) len -= kAltLen;
+    }
+    if (len == 0) return false;
+    if (len >= cap) len = cap - 1;
+    std::memcpy(out, rest, len);
+    out[len] = '\0';
+    return true;
+}
+
 // Splits a comma-separated list into trimmed non-empty tokens stored in a
 // fixed 2D C array (no heap or STL). Returns number of tokens written.
 template <size_t TokenCap>

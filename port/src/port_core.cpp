@@ -46,8 +46,8 @@ extern "C" int atexit(void (*fn)(void))
 namespace ra2port {
 
 namespace {
-std::mutex &table_lock() { static std::mutex m; return m; }
-std::vector<HandleObject *> &table() { static std::vector<HandleObject *> t; return t; }
+std::mutex &table_lock() { static std::mutex *m = new std::mutex; return *m; }
+std::vector<HandleObject *> &table() { static std::vector<HandleObject *> *t = new std::vector<HandleObject *>; return *t; }
 thread_local DWORD last_error = 0;
 std::string &data_root() { static std::string d; return d; }
 // Write overlay (--write-dir; always set by --run-to): files the game creates or
@@ -87,10 +87,10 @@ const uintptr_t HANDLE_BASE = 0x100;
 
 void unimplemented(const char *name)
 {
-    static std::mutex m;
-    static std::set<std::string> seen;
-    std::lock_guard<std::mutex> g(m);
-    if (seen.insert(name).second && getenv("RA2_PORT_QUIET") == nullptr)
+    static std::mutex *m = new std::mutex;
+    static std::set<std::string> *seen = new std::set<std::string>;
+    std::lock_guard<std::mutex> g(*m);
+    if (seen->insert(name).second && getenv("RA2_PORT_QUIET") == nullptr)
         fprintf(stderr, "ra2_port: %s not implemented (returns failure)\n", name);
     progress_count("unported imports", name);
 }
@@ -381,10 +381,10 @@ void set_mod_sources(const std::vector<std::pair<std::string, std::string>> &sou
 // The first use of each rename and archive choice goes to the log (tests check a mod's mod.ini took effect).
 void note_once(const char *what, const std::string &name, const std::string &to)
 {
-    static std::mutex lock;
-    static std::set<std::string> noted;
-    std::lock_guard<std::mutex> hold(lock);
-    if (!noted.insert(std::string(what) + name).second) return;
+    static std::mutex *lock = new std::mutex;
+    static std::set<std::string> *noted = new std::set<std::string>;
+    std::lock_guard<std::mutex> hold(*lock);
+    if (!noted->insert(std::string(what) + name).second) return;
     fprintf(stderr, "mod: %s %s %s\n", name.c_str(), what, to.c_str());
 }
 std::string renamed_file(const std::string &name)

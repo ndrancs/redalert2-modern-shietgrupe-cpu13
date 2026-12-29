@@ -217,9 +217,10 @@ bool in_image(void const *p)
 // (empty when the object holds no vtable of the game's).
 std::string dynamic_name(void const *vptr)
 {
-    static std::mutex lock;
-    static std::map<void const *, std::string> known;
-    std::lock_guard<std::mutex> g(lock);
+    static std::mutex *lock = new std::mutex;
+    static std::map<void const *, std::string> *known_ptr = new std::map<void const *, std::string>;
+    std::map<void const *, std::string> &known = *known_ptr;
+    std::lock_guard<std::mutex> g(*lock);
     auto it = known.find(vptr);
     if (it != known.end()) return it->second;
     std::string &name = known[vptr];
@@ -254,8 +255,8 @@ int32_t read_widened(ra2port_stream_read_fn stream_read, void *stream, void *buf
 OriginalLayout const *layout(std::string const &name)
 {
     static std::map<std::string, OriginalLayout const *> *index = nullptr;
-    static std::mutex lock;
-    std::lock_guard<std::mutex> g(lock);
+    static std::mutex *lock = new std::mutex;
+    std::lock_guard<std::mutex> g(*lock);
     if (!index) {
         index = new std::map<std::string, OriginalLayout const *>;
         for (unsigned i = 0; i < ra2port_original_layout_count; ++i) {
@@ -352,11 +353,11 @@ extern "C" int32_t ra2port_original_read(ra2port_stream_read_fn stream_read, voi
             return read_object(stream_read, stream, buffer, size, read, *s, size / s->arm64_size);
         }
         std::string names[2] = {dynamic, static_name(type_name)};
-        static std::mutex lock;
-        static std::set<std::string> reported;
-        std::lock_guard<std::mutex> g(lock);
+        static std::mutex *lock = new std::mutex;
+        static std::set<std::string> *reported = new std::set<std::string>;
+        std::lock_guard<std::mutex> g(*lock);
         std::string name = names[0].empty() ? names[1] : names[0];
-        if (reported.insert(name + "/" + std::to_string(size)).second) {
+        if (reported->insert(name + "/" + std::to_string(size)).second) {
             olog("no layout for %s (%u bytes): read as is", name.c_str(), size);
         }
         break;
@@ -433,10 +434,10 @@ uint32_t pointer_id(uint64_t value)
 
 void report_once(std::string const &what)
 {
-    static std::mutex lock;
-    static std::set<std::string> seen;
-    std::lock_guard<std::mutex> g(lock);
-    if (seen.insert(what).second) olog("%s", what.c_str());
+    static std::mutex *lock = new std::mutex;
+    static std::set<std::string> *seen = new std::set<std::string>;
+    std::lock_guard<std::mutex> g(*lock);
+    if (seen->insert(what).second) olog("%s", what.c_str());
 }
 
 // The i686 image of one native object (the read's convert run backwards).

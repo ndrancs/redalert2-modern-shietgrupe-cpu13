@@ -759,6 +759,17 @@ static int YR_Ext_Prerequisite_Building_Owned(void *context, char const *name)
 			}
 			return Yr_Mod_Prereq_House_Has_Group(house, gid) ? 1 : 0;
 		}
+		UnitType u = UnitTypeClass::From_Name(name);
+		if (u != UNIT_NONE && u >= UNIT_FIRST && u < UnitTypes.Count())
+			return house->AUQuantity.Value(u) > 0 ? 1 : 0;
+		InfantryType inf = InfantryTypeClass::From_Name(name);
+		if (inf != INFANTRY_NONE && inf >= INFANTRY_FIRST && inf < InfantryTypes.Count())
+			return house->AIQuantity.Value(inf) > 0 ? 1 : 0;
+		AircraftType ac = AircraftTypeClass::From_Name(name);
+		if (ac != AIRCRAFT_NONE && ac >= AIRCRAFT_FIRST && ac < AircraftTypes.Count())
+			return house->AAQuantity.Value(ac) > 0 ? 1 : 0;
+		extern "C" int ra2port_mod_active();
+		if (ra2port_mod_active()) return 0;
 		return -1;
 	}
 	BuildingTypeClass *required = BuildingTypes[index];

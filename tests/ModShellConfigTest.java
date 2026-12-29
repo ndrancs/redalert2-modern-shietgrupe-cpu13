@@ -39,7 +39,8 @@ public final class ModShellConfigTest {
 
             writeText(new File(tmp, "Resources/ClientDefinitions.ini"),
                     "[Themes]\n0=TestMod,MyTheme\\\n"
-                            + "[Settings]\nLongGameName=Test Mod Enhanced\nMPMapsPath=INI/MPMaps.ini\n");
+                            + "[Settings]\nLongGameName=Test Mod Enhanced\nMPMapsPath=INI/MPMaps.ini\n"
+                            + "LongSupportURL=https://example.com/support\nChangelogURL=https://example.com/log\n");
             writeText(new File(tmp, "Resources/GlobalThemeSettings.ini"),
                     "[General]\nAltUIBackgroundColor=10,12,14\nPanelBorderColor=150,150,150\n"
                             + "WindowBorderColor=100,100,100\nUILabelColor=0,200,0\n");
@@ -48,6 +49,9 @@ public final class ModShellConfigTest {
                             + "UILabelColor=255,255,240\n");
             writeText(new File(tmp, "Resources/MyTheme/MainMenu.ini"),
                     "[btnSkirmish]\nIdleTexture=MainMenu/skirmish.png\nHoverTexture=MainMenu/skirmish_c.png\n"
+                            + "[btnLan]\nIdleTexture=MainMenu/lan.png\n"
+                            + "[btnExtras]\nIdleTexture=MainMenu/extras.png\n"
+                            + "[btnDiscord]\nURL=https://example.com/discord\n"
                             + "[btnOptions]\nText=Options\nIdleTexture=MainMenu/button.png\n");
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/mainmenubg.png"));
             writePng(new File(tmp, "Resources/MyTheme/gamelobbybg.png"));
@@ -58,6 +62,8 @@ public final class ModShellConfigTest {
             writeText(new File(tmp, "Resources/return.wav"), "WAV");
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/skirmish.png"));
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/skirmish_c.png"));
+            writePng(new File(tmp, "Resources/MyTheme/MainMenu/lan.png"));
+            writePng(new File(tmp, "Resources/MyTheme/MainMenu/extras.png"));
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/button.png"));
             writePng(new File(tmp, "Resources/MyTheme/MainMenu/back.png"));
             writePng(new File(tmp, "Resources/MyTheme/alphaicon.png"));
@@ -75,7 +81,8 @@ public final class ModShellConfigTest {
             writeText(new File(tmp, "INI/MPMaps.ini"),
                     "[GameModes]\n0=Standard\n1=Meatgrinder\n2=Co-Op Campaign\n"
                             + "[MultiMaps]\n0=Maps/Alpha.map\n1=Maps/Missing.map\n"
-                            + "[Maps/Alpha.map]\nDescription=Alpha Arena\nMaxPlayers=4\nAuthor=Tester\nGameModes=Standard,Meatgrinder\n");
+                            + "[Maps/Alpha.map]\nDescription=Alpha Arena\nMaxPlayers=4\nAuthor=Tester\nGameModes=Standard,Meatgrinder\n"
+                            + "Size=0,0,92,94\nLocalSize=2,4,88,88\nWaypoint0=117052\nWaypoint1=129064\n");
             writeText(new File(tmp, "Maps/Alpha.map"), "[Basic]\nName=Alpha\n");
             writePng(new File(tmp, "Maps/Alpha.png"));
 
@@ -91,6 +98,8 @@ public final class ModShellConfigTest {
             check(cfg.menuMusic != null, "menuMusic resolved");
             check(cfg.sfxButton != null && cfg.sfxCheckbox != null && cfg.sfxReturn != null, "UI SFX resolved");
             check(cfg.skirmishIdle != null && cfg.backIdle != null, "self-labeled buttons resolved");
+            check(cfg.lanIdle != null && cfg.extrasIdle != null, "LAN & Extras custom buttons resolved");
+            check(cfg.modLinks.size() == 3, "mod links parsed from MainMenu.ini and ClientDefinitions.ini: " + cfg.modLinks.size());
             check(cfg.optionsIdle == null, "blank frame with Text= rejected as self-labeled");
             check(cfg.buttonFrameIdle != null, "blank frame resolved separately");
             check(cfg.sides.size() == 3 && cfg.sides.get(2).internalIndex == 11, "sides + internal indices parsed");
@@ -105,6 +114,10 @@ public final class ModShellConfigTest {
                     && cfg.gameModes.contains("Standard") && cfg.gameModes.contains("Meatgrinder"),
                     "All Maps + non-coop modes collected");
             check(cfg.maps.size() == 1 && cfg.maps.get(0).maxPlayers == 4 && cfg.maps.get(0).previewPng != null, "maps + preview parsed");
+            check(cfg.maps.get(0).waypointCount == 2
+                    && !Float.isNaN(cfg.maps.get(0).waypointU[0])
+                    && cfg.maps.get(0).waypointU[0] >= 0f && cfg.maps.get(0).waypointU[0] <= 1f,
+                    "waypoints projected onto preview");
 
             // Test mod with NO [GameModes] section (e.g. Rise of the East style)
             File tmp2 = Files.createTempDirectory("modshelltest2").toFile();

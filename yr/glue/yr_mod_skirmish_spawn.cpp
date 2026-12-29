@@ -523,6 +523,25 @@ int Yr_Mod_Initial_Menu_Selection(void)
         sel = 5;
     } else if (streq_icase(buf, "skirmish")) {
         sel = 11;
+    } else if (streq_icase(buf, "lan") || streq_icase(buf, "multiplayer")) {
+        sel = 3;
+        char const *spd_env = getenv("RA2_NATIVE_LAN_GAMESPEED");
+        if (spd_env && *spd_env) {
+            int spd = atoi(spd_env);
+            if (spd < 0) spd = 0;
+            if (spd > 6) spd = 6;
+            Session.Options.GameSpeed = spd;
+            Session.LAN.GameSpeed = spd;
+            Options.GameSpeed = spd;
+            fprintf(stderr, "mod: LAN initial game speed=%d\n", spd);
+            unsetenv("RA2_NATIVE_LAN_GAMESPEED");
+        }
+        char const *name_env = getenv("RA2_NATIVE_LAN_PLAYERNAME");
+        if (name_env && *name_env) {
+            strncpy(Session.Handle, name_env, sizeof(Session.Handle) - 1);
+            Session.Handle[sizeof(Session.Handle) - 1] = '\0';
+            unsetenv("RA2_NATIVE_LAN_PLAYERNAME");
+        }
     }
     if (sel != 0x12) {
         fprintf(stderr, "mod: initial menu action=%s -> selection=%d\n", buf, sel);

@@ -2,11 +2,15 @@
 package io.github.ra2native.RA2;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -14,6 +18,7 @@ import android.graphics.drawable.StateListDrawable;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.SoundPool;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -24,6 +29,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -35,6 +41,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
@@ -116,7 +123,8 @@ public class ModShellActivity extends Activity {
     private String selectedMode = "Standard";
     private String mapFilter = "";
     private LinearLayout mapListContainer;
-    private ImageView mapPreviewView;
+    private MapPlacementPreviewView mapPreviewView;
+    private MapPlacementPreviewView fullscreenPreviewView;
     private TextView mapTitleView;
     private TextView mapMetaView;
 
@@ -127,6 +135,7 @@ public class ModShellActivity extends Activity {
     private final Spinner[] startSpinners = new Spinner[8];
     private final Spinner[] teamSpinners = new Spinner[8];
     private final View[] slotRows = new View[8];
+    private final View[] slotColorBars = new View[8];
     private EditText playerNameEdit;
 
     // Core options
@@ -440,22 +449,41 @@ public class ModShellActivity extends Activity {
         header.setPadding(0, 0, 0, dp(14));
         sidebar.addView(header);
 
-        sidebar.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
+        ScrollView menuScroll = new ScrollView(this);
+        menuScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout btnList = new LinearLayout(this);
+        btnList.setOrientation(LinearLayout.VERTICAL);
+
+        btnList.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
                 v -> { playSfxButton(); showSkirmishLobby(); }));
-        sidebar.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
+        btnList.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
                 v -> {
                     playSfxButton();
                     if (!cfg.campaigns.isEmpty()) showCampaignView();
                     else launchEngine(null, null, null, "campaign");
                 }));
-        sidebar.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
+        File lanI = cfg.lanIdle != null ? cfg.lanIdle : cfg.multiIdle;
+        File lanH = cfg.lanIdle != null ? cfg.lanHover : cfg.multiHover;
+        btnList.addView(buildMenuButton("LAN / MULTIPLAYER", lanI, lanH, false,
+                v -> { playSfxButton(); showLanDialog(); }));
+        btnList.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
                 v -> { playSfxButton(); launchEngine(null, null, null, "load"); }));
-        sidebar.addView(buildMenuButton("OPTIONS", cfg.optionsIdle, cfg.optionsHover, false,
+        btnList.addView(buildMenuButton("OPTIONS", cfg.optionsIdle, cfg.optionsHover, false,
                 v -> { playSfxButton(); showOptionsView(); }));
-        sidebar.addView(buildMenuButton("CLASSIC MENU", null, null, false,
+        if (!cfg.modLinks.isEmpty() || cfg.extrasIdle != null || cfg.creditsIdle != null) {
+            File exI = cfg.extrasIdle != null ? cfg.extrasIdle : cfg.creditsIdle;
+            File exH = cfg.extrasIdle != null ? cfg.extrasHover : cfg.creditsHover;
+            btnList.addView(buildMenuButton("EXTRAS & INFO", exI, exH, false,
+                    v -> { playSfxButton(); showExtrasDialog(); }));
+        }
+        btnList.addView(buildMenuButton("CLASSIC MENU", null, null, false,
                 v -> { playSfxButton(); launchEngine(null, null, null, null); }));
-        sidebar.addView(buildMenuButton("EXIT", cfg.exitIdle, cfg.exitHover, false,
+        btnList.addView(buildMenuButton("EXIT", cfg.exitIdle, cfg.exitHover, false,
                 v -> { playSfxReturn(); finish(); }));
+
+        menuScroll.addView(btnList);
+        sidebar.addView(menuScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         FrameLayout.LayoutParams mwLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
@@ -673,11 +701,28 @@ public class ModShellActivity extends Activity {
         rightPane.setPadding(dp(8), dp(8), dp(8), dp(8));
         body.addView(rightPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.30f));
 
-        mapPreviewView = new ImageView(this);
-        mapPreviewView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        mapPreviewView.setBackgroundColor(0x88000000);
-        rightPane.addView(mapPreviewView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(96)));
+        FrameLayout previewFrame = new FrameLayout(this);
+        previewFrame.setBackgroundColor(0x99000000);
+        mapPreviewView = new MapPlacementPreviewView(false);
+        previewFrame.addView(mapPreviewView, matchParent());
+
+        TextView expandHint = new TextView(this);
+        expandHint.setText("\u2922 PLACE");
+        expandHint.setTextColor(rgb(cfg.labelColor, 240));
+        expandHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        expandHint.setTypeface(Typeface.DEFAULT_BOLD);
+        expandHint.setPadding(dp(5), dp(2), dp(5), dp(2));
+        expandHint.setBackground(panelBg(210, 3, true));
+        expandHint.setOnClickListener(v -> { playSfxButton(); showFullscreenPlacementDialog(); });
+        FrameLayout.LayoutParams ehLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        ehLp.topMargin = dp(3);
+        ehLp.rightMargin = dp(3);
+        previewFrame.addView(expandHint, ehLp);
+
+        rightPane.addView(previewFrame, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(122)));
 
         mapTitleView = new TextView(this);
         mapTitleView.setTextColor(rgb(cfg.labelColor, 255));
@@ -843,6 +888,13 @@ public class ModShellActivity extends Activity {
         rlp.bottomMargin = dp(4);
         row.setLayoutParams(rlp);
 
+        View colorBar = new View(this);
+        colorBar.setBackgroundColor(0xFF707880);
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(dp(4), dp(30));
+        cbLp.rightMargin = dp(3);
+        row.addView(colorBar, cbLp);
+        slotColorBars[slot] = colorBar;
+
         if (slot == 0) {
             playerNameEdit = new EditText(this);
             playerNameEdit.setText("Commander");
@@ -889,6 +941,21 @@ public class ModShellActivity extends Activity {
         Spinner teamSp = styledSpinner(teams, true);
         teamSpinners[slot] = teamSp;
         row.addView(teamSp, weightLp(0.12f, dp(32)));
+
+        AdapterView.OnItemSelectedListener refreshPins = new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                updateSlotColorBar(slot);
+                refreshPlacementPreviews();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {
+            }
+        };
+        if (diffSpinners[slot] != null) diffSpinners[slot].setOnItemSelectedListener(refreshPins);
+        colSp.setOnItemSelectedListener(refreshPins);
+        startSp.setOnItemSelectedListener(refreshPins);
 
         return row;
     }
@@ -1038,14 +1105,10 @@ public class ModShellActivity extends Activity {
             }
         }
         recyclePreview();
-        if (mapPreviewView != null) {
-            if (m.previewPng != null) {
-                previewBmp = decodeBounded(m.previewPng, 640);
-                mapPreviewView.setImageBitmap(previewBmp);
-            } else {
-                mapPreviewView.setImageDrawable(null);
-            }
+        if (m.previewPng != null) {
+            previewBmp = decodeBounded(m.previewPng, 1024);
         }
+        refreshPlacementPreviews();
         refreshMapListSelectionColors();
     }
 
@@ -1257,6 +1320,12 @@ public class ModShellActivity extends Activity {
 
     private void launchEngine(String skirmishLaunchPath, String gameMode,
                               String gameOptionsEnv, String menuAction) {
+        launchEngine(skirmishLaunchPath, gameMode, gameOptionsEnv, menuAction, -1, null);
+    }
+
+    private void launchEngine(String skirmishLaunchPath, String gameMode,
+                              String gameOptionsEnv, String menuAction,
+                              int lanSpeed, String lanPlayerName) {
         pauseMenuMusic();
         showLaunchOverlay(skirmishLaunchPath != null && selectedMap != null
                 ? ("Launching " + selectedMap.name + "\u2026")
@@ -1277,7 +1346,292 @@ public class ModShellActivity extends Activity {
         if (menuAction != null && !menuAction.isEmpty()) {
             intent.putExtra(RA2Activity.EXTRA_MENU_ACTION, menuAction);
         }
+        if (lanSpeed >= 0 && lanSpeed <= 6) {
+            intent.putExtra(RA2Activity.EXTRA_LAN_GAMESPEED, String.valueOf(lanSpeed));
+        }
+        if (lanPlayerName != null && !lanPlayerName.trim().isEmpty()) {
+            intent.putExtra(RA2Activity.EXTRA_LAN_PLAYERNAME, lanPlayerName.trim());
+        }
         startActivity(intent);
+    }
+
+    // ------------------------------------------------------------------
+    // View 5: LAN / Multiplayer Setup Dialog (with settable Game Speed)
+    // ------------------------------------------------------------------
+
+    private void showLanDialog() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(14), dp(18), dp(12));
+        panel.setBackground(panelBg(245, 8, true));
+
+        TextView note = smallLabel("Plays over local Wi-Fi, hotspot, or ZeroTier/VPN.\n"
+                + "(Original Westwood/WOL online servers are offline.)");
+        note.setPadding(0, 0, 0, dp(10));
+        panel.addView(note);
+
+        TextView nameLbl = smallLabel("Player Name");
+        panel.addView(nameLbl);
+        EditText nameEt = new EditText(this);
+        String defName = prefs().getString("lan_name", prefs().getString("name", "Commander"));
+        nameEt.setText(defName.isEmpty() ? "Commander" : defName);
+        nameEt.setTextColor(rgb(cfg.labelColor, 255));
+        nameEt.setSingleLine(true);
+        nameEt.setBackground(panelBg(235, 4, false));
+        nameEt.setPadding(dp(8), dp(6), dp(8), dp(6));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(38));
+        nlp.bottomMargin = dp(8);
+        panel.addView(nameEt, nlp);
+
+        Spinner spdSp = addLabeledSpinner(panel, "LAN Game Speed", Arrays.asList(SPEED_LABELS),
+                clampInt(prefs().getInt("lan_speed", 1), 0, SPEED_LABELS.length - 1));
+
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("LAN / Multiplayer — " + cfg.title)
+                .setView(panel)
+                .setNegativeButton("Cancel", (d, w) -> playSfxReturn())
+                .setPositiveButton("Open LAN Lobby", (d, w) -> {
+                    playSfxLaunch();
+                    String pname = nameEt.getText().toString().trim();
+                    if (pname.isEmpty()) pname = "Commander";
+                    int spd = Math.max(0, Math.min(6, spdSp.getSelectedItemPosition()));
+                    prefs().edit().putString("lan_name", pname).putInt("lan_speed", spd).apply();
+                    launchEngine(null, null, null, "lan", spd, pname);
+                })
+                .create();
+        dlg.show();
+    }
+
+    // ------------------------------------------------------------------
+    // View 6: Extras & Mod Links Dialog
+    // ------------------------------------------------------------------
+
+    private void showExtrasDialog() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16), dp(12), dp(16), dp(10));
+        panel.setBackground(panelBg(245, 8, true));
+
+        TextView info = smallLabel(cfg.title + "\n"
+                + cfg.maps.size() + " maps \u2022 " + cfg.sides.size() + " factions \u2022 "
+                + cfg.colors.size() + " MP colors \u2022 " + cfg.campaigns.size() + " campaign entries");
+        info.setPadding(0, 0, 0, dp(10));
+        panel.addView(info);
+
+        if (cfg.modLinks.isEmpty()) {
+            panel.addView(smallLabel("No external links declared in this mod's ClientDefinitions.ini / MainMenu.ini."));
+        } else {
+            for (ModShellConfig.ModLinkEntry link : cfg.modLinks) {
+                TextView btn = smallButton(link.label.toUpperCase(Locale.ROOT), false, v -> {
+                    playSfxButton();
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link.url)));
+                    } catch (Throwable t) {
+                        Toast.makeText(this, "Cannot open " + link.url, Toast.LENGTH_SHORT).show();
+                    }
+                });
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
+                blp.bottomMargin = dp(6);
+                panel.addView(btn, blp);
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Extras & Mod Info")
+                .setView(panel)
+                .setPositiveButton("Close", (d, w) -> playSfxReturn())
+                .show();
+    }
+
+    // ------------------------------------------------------------------
+    // Interactive CnCNet-Style Map Placement Preview & Fullscreen Picker
+    // ------------------------------------------------------------------
+
+    private void updateSlotColorBar(int slot) {
+        if (slot < 0 || slot >= 8 || slotColorBars[slot] == null) return;
+        int cpos = colorSpinners[slot] != null ? colorSpinners[slot].getSelectedItemPosition() : 0;
+        int sw = (cpos <= 0 || cpos - 1 >= cfg.colors.size())
+                ? 0xFF607080 : rgb(cfg.colors.get(cpos - 1).rgb, 255);
+        slotColorBars[slot].setBackgroundColor(sw);
+    }
+
+    private void refreshPlacementPreviews() {
+        if (mapPreviewView != null) mapPreviewView.invalidate();
+        if (fullscreenPreviewView != null) fullscreenPreviewView.invalidate();
+    }
+
+    private int slotColorRgb(int slot) {
+        int cpos = colorSpinners[slot] != null ? colorSpinners[slot].getSelectedItemPosition() : 0;
+        if (cpos <= 0 || cpos - 1 >= cfg.colors.size()) return 0xFF3A4A5A;
+        return rgb(cfg.colors.get(cpos - 1).rgb, 255);
+    }
+
+    private boolean isSlotActive(int slot) {
+        if (slot == 0) return true;
+        if (selectedMap != null && slot >= selectedMap.maxPlayers) return false;
+        return diffSpinners[slot] != null && diffSpinners[slot].getSelectedItemPosition() > 0;
+    }
+
+    private int findSlotAtStart(int startIdx) {
+        for (int s = 0; s < 8; ++s) {
+            if (!isSlotActive(s) || startSpinners[s] == null) continue;
+            if (startSpinners[s].getSelectedItemPosition() == startIdx + 1) return s;
+        }
+        return -1;
+    }
+
+    private void assignStartToSlot(int startIdx, int targetSlot) {
+        // Clear any other slot using this starting spot so pins stay 1:1.
+        for (int s = 0; s < 8; ++s) {
+            if (startSpinners[s] != null && startSpinners[s].getSelectedItemPosition() == startIdx + 1) {
+                startSpinners[s].setSelection(0);
+            }
+        }
+        if (targetSlot >= 0 && targetSlot < 8 && startSpinners[targetSlot] != null) {
+            startSpinners[targetSlot].setSelection(startIdx + 1);
+            if (targetSlot > 0 && diffSpinners[targetSlot] != null &&
+                    diffSpinners[targetSlot].getSelectedItemPosition() == 0) {
+                diffSpinners[targetSlot].setSelection(2); // Activate as Medium AI
+            }
+        }
+        playSfxDrop();
+        refreshPlacementPreviews();
+    }
+
+    private void showPinMenu(View anchor, int startIdx) {
+        PopupMenu pm = new PopupMenu(this, anchor);
+        pm.getMenu().add(0, -1, 0, "Spot " + (startIdx + 1) + ": Unassign");
+        int maxP = selectedMap != null ? Math.min(8, selectedMap.maxPlayers) : 8;
+        pm.getMenu().add(0, 0, 1, "Spot " + (startIdx + 1) + " \u2192 YOU");
+        for (int s = 1; s < maxP; ++s) {
+            String tag = isSlotActive(s)
+                    ? ("AI " + s + " (" + AI_DIFF_LABELS[diffSpinners[s].getSelectedItemPosition()] + ")")
+                    : ("AI " + s + " (activate)");
+            pm.getMenu().add(0, s, s + 1, "Spot " + (startIdx + 1) + " \u2192 " + tag);
+        }
+        pm.setOnMenuItemClickListener(item -> {
+            assignStartToSlot(startIdx, item.getItemId());
+            return true;
+        });
+        pm.show();
+    }
+
+    private void showFullscreenPlacementDialog() {
+        if (selectedMap == null) return;
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setBackgroundColor(0xFF0A0D12);
+        wrap.setPadding(dp(8), dp(8), dp(8), dp(8));
+        fullscreenPreviewView = new MapPlacementPreviewView(true);
+        wrap.addView(fullscreenPreviewView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(300)));
+
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("Starting Positions — " + selectedMap.name + " (tap any pin)")
+                .setView(wrap)
+                .setPositiveButton("Done", (d, w) -> playSfxButton())
+                .create();
+        dlg.setOnDismissListener(d -> fullscreenPreviewView = null);
+        dlg.show();
+    }
+
+    private final class MapPlacementPreviewView extends View {
+        private final boolean fullscreen;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF dstRect = new RectF();
+        private final float[] pinX = new float[8];
+        private final float[] pinY = new float[8];
+        private final boolean[] pinValid = new boolean[8];
+
+        MapPlacementPreviewView(boolean fullscreen) {
+            super(ModShellActivity.this);
+            this.fullscreen = fullscreen;
+            textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int vw = getWidth(), vh = getHeight();
+            if (vw <= 0 || vh <= 0) return;
+
+            if (previewBmp != null && !previewBmp.isRecycled()) {
+                float bw = previewBmp.getWidth(), bh = previewBmp.getHeight();
+                float scale = Math.min(vw / Math.max(1f, bw), vh / Math.max(1f, bh));
+                float dw = bw * scale, dh = bh * scale;
+                dstRect.set((vw - dw) * 0.5f, (vh - dh) * 0.5f, (vw + dw) * 0.5f, (vh + dh) * 0.5f);
+                canvas.drawBitmap(previewBmp, null, dstRect, paint);
+            } else {
+                dstRect.set(dp(6), dp(6), vw - dp(6), vh - dp(6));
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(0x66161C24);
+                canvas.drawRect(dstRect, paint);
+                textPaint.setColor(rgb(cfg.labelColor, 180));
+                textPaint.setTextSize(dp(11));
+                canvas.drawText(selectedMap != null ? "No preview image" : "Select a map",
+                        vw * 0.5f, vh * 0.5f, textPaint);
+            }
+
+            Arrays.fill(pinValid, false);
+            if (selectedMap == null || selectedMap.waypointCount == 0) return;
+
+            float radius = dp(fullscreen ? 16 : 11);
+            for (int i = 0; i < 8; ++i) {
+                float u = selectedMap.waypointU[i];
+                float v = selectedMap.waypointV[i];
+                if (Float.isNaN(u) || Float.isNaN(v)) continue;
+                float cx = dstRect.left + u * dstRect.width();
+                float cy = dstRect.top + v * dstRect.height();
+                pinX[i] = cx;
+                pinY[i] = cy;
+                pinValid[i] = true;
+
+                int assigned = findSlotAtStart(i);
+                int fillColor = assigned >= 0 ? slotColorRgb(assigned) : 0xDD10161D;
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(fillColor);
+                canvas.drawCircle(cx, cy, radius, paint);
+
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(assigned >= 0 ? 2 : 1));
+                paint.setColor(assigned >= 0 ? 0xFFFFFFFF : rgb(cfg.windowBorderColor, 240));
+                canvas.drawCircle(cx, cy, radius, paint);
+
+                double lum = (Color.red(fillColor) * 0.299 + Color.green(fillColor) * 0.587 + Color.blue(fillColor) * 0.114);
+                textPaint.setColor(lum > 150 ? 0xFF101418 : 0xFFFFFFFF);
+                textPaint.setTextSize(dp(fullscreen ? 12 : 9));
+                Paint.FontMetrics fm = textPaint.getFontMetrics();
+                String lbl = assigned == 0 ? "P" : (assigned > 0 ? ("A" + assigned) : String.valueOf(i + 1));
+                canvas.drawText(lbl, cx, cy - (fm.ascent + fm.descent) * 0.5f, textPaint);
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event.getAction() != MotionEvent.ACTION_UP) return true;
+            float x = event.getX(), y = event.getY();
+            float hitR = dp(fullscreen ? 26 : 18);
+            int best = -1;
+            float bestD2 = hitR * hitR;
+            for (int i = 0; i < 8; ++i) {
+                if (!pinValid[i]) continue;
+                float dx = x - pinX[i], dy = y - pinY[i];
+                float d2 = dx * dx + dy * dy;
+                if (d2 <= bestD2) {
+                    bestD2 = d2;
+                    best = i;
+                }
+            }
+            if (best >= 0) {
+                showPinMenu(this, best);
+            } else if (!fullscreen) {
+                playSfxButton();
+                showFullscreenPlacementDialog();
+            }
+            return true;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1995,10 +2349,10 @@ public class ModShellActivity extends Activity {
 
     private void recyclePreview() {
         if (previewBmp != null) {
-            if (mapPreviewView != null) mapPreviewView.setImageDrawable(null);
             previewBmp.recycle();
             previewBmp = null;
         }
+        refreshPlacementPreviews();
     }
 
     private FrameLayout.LayoutParams matchParent() {

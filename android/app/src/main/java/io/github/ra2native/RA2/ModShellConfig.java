@@ -82,6 +82,18 @@ final class ModShellConfig {
         }
     }
 
+    static final class ModLinkEntry {
+        final String label;
+        final String url;
+        final File iconPng; // nullable
+
+        ModLinkEntry(String label, String url, File iconPng) {
+            this.label = label;
+            this.url = url;
+            this.iconPng = iconPng;
+        }
+    }
+
     static final class MapEntry {
         final String key;
         final String filePath; // normalized relative path with '/', ending in .map
@@ -90,9 +102,13 @@ final class ModShellConfig {
         final List<String> gameModes;
         final String author;
         final File previewPng; // nullable
+        final float[] waypointU; // length 8, Float.NaN if absent
+        final float[] waypointV; // length 8, Float.NaN if absent
+        final int waypointCount;
 
         MapEntry(String key, String filePath, String name, int maxPlayers,
-                 List<String> gameModes, String author, File previewPng) {
+                 List<String> gameModes, String author, File previewPng,
+                 float[] waypointU, float[] waypointV, int waypointCount) {
             this.key = key;
             this.filePath = filePath;
             this.name = name;
@@ -100,6 +116,9 @@ final class ModShellConfig {
             this.gameModes = gameModes;
             this.author = author;
             this.previewPng = previewPng;
+            this.waypointU = waypointU;
+            this.waypointV = waypointV;
+            this.waypointCount = waypointCount;
         }
     }
 
@@ -188,6 +207,14 @@ final class ModShellConfig {
     final File skirmishHover;
     final File campaignIdle;
     final File campaignHover;
+    final File lanIdle;
+    final File lanHover;
+    final File multiIdle;
+    final File multiHover;
+    final File extrasIdle;
+    final File extrasHover;
+    final File creditsIdle;
+    final File creditsHover;
     final File loadGameIdle;
     final File loadGameHover;
     final File optionsIdle;
@@ -206,6 +233,7 @@ final class ModShellConfig {
     final List<String> gameModes;
     final List<MapEntry> maps;
     final List<CampaignEntry> campaigns;
+    final List<ModLinkEntry> modLinks;
 
     private ModShellConfig(
             File modDir, String title, String themeFolder, String mapsIniRel,
@@ -216,13 +244,18 @@ final class ModShellConfig {
             File buttonFrameIdle, File buttonFrameHover,
             File skirmishIdle, File skirmishHover,
             File campaignIdle, File campaignHover,
+            File lanIdle, File lanHover,
+            File multiIdle, File multiHover,
+            File extrasIdle, File extrasHover,
+            File creditsIdle, File creditsHover,
             File loadGameIdle, File loadGameHover,
             File optionsIdle, File optionsHover,
             File exitIdle, File exitHover,
             File backIdle, File backHover,
             List<SideEntry> sides, File randomSideIcon, List<ColorEntry> colors,
             List<CheckOption> checkOptions, List<DropDownOption> dropDownOptions,
-            List<String> gameModes, List<MapEntry> maps, List<CampaignEntry> campaigns) {
+            List<String> gameModes, List<MapEntry> maps, List<CampaignEntry> campaigns,
+            List<ModLinkEntry> modLinks) {
         this.modDir = modDir;
         this.title = title;
         this.themeFolder = themeFolder;
@@ -249,6 +282,14 @@ final class ModShellConfig {
         this.skirmishHover = skirmishHover;
         this.campaignIdle = campaignIdle;
         this.campaignHover = campaignHover;
+        this.lanIdle = lanIdle;
+        this.lanHover = lanHover;
+        this.multiIdle = multiIdle;
+        this.multiHover = multiHover;
+        this.extrasIdle = extrasIdle;
+        this.extrasHover = extrasHover;
+        this.creditsIdle = creditsIdle;
+        this.creditsHover = creditsHover;
         this.loadGameIdle = loadGameIdle;
         this.loadGameHover = loadGameHover;
         this.optionsIdle = optionsIdle;
@@ -265,6 +306,7 @@ final class ModShellConfig {
         this.gameModes = Collections.unmodifiableList(gameModes);
         this.maps = Collections.unmodifiableList(maps);
         this.campaigns = Collections.unmodifiableList(campaigns);
+        this.modLinks = Collections.unmodifiableList(modLinks);
     }
 
     /** Fast check used by LauncherActivity to decide whether to open ModShellActivity. */
@@ -286,8 +328,9 @@ final class ModShellConfig {
         String battleIniRel = "";
 
         File clientDefsFile = findPathICase(modDir, "Resources/ClientDefinitions.ini");
+        IniDoc defs = null;
         if (clientDefsFile != null) {
-            IniDoc defs = readIni(clientDefsFile);
+            defs = readIni(clientDefsFile);
             String longName = defs.get("Settings", "LongGameName", "");
             if (!longName.isEmpty()) title = longName;
             String mp = defs.get("Settings", "MPMapsPath", "");
@@ -370,6 +413,10 @@ final class ModShellConfig {
 
         File[] sk = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnSkirmish");
         File[] ca = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnNewCampaign");
+        File[] ln = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnLan");
+        File[] mp = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnCnCNet");
+        File[] xa = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnExtras");
+        File[] cr = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnCredits");
         File[] lg = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnLoadGame");
         File[] op = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnOptions");
         File[] ex = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnExit");
@@ -381,6 +428,7 @@ final class ModShellConfig {
                 bk = new File[]{bIdle, bHover != null ? bHover : bIdle};
             }
         }
+        List<ModLinkEntry> modLinks = parseModLinks(modDir, themeFolder, defs, mmIni);
 
         List<SideEntry> sides = new ArrayList<>();
         File randomSideIcon = resolveThemePng(modDir, themeFolder, "randomicon.png");
@@ -428,8 +476,9 @@ final class ModShellConfig {
                 menuMusic, sfxButton, sfxCheckbox, sfxReturn,
                 sfxDropdown, sfxGameCreated, sfxJoinGame,
                 frameIdle, frameHover,
-                sk[0], sk[1], ca[0], ca[1], lg[0], lg[1], op[0], op[1], ex[0], ex[1], bk[0], bk[1],
-                sides, randomSideIcon, colors, checks, dropdowns, gameModes, maps, campaigns);
+                sk[0], sk[1], ca[0], ca[1], ln[0], ln[1], mp[0], mp[1], xa[0], xa[1], cr[0], cr[1],
+                lg[0], lg[1], op[0], op[1], ex[0], ex[1], bk[0], bk[1],
+                sides, randomSideIcon, colors, checks, dropdowns, gameModes, maps, campaigns, modLinks);
     }
 
     static String formatLaunchIni(LaunchRequest r) {
@@ -712,7 +761,12 @@ final class ModShellConfig {
                 File jpg = findPathICaseCached(modDir, pngBase + ".jpg", dirCache);
                 if (jpg != null && jpg.isFile() && jpg.length() > 16) preview = jpg;
             }
-            mapsOut.add(new MapEntry(mapKey, mapRel, desc, maxP, modes, author, preview));
+            float[] wpU = new float[8];
+            float[] wpV = new float[8];
+            Arrays.fill(wpU, Float.NaN);
+            Arrays.fill(wpV, Float.NaN);
+            int wpCount = parseProjectedWaypoints(sec, mapFile, wpU, wpV);
+            mapsOut.add(new MapEntry(mapKey, mapRel, desc, maxP, modes, author, preview, wpU, wpV, wpCount));
         }
 
         if (!mapsOut.isEmpty()) {
@@ -794,6 +848,125 @@ final class ModShellConfig {
         }
         File hit = findPathICase(modDir, "Resources/" + norm);
         return (hit != null && hit.isFile()) ? hit : null;
+    }
+
+    private static List<ModLinkEntry> parseModLinks(File modDir, String themeFolder, IniDoc defs, IniDoc mmIni) {
+        List<ModLinkEntry> out = new ArrayList<>();
+        Set<String> seenUrls = new HashSet<>();
+        if (mmIni != null) {
+            for (Map.Entry<String, IniDoc.SecData> e : mmIni.sections.entrySet()) {
+                String secName = e.getKey();
+                if (secName == null || !secName.toLowerCase(Locale.ROOT).startsWith("btn")) continue;
+                String url = e.getValue().get("URL", "").trim();
+                if (url.isEmpty() || !url.toLowerCase(Locale.ROOT).startsWith("http")) continue;
+                if (!seenUrls.add(url.toLowerCase(Locale.ROOT))) continue;
+                String label = e.getValue().get("Text", "").trim();
+                if (label.isEmpty()) label = secName.substring(3);
+                File icon = resolveThemePng(modDir, themeFolder, e.getValue().get("IdleTexture", ""));
+                out.add(new ModLinkEntry(label, url, icon));
+            }
+        }
+        if (defs != null) {
+            String[][] std = {
+                    {"Website / Support", "LongSupportURL"},
+                    {"Changelog", "ChangelogURL"},
+                    {"Credits", "CreditsURL"}
+            };
+            for (String[] pair : std) {
+                String url = defs.get("Settings", pair[1], "").trim();
+                if (url.isEmpty() || !url.toLowerCase(Locale.ROOT).startsWith("http")) continue;
+                if (!seenUrls.add(url.toLowerCase(Locale.ROOT))) continue;
+                out.add(new ModLinkEntry(pair[0], url, null));
+            }
+        }
+        return out;
+    }
+
+    static int parseProjectedWaypoints(IniDoc.SecData sec, File mapFile, float[] wpU, float[] wpV) {
+        Arrays.fill(wpU, Float.NaN);
+        Arrays.fill(wpV, Float.NaN);
+        String sizeStr = sec != null ? sec.get("Size", "") : "";
+        String localStr = sec != null ? sec.get("LocalSize", "") : "";
+        String[] wpRaw = new String[8];
+        boolean hasAnyWp = false;
+        if (sec != null) {
+            for (int i = 0; i < 8; ++i) {
+                wpRaw[i] = sec.get("Waypoint" + i, "").trim();
+                if (!wpRaw[i].isEmpty()) hasAnyWp = true;
+            }
+        }
+        if ((!hasAnyWp || sizeStr.isEmpty() || localStr.isEmpty()) && mapFile != null && mapFile.isFile()) {
+            // Lightweight header/waypoint fallback read from .map file (stops once past [Waypoints]/[Map]).
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(mapFile), StandardCharsets.ISO_8859_1))) {
+                String cur = "";
+                String line;
+                int linesRead = 0;
+                while ((line = br.readLine()) != null && linesRead++ < 4000) {
+                    String t = line.trim();
+                    if (t.isEmpty() || t.startsWith(";")) continue;
+                    if (t.startsWith("[") && t.endsWith("]")) {
+                        cur = t.substring(1, t.length() - 1).trim().toLowerCase(Locale.ROOT);
+                        continue;
+                    }
+                    int eq = t.indexOf('=');
+                    if (eq <= 0) continue;
+                    String k = t.substring(0, eq).trim().toLowerCase(Locale.ROOT);
+                    String v = t.substring(eq + 1).trim();
+                    if (cur.equals("map")) {
+                        if (k.equals("size") && sizeStr.isEmpty()) sizeStr = v;
+                        else if (k.equals("localsize") && localStr.isEmpty()) localStr = v;
+                    } else if (cur.equals("waypoints")) {
+                        if (k.length() == 1 && k.charAt(0) >= '0' && k.charAt(0) <= '7') {
+                            int wi = k.charAt(0) - '0';
+                            if (wpRaw[wi] == null || wpRaw[wi].isEmpty()) {
+                                wpRaw[wi] = v;
+                                hasAnyWp = true;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (!hasAnyWp) return 0;
+        int[] sz = parseIntList4(sizeStr);
+        int[] ls = parseIntList4(localStr);
+        if (sz == null || ls == null || sz[2] <= 0 || sz[3] <= 0 || ls[2] <= 0 || ls[3] <= 0) return 0;
+        float fullW = sz[2];
+        float locX = ls[0], locY = ls[1], locW = ls[2], locH = ls[3];
+        int count = 0;
+        for (int i = 0; i < 8; ++i) {
+            if (wpRaw[i] == null || wpRaw[i].isEmpty()) continue;
+            try {
+                int val = Integer.parseInt(wpRaw[i]);
+                int cx = val % 1000;
+                int cy = val / 1000;
+                float rx = (cx - cy + fullW - 1.0f) * 30.0f;
+                float ry = (cx + cy - fullW - 1.0f) * 15.0f;
+                float u = (rx - locX * 60.0f) / Math.max(1.0f, locW * 60.0f);
+                float v = (ry - locY * 30.0f) / Math.max(1.0f, locH * 30.0f);
+                if (u >= -0.25f && u <= 1.25f && v >= -0.25f && v <= 1.25f) {
+                    wpU[i] = Math.max(0.05f, Math.min(0.95f, u));
+                    wpV[i] = Math.max(0.06f, Math.min(0.94f, v));
+                    ++count;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return count;
+    }
+
+    private static int[] parseIntList4(String s) {
+        if (s == null || s.isEmpty()) return null;
+        String[] parts = s.split(",");
+        if (parts.length < 4) return null;
+        int[] out = new int[4];
+        try {
+            for (int i = 0; i < 4; ++i) out[i] = Integer.parseInt(parts[i].trim());
+            return out;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static void parseCampaigns(IniDoc doc, List<CampaignEntry> out) {

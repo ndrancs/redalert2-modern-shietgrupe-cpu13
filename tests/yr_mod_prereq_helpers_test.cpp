@@ -33,6 +33,18 @@ int main()
     assert(yr_mod_prereq::equals_ignore_case("Radar", "RADAR"));
     assert(!yr_mod_prereq::equals_ignore_case("Radar", "Tech"));
 
+    char grp[48];
+    assert(yr_mod_prereq::extract_general_prereq_group("PrerequisiteRhitnkupg", grp, sizeof(grp)));
+    assert(std::strcmp(grp, "Rhitnkupg") == 0);
+    assert(yr_mod_prereq::extract_general_prereq_group("PrerequisiteGatupgAlternate", grp, sizeof(grp)));
+    assert(std::strcmp(grp, "Gatupg") == 0);
+    assert(yr_mod_prereq::extract_general_prereq_group("prerequisiteCUSTOM", grp, sizeof(grp)));
+    assert(std::strcmp(grp, "CUSTOM") == 0);
+    assert(!yr_mod_prereq::extract_general_prereq_group("Prerequisite.Negative", grp, sizeof(grp)));
+    assert(!yr_mod_prereq::extract_general_prereq_group("Prerequisite", grp, sizeof(grp)));
+    assert(!yr_mod_prereq::extract_general_prereq_group("PrerequisiteAlternate", grp, sizeof(grp)));
+    assert(!yr_mod_prereq::extract_general_prereq_group("TechLevel", grp, sizeof(grp)));
+
     std::puts("yr_mod_prereq_helpers_test: all checks passed");
     return 0;
 }
