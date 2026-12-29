@@ -87,6 +87,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mods_java"
           javac -d "$RUNNER_TEMP/mods_java" \
             android/app/src/main/java/io/github/ra2native/RA2/ModsCatalog.java \
+            android/app/src/main/java/io/github/ra2native/RA2/MixWaveDecoder.java \
+            android/app/src/main/java/io/github/ra2native/RA2/LanLobbyProtocol.java \
             android/app/src/main/java/io/github/ra2native/RA2/ModShellConfig.java \
             android/app/src/main/java/io/github/ra2native/RA2/DiagnosticBundle.java \
             tests/ModsCatalogTest.java tests/ModShellConfigTest.java tests/DiagnosticBundleTest.java

@@ -27,6 +27,7 @@ int main()
     assert(parse_custom_sw_kind("Battery") == SW_KIND_BATTERY);
     assert(parse_custom_sw_kind("Protect") == SW_KIND_PROTECT);
     assert(parse_custom_sw_kind("SonarPulse") == SW_KIND_SONAR_PULSE);
+    assert(parse_custom_sw_kind("HunterSeeker") == SW_KIND_HUNTER_SEEKER);
     assert(parse_custom_sw_kind("MultiMissile") == SW_KIND_NONE);
     assert(parse_custom_sw_kind("") == SW_KIND_NONE);
 
@@ -69,6 +70,22 @@ int main()
     assert(!sw_passes_gates(false, false, false, true, false, false));
     assert(sw_passes_gates(false, false, false, true, true, false));
     assert(!sw_passes_gates(false, false, false, true, true, true));
+
+    // Extended full gates (AllowPlayer/AllowAI, SW.Shots, SW.Designators)
+    assert(sw_passes_full_gates(true, true, false, -1, 0, false, false, false, false, false, false, false, false));
+    assert(!sw_passes_full_gates(true, false, true, -1, 0, false, false, false, false, false, false, false, false));
+    assert(!sw_passes_full_gates(false, true, false, -1, 0, false, false, false, false, false, false, false, false));
+    assert(sw_passes_full_gates(false, false, true, 1, 0, false, false, false, false, false, false, false, false));
+    assert(!sw_passes_full_gates(false, false, true, 1, 1, false, false, false, false, false, false, false, false));
+    assert(!sw_passes_full_gates(true, true, true, -1, 0, false, false, false, false, false, false, true, false));
+    assert(sw_passes_full_gates(true, true, true, -1, 0, false, false, false, false, false, false, true, true));
+
+    // Deferment elapsed check
+    assert(sw_deferment_elapsed(10, 10, 0));
+    assert(sw_deferment_elapsed(10, 50, -1));
+    assert(!sw_deferment_elapsed(49, 10, 40));
+    assert(sw_deferment_elapsed(50, 10, 40));
+    assert(sw_deferment_elapsed(100, 10, 40));
 
     std::puts("yr_mod_sw_helpers_test: all checks passed");
     return 0;

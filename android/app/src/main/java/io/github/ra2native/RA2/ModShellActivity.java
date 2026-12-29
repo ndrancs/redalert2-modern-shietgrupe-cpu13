@@ -84,7 +84,7 @@ public class ModShellActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Random rng = new Random();
 
-    private enum ViewMode { MENU, LOBBY, OPTIONS, CAMPAIGN }
+    private enum ViewMode { MENU, LOBBY, OPTIONS, CAMPAIGN, LAN_LOBBY, LAN_WAITING }
 
     private ModShellConfig cfg;
     private String gameArg = "yr";
@@ -98,6 +98,7 @@ public class ModShellActivity extends Activity {
 
     // Theme music & UI SFX
     private MediaPlayer musicPlayer;
+    private MixWaveMusicPlayer mixMusicPlayer;
     private SoundPool soundPool;
     private int sfxBtnId;
     private int sfxChkId;
@@ -110,12 +111,48 @@ public class ModShellActivity extends Activity {
     // Decoded backgrounds and faction flags cached across menu <-> lobby <-> options swaps
     private Bitmap mainBgBmp;
     private Bitmap lobbyBgBmp;
+    private Bitmap cncnetBgBmp;
     private Bitmap optionsBgBmp;
     private Bitmap campaignBgBmp;
     private Bitmap logoBmp;
     private Bitmap previewBmp;
     private Bitmap randomFlagBmp;
     private final List<Bitmap> sideFlagBmps = new ArrayList<>();
+
+    // LAN Lobby & Waiting Room state
+    private LanLobbyManager lanManager;
+    private final List<LanLobbyProtocol.DiscoveredRoom> lanRooms = new ArrayList<>();
+    private final List<LanLobbyProtocol.LanPeerPresence> lanPeers = new ArrayList<>();
+    private LanLobbyProtocol.DiscoveredRoom selectedLanRoom;
+    private final List<String> lanLobbyChatLog = new ArrayList<>();
+    private final List<String> lanRoomChatLog = new ArrayList<>();
+    private LinearLayout lanRoomsContainer;
+    private LinearLayout lanPeersContainer;
+    private LinearLayout lanLobbyChatContainer;
+    private TextView lanSelectedRoomInfo;
+    private EditText lanLobbyNameEdit;
+    private boolean lanIsHost;
+    private int lanMySlot = -1;
+    private boolean lanMyReady;
+    private boolean lanSuppressSync;
+    private LanLobbyProtocol.RoomSettings lanSettings = new LanLobbyProtocol.RoomSettings();
+    private final LanLobbyProtocol.RoomSlot[] lanSlots = new LanLobbyProtocol.RoomSlot[8];
+    private LinearLayout lanSlotsContainer;
+    private LinearLayout lanRoomChatContainer;
+    private LinearLayout lanRoomMapListContainer;
+    private TextView lanRoomStatusView;
+    private TextView lanActionBtnView;
+    private TextView lanRoomMapSummaryView;
+    private Spinner lanSpeedSp;
+    private Spinner lanCreditsSp;
+    private Spinner lanUnitsSp;
+    private CheckBox lanCbShort;
+    private CheckBox lanCbSw;
+    private CheckBox lanCbMcv;
+    private CheckBox lanCbCrates;
+    private CheckBox lanCbAlly;
+    private CheckBox lanCbBases;
+    private boolean lanFromOnlineBtn;
 
     // Lobby state
     private final List<ModShellConfig.MapEntry> filteredMaps = new ArrayList<>();
@@ -196,6 +233,9 @@ public class ModShellActivity extends Activity {
             Bitmap mBg = decodeBounded(loaded.mainMenuBg, 1920);
             Bitmap lBg = (loaded.lobbyBg != null && loaded.lobbyBg.equals(loaded.mainMenuBg))
                     ? mBg : decodeBounded(loaded.lobbyBg, 1920);
+            Bitmap cnBg = (loaded.cncnetLobbyBg != null && loaded.cncnetLobbyBg.equals(loaded.lobbyBg))
+                    ? lBg : ((loaded.cncnetLobbyBg != null && loaded.cncnetLobbyBg.equals(loaded.mainMenuBg))
+                    ? mBg : decodeBounded(loaded.cncnetLobbyBg, 1920));
             Bitmap oBg;
             if (loaded.optionsBg != null && loaded.optionsBg.equals(loaded.lobbyBg)) {
                 oBg = lBg != null ? lBg : mBg;
@@ -227,6 +267,7 @@ public class ModShellActivity extends Activity {
                 cfg = loaded;
                 mainBgBmp = mBg;
                 lobbyBgBmp = lBg != null ? lBg : mBg;
+                cncnetBgBmp = cnBg != null ? cnBg : lobbyBgBmp;
                 optionsBgBmp = oBg != null ? oBg : lobbyBgBmp;
                 campaignBgBmp = cBg != null ? cBg : lobbyBgBmp;
                 logoBmp = lg;
@@ -266,6 +307,14 @@ public class ModShellActivity extends Activity {
             playSfxReturn();
             saveLobbyPrefs();
             showMainMenu();
+        } else if (viewMode == ViewMode.LAN_WAITING) {
+            playSfxReturn();
+            if (lanManager != null) lanManager.leaveRoom();
+            showLanLobby(lanFromOnlineBtn);
+        } else if (viewMode == ViewMode.LAN_LOBBY) {
+            playSfxReturn();
+            stopLanManager();
+            showMainMenu();
         } else if (viewMode == ViewMode.OPTIONS || viewMode == ViewMode.CAMPAIGN) {
             playSfxReturn();
             showMainMenu();
@@ -302,8 +351,13 @@ public class ModShellActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopLanManager();
         releaseAudio();
         recyclePreview();
+        if (cncnetBgBmp != null && cncnetBgBmp != lobbyBgBmp && cncnetBgBmp != mainBgBmp) {
+            cncnetBgBmp.recycle();
+        }
+        cncnetBgBmp = null;
         if (campaignBgBmp != null && campaignBgBmp != optionsBgBmp && campaignBgBmp != lobbyBgBmp && campaignBgBmp != mainBgBmp) {
             campaignBgBmp.recycle();
         }
@@ -381,105 +435,135 @@ public class ModShellActivity extends Activity {
             root.setBackgroundColor(rgb(cfg.bgColor, 255));
         }
 
-        // Subtle dark scrim on right side for clean contrast
+        // Subtle dark scrim only along the right menu column so mod background art stays crisp.
         View scrim = new View(this);
         GradientDrawable grad = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0x22000000, 0x33000000, 0x88000000});
+                new int[]{0x08000000, 0x10000000, 0x6E000000});
         scrim.setBackground(grad);
         root.addView(scrim, matchParent());
 
-        // Top-left logo + title badge
+        // Top-left compact badge (does not cover artwork baked into mod's mainmenubg.png).
         LinearLayout topLeft = new LinearLayout(this);
         topLeft.setOrientation(LinearLayout.VERTICAL);
-        topLeft.setPadding(dp(22), dp(18), dp(16), dp(12));
-        if (logoBmp != null) {
-            ImageView logo = new ImageView(this);
-            logo.setAdjustViewBounds(true);
-            logo.setMaxHeight(dp(96));
-            logo.setMaxWidth(dp(340));
-            logo.setImageBitmap(logoBmp);
-            topLeft.addView(logo);
-        } else {
-            TextView tv = new TextView(this);
-            tv.setText(cfg.title);
-            tv.setTextColor(rgb(cfg.labelColor, 255));
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-            tv.setTypeface(Typeface.DEFAULT_BOLD);
-            tv.setShadowLayer(6, 0, 2, 0xCC000000);
-            topLeft.addView(tv);
+        topLeft.setPadding(dp(18), dp(14), dp(14), dp(10));
+        if (mainBgBmp == null) {
+            if (logoBmp != null) {
+                ImageView logo = new ImageView(this);
+                logo.setAdjustViewBounds(true);
+                logo.setMaxHeight(dp(88));
+                logo.setMaxWidth(dp(320));
+                logo.setImageBitmap(logoBmp);
+                topLeft.addView(logo);
+            } else {
+                TextView tv = new TextView(this);
+                tv.setText(cfg.title);
+                tv.setTextColor(rgb(cfg.labelColor, 255));
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+                tv.setTypeface(Typeface.DEFAULT_BOLD);
+                tv.setShadowLayer(6, 0, 2, 0xCC000000);
+                topLeft.addView(tv);
+            }
         }
         TextView sub = new TextView(this);
-        sub.setText(cfg.maps.size() + " maps \u2022 " + cfg.sides.size() + " factions");
-        sub.setTextColor(rgb(cfg.labelColor, 200));
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setShadowLayer(4, 0, 1, 0xCC000000);
-        sub.setPadding(dp(2), dp(4), 0, 0);
+        sub.setText(cfg.title + " \u2022 " + cfg.maps.size() + " maps \u2022 " + cfg.sides.size() + " factions");
+        sub.setTextColor(rgb(cfg.labelColor, 225));
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        sub.setPadding(dp(8), dp(3), dp(8), dp(3));
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setColor(0x88080C10);
+        pillBg.setCornerRadius(dp(10));
+        pillBg.setStroke(dp(1), rgb(cfg.panelBorderColor, 110));
+        sub.setBackground(pillBg);
         topLeft.addView(sub);
         FrameLayout.LayoutParams tlLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START);
         root.addView(topLeft, tlLp);
 
-        // Right-hand CnCNet-style sidebar panel (supported actions only!)
+        // Bottom-left adapted mod social/link icon bar + compact Classic Menu button.
+        LinearLayout bottomLeft = new LinearLayout(this);
+        bottomLeft.setOrientation(LinearLayout.HORIZONTAL);
+        bottomLeft.setGravity(Gravity.CENTER_VERTICAL);
+        bottomLeft.setPadding(dp(16), dp(8), dp(12), dp(12));
+        for (final ModShellConfig.MenuButtonEntry ext : cfg.extraMenuButtons) {
+            View ev = buildAdaptedExtraButton(ext);
+            if (ev != null) {
+                LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
+                        ext.iconIsCompact() ? dp(36) : dp(104), dp(36));
+                elp.rightMargin = dp(8);
+                bottomLeft.addView(ev, elp);
+            }
+        }
+        TextView classicPill = new TextView(this);
+        classicPill.setText("CLASSIC MENU");
+        classicPill.setTextColor(rgb(cfg.labelColor, 220));
+        classicPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        classicPill.setTypeface(Typeface.DEFAULT_BOLD);
+        classicPill.setPadding(dp(10), dp(7), dp(10), dp(7));
+        classicPill.setBackground(panelBg(175, 14, false));
+        classicPill.setOnClickListener(v -> { playSfxButton(); launchEngine(null, null, null, null); });
+        bottomLeft.addView(classicPill);
+        root.addView(bottomLeft, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.START));
+
+        // Right-hand adapted mod main menu panel (renders the mod's actual button art & order!).
         LinearLayout sidebar = new LinearLayout(this);
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setGravity(Gravity.CENTER_VERTICAL);
-        sidebar.setPadding(dp(16), dp(16), dp(16), dp(16));
+        sidebar.setPadding(dp(14), dp(14), dp(14), dp(14));
         GradientDrawable sideBg = new GradientDrawable();
-        sideBg.setColor(rgb(cfg.bgColor, 205));
+        sideBg.setColor(rgb(cfg.bgColor, 175));
         sidebar.setBackground(sideBg);
 
-        // Accent bar along sidebar left edge
         View accentBar = new View(this);
-        accentBar.setBackgroundColor(rgb(cfg.windowBorderColor, 210));
+        accentBar.setBackgroundColor(rgb(cfg.windowBorderColor, 190));
 
         LinearLayout menuWrap = new LinearLayout(this);
         menuWrap.setOrientation(LinearLayout.HORIZONTAL);
         menuWrap.addView(accentBar, new LinearLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT));
-        menuWrap.addView(sidebar, new LinearLayout.LayoutParams(dp(226), ViewGroup.LayoutParams.MATCH_PARENT));
+        menuWrap.addView(sidebar, new LinearLayout.LayoutParams(dp(218), ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView header = new TextView(this);
         header.setText(cfg.title.toUpperCase(Locale.ROOT));
         header.setTextColor(rgb(cfg.windowBorderColor, 240));
-        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setGravity(Gravity.CENTER);
         header.setSingleLine(true);
         header.setEllipsize(TextUtils.TruncateAt.END);
-        header.setPadding(0, 0, 0, dp(14));
+        header.setPadding(0, 0, 0, dp(10));
         sidebar.addView(header);
 
         ScrollView menuScroll = new ScrollView(this);
         menuScroll.setVerticalScrollBarEnabled(false);
         LinearLayout btnList = new LinearLayout(this);
         btnList.setOrientation(LinearLayout.VERTICAL);
+        btnList.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        btnList.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
-                v -> { playSfxButton(); showSkirmishLobby(); }));
-        btnList.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
-                v -> {
-                    playSfxButton();
-                    if (!cfg.campaigns.isEmpty()) showCampaignView();
-                    else launchEngine(null, null, null, "campaign");
-                }));
-        File lanI = cfg.lanIdle != null ? cfg.lanIdle : cfg.multiIdle;
-        File lanH = cfg.lanIdle != null ? cfg.lanHover : cfg.multiHover;
-        btnList.addView(buildMenuButton("LAN / MULTIPLAYER", lanI, lanH, false,
-                v -> { playSfxButton(); showLanDialog(); }));
-        btnList.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
-                v -> { playSfxButton(); launchEngine(null, null, null, "load"); }));
-        btnList.addView(buildMenuButton("OPTIONS", cfg.optionsIdle, cfg.optionsHover, false,
-                v -> { playSfxButton(); showOptionsView(); }));
-        if (!cfg.modLinks.isEmpty() || cfg.extrasIdle != null || cfg.creditsIdle != null) {
-            File exI = cfg.extrasIdle != null ? cfg.extrasIdle : cfg.creditsIdle;
-            File exH = cfg.extrasIdle != null ? cfg.extrasHover : cfg.creditsHover;
-            btnList.addView(buildMenuButton("EXTRAS & INFO", exI, exH, false,
-                    v -> { playSfxButton(); showExtrasDialog(); }));
+        if (!cfg.menuButtons.isEmpty()) {
+            for (final ModShellConfig.MenuButtonEntry mb : cfg.menuButtons) {
+                View.OnClickListener click = actionClickFor(mb.actionId);
+                if (click == null) continue;
+                boolean isPrimary = "skirmish".equals(mb.actionId);
+                btnList.addView(buildAdaptedMenuButton(mb, isPrimary, click));
+            }
+        } else {
+            btnList.addView(buildMenuButton("SKIRMISH", cfg.skirmishIdle, cfg.skirmishHover, true,
+                    v -> { playSfxButton(); showSkirmishLobby(); }));
+            btnList.addView(buildMenuButton("CAMPAIGN", cfg.campaignIdle, cfg.campaignHover, false,
+                    actionClickFor("campaign")));
+            File lanI = cfg.lanIdle != null ? cfg.lanIdle : cfg.multiIdle;
+            File lanH = cfg.lanIdle != null ? cfg.lanHover : cfg.multiHover;
+            btnList.addView(buildMenuButton("LAN / MULTIPLAYER", lanI, lanH, false,
+                    actionClickFor("lan")));
+            btnList.addView(buildMenuButton("LOAD GAME", cfg.loadGameIdle, cfg.loadGameHover, false,
+                    actionClickFor("load")));
+            btnList.addView(buildMenuButton("OPTIONS", cfg.optionsIdle, cfg.optionsHover, false,
+                    actionClickFor("options")));
+            btnList.addView(buildMenuButton("EXIT", cfg.exitIdle, cfg.exitHover, false,
+                    actionClickFor("exit")));
         }
-        btnList.addView(buildMenuButton("CLASSIC MENU", null, null, false,
-                v -> { playSfxButton(); launchEngine(null, null, null, null); }));
-        btnList.addView(buildMenuButton("EXIT", cfg.exitIdle, cfg.exitHover, false,
-                v -> { playSfxReturn(); finish(); }));
 
         menuScroll.addView(btnList);
         sidebar.addView(menuScroll, new LinearLayout.LayoutParams(
@@ -489,6 +573,127 @@ public class ModShellActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.END);
         root.addView(menuWrap, mwLp);
+    }
+
+    private View.OnClickListener actionClickFor(String actionId) {
+        if ("skirmish".equals(actionId)) {
+            return v -> { playSfxButton(); showSkirmishLobby(); };
+        }
+        if ("campaign".equals(actionId)) {
+            return v -> {
+                playSfxButton();
+                if (!cfg.campaigns.isEmpty()) showCampaignView();
+                else launchEngine(null, null, null, "campaign");
+            };
+        }
+        if ("lan".equals(actionId)) {
+            return v -> { playSfxButton(); showLanLobby(false); };
+        }
+        if ("cncnet".equals(actionId)) {
+            return v -> { playSfxButton(); showLanLobby(true); };
+        }
+        if ("load".equals(actionId)) {
+            return v -> { playSfxButton(); launchEngine(null, null, null, "load"); };
+        }
+        if ("options".equals(actionId)) {
+            return v -> { playSfxButton(); showOptionsView(); };
+        }
+        if ("extras".equals(actionId) || "credits".equals(actionId)) {
+            return v -> { playSfxButton(); showExtrasDialog(); };
+        }
+        if ("exit".equals(actionId)) {
+            return v -> { playSfxReturn(); finish(); };
+        }
+        return null;
+    }
+
+    private View buildAdaptedMenuButton(ModShellConfig.MenuButtonEntry mb, boolean primary,
+                                        View.OnClickListener onClick) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        lp.bottomMargin = dp(7);
+        if (mb.idlePng != null) {
+            Bitmap bIdle = decodeBounded(mb.idlePng, 512);
+            Bitmap bHover = mb.hoverPng != null ? decodeBounded(mb.hoverPng, 512) : bIdle;
+            if (bIdle != null) {
+                // Use crisp native mod button texture directly without bulky wrapper borders.
+                int bw = Math.max(1, bIdle.getWidth());
+                int bh = Math.max(1, bIdle.getHeight());
+                float aspect = (float) bw / (float) bh;
+                if (aspect >= 1.8f) {
+                    ImageView iv = new ImageView(this);
+                    iv.setLayoutParams(lp);
+                    iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    iv.setAdjustViewBounds(true);
+                    iv.setClickable(true);
+                    iv.setFocusable(true);
+                    StateListDrawable sld = new StateListDrawable();
+                    if (bHover != null) {
+                        sld.addState(new int[]{android.R.attr.state_pressed}, new BitmapDrawable(getResources(), bHover));
+                        sld.addState(new int[]{android.R.attr.state_focused}, new BitmapDrawable(getResources(), bHover));
+                    }
+                    sld.addState(new int[]{}, new BitmapDrawable(getResources(), bIdle));
+                    iv.setImageDrawable(sld);
+                    iv.setOnClickListener(onClick);
+                    return iv;
+                }
+                // Compact icon button (e.g. 24x24 extras button): pair icon with label cleanly.
+                LinearLayout row = new LinearLayout(this);
+                row.setLayoutParams(lp);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER);
+                row.setBackground(panelBg(170, 5, false));
+                row.setClickable(true);
+                row.setFocusable(true);
+                ImageView icon = new ImageView(this);
+                icon.setImageBitmap(bIdle);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
+                ilp.rightMargin = dp(6);
+                row.addView(icon, ilp);
+                TextView tv = new TextView(this);
+                tv.setText(mb.label);
+                tv.setTextColor(rgb(cfg.labelColor, 255));
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                tv.setTypeface(Typeface.DEFAULT_BOLD);
+                row.addView(tv);
+                row.setOnClickListener(onClick);
+                return row;
+            }
+        }
+        return buildMenuButton(mb.label, null, null, primary, onClick);
+    }
+
+    private View buildAdaptedExtraButton(final ModShellConfig.MenuButtonEntry ext) {
+        View.OnClickListener click = v -> {
+            playSfxButton();
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ext.url)));
+            } catch (Throwable t) {
+                Toast.makeText(this, "Cannot open " + ext.url, Toast.LENGTH_SHORT).show();
+            }
+        };
+        if (ext.idlePng != null) {
+            Bitmap bIdle = decodeBounded(ext.idlePng, 256);
+            if (bIdle != null) {
+                ImageView iv = new ImageView(this);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iv.setImageBitmap(bIdle);
+                iv.setClickable(true);
+                iv.setFocusable(true);
+                iv.setOnClickListener(click);
+                return iv;
+            }
+        }
+        TextView tv = new TextView(this);
+        tv.setText(ext.label);
+        tv.setTextColor(rgb(cfg.labelColor, 235));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setGravity(Gravity.CENTER);
+        tv.setBackground(panelBg(175, 10, false));
+        tv.setPadding(dp(8), dp(4), dp(8), dp(4));
+        tv.setOnClickListener(click);
+        return tv;
     }
 
     private View buildMenuButton(String label, File idlePng, File hoverPng,
@@ -1326,6 +1531,13 @@ public class ModShellActivity extends Activity {
     private void launchEngine(String skirmishLaunchPath, String gameMode,
                               String gameOptionsEnv, String menuAction,
                               int lanSpeed, String lanPlayerName) {
+        launchEngine(skirmishLaunchPath, gameMode, gameOptionsEnv, menuAction, lanSpeed, lanPlayerName, null, null);
+    }
+
+    private void launchEngine(String skirmishLaunchPath, String gameMode,
+                              String gameOptionsEnv, String menuAction,
+                              int lanSpeed, String lanPlayerName,
+                              String lanPeersCsv, String lanOptionsCsv) {
         pauseMenuMusic();
         showLaunchOverlay(skirmishLaunchPath != null && selectedMap != null
                 ? ("Launching " + selectedMap.name + "\u2026")
@@ -1352,55 +1564,994 @@ public class ModShellActivity extends Activity {
         if (lanPlayerName != null && !lanPlayerName.trim().isEmpty()) {
             intent.putExtra(RA2Activity.EXTRA_LAN_PLAYERNAME, lanPlayerName.trim());
         }
+        if (lanPeersCsv != null && !lanPeersCsv.trim().isEmpty()) {
+            intent.putExtra(RA2Activity.EXTRA_LAN_PEERS, lanPeersCsv.trim());
+        }
+        if (lanOptionsCsv != null && !lanOptionsCsv.trim().isEmpty()) {
+            intent.putExtra(RA2Activity.EXTRA_LAN_OPTIONS, lanOptionsCsv.trim());
+        }
         startActivity(intent);
     }
 
     // ------------------------------------------------------------------
-    // View 5: LAN / Multiplayer Setup Dialog (with settable Game Speed)
+    // View 5: Full CnCNet-Style LAN / Multiplayer Lobby Browser
     // ------------------------------------------------------------------
 
-    private void showLanDialog() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18), dp(14), dp(18), dp(12));
-        panel.setBackground(panelBg(245, 8, true));
+    private void ensureLanManager() {
+        if (lanManager != null) return;
+        for (int i = 0; i < 8; ++i) {
+            if (lanSlots[i] == null) lanSlots[i] = new LanLobbyProtocol.RoomSlot(i, LanLobbyProtocol.SLOT_CLOSED);
+        }
+        lanManager = new LanLobbyManager(this, new LanLobbyManager.Listener() {
+            @Override
+            public void onLobbyUpdated(List<LanLobbyProtocol.DiscoveredRoom> rooms,
+                                       List<LanLobbyProtocol.LanPeerPresence> peers) {
+                lanRooms.clear();
+                lanRooms.addAll(rooms);
+                lanPeers.clear();
+                lanPeers.addAll(peers);
+                if (selectedLanRoom != null) {
+                    boolean still = false;
+                    for (LanLobbyProtocol.DiscoveredRoom r : lanRooms) {
+                        if (r.roomId.equals(selectedLanRoom.roomId)) {
+                            selectedLanRoom = r;
+                            still = true;
+                            break;
+                        }
+                    }
+                    if (!still) selectedLanRoom = null;
+                }
+                if (viewMode == ViewMode.LAN_LOBBY) {
+                    renderLanRooms();
+                    renderLanPeers();
+                }
+            }
 
-        TextView note = smallLabel("Plays over local Wi-Fi, hotspot, or ZeroTier/VPN.\n"
-                + "(Original Westwood/WOL online servers are offline.)");
-        note.setPadding(0, 0, 0, dp(10));
-        panel.addView(note);
+            @Override
+            public void onLobbyChat(String sender, String text) {
+                lanLobbyChatLog.add("[" + sender + "] " + text);
+                if (lanLobbyChatLog.size() > 60) lanLobbyChatLog.remove(0);
+                if (viewMode == ViewMode.LAN_LOBBY) renderChatLog(lanLobbyChatContainer, lanLobbyChatLog);
+            }
 
-        TextView nameLbl = smallLabel("Player Name");
-        panel.addView(nameLbl);
-        EditText nameEt = new EditText(this);
-        String defName = prefs().getString("lan_name", prefs().getString("name", "Commander"));
-        nameEt.setText(defName.isEmpty() ? "Commander" : defName);
-        nameEt.setTextColor(rgb(cfg.labelColor, 255));
-        nameEt.setSingleLine(true);
-        nameEt.setBackground(panelBg(235, 4, false));
-        nameEt.setPadding(dp(8), dp(6), dp(8), dp(6));
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(38));
-        nlp.bottomMargin = dp(8);
-        panel.addView(nameEt, nlp);
+            @Override
+            public void onRoomState(LanLobbyProtocol.RoomSettings settings,
+                                    LanLobbyProtocol.RoomSlot[] slots,
+                                    int mySlotIndex,
+                                    boolean isHost) {
+                lanSettings = settings.copy();
+                for (int i = 0; i < 8; ++i) {
+                    lanSlots[i] = slots[i] != null ? slots[i].copy()
+                            : new LanLobbyProtocol.RoomSlot(i, LanLobbyProtocol.SLOT_CLOSED);
+                }
+                lanMySlot = mySlotIndex;
+                lanIsHost = isHost;
+                if (mySlotIndex >= 0 && mySlotIndex < 8) {
+                    lanMyReady = lanSlots[mySlotIndex].ready;
+                }
+                syncSelectedMapFromLanSettings();
+                if (viewMode != ViewMode.LAN_WAITING) {
+                    showLanWaitingRoom();
+                } else {
+                    refreshLanWaitingUi();
+                }
+            }
 
-        Spinner spdSp = addLabeledSpinner(panel, "LAN Game Speed", Arrays.asList(SPEED_LABELS),
-                clampInt(prefs().getInt("lan_speed", 1), 0, SPEED_LABELS.length - 1));
+            @Override
+            public void onRoomChat(String sender, String text) {
+                lanRoomChatLog.add("[" + sender + "] " + text);
+                if (lanRoomChatLog.size() > 80) lanRoomChatLog.remove(0);
+                if (viewMode == ViewMode.LAN_WAITING) renderChatLog(lanRoomChatContainer, lanRoomChatLog);
+            }
 
-        final AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("LAN / Multiplayer — " + cfg.title)
-                .setView(panel)
-                .setNegativeButton("Cancel", (d, w) -> playSfxReturn())
-                .setPositiveButton("Open LAN Lobby", (d, w) -> {
-                    playSfxLaunch();
-                    String pname = nameEt.getText().toString().trim();
-                    if (pname.isEmpty()) pname = "Commander";
-                    int spd = Math.max(0, Math.min(6, spdSp.getSelectedItemPosition()));
-                    prefs().edit().putString("lan_name", pname).putInt("lan_speed", spd).apply();
-                    launchEngine(null, null, null, "lan", spd, pname);
-                })
-                .create();
-        dlg.show();
+            @Override
+            public void onRoomError(String message) {
+                Toast.makeText(ModShellActivity.this, message, Toast.LENGTH_LONG).show();
+                if (viewMode == ViewMode.LAN_WAITING) {
+                    showLanLobby(lanFromOnlineBtn);
+                }
+            }
+
+            @Override
+            public void onRoomKicked(String reason) {
+                Toast.makeText(ModShellActivity.this, reason, Toast.LENGTH_LONG).show();
+                if (lanManager != null) lanManager.leaveRoom();
+                showLanLobby(lanFromOnlineBtn);
+            }
+
+            @Override
+            public void onRoomLaunch(LanLobbyProtocol.LaunchPayload payload) {
+                playSfxLaunch();
+                String pname = currentLanPlayerName();
+                launchEngine(null, null, null, "lan",
+                        payload.gameSpeed, pname, payload.peerIpsCsv, payload.optionsCsv);
+            }
+        });
+    }
+
+    private void stopLanManager() {
+        if (lanManager != null) {
+            lanManager.shutdown();
+            lanManager = null;
+        }
+    }
+
+    private String currentLanPlayerName() {
+        if (lanLobbyNameEdit != null) {
+            String t = lanLobbyNameEdit.getText().toString().trim();
+            if (!t.isEmpty()) return t;
+        }
+        String saved = prefs().getString("lan_name", prefs().getString("name", "Commander"));
+        return saved.trim().isEmpty() ? "Commander" : saved.trim();
+    }
+
+    private void showLanLobby(boolean onlineHint) {
+        lanFromOnlineBtn = onlineHint;
+        viewMode = ViewMode.LAN_LOBBY;
+        root.removeAllViews();
+
+        Bitmap bgBmp = cncnetBgBmp != null ? cncnetBgBmp : lobbyBgBmp;
+        if (bgBmp != null) {
+            ImageView bg = new ImageView(this);
+            bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bg.setImageBitmap(bgBmp);
+            root.addView(bg, matchParent());
+        } else {
+            root.setBackgroundColor(rgb(cfg.bgColor, 255));
+        }
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0xA8000000);
+        root.addView(scrim, matchParent());
+
+        ensureLanManager();
+        String initName = prefs().getString("lan_name", prefs().getString("name", "Commander"));
+        if (initName.trim().isEmpty()) initName = "Commander";
+        lanManager.startDiscovery(initName, cfg.title);
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPadding(dp(12), dp(10), dp(12), dp(10));
+        root.addView(outer, matchParent());
+
+        // Top Bar
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(0, 0, 0, dp(6));
+
+        TextView titleTv = new TextView(this);
+        titleTv.setText(cfg.title + " \u2014 " + (onlineHint ? "Multiplayer / VPN" : "LAN Lobby"));
+        titleTv.setTextColor(rgb(cfg.windowBorderColor, 255));
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        titleTv.setSingleLine(true);
+        titleTv.setEllipsize(TextUtils.TruncateAt.END);
+        topBar.addView(titleTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView ipBadge = new TextView(this);
+        ipBadge.setText("IP: " + lanManager.getLocalIp());
+        ipBadge.setTextColor(rgb(cfg.labelColor, 235));
+        ipBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        ipBadge.setPadding(dp(8), dp(4), dp(8), dp(4));
+        ipBadge.setBackground(panelBg(210, 4, false));
+        LinearLayout.LayoutParams ipLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ipLp.rightMargin = dp(6);
+        topBar.addView(ipBadge, ipLp);
+
+        topBar.addView(smallLabel("Name: "));
+        lanLobbyNameEdit = new EditText(this);
+        lanLobbyNameEdit.setText(initName);
+        lanLobbyNameEdit.setTextColor(rgb(cfg.labelColor, 255));
+        lanLobbyNameEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        lanLobbyNameEdit.setSingleLine(true);
+        lanLobbyNameEdit.setBackground(panelBg(235, 3, false));
+        lanLobbyNameEdit.setPadding(dp(6), dp(2), dp(6), dp(2));
+        lanLobbyNameEdit.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                String n = s.toString().trim();
+                if (!n.isEmpty()) {
+                    prefs().edit().putString("lan_name", n).apply();
+                    if (lanManager != null) lanManager.updateIdentity(n, cfg.title);
+                }
+            }
+        });
+        topBar.addView(lanLobbyNameEdit, new LinearLayout.LayoutParams(dp(116), dp(30)));
+        outer.addView(topBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Direct IP row (works across Android Hotspot, ZeroTier, Tailscale)
+        LinearLayout connectRow = new LinearLayout(this);
+        connectRow.setOrientation(LinearLayout.HORIZONTAL);
+        connectRow.setGravity(Gravity.CENTER_VERTICAL);
+        connectRow.setPadding(dp(8), dp(5), dp(8), dp(5));
+        connectRow.setBackground(panelBg(200, 5, false));
+        LinearLayout.LayoutParams crLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        crLp.bottomMargin = dp(8);
+
+        TextView hint = smallLabel(onlineHint
+                ? "Direct IP (ZeroTier / Tailscale / Wi-Fi): "
+                : "Direct IP (Hotspot / VPN): ");
+        connectRow.addView(hint);
+        final EditText directIpEt = new EditText(this);
+        directIpEt.setHint("e.g. 192.168.1.4 or 10.147.x.x");
+        directIpEt.setText(prefs().getString("lan_direct_ip", ""));
+        directIpEt.setHintTextColor(rgb(cfg.labelColor, 110));
+        directIpEt.setTextColor(rgb(cfg.labelColor, 255));
+        directIpEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        directIpEt.setSingleLine(true);
+        directIpEt.setBackground(panelBg(235, 3, false));
+        directIpEt.setPadding(dp(8), dp(2), dp(8), dp(2));
+        LinearLayout.LayoutParams dipLp = new LinearLayout.LayoutParams(0, dp(30), 1f);
+        dipLp.rightMargin = dp(6);
+        connectRow.addView(directIpEt, dipLp);
+
+        connectRow.addView(smallButton("CONNECT", false, v -> {
+            String raw = directIpEt.getText().toString().trim();
+            if (raw.isEmpty()) {
+                Toast.makeText(this, "Enter host IP address", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            prefs().edit().putString("lan_direct_ip", raw).apply();
+            String hostIp = raw;
+            int port = LanLobbyProtocol.TCP_ROOM_PORT;
+            int colon = raw.lastIndexOf(':');
+            if (colon > 0) {
+                hostIp = raw.substring(0, colon).trim();
+                port = parseIntSafe(raw.substring(colon + 1), LanLobbyProtocol.TCP_ROOM_PORT);
+            }
+            playSfxButton();
+            lanRoomChatLog.clear();
+            lanManager.joinRoom(hostIp, port, currentLanPlayerName(), cfg.title);
+        }), new LinearLayout.LayoutParams(dp(96), dp(30)));
+        outer.addView(connectRow, crLp);
+
+        // Main 2-column body: Left (Games + Lobby Chat), Right (Players + Info + Host/Join)
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        outer.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // LEFT COLUMN (~66%)
+        LinearLayout leftCol = new LinearLayout(this);
+        leftCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lcLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.66f);
+        lcLp.rightMargin = dp(8);
+        body.addView(leftCol, lcLp);
+
+        // Active Games panel
+        LinearLayout gamesBox = makeOptionPane();
+        LinearLayout.LayoutParams gbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.56f);
+        gbLp.bottomMargin = dp(8);
+        gamesBox.addView(sectionHeader("ACTIVE LAN GAMES"));
+        ScrollView gamesScroll = new ScrollView(this);
+        lanRoomsContainer = new LinearLayout(this);
+        lanRoomsContainer.setOrientation(LinearLayout.VERTICAL);
+        gamesScroll.addView(lanRoomsContainer);
+        gamesBox.addView(gamesScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        leftCol.addView(gamesBox, gbLp);
+
+        // Lobby Chat panel
+        LinearLayout chatBox = makeOptionPane();
+        chatBox.addView(sectionHeader("LOBBY CHAT"));
+        ScrollView chatScroll = new ScrollView(this);
+        lanLobbyChatContainer = new LinearLayout(this);
+        lanLobbyChatContainer.setOrientation(LinearLayout.VERTICAL);
+        chatScroll.addView(lanLobbyChatContainer);
+        chatBox.addView(chatScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout chatInputRow = new LinearLayout(this);
+        chatInputRow.setOrientation(LinearLayout.HORIZONTAL);
+        final EditText chatEt = new EditText(this);
+        chatEt.setHint("Type lobby message\u2026");
+        chatEt.setHintTextColor(rgb(cfg.labelColor, 110));
+        chatEt.setTextColor(rgb(cfg.labelColor, 255));
+        chatEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        chatEt.setSingleLine(true);
+        chatEt.setBackground(panelBg(235, 3, false));
+        chatEt.setPadding(dp(6), dp(2), dp(6), dp(2));
+        LinearLayout.LayoutParams ciLp = new LinearLayout.LayoutParams(0, dp(30), 1f);
+        ciLp.rightMargin = dp(6);
+        chatInputRow.addView(chatEt, ciLp);
+        chatInputRow.addView(smallButton("SEND", false, v -> {
+            String msg = chatEt.getText().toString().trim();
+            if (!msg.isEmpty() && lanManager != null) {
+                lanManager.sendLobbyChat(msg);
+                chatEt.setText("");
+            }
+        }), new LinearLayout.LayoutParams(dp(64), dp(30)));
+        chatBox.addView(chatInputRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        leftCol.addView(chatBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.44f));
+
+        // RIGHT COLUMN (~34%): Players on LAN + Selected Game Info + Host/Join
+        LinearLayout rightCol = makeOptionPane();
+        body.addView(rightCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.34f));
+        rightCol.addView(sectionHeader("PLAYERS ON LAN"));
+        ScrollView peersScroll = new ScrollView(this);
+        lanPeersContainer = new LinearLayout(this);
+        lanPeersContainer.setOrientation(LinearLayout.VERTICAL);
+        peersScroll.addView(lanPeersContainer);
+        rightCol.addView(peersScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.46f));
+
+        View div = new View(this);
+        div.setBackgroundColor(rgb(cfg.panelBorderColor, 120));
+        LinearLayout.LayoutParams dvLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        dvLp.topMargin = dp(6);
+        dvLp.bottomMargin = dp(6);
+        rightCol.addView(div, dvLp);
+
+        rightCol.addView(sectionHeader("ROOM ACTIONS"));
+        lanSelectedRoomInfo = smallLabel("Select a room to join, or host your own waiting room.");
+        lanSelectedRoomInfo.setPadding(0, 0, 0, dp(8));
+        rightCol.addView(lanSelectedRoomInfo);
+
+        TextView hostBtn = smallButton("HOST NEW GAME", true, v -> {
+            playSfxButton();
+            hostNewLanRoom();
+        });
+        LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
+        hbLp.bottomMargin = dp(6);
+        rightCol.addView(hostBtn, hbLp);
+
+        TextView joinBtn = smallButton("JOIN SELECTED", false, v -> {
+            if (selectedLanRoom == null) {
+                Toast.makeText(this, "Select a room first", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            playSfxButton();
+            lanRoomChatLog.clear();
+            lanManager.joinRoom(selectedLanRoom.hostIp, selectedLanRoom.hostPort,
+                    currentLanPlayerName(), cfg.title);
+        });
+        rightCol.addView(joinBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(38)));
+
+        // Bottom Bar
+        LinearLayout bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
+        bottomBar.setPadding(0, dp(8), 0, 0);
+
+        bottomBar.addView(smallButton("BACK", false, v -> {
+            playSfxReturn();
+            stopLanManager();
+            showMainMenu();
+        }), new LinearLayout.LayoutParams(dp(100), dp(40)));
+
+        bottomBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+
+        TextView engineLanBtn = smallButton("CLASSIC ENGINE LAN", false, v -> {
+            playSfxLaunch();
+            int spd = clampInt(prefs().getInt("lan_speed", 1), 0, 6);
+            launchEngine(null, null, null, "lan", spd, currentLanPlayerName());
+        });
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(dp(168), dp(40));
+        elp.rightMargin = dp(8);
+        bottomBar.addView(engineLanBtn, elp);
+
+        bottomBar.addView(smallButton("REFRESH", false, v -> {
+            playSfxButton();
+            if (lanManager != null) {
+                lanManager.refreshLocalIp();
+                ipBadge.setText("IP: " + lanManager.getLocalIp());
+                lanManager.broadcastNow();
+            }
+        }), new LinearLayout.LayoutParams(dp(100), dp(40)));
+        outer.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        renderLanRooms();
+        renderLanPeers();
+        renderChatLog(lanLobbyChatContainer, lanLobbyChatLog);
+    }
+
+    private void renderLanRooms() {
+        if (lanRoomsContainer == null) return;
+        lanRoomsContainer.removeAllViews();
+        if (lanRooms.isEmpty()) {
+            TextView empty = smallLabel("No LAN games found yet. Tap HOST NEW GAME or enter Host IP above.");
+            empty.setPadding(dp(4), dp(8), dp(4), dp(8));
+            lanRoomsContainer.addView(empty);
+            if (lanSelectedRoomInfo != null) {
+                lanSelectedRoomInfo.setText("Select a room to join, or host your own waiting room.");
+            }
+            return;
+        }
+        for (final LanLobbyProtocol.DiscoveredRoom r : lanRooms) {
+            boolean isSel = selectedLanRoom != null && selectedLanRoom.roomId.equals(r.roomId);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(8), dp(6), dp(8), dp(6));
+            row.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 55) : 0x33161C22);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(4);
+            TextView line1 = new TextView(this);
+            line1.setText(r.roomName + "  (" + r.players + "/" + r.maxPlayers + ")  •  " + SPEED_LABELS[clampInt(r.gameSpeed, 0, 6)]);
+            line1.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
+            line1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            line1.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView line2 = smallLabel("Host: " + r.hostName + " • Map: " + (r.mapName.isEmpty() ? "-" : r.mapName) + " • " + r.hostIp);
+            line2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+            row.addView(line1);
+            row.addView(line2);
+            row.setOnClickListener(v -> {
+                playSfxDrop();
+                selectedLanRoom = r;
+                renderLanRooms();
+                if (lanSelectedRoomInfo != null) {
+                    lanSelectedRoomInfo.setText(r.roomName + "\nHost: " + r.hostName + " (" + r.hostIp + ")\n"
+                            + "Map: " + r.mapName + "\nSpeed: " + SPEED_LABELS[clampInt(r.gameSpeed, 0, 6)]);
+                }
+            });
+            lanRoomsContainer.addView(row, rlp);
+        }
+    }
+
+    private void renderLanPeers() {
+        if (lanPeersContainer == null) return;
+        lanPeersContainer.removeAllViews();
+        if (lanPeers.isEmpty()) {
+            lanPeersContainer.addView(smallLabel("Broadcasting presence\u2026"));
+            return;
+        }
+        for (LanLobbyProtocol.LanPeerPresence p : lanPeers) {
+            TextView tv = smallLabel("\u2022 " + p.name + " (" + p.ip + ")");
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            tv.setPadding(dp(2), dp(3), dp(2), dp(3));
+            lanPeersContainer.addView(tv);
+        }
+    }
+
+    private void renderChatLog(LinearLayout box, List<String> lines) {
+        if (box == null) return;
+        box.removeAllViews();
+        for (String line : lines) {
+            TextView tv = smallLabel(line);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            tv.setPadding(dp(2), dp(1), dp(2), dp(1));
+            box.addView(tv);
+        }
+        if (box.getParent() instanceof ScrollView) {
+            final ScrollView sv = (ScrollView) box.getParent();
+            sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
+        }
+    }
+
+    private void hostNewLanRoom() {
+        String hostName = currentLanPlayerName();
+        LanLobbyProtocol.RoomSettings rs = new LanLobbyProtocol.RoomSettings();
+        rs.roomName = hostName + "'s Game";
+        rs.modName = cfg.title;
+        rs.mode = selectedMode;
+        rs.gameSpeed = clampInt(prefs().getInt("lan_speed", 1), 0, 6);
+        if (selectedMap == null && !cfg.maps.isEmpty()) {
+            selectedMap = cfg.maps.get(0);
+        }
+        if (selectedMap != null) {
+            rs.mapKey = selectedMap.key;
+            rs.mapName = selectedMap.name;
+            rs.maxPlayers = selectedMap.maxPlayers;
+        }
+        lanRoomChatLog.clear();
+        lanManager.hostRoom(rs, hostName);
+    }
+
+    private void syncSelectedMapFromLanSettings() {
+        if (lanSettings.mapKey == null || lanSettings.mapKey.isEmpty()) return;
+        if (selectedMap != null && selectedMap.key.equals(lanSettings.mapKey)) return;
+        for (ModShellConfig.MapEntry m : cfg.maps) {
+            if (m.key.equals(lanSettings.mapKey)) {
+                selectedMap = m;
+                recyclePreview();
+                if (m.previewPng != null) previewBmp = decodeBounded(m.previewPng, 1024);
+                break;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // View 6: Full 3-Pane CnCNet-Style LAN Waiting Room
+    // ------------------------------------------------------------------
+
+    private void showLanWaitingRoom() {
+        viewMode = ViewMode.LAN_WAITING;
+        root.removeAllViews();
+
+        if (lobbyBgBmp != null) {
+            ImageView bg = new ImageView(this);
+            bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            bg.setImageBitmap(lobbyBgBmp);
+            root.addView(bg, matchParent());
+        } else {
+            root.setBackgroundColor(rgb(cfg.bgColor, 255));
+        }
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0x9E000000);
+        root.addView(scrim, matchParent());
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPadding(dp(12), dp(8), dp(12), dp(8));
+        root.addView(outer, matchParent());
+
+        // Header
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(0, 0, 0, dp(6));
+        TextView hdr = new TextView(this);
+        hdr.setText(lanSettings.roomName + (lanIsHost ? "  [HOST]" : "  [GUEST]"));
+        hdr.setTextColor(rgb(cfg.windowBorderColor, 255));
+        hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        hdr.setTypeface(Typeface.DEFAULT_BOLD);
+        topBar.addView(hdr, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        lanRoomStatusView = smallLabel("Host IP: " + (lanManager != null ? lanManager.getLocalIp() : ""));
+        topBar.addView(lanRoomStatusView);
+        outer.addView(topBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 3-pane body
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        outer.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // LEFT PANE (28%): Map picker (Host) / Map summary (Guest) + Room Chat
+        LinearLayout leftPane = makeOptionPane();
+        LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.28f);
+        lpLeft.rightMargin = dp(8);
+        body.addView(leftPane, lpLeft);
+
+        if (lanIsHost) {
+            leftPane.addView(sectionHeader("MAP SELECTION"));
+            ScrollView mapSc = new ScrollView(this);
+            lanRoomMapListContainer = new LinearLayout(this);
+            lanRoomMapListContainer.setOrientation(LinearLayout.VERTICAL);
+            mapSc.addView(lanRoomMapListContainer);
+            leftPane.addView(mapSc, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.48f));
+        } else {
+            leftPane.addView(sectionHeader("ROOM MAP"));
+            lanRoomMapSummaryView = smallLabel(lanSettings.mapName);
+            leftPane.addView(lanRoomMapSummaryView, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.22f));
+        }
+        leftPane.addView(sectionHeader("ROOM CHAT"));
+        ScrollView rcScroll = new ScrollView(this);
+        lanRoomChatContainer = new LinearLayout(this);
+        lanRoomChatContainer.setOrientation(LinearLayout.VERTICAL);
+        rcScroll.addView(lanRoomChatContainer);
+        leftPane.addView(rcScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.42f));
+        LinearLayout rcInputRow = new LinearLayout(this);
+        rcInputRow.setOrientation(LinearLayout.HORIZONTAL);
+        final EditText rcEt = new EditText(this);
+        rcEt.setHint("Message\u2026");
+        rcEt.setHintTextColor(rgb(cfg.labelColor, 110));
+        rcEt.setTextColor(rgb(cfg.labelColor, 255));
+        rcEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        rcEt.setSingleLine(true);
+        rcEt.setBackground(panelBg(235, 3, false));
+        rcEt.setPadding(dp(6), dp(2), dp(6), dp(2));
+        LinearLayout.LayoutParams rciLp = new LinearLayout.LayoutParams(0, dp(28), 1f);
+        rciLp.rightMargin = dp(4);
+        rcInputRow.addView(rcEt, rciLp);
+        rcInputRow.addView(smallButton("SEND", false, v -> {
+            String msg = rcEt.getText().toString().trim();
+            if (!msg.isEmpty() && lanManager != null) {
+                lanManager.sendRoomChat(msg);
+                rcEt.setText("");
+            }
+        }), new LinearLayout.LayoutParams(dp(56), dp(28)));
+        leftPane.addView(rcInputRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // CENTER PANE (46%): Interactive Map Preview + 8 Player/AI Slots
+        LinearLayout centerPane = makeOptionPane();
+        LinearLayout.LayoutParams lpCenter = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.46f);
+        lpCenter.rightMargin = dp(8);
+        body.addView(centerPane, lpCenter);
+
+        FrameLayout pvWrap = new FrameLayout(this);
+        mapPreviewView = new MapPlacementPreviewView(false);
+        pvWrap.addView(mapPreviewView, matchParent());
+        TextView fsBtn = new TextView(this);
+        fsBtn.setText("\u2922 PLACE");
+        fsBtn.setTextColor(0xFFFFFFFF);
+        fsBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        fsBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        fsBtn.setPadding(dp(8), dp(4), dp(8), dp(4));
+        fsBtn.setBackground(panelBg(210, 4, true));
+        fsBtn.setOnClickListener(v -> { playSfxButton(); showFullscreenPlacementDialog(); });
+        FrameLayout.LayoutParams fsLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        fsLp.topMargin = dp(4);
+        fsLp.rightMargin = dp(4);
+        pvWrap.addView(fsBtn, fsLp);
+        centerPane.addView(pvWrap, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(148)));
+
+        centerPane.addView(sectionHeader("PLAYERS & SLOTS"));
+        ScrollView slotsScroll = new ScrollView(this);
+        lanSlotsContainer = new LinearLayout(this);
+        lanSlotsContainer.setOrientation(LinearLayout.VERTICAL);
+        slotsScroll.addView(lanSlotsContainer);
+        centerPane.addView(slotsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // RIGHT PANE (26%): Game Settings (including Game Speed!)
+        LinearLayout rightPane = makeOptionPane();
+        body.addView(rightPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.26f));
+        ScrollView optScroll = new ScrollView(this);
+        LinearLayout optList = new LinearLayout(this);
+        optList.setOrientation(LinearLayout.VERTICAL);
+        optScroll.addView(optList);
+        rightPane.addView(optScroll, matchParent());
+        optList.addView(sectionHeader("GAME SETTINGS"));
+
+        lanSpeedSp = addLabeledSpinner(optList, "Game Speed", Arrays.asList(SPEED_LABELS), lanSettings.gameSpeed);
+        List<String> credLbls = new ArrayList<>();
+        for (int c : CREDIT_STEPS) credLbls.add(String.valueOf(c));
+        lanCreditsSp = addLabeledSpinner(optList, "Credits", credLbls, lanSettings.creditsIdx);
+        List<String> unitLbls = new ArrayList<>();
+        for (int u = 0; u <= 10; ++u) unitLbls.add(String.valueOf(u));
+        lanUnitsSp = addLabeledSpinner(optList, "Start Units", unitLbls, lanSettings.unitsIdx);
+        lanCbShort = addCheck(optList, "Short Game", lanSettings.shortGame);
+        lanCbSw = addCheck(optList, "Superweapons", lanSettings.superweapons);
+        lanCbMcv = addCheck(optList, "MCV Repacks", lanSettings.mcvRepacks);
+        lanCbCrates = addCheck(optList, "Crates Appear", lanSettings.crates);
+        lanCbAlly = addCheck(optList, "Build Off Ally", lanSettings.buildOffAlly);
+        lanCbBases = addCheck(optList, "Start With MCV", lanSettings.bases);
+
+        if (lanIsHost) {
+            AdapterView.OnItemSelectedListener pushOpts = new AdapterView.OnItemSelectedListener() {
+                @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { pushHostOptions(); }
+                @Override public void onNothingSelected(AdapterView<?> p) {}
+            };
+            lanSpeedSp.setOnItemSelectedListener(pushOpts);
+            lanCreditsSp.setOnItemSelectedListener(pushOpts);
+            lanUnitsSp.setOnItemSelectedListener(pushOpts);
+            View.OnClickListener pushChk = v -> { playSfxCheck(); pushHostOptions(); };
+            lanCbShort.setOnClickListener(pushChk);
+            lanCbSw.setOnClickListener(pushChk);
+            lanCbMcv.setOnClickListener(pushChk);
+            lanCbCrates.setOnClickListener(pushChk);
+            lanCbAlly.setOnClickListener(pushChk);
+            lanCbBases.setOnClickListener(pushChk);
+        }
+
+        // Bottom bar
+        LinearLayout bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
+        bottomBar.setPadding(0, dp(8), 0, 0);
+        bottomBar.addView(smallButton("LEAVE ROOM", false, v -> {
+            playSfxReturn();
+            if (lanManager != null) lanManager.leaveRoom();
+            showLanLobby(lanFromOnlineBtn);
+        }), new LinearLayout.LayoutParams(dp(120), dp(40)));
+        bottomBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        lanActionBtnView = smallButton(lanIsHost ? "LAUNCH MATCH" : (lanMyReady ? "UNREADY" : "READY"), true, v -> {
+            if (lanIsHost) {
+                onLanHostLaunchClicked();
+            } else {
+                lanMyReady = !lanMyReady;
+                playSfxCheck();
+                if (lanManager != null) lanManager.setReady(lanMyReady);
+                lanActionBtnView.setText(lanMyReady ? "UNREADY" : "READY");
+            }
+        });
+        bottomBar.addView(lanActionBtnView, new LinearLayout.LayoutParams(dp(170), dp(40)));
+        outer.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        refreshLanWaitingUi();
+    }
+
+    private void pushHostOptions() {
+        if (!lanIsHost || lanSuppressSync || lanManager == null) return;
+        lanSettings.gameSpeed = clampInt(pos(lanSpeedSp), 0, 6);
+        lanSettings.creditsIdx = clampInt(pos(lanCreditsSp), 0, CREDIT_STEPS.length - 1);
+        lanSettings.unitsIdx = clampInt(pos(lanUnitsSp), 0, 10);
+        lanSettings.shortGame = lanCbShort.isChecked();
+        lanSettings.superweapons = lanCbSw.isChecked();
+        lanSettings.mcvRepacks = lanCbMcv.isChecked();
+        lanSettings.crates = lanCbCrates.isChecked();
+        lanSettings.buildOffAlly = lanCbAlly.isChecked();
+        lanSettings.bases = lanCbBases.isChecked();
+        prefs().edit().putInt("lan_speed", lanSettings.gameSpeed).apply();
+        lanManager.updateHostState(lanSettings, lanSlots);
+    }
+
+    private void refreshLanWaitingUi() {
+        lanSuppressSync = true;
+        try {
+            if (lanRoomStatusView != null) {
+                int humans = 0, readyHumans = 0;
+                for (int i = 0; i < 8; ++i) {
+                    if (lanSlots[i] != null && (lanSlots[i].type == LanLobbyProtocol.SLOT_HOST
+                            || lanSlots[i].type == LanLobbyProtocol.SLOT_HUMAN)) {
+                        ++humans;
+                        if (lanSlots[i].ready) ++readyHumans;
+                    }
+                }
+                lanRoomStatusView.setText(readyHumans + "/" + humans + " ready \u2022 "
+                        + SPEED_LABELS[clampInt(lanSettings.gameSpeed, 0, 6)]);
+            }
+            if (lanRoomMapSummaryView != null) {
+                lanRoomMapSummaryView.setText("Map: " + lanSettings.mapName
+                        + "\nMode: " + lanSettings.mode
+                        + "\nMax Players: " + lanSettings.maxPlayers
+                        + "\nSpeed: " + SPEED_LABELS[clampInt(lanSettings.gameSpeed, 0, 6)]);
+            }
+            if (lanActionBtnView != null) {
+                lanActionBtnView.setText(lanIsHost ? "LAUNCH MATCH" : (lanMyReady ? "UNREADY" : "READY"));
+            }
+            if (lanSpeedSp != null) {
+                setPos(lanSpeedSp, clampInt(lanSettings.gameSpeed, 0, 6));
+                lanSpeedSp.setEnabled(lanIsHost);
+            }
+            if (lanCreditsSp != null) {
+                setPos(lanCreditsSp, clampInt(lanSettings.creditsIdx, 0, CREDIT_STEPS.length - 1));
+                lanCreditsSp.setEnabled(lanIsHost);
+            }
+            if (lanUnitsSp != null) {
+                setPos(lanUnitsSp, clampInt(lanSettings.unitsIdx, 0, 10));
+                lanUnitsSp.setEnabled(lanIsHost);
+            }
+            if (lanCbShort != null) { lanCbShort.setChecked(lanSettings.shortGame); lanCbShort.setEnabled(lanIsHost); }
+            if (lanCbSw != null) { lanCbSw.setChecked(lanSettings.superweapons); lanCbSw.setEnabled(lanIsHost); }
+            if (lanCbMcv != null) { lanCbMcv.setChecked(lanSettings.mcvRepacks); lanCbMcv.setEnabled(lanIsHost); }
+            if (lanCbCrates != null) { lanCbCrates.setChecked(lanSettings.crates); lanCbCrates.setEnabled(lanIsHost); }
+            if (lanCbAlly != null) { lanCbAlly.setChecked(lanSettings.buildOffAlly); lanCbAlly.setEnabled(lanIsHost); }
+            if (lanCbBases != null) { lanCbBases.setChecked(lanSettings.bases); lanCbBases.setEnabled(lanIsHost); }
+
+            renderLanWaitingMapList();
+            renderLanWaitingSlots();
+            renderChatLog(lanRoomChatContainer, lanRoomChatLog);
+            refreshPlacementPreviews();
+        } finally {
+            lanSuppressSync = false;
+        }
+    }
+
+    private void renderLanWaitingMapList() {
+        if (lanRoomMapListContainer == null || !lanIsHost) return;
+        lanRoomMapListContainer.removeAllViews();
+        int cap = Math.min(cfg.maps.size(), 120);
+        for (int i = 0; i < cap; ++i) {
+            final ModShellConfig.MapEntry m = cfg.maps.get(i);
+            boolean isSel = m.key.equals(lanSettings.mapKey);
+            TextView tv = new TextView(this);
+            tv.setText("[" + m.maxPlayers + "] " + m.name);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            tv.setPadding(dp(6), dp(5), dp(6), dp(5));
+            tv.setTextColor(rgb(isSel ? cfg.windowBorderColor : cfg.labelColor, 255));
+            tv.setBackgroundColor(isSel ? rgb(cfg.windowBorderColor, 48) : Color.TRANSPARENT);
+            tv.setOnClickListener(v -> {
+                playSfxDrop();
+                selectedMap = m;
+                lanSettings.mapKey = m.key;
+                lanSettings.mapName = m.name;
+                lanSettings.maxPlayers = m.maxPlayers;
+                recyclePreview();
+                if (m.previewPng != null) previewBmp = decodeBounded(m.previewPng, 1024);
+                if (lanManager != null) lanManager.updateHostState(lanSettings, lanSlots);
+            });
+            lanRoomMapListContainer.addView(tv);
+        }
+    }
+
+    private void renderLanWaitingSlots() {
+        if (lanSlotsContainer == null) return;
+        lanSlotsContainer.removeAllViews();
+        List<String> sideNames = new ArrayList<>();
+        sideNames.add("Rnd");
+        for (ModShellConfig.SideEntry s : cfg.sides) sideNames.add(s.name);
+        List<String> colorNames = new ArrayList<>();
+        colorNames.add("Rnd");
+        for (ModShellConfig.ColorEntry c : cfg.colors) colorNames.add(c.name);
+        List<String> starts = new ArrayList<>();
+        starts.add("-");
+        for (int k = 1; k <= 8; ++k) starts.add(String.valueOf(k));
+
+        int maxP = Math.min(8, Math.max(2, lanSettings.maxPlayers));
+        for (int s = 0; s < maxP; ++s) {
+            final int slotIdx = s;
+            final LanLobbyProtocol.RoomSlot sl = lanSlots[s] != null
+                    ? lanSlots[s] : new LanLobbyProtocol.RoomSlot(s, LanLobbyProtocol.SLOT_CLOSED);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(32));
+            rlp.bottomMargin = dp(3);
+
+            int barColor = (sl.colorPos > 0 && sl.colorPos - 1 < cfg.colors.size())
+                    ? rgb(cfg.colors.get(sl.colorPos - 1).rgb, 255) : 0xFF607080;
+            View bar = new View(this);
+            bar.setBackgroundColor(barColor);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(4), dp(26));
+            blp.rightMargin = dp(3);
+            row.addView(bar, blp);
+
+            boolean canEdit = (lanIsHost && sl.type != LanLobbyProtocol.SLOT_HUMAN) || (!lanIsHost && slotIdx == lanMySlot);
+            if (sl.type == LanLobbyProtocol.SLOT_HOST || sl.type == LanLobbyProtocol.SLOT_HUMAN) {
+                TextView nameTv = new TextView(this);
+                String tag = sl.type == LanLobbyProtocol.SLOT_HOST ? "[H] " : (sl.ready ? "\u2713 " : "\u2026 ");
+                nameTv.setText(tag + sl.name);
+                nameTv.setTextColor(sl.ready ? 0xFF90EE90 : rgb(cfg.labelColor, 255));
+                nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+                nameTv.setSingleLine(true);
+                nameTv.setEllipsize(TextUtils.TruncateAt.END);
+                row.addView(nameTv, weightLp(0.28f, dp(28)));
+            } else if (lanIsHost) {
+                Spinner aiSp = styledSpinner(Arrays.asList(AI_DIFF_LABELS));
+                setPos(aiSp, sl.type == LanLobbyProtocol.SLOT_AI ? clampInt(sl.aiDiff, 1, 3) : 0);
+                aiSp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                    @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                        if (lanSuppressSync || lanManager == null) return;
+                        if (pos == 0) {
+                            sl.type = LanLobbyProtocol.SLOT_CLOSED;
+                        } else {
+                            sl.type = LanLobbyProtocol.SLOT_AI;
+                            sl.aiDiff = pos;
+                            sl.ready = true;
+                        }
+                        lanManager.updateHostState(lanSettings, lanSlots);
+                    }
+                    @Override public void onNothingSelected(AdapterView<?> p) {}
+                });
+                row.addView(aiSp, weightLp(0.28f, dp(28)));
+            } else {
+                TextView slotLbl = smallLabel(sl.type == LanLobbyProtocol.SLOT_AI
+                        ? ("AI (" + AI_DIFF_LABELS[clampInt(sl.aiDiff, 0, 3)] + ")") : "Open");
+                slotLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+                row.addView(slotLbl, weightLp(0.28f, dp(28)));
+            }
+
+            Spinner sideSp = styledSpinner(sideNames);
+            setPos(sideSp, clampInt(sl.sidePos, 0, sideNames.size() - 1));
+            sideSp.setEnabled(canEdit);
+            Spinner colSp = styledSpinner(colorNames);
+            setPos(colSp, clampInt(sl.colorPos, 0, colorNames.size() - 1));
+            colSp.setEnabled(canEdit);
+            Spinner stSp = styledSpinner(starts, true);
+            setPos(stSp, clampInt(sl.startPos, 0, 8));
+            stSp.setEnabled(canEdit);
+            Spinner tmSp = styledSpinner(Arrays.asList(TEAM_LABELS), true);
+            setPos(tmSp, clampInt(sl.teamPos, 0, TEAM_LABELS.length - 1));
+            tmSp.setEnabled(canEdit);
+
+            if (canEdit) {
+                AdapterView.OnItemSelectedListener onEdit = new AdapterView.OnItemSelectedListener() {
+                    @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                        if (lanSuppressSync || lanManager == null) return;
+                        int sd = pos(sideSp), cl = pos(colSp), st = pos(stSp), tm = pos(tmSp);
+                        if (lanIsHost) {
+                            sl.sidePos = sd;
+                            sl.colorPos = cl;
+                            sl.startPos = st;
+                            sl.teamPos = tm;
+                            lanManager.updateHostState(lanSettings, lanSlots);
+                        } else if (slotIdx == lanMySlot) {
+                            lanManager.sendMySlotUpdate(sd, cl, st, tm);
+                        }
+                    }
+                    @Override public void onNothingSelected(AdapterView<?> p) {}
+                };
+                sideSp.setOnItemSelectedListener(onEdit);
+                colSp.setOnItemSelectedListener(onEdit);
+                stSp.setOnItemSelectedListener(onEdit);
+                tmSp.setOnItemSelectedListener(onEdit);
+            }
+
+            row.addView(sideSp, weightLp(0.24f, dp(28)));
+            row.addView(colSp, weightLp(0.20f, dp(28)));
+            row.addView(stSp, weightLp(0.12f, dp(28)));
+            row.addView(tmSp, weightLp(0.10f, dp(28)));
+
+            if (lanIsHost && sl.type == LanLobbyProtocol.SLOT_HUMAN) {
+                TextView kick = smallButton("X", false, v -> {
+                    if (lanManager != null) lanManager.kickSlot(slotIdx);
+                });
+                row.addView(kick, new LinearLayout.LayoutParams(dp(24), dp(26)));
+            }
+            lanSlotsContainer.addView(row, rlp);
+        }
+    }
+
+    private void onLanHostLaunchClicked() {
+        if (selectedMap == null) {
+            Toast.makeText(this, "Select a map first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int credits = CREDIT_STEPS[clampInt(lanSettings.creditsIdx, 0, CREDIT_STEPS.length - 1)];
+        int humans = lanManager != null ? lanManager.countActiveHumans() : 1;
+        String optsCsv = LanLobbyProtocol.formatLanOptionsCsv(
+                credits, lanSettings.unitsIdx, lanSettings.shortGame, lanSettings.superweapons,
+                lanSettings.mcvRepacks, lanSettings.crates, lanSettings.buildOffAlly, lanSettings.bases);
+        String pname = currentLanPlayerName();
+        prefs().edit().putString("lan_name", pname).putInt("lan_speed", lanSettings.gameSpeed).apply();
+
+        if (humans <= 1) {
+            // Solo waiting room launch (Host + AI): direct-launch into the match with all chosen settings!
+            ModShellConfig.LaunchRequest req = new ModShellConfig.LaunchRequest();
+            req.mapPath = selectedMap.filePath;
+            req.playerName = pname;
+            LanLobbyProtocol.RoomSlot hs = lanSlots[0];
+            if (hs != null) {
+                req.playerSide = (hs.sidePos <= 0 || hs.sidePos - 1 >= cfg.sides.size()) ? -2 : cfg.sides.get(hs.sidePos - 1).internalIndex;
+                req.playerColor = (hs.colorPos <= 0 || hs.colorPos - 1 >= cfg.colors.size()) ? -2 : cfg.colors.get(hs.colorPos - 1).gameIndex;
+                req.playerColorName = (hs.colorPos <= 0 || hs.colorPos - 1 >= cfg.colors.size()) ? "" : cfg.colors.get(hs.colorPos - 1).name;
+                req.playerStart = hs.startPos <= 0 ? -2 : (hs.startPos - 1);
+                req.playerTeam = hs.teamPos <= 0 ? -1 : (hs.teamPos - 1);
+            }
+            req.mpColorCount = cfg.colors.size();
+            req.credits = credits;
+            req.unitCount = lanSettings.unitsIdx;
+            req.gameSpeed = lanSettings.gameSpeed;
+            req.shortGame = lanSettings.shortGame;
+            req.superweapons = lanSettings.superweapons;
+            req.mcvRepacks = lanSettings.mcvRepacks;
+            req.crates = lanSettings.crates;
+            req.buildOffAlly = lanSettings.buildOffAlly;
+            req.bases = lanSettings.bases;
+            for (int s = 1; s < 8; ++s) {
+                LanLobbyProtocol.RoomSlot ai = lanSlots[s];
+                if (ai != null && ai.type == LanLobbyProtocol.SLOT_AI) {
+                    req.aiDiff[s] = AI_DIFF_CODES[clampInt(ai.aiDiff, 0, AI_DIFF_CODES.length - 1)];
+                    req.aiSide[s] = (ai.sidePos <= 0 || ai.sidePos - 1 >= cfg.sides.size()) ? -2 : cfg.sides.get(ai.sidePos - 1).internalIndex;
+                    req.aiColor[s] = (ai.colorPos <= 0 || ai.colorPos - 1 >= cfg.colors.size()) ? -2 : cfg.colors.get(ai.colorPos - 1).gameIndex;
+                    req.aiColorName[s] = (ai.colorPos <= 0 || ai.colorPos - 1 >= cfg.colors.size()) ? "" : cfg.colors.get(ai.colorPos - 1).name;
+                    req.aiStart[s] = ai.startPos <= 0 ? -2 : (ai.startPos - 1);
+                    req.aiTeam[s] = ai.teamPos <= 0 ? -1 : (ai.teamPos - 1);
+                } else {
+                    req.aiDiff[s] = -1;
+                }
+            }
+            File outDir = getExternalFilesDir(null);
+            if (outDir == null) outDir = getFilesDir();
+            if (!outDir.isDirectory()) outDir.mkdirs();
+            File launchFile = new File(outDir, "mod_skirmish_launch.ini");
+            try (FileOutputStream fos = new FileOutputStream(launchFile)) {
+                fos.write(ModShellConfig.formatLaunchIni(req).getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not launch: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                return;
+            }
+            playSfxLaunch();
+            launchEngine(launchFile.getAbsolutePath(), lanSettings.mode, "", null);
+            return;
+        }
+
+        // Check remote guest readiness
+        for (int i = 1; i < 8; ++i) {
+            if (lanSlots[i] != null && lanSlots[i].type == LanLobbyProtocol.SLOT_HUMAN && !lanSlots[i].ready) {
+                Toast.makeText(this, "Waiting for " + lanSlots[i].name + " to mark READY", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        String peersCsv = lanManager != null ? LanLobbyProtocol.joinPeerIps(lanManager.getConnectedHumanIps()) : "";
+        LanLobbyProtocol.LaunchPayload payload = new LanLobbyProtocol.LaunchPayload(
+                lanSettings.gameSpeed, peersCsv, optsCsv);
+        if (lanManager != null) lanManager.broadcastLaunch(payload);
+        playSfxLaunch();
+        launchEngine(null, null, null, "lan", payload.gameSpeed, pname, payload.peerIpsCsv, payload.optionsCsv);
     }
 
     // ------------------------------------------------------------------
@@ -1462,18 +2613,34 @@ public class ModShellActivity extends Activity {
     }
 
     private int slotColorRgb(int slot) {
+        if (viewMode == ViewMode.LAN_WAITING) {
+            LanLobbyProtocol.RoomSlot sl = (slot >= 0 && slot < 8) ? lanSlots[slot] : null;
+            if (sl == null || sl.colorPos <= 0 || sl.colorPos - 1 >= cfg.colors.size()) return 0xFF3A4A5A;
+            return rgb(cfg.colors.get(sl.colorPos - 1).rgb, 255);
+        }
         int cpos = colorSpinners[slot] != null ? colorSpinners[slot].getSelectedItemPosition() : 0;
         if (cpos <= 0 || cpos - 1 >= cfg.colors.size()) return 0xFF3A4A5A;
         return rgb(cfg.colors.get(cpos - 1).rgb, 255);
     }
 
     private boolean isSlotActive(int slot) {
+        if (viewMode == ViewMode.LAN_WAITING) {
+            LanLobbyProtocol.RoomSlot sl = (slot >= 0 && slot < 8) ? lanSlots[slot] : null;
+            return sl != null && sl.type != LanLobbyProtocol.SLOT_CLOSED;
+        }
         if (slot == 0) return true;
         if (selectedMap != null && slot >= selectedMap.maxPlayers) return false;
         return diffSpinners[slot] != null && diffSpinners[slot].getSelectedItemPosition() > 0;
     }
 
     private int findSlotAtStart(int startIdx) {
+        if (viewMode == ViewMode.LAN_WAITING) {
+            for (int s = 0; s < 8; ++s) {
+                if (!isSlotActive(s) || lanSlots[s] == null) continue;
+                if (lanSlots[s].startPos == startIdx + 1) return s;
+            }
+            return -1;
+        }
         for (int s = 0; s < 8; ++s) {
             if (!isSlotActive(s) || startSpinners[s] == null) continue;
             if (startSpinners[s].getSelectedItemPosition() == startIdx + 1) return s;
@@ -1482,6 +2649,31 @@ public class ModShellActivity extends Activity {
     }
 
     private void assignStartToSlot(int startIdx, int targetSlot) {
+        if (viewMode == ViewMode.LAN_WAITING) {
+            if (lanManager == null) return;
+            if (lanIsHost) {
+                for (int s = 0; s < 8; ++s) {
+                    if (lanSlots[s] != null && lanSlots[s].startPos == startIdx + 1) {
+                        lanSlots[s].startPos = 0;
+                    }
+                }
+                if (targetSlot >= 0 && targetSlot < 8 && lanSlots[targetSlot] != null) {
+                    lanSlots[targetSlot].startPos = startIdx + 1;
+                    if (targetSlot > 0 && lanSlots[targetSlot].type == LanLobbyProtocol.SLOT_CLOSED) {
+                        lanSlots[targetSlot].type = LanLobbyProtocol.SLOT_AI;
+                        lanSlots[targetSlot].aiDiff = 2;
+                        lanSlots[targetSlot].ready = true;
+                    }
+                }
+                lanManager.updateHostState(lanSettings, lanSlots);
+            } else if (targetSlot == lanMySlot && lanMySlot >= 0 && lanSlots[lanMySlot] != null) {
+                LanLobbyProtocol.RoomSlot me = lanSlots[lanMySlot];
+                lanManager.sendMySlotUpdate(me.sidePos, me.colorPos, startIdx + 1, me.teamPos);
+            }
+            playSfxDrop();
+            refreshPlacementPreviews();
+            return;
+        }
         // Clear any other slot using this starting spot so pins stay 1:1.
         for (int s = 0; s < 8; ++s) {
             if (startSpinners[s] != null && startSpinners[s].getSelectedItemPosition() == startIdx + 1) {
@@ -1501,13 +2693,31 @@ public class ModShellActivity extends Activity {
 
     private void showPinMenu(View anchor, int startIdx) {
         PopupMenu pm = new PopupMenu(this, anchor);
+        if (viewMode == ViewMode.LAN_WAITING && !lanIsHost) {
+            if (lanMySlot >= 0) {
+                pm.getMenu().add(0, lanMySlot, 0, "Spot " + (startIdx + 1) + " \u2192 MY SLOT");
+            }
+            pm.setOnMenuItemClickListener(item -> {
+                assignStartToSlot(startIdx, item.getItemId());
+                return true;
+            });
+            pm.show();
+            return;
+        }
         pm.getMenu().add(0, -1, 0, "Spot " + (startIdx + 1) + ": Unassign");
         int maxP = selectedMap != null ? Math.min(8, selectedMap.maxPlayers) : 8;
         pm.getMenu().add(0, 0, 1, "Spot " + (startIdx + 1) + " \u2192 YOU");
         for (int s = 1; s < maxP; ++s) {
-            String tag = isSlotActive(s)
-                    ? ("AI " + s + " (" + AI_DIFF_LABELS[diffSpinners[s].getSelectedItemPosition()] + ")")
-                    : ("AI " + s + " (activate)");
+            String tag;
+            if (viewMode == ViewMode.LAN_WAITING) {
+                LanLobbyProtocol.RoomSlot sl = lanSlots[s];
+                tag = (sl != null && sl.type == LanLobbyProtocol.SLOT_HUMAN)
+                        ? sl.name : ("Slot " + (s + 1) + " (AI)");
+            } else {
+                tag = isSlotActive(s)
+                        ? ("AI " + s + " (" + AI_DIFF_LABELS[diffSpinners[s].getSelectedItemPosition()] + ")")
+                        : ("AI " + s + " (activate)");
+            }
             pm.getMenu().add(0, s, s + 1, "Spot " + (startIdx + 1) + " \u2192 " + tag);
         }
         pm.setOnMenuItemClickListener(item -> {
@@ -1997,7 +3207,13 @@ public class ModShellActivity extends Activity {
     private void playSfxLaunch() { playSfx(sfxLaunchId != 0 ? sfxLaunchId : sfxBtnId); }
 
     private void startMenuMusic() {
-        if (!musicEnabled || cfg == null || cfg.menuMusic == null) return;
+        if (!musicEnabled || cfg == null) return;
+        boolean hasPlayableFile = cfg.menuMusic != null
+                && !cfg.menuMusic.getName().toLowerCase(Locale.ROOT).endsWith(".wma");
+        if (!hasPlayableFile) {
+            startMixMenuMusic();
+            return;
+        }
         try {
             if (musicPlayer != null) {
                 if (!musicPlayer.isPlaying()) musicPlayer.start();
@@ -2025,6 +3241,7 @@ public class ModShellActivity extends Activity {
                 } catch (Throwable ignored) {
                 }
                 if (musicPlayer == player) musicPlayer = null;
+                startMixMenuMusic();
                 return true;
             });
             musicPlayer = mp;
@@ -2037,14 +3254,28 @@ public class ModShellActivity extends Activity {
                 }
                 musicPlayer = null;
             }
+            startMixMenuMusic();
         }
     }
 
+    private void startMixMenuMusic() {
+        if (!musicEnabled || cfg == null || cfg.mixMenuMusic == null) return;
+        if (mixMusicPlayer == null) {
+            mixMusicPlayer = new MixWaveMusicPlayer(cfg.mixMenuMusic);
+            mixMusicPlayer.setVolume(0.55f);
+        }
+        mixMusicPlayer.start();
+    }
+
     private void pauseMenuMusic() {
-        if (musicPlayer == null) return;
-        try {
-            if (musicPlayer.isPlaying()) musicPlayer.pause();
-        } catch (Throwable ignored) {
+        if (musicPlayer != null) {
+            try {
+                if (musicPlayer.isPlaying()) musicPlayer.pause();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (mixMusicPlayer != null) {
+            mixMusicPlayer.pause();
         }
     }
 
@@ -2059,6 +3290,10 @@ public class ModShellActivity extends Activity {
             } catch (Throwable ignored) {
             }
             musicPlayer = null;
+        }
+        if (mixMusicPlayer != null) {
+            mixMusicPlayer.release();
+            mixMusicPlayer = null;
         }
         if (soundPool != null) {
             try {

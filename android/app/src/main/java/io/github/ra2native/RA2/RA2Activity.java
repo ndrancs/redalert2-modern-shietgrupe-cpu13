@@ -44,6 +44,8 @@ public class RA2Activity extends SDLActivity {
     static final String EXTRA_MOD_SHELL = "ra2_mod_shell";
     static final String EXTRA_LAN_GAMESPEED = "ra2_lan_gamespeed";
     static final String EXTRA_LAN_PLAYERNAME = "ra2_lan_playername";
+    static final String EXTRA_LAN_PEERS = "ra2_lan_peers";
+    static final String EXTRA_LAN_OPTIONS = "ra2_lan_options";
     private static final String TAG = "RA2Import";
     private static final int REQUEST_TREE = 0x5241;   // 'RA'
     private static RA2Activity instance;
@@ -149,6 +151,16 @@ public class RA2Activity extends SDLActivity {
         setOrUnsetEnv("RA2_NATIVE_LAN_PLAYERNAME", lanName);
         if (intent != null && lanName != null) {
             intent.removeExtra(EXTRA_LAN_PLAYERNAME);
+        }
+        String lanPeers = intent != null ? intent.getStringExtra(EXTRA_LAN_PEERS) : null;
+        setOrUnsetEnv("RA2_NATIVE_LAN_PEERS", lanPeers);
+        if (intent != null && lanPeers != null) {
+            intent.removeExtra(EXTRA_LAN_PEERS);
+        }
+        String lanOpts = intent != null ? intent.getStringExtra(EXTRA_LAN_OPTIONS) : null;
+        setOrUnsetEnv("RA2_NATIVE_LAN_OPTIONS", lanOpts);
+        if (intent != null && lanOpts != null) {
+            intent.removeExtra(EXTRA_LAN_OPTIONS);
         }
     }
 

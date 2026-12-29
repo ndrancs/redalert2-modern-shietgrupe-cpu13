@@ -68,6 +68,7 @@ enum CustomSWKind {
     SW_KIND_BATTERY = 3,
     SW_KIND_PROTECT = 4,
     SW_KIND_SONAR_PULSE = 5,
+    SW_KIND_HUNTER_SEEKER = 6,
 };
 
 inline CustomSWKind parse_custom_sw_kind(const char *type_name)
@@ -80,6 +81,7 @@ inline CustomSWKind parse_custom_sw_kind(const char *type_name)
     if (std::strcmp(tmp, "battery") == 0) return SW_KIND_BATTERY;
     if (std::strcmp(tmp, "protect") == 0) return SW_KIND_PROTECT;
     if (std::strcmp(tmp, "sonarpulse") == 0) return SW_KIND_SONAR_PULSE;
+    if (std::strcmp(tmp, "hunterseeker") == 0) return SW_KIND_HUNTER_SEEKER;
     return SW_KIND_NONE;
 }
 
@@ -146,6 +148,32 @@ inline bool sw_passes_gates(bool has_aux, bool any_aux_owned, bool any_neg_owned
     if (has_req_houses && !house_in_req) return false;
     if (house_in_forbid) return false;
     return true;
+}
+
+// Extended Ares SW gate check including AllowPlayer/AllowAI, SW.Shots, and SW.Designators.
+inline bool sw_passes_full_gates(bool is_human, bool allow_player, bool allow_ai,
+                                 int max_shots, int shots_fired,
+                                 bool has_aux, bool any_aux_owned, bool any_neg_owned,
+                                 bool has_req_houses, bool house_in_req, bool house_in_forbid,
+                                 bool has_designators, bool any_designator_owned)
+{
+    if (is_human && !allow_player) return false;
+    if (!is_human && !allow_ai) return false;
+    if (max_shots > 0 && shots_fired >= max_shots) return false;
+    if (!sw_passes_gates(has_aux, any_aux_owned, any_neg_owned,
+                         has_req_houses, house_in_req, house_in_forbid)) {
+        return false;
+    }
+    if (has_designators && !any_designator_owned) return false;
+    return true;
+}
+
+// SW.Deferment wait check (frames since ReadyFrame; <= 0 means immediate).
+inline bool sw_deferment_elapsed(int current_frame, int ready_frame, int deferment)
+{
+    if (deferment <= 0) return true;
+    int64_t elapsed = static_cast<int64_t>(current_frame) - static_cast<int64_t>(ready_frame);
+    return elapsed >= static_cast<int64_t>(deferment);
 }
 
 // Elliptical cell-distance test for SW.Range (rx, ry in cells).

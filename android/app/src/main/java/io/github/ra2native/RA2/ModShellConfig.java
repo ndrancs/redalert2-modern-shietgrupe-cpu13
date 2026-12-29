@@ -94,6 +94,40 @@ final class ModShellConfig {
         }
     }
 
+    static final class MenuButtonEntry {
+        final String section;
+        final String actionId; // skirmish, campaign, cncnet, lan, load, options, extras, credits, exit, link
+        final String label;
+        final File idlePng;    // nullable
+        final File hoverPng;   // nullable
+        final int x;
+        final int y;
+        final int w;
+        final int h;
+        final int foreColor;
+        final String url;      // non-empty for external links
+
+        MenuButtonEntry(String section, String actionId, String label,
+                        File idlePng, File hoverPng,
+                        int x, int y, int w, int h, int foreColor, String url) {
+            this.section = section;
+            this.actionId = actionId;
+            this.label = label;
+            this.idlePng = idlePng;
+            this.hoverPng = hoverPng;
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+            this.foreColor = foreColor;
+            this.url = url != null ? url : "";
+        }
+
+        boolean iconIsCompact() {
+            return w > 0 && h > 0 && w <= 48 && h <= 48;
+        }
+    }
+
     static final class MapEntry {
         final String key;
         final String filePath; // normalized relative path with '/', ending in .map
@@ -191,10 +225,14 @@ final class ModShellConfig {
     // Art & audio assets (nullable)
     final File mainMenuBg;
     final File lobbyBg;
+    final File cncnetLobbyBg;
     final File optionsBg;
     final File campaignBg;
     final File logoPng;
     final File menuMusic;
+    final MixWaveDecoder.MixEntry mixMenuMusic;
+    final int menuCanvasW;
+    final int menuCanvasH;
     final File sfxButton;
     final File sfxCheckbox;
     final File sfxReturn;
@@ -234,12 +272,15 @@ final class ModShellConfig {
     final List<MapEntry> maps;
     final List<CampaignEntry> campaigns;
     final List<ModLinkEntry> modLinks;
+    final List<MenuButtonEntry> menuButtons;
+    final List<MenuButtonEntry> extraMenuButtons;
 
     private ModShellConfig(
             File modDir, String title, String themeFolder, String mapsIniRel,
             int bgColor, int panelBorderColor, int windowBorderColor, int labelColor,
-            File mainMenuBg, File lobbyBg, File optionsBg, File campaignBg, File logoPng,
-            File menuMusic, File sfxButton, File sfxCheckbox, File sfxReturn,
+            File mainMenuBg, File lobbyBg, File cncnetLobbyBg, File optionsBg, File campaignBg, File logoPng,
+            File menuMusic, MixWaveDecoder.MixEntry mixMenuMusic, int menuCanvasW, int menuCanvasH,
+            File sfxButton, File sfxCheckbox, File sfxReturn,
             File sfxDropdown, File sfxGameCreated, File sfxJoinGame,
             File buttonFrameIdle, File buttonFrameHover,
             File skirmishIdle, File skirmishHover,
@@ -255,7 +296,8 @@ final class ModShellConfig {
             List<SideEntry> sides, File randomSideIcon, List<ColorEntry> colors,
             List<CheckOption> checkOptions, List<DropDownOption> dropDownOptions,
             List<String> gameModes, List<MapEntry> maps, List<CampaignEntry> campaigns,
-            List<ModLinkEntry> modLinks) {
+            List<ModLinkEntry> modLinks,
+            List<MenuButtonEntry> menuButtons, List<MenuButtonEntry> extraMenuButtons) {
         this.modDir = modDir;
         this.title = title;
         this.themeFolder = themeFolder;
@@ -266,10 +308,14 @@ final class ModShellConfig {
         this.labelColor = labelColor;
         this.mainMenuBg = mainMenuBg;
         this.lobbyBg = lobbyBg;
+        this.cncnetLobbyBg = cncnetLobbyBg;
         this.optionsBg = optionsBg;
         this.campaignBg = campaignBg;
         this.logoPng = logoPng;
         this.menuMusic = menuMusic;
+        this.mixMenuMusic = mixMenuMusic;
+        this.menuCanvasW = menuCanvasW;
+        this.menuCanvasH = menuCanvasH;
         this.sfxButton = sfxButton;
         this.sfxCheckbox = sfxCheckbox;
         this.sfxReturn = sfxReturn;
@@ -307,6 +353,8 @@ final class ModShellConfig {
         this.maps = Collections.unmodifiableList(maps);
         this.campaigns = Collections.unmodifiableList(campaigns);
         this.modLinks = Collections.unmodifiableList(modLinks);
+        this.menuButtons = Collections.unmodifiableList(menuButtons);
+        this.extraMenuButtons = Collections.unmodifiableList(extraMenuButtons);
     }
 
     /** Fast check used by LauncherActivity to decide whether to open ModShellActivity. */
@@ -370,6 +418,11 @@ final class ModShellConfig {
         }, "gamelobbybg");
         if (lobbyBg == null) lobbyBg = mainMenuBg;
 
+        File cncnetLobbyBg = resolveBgAsset(modDir, themeFolder, new String[]{
+                "cncnetlobbybg.png", "MainMenu/cncnetlobbybg.png", "lanlobbybg.png"
+        }, "cncnetlobbybg");
+        if (cncnetLobbyBg == null) cncnetLobbyBg = lobbyBg;
+
         File optionsBg = resolveBgAsset(modDir, themeFolder, new String[]{
                 "optionsbg.png", "MainMenu/optionsbg.png", "options.png"
         }, "optionsbg");
@@ -382,6 +435,11 @@ final class ModShellConfig {
         if (campaignBg == null) campaignBg = lobbyBg;
 
         File menuMusic = resolveMenuMusic(modDir, themeFolder, dtaMusicKey);
+        MixWaveDecoder.MixEntry mixMenuMusic = null;
+        if (menuMusic == null || menuMusic.getName().toLowerCase(Locale.ROOT).endsWith(".wma")) {
+            mixMenuMusic = MixWaveDecoder.resolveModMixMusic(modDir, dtaMusicKey);
+        }
+        int[] mmCanvas = parseIntList2(mmIni.get("MainMenu", "Size", "1280,768"), 1280, 768);
         File sfxButton = resolveFirstThemeFile(modDir, themeFolder, new String[]{
                 "MainMenu/button.wav", "button.wav"
         });
@@ -411,24 +469,31 @@ final class ModShellConfig {
         File frameHover = resolveThemePng(modDir, themeFolder, "MainMenu/button_c.png");
         if (frameHover == null) frameHover = frameIdle;
 
-        File[] sk = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnSkirmish");
-        File[] ca = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnNewCampaign");
-        File[] ln = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnLan");
-        File[] mp = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnCnCNet");
-        File[] xa = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnExtras");
-        File[] cr = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnCredits");
-        File[] lg = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnLoadGame");
-        File[] op = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnOptions");
-        File[] ex = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnExit");
-        File[] bk = resolveSelfLabeledButton(modDir, themeFolder, mmIni, "btnBack");
-        if (bk[0] == null && (sk[0] != null || ca[0] != null || op[0] != null)) {
-            File bIdle = resolveThemePng(modDir, themeFolder, "MainMenu/back.png");
-            if (bIdle != null) {
-                File bHover = resolveThemePng(modDir, themeFolder, "MainMenu/back_c.png");
-                bk = new File[]{bIdle, bHover != null ? bHover : bIdle};
-            }
-        }
+        File[] sk = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnSkirmish",
+                new String[]{"MainMenu/skirmish.png"});
+        File[] ca = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnNewCampaign",
+                new String[]{"MainMenu/campaign.png", "MainMenu/campaignbutton.png"});
+        File[] ln = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnLan",
+                new String[]{"MainMenu/lan.png", "MainMenu/localnetwork.png"});
+        File[] mp = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnCnCNet",
+                new String[]{"MainMenu/cncnet.png", "MainMenu/playonline.png"});
+        File[] xa = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnExtras",
+                new String[]{"MainMenu/extras.png"});
+        File[] cr = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnCredits",
+                new String[]{"MainMenu/credits.png"});
+        File[] lg = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnLoadGame",
+                new String[]{"MainMenu/loadgame.png", "MainMenu/loadmission.png"});
+        File[] op = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnOptions",
+                new String[]{"MainMenu/options.png"});
+        File[] ex = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnExit",
+                new String[]{"MainMenu/exitgame.png", "MainMenu/exitbutton.png"});
+        File[] bk = resolveSelfLabeledButtonWithConventions(modDir, themeFolder, mmIni, "btnBack",
+                new String[]{"MainMenu/back.png"});
         List<ModLinkEntry> modLinks = parseModLinks(modDir, themeFolder, defs, mmIni);
+        List<MenuButtonEntry> menuButtons = new ArrayList<>();
+        List<MenuButtonEntry> extraMenuButtons = new ArrayList<>();
+        parseAdaptedMenuButtons(modDir, themeFolder, mmIni, palette[2],
+                sk, ca, mp, ln, lg, op, xa, cr, ex, menuButtons, extraMenuButtons);
 
         List<SideEntry> sides = new ArrayList<>();
         File randomSideIcon = resolveThemePng(modDir, themeFolder, "randomicon.png");
@@ -472,13 +537,15 @@ final class ModShellConfig {
         return new ModShellConfig(
                 modDir, title, themeFolder, mapsIniRel,
                 palette[0], palette[1], palette[2], palette[3],
-                mainMenuBg, lobbyBg, optionsBg, campaignBg, logoPng,
-                menuMusic, sfxButton, sfxCheckbox, sfxReturn,
+                mainMenuBg, lobbyBg, cncnetLobbyBg, optionsBg, campaignBg, logoPng,
+                menuMusic, mixMenuMusic, mmCanvas[0], mmCanvas[1],
+                sfxButton, sfxCheckbox, sfxReturn,
                 sfxDropdown, sfxGameCreated, sfxJoinGame,
                 frameIdle, frameHover,
                 sk[0], sk[1], ca[0], ca[1], ln[0], ln[1], mp[0], mp[1], xa[0], xa[1], cr[0], cr[1],
                 lg[0], lg[1], op[0], op[1], ex[0], ex[1], bk[0], bk[1],
-                sides, randomSideIcon, colors, checks, dropdowns, gameModes, maps, campaigns, modLinks);
+                sides, randomSideIcon, colors, checks, dropdowns, gameModes, maps, campaigns, modLinks,
+                menuButtons, extraMenuButtons);
     }
 
     static String formatLaunchIni(LaunchRequest r) {
@@ -837,6 +904,136 @@ final class ModShellConfig {
         if (idle == null) return new File[]{null, null};
         File hover = resolveThemePng(modDir, themeFolder, hoverRel);
         return new File[]{idle, hover != null ? hover : idle};
+    }
+
+    private static File[] resolveSelfLabeledButtonWithConventions(File modDir, String themeFolder,
+                                                                   IniDoc mmIni, String section,
+                                                                   String[] conventionRels) {
+        File[] direct = resolveSelfLabeledButton(modDir, themeFolder, mmIni, section);
+        if (direct[0] != null) return direct;
+        String explicitText = mmIni.get(section, "Text", "");
+        if (!explicitText.isEmpty()) return new File[]{null, null};
+        if (conventionRels != null) {
+            for (String rel : conventionRels) {
+                File idle = resolveThemePng(modDir, themeFolder, rel);
+                if (idle != null) {
+                    String hoverRel = rel.toLowerCase(Locale.ROOT).endsWith(".png")
+                            ? rel.substring(0, rel.length() - 4) + "_c.png" : rel;
+                    File hover = resolveThemePng(modDir, themeFolder, hoverRel);
+                    return new File[]{idle, hover != null ? hover : idle};
+                }
+            }
+        }
+        return new File[]{null, null};
+    }
+
+    private static int[] parseIntList2(String s, int defA, int defB) {
+        if (s == null || s.trim().isEmpty()) return new int[]{defA, defB};
+        String[] parts = s.split(",");
+        if (parts.length < 2) return new int[]{defA, defB};
+        try {
+            return new int[]{Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim())};
+        } catch (NumberFormatException e) {
+            return new int[]{defA, defB};
+        }
+    }
+
+    private static boolean isSectionVisible(IniDoc mmIni, String section) {
+        String vis = mmIni.get(section, "Visible", "1").trim();
+        if (vis.equals("0") || vis.equalsIgnoreCase("false") || vis.equalsIgnoreCase("no")) return false;
+        String sz = mmIni.get(section, "Size", "").trim();
+        if (!sz.isEmpty()) {
+            int[] wh = parseIntList2(sz, 1, 1);
+            if (wh[0] == 0 && wh[1] == 0) return false;
+        }
+        return true;
+    }
+
+    private static void parseAdaptedMenuButtons(
+            File modDir, String themeFolder, IniDoc mmIni, int defaultFore,
+            File[] sk, File[] ca, File[] mp, File[] ln, File[] lg, File[] op,
+            File[] xa, File[] cr, File[] ex,
+            List<MenuButtonEntry> primaryOut, List<MenuButtonEntry> extraOut) {
+        String[][] specs = {
+                {"btnSkirmish", "skirmish", "SKIRMISH"},
+                {"btnNewCampaign", "campaign", "CAMPAIGN"},
+                {"btnCnCNet", "cncnet", "MULTIPLAYER"},
+                {"btnLan", "lan", "LAN"},
+                {"btnLoadGame", "load", "LOAD GAME"},
+                {"btnOptions", "options", "OPTIONS"},
+                {"btnExtras", "extras", "EXTRAS"},
+                {"btnCredits", "credits", "CREDITS"},
+                {"btnExit", "exit", "EXIT GAME"}
+        };
+        File[][] arts = {sk, ca, mp, ln, lg, op, xa, cr, ex};
+        List<int[]> orderKeys = new ArrayList<>();
+        for (int i = 0; i < specs.length; ++i) {
+            String sec = specs[i][0];
+            String action = specs[i][1];
+            String defLabel = specs[i][2];
+            if (!isSectionVisible(mmIni, sec)) {
+                // Keep core Skirmish/Campaign/LAN/Options/Exit accessible if a mod hides nothing unexpectedly.
+                if (!action.equals("skirmish") && !action.equals("options") && !action.equals("exit")) {
+                    continue;
+                }
+            }
+            int[] loc = parseIntList2(mmIni.get(sec, "Location", ""), 0, 1000 + i * 50);
+            int[] sz = parseIntList2(mmIni.get(sec, "Size", ""), 0, 0);
+            int fore = parseRgb(mmIni.get(sec, "ForeColor", ""), defaultFore);
+            String label = mmIni.get(sec, "Text", "").trim();
+            if (label.isEmpty()) label = defLabel;
+            // Small icon buttons like MO's 24x24 btnExtras or centered btnCredits work cleanly in primary list.
+            primaryOut.add(new MenuButtonEntry(sec, action, label,
+                    arts[i][0], arts[i][1], loc[0], loc[1], sz[0], sz[1], fore, ""));
+            orderKeys.add(new int[]{primaryOut.size() - 1, loc[1], i});
+        }
+        // Sort primary menu buttons by their declared Y coordinate in MainMenu.ini (matching the mod layout!).
+        primaryOut.sort((a, b) -> {
+            int cmp = Integer.compare(a.y, b.y);
+            if (cmp != 0) return cmp;
+            return Integer.compare(a.x, b.x);
+        });
+
+        // Parse [ExtraControls] URL/social icon buttons (e.g. menu_fb, menu_yt, menu_tw, menu_dc, btnDiscord, btnModDB).
+        Set<String> seenSec = new HashSet<>();
+        Map<String, String> extras = mmIni.section("ExtraControls");
+        if (extras != null) {
+            for (String rawVal : extras.values()) {
+                int colon = rawVal.indexOf(':');
+                String sec = (colon >= 0 ? rawVal.substring(0, colon) : rawVal).trim();
+                if (sec.isEmpty() || !seenSec.add(sec.toLowerCase(Locale.ROOT))) continue;
+                if (!isSectionVisible(mmIni, sec)) continue;
+                String url = mmIni.get(sec, "URL", "").trim();
+                if (url.isEmpty() || !url.toLowerCase(Locale.ROOT).startsWith("http")) continue;
+                String idleRel = mmIni.get(sec, "IdleTexture", "");
+                String hoverRel = mmIni.get(sec, "HoverTexture", "");
+                File idle = resolveThemePng(modDir, themeFolder, idleRel);
+                File hover = resolveThemePng(modDir, themeFolder, hoverRel);
+                int[] loc = parseIntList2(mmIni.get(sec, "Location", ""), 0, 0);
+                int[] sz = parseIntList2(mmIni.get(sec, "Size", ""), 0, 0);
+                String label = mmIni.get(sec, "Text", "").trim();
+                if (label.isEmpty()) label = sec.replaceFirst("^(btn|menu_)", "").toUpperCase(Locale.ROOT);
+                extraOut.add(new MenuButtonEntry(sec, "link", label,
+                        idle, hover != null ? hover : idle, loc[0], loc[1], sz[0], sz[1], defaultFore, url));
+            }
+        }
+        // Also pick up any btn* URL section not listed in [ExtraControls] (e.g. RotE btnDiscord).
+        for (Map.Entry<String, IniDoc.SecData> e : mmIni.sections.entrySet()) {
+            String sec = e.getKey();
+            if (sec == null || !sec.toLowerCase(Locale.ROOT).startsWith("btn")) continue;
+            if (!seenSec.add(sec.toLowerCase(Locale.ROOT))) continue;
+            if (!isSectionVisible(mmIni, sec)) continue;
+            String url = e.getValue().get("URL", "").trim();
+            if (url.isEmpty() || !url.toLowerCase(Locale.ROOT).startsWith("http")) continue;
+            File idle = resolveThemePng(modDir, themeFolder, e.getValue().get("IdleTexture", ""));
+            File hover = resolveThemePng(modDir, themeFolder, e.getValue().get("HoverTexture", ""));
+            int[] loc = parseIntList2(e.getValue().get("Location", ""), 0, 0);
+            int[] sz = parseIntList2(e.getValue().get("Size", ""), 0, 0);
+            String label = e.getValue().get("Text", "").trim();
+            if (label.isEmpty()) label = sec.substring(3).toUpperCase(Locale.ROOT);
+            extraOut.add(new MenuButtonEntry(sec, "link", label,
+                    idle, hover != null ? hover : idle, loc[0], loc[1], sz[0], sz[1], defaultFore, url));
+        }
     }
 
     private static File resolveThemeFile(File modDir, String themeFolder, String rel) {

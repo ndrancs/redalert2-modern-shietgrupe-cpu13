@@ -255,7 +255,38 @@ std::vector<Peer> ipx_recent_peers()
     std::lock_guard<std::mutex> g(ipx_lock);
     ipx_peers.erase(std::remove_if(ipx_peers.begin(), ipx_peers.end(), [&](const Peer &p) { return now - p.heard > peer_lifetime; }),
                     ipx_peers.end());
-    return ipx_peers;
+    std::vector<Peer> out = ipx_peers;
+    // Seed any peer IPv4s passed by the Android LAN waiting room (RA2_NATIVE_LAN_PEERS)
+    // so broadcasts also reach them via unicast across hotspots / ZeroTier / Tailscale.
+    static bool seeded_loaded = false;
+    static std::vector<uint32_t> seeded_ips;
+    if (!seeded_loaded) {
+        seeded_loaded = true;
+        const char *env = getenv("RA2_NATIVE_LAN_PEERS");
+        if (env && *env) {
+            char buf[512];
+            strncpy(buf, env, sizeof(buf) - 1);
+            buf[sizeof(buf) - 1] = '\0';
+            for (char *tok = strtok(buf, ",; "); tok; tok = strtok(nullptr, ",; ")) {
+                struct in_addr ina;
+                if (inet_aton(tok, &ina) != 0 && !is_local_address(ina.s_addr, now)) {
+                    seeded_ips.push_back(ina.s_addr);
+                }
+            }
+            fprintf(stderr, "net: seeded %zu LAN peer IP(s) from waiting room\n", seeded_ips.size());
+        }
+    }
+    for (uint32_t ip : seeded_ips) {
+        for (int i = 0; i < ipx_port_count; ++i) {
+            uint16_t port = (uint16_t)(ipx_base_port + i);
+            bool dup = false;
+            for (const Peer &p : out) {
+                if (p.address == ip && p.port == port) { dup = true; break; }
+            }
+            if (!dup) out.push_back({ip, port, now});
+        }
+    }
+    return out;
 }
 // RA2_NATIVE_TEST_NO_BROADCAST=1 (tests: native-lan-lobby): every broadcast sendto fails with
 // EHOSTUNREACH, as the iOS app's do, so a Mac test pair plays the iOS app's network.

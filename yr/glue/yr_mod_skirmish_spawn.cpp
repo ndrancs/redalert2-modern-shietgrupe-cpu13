@@ -542,6 +542,46 @@ int Yr_Mod_Initial_Menu_Selection(void)
             Session.Handle[sizeof(Session.Handle) - 1] = '\0';
             unsetenv("RA2_NATIVE_LAN_PLAYERNAME");
         }
+        char const *opts_env = getenv("RA2_NATIVE_LAN_OPTIONS");
+        if (opts_env && *opts_env) {
+            char obuf[256];
+            strncpy(obuf, opts_env, sizeof(obuf) - 1);
+            obuf[sizeof(obuf) - 1] = '\0';
+            for (char *tok = strtok(obuf, ","); tok; tok = strtok(NULL, ",")) {
+                char *eq = strchr(tok, '=');
+                if (!eq) continue;
+                *eq = '\0';
+                int v = atoi(eq + 1);
+                if (streq_icase(tok, "credits")) {
+                    Session.Options.Credits = v;
+                    Session.LAN.Credits = v;
+                } else if (streq_icase(tok, "units")) {
+                    Session.Options.UnitCount = v;
+                    Session.LAN.UnitCount = v;
+                } else if (streq_icase(tok, "short")) {
+                    Session.Options.ShortGame = (v != 0);
+                    Session.LAN.ShortGame = Session.Options.ShortGame;
+                } else if (streq_icase(tok, "sw")) {
+                    Session.Options.SWAllowed = (v != 0);
+                    Session.LAN.SuperWeaponsAllowed = Session.Options.SWAllowed;
+                } else if (streq_icase(tok, "mcv")) {
+                    Session.Options.MCVRedeploy = (v != 0);
+                    Session.LAN.MCVRepacks = Session.Options.MCVRedeploy;
+                } else if (streq_icase(tok, "crates")) {
+                    Session.Options.Goodies = (v != 0);
+                    Session.LAN.CratesAppear = Session.Options.Goodies;
+                } else if (streq_icase(tok, "ally")) {
+                    Session.Options.BuildOffAlly = (v != 0);
+                    Session.LAN.BuildOffAlly = Session.Options.BuildOffAlly;
+                } else if (streq_icase(tok, "bases")) {
+                    Session.Options.Bases = (v != 0);
+                }
+            }
+            fprintf(stderr, "mod: LAN options synced (credits=%d, units=%d, sw=%d, short=%d)\n",
+                    Session.Options.Credits, Session.Options.UnitCount,
+                    Session.Options.SWAllowed ? 1 : 0, Session.Options.ShortGame ? 1 : 0);
+            unsetenv("RA2_NATIVE_LAN_OPTIONS");
+        }
     }
     if (sel != 0x12) {
         fprintf(stderr, "mod: initial menu action=%s -> selection=%d\n", buf, sel);

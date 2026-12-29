@@ -206,6 +206,97 @@ public final class ModShellConfigTest {
             check(patched.get("Sound", "SoundVolume", "").equals("0.70"), "missing key added");
             check(patched.get("Options", "ScrollRate", "").equals("4"), "missing section added");
 
+            // Test adapted menu button conventions (no IdleTexture in MainMenu.ini, MO336 style)
+            File tmp4 = Files.createTempDirectory("modshelltest4").toFile();
+            try {
+                writeText(new File(tmp4, "Resources/ClientDefinitions.ini"), "[Themes]\n0=ConvMod,\n");
+                writeText(new File(tmp4, "Resources/MainMenu.ini"),
+                        "[btnNewCampaign]\nSize=145,42\nLocation=885,283\n"
+                                + "[btnSkirmish]\nSize=145,42\nLocation=885,325\n"
+                                + "[btnCnCNet]\nSize=145,42\nLocation=885,367\n"
+                                + "[btnLan]\nSize=145,42\nLocation=885,409\n"
+                                + "[btnLoadGame]\nSize=145,42\nLocation=885,451\n"
+                                + "[btnOptions]\nSize=145,42\nLocation=885,493\n"
+                                + "[btnExit]\nSize=145,42\nLocation=885,619\n"
+                                + "[ExtraControls]\n0=menu_dc:XNALinkButton\n"
+                                + "[menu_dc]\nSize=21,21\nIdleTexture=menu_dc.png\nURL=https://example.com/dc\n");
+                writePng(new File(tmp4, "Resources/MainMenu/campaign.png"));
+                writePng(new File(tmp4, "Resources/MainMenu/skirmish.png"));
+                writePng(new File(tmp4, "Resources/MainMenu/cncnet.png"));
+                writePng(new File(tmp4, "Resources/MainMenu/lan.png"));
+                writePng(new File(tmp4, "Resources/MainMenu/loadmission.png"));
+                writePng(new File(tmp4, "Resources/MainMenu/options.png"));
+                writePng(new File(tmp4, "Resources/MainMenu/exitgame.png"));
+                writePng(new File(tmp4, "Resources/menu_dc.png"));
+                ModShellConfig cfg4 = ModShellConfig.load(tmp4, "ConvMod");
+                check(cfg4.menuButtons.size() >= 7, "adapted menu buttons resolved: " + cfg4.menuButtons.size());
+                check("campaign".equals(cfg4.menuButtons.get(0).actionId)
+                        && cfg4.menuButtons.get(0).idlePng != null,
+                        "convention campaign button ordered first with PNG");
+                check(cfg4.extraMenuButtons.size() == 1
+                        && cfg4.extraMenuButtons.get(0).iconIsCompact(),
+                        "ExtraControls social icon button parsed");
+            } finally {
+                deleteRec(tmp4);
+            }
+
+            // Test MixWaveDecoder CRC32 MIX ID & synthetic IMA-ADPCM block decode
+            check(MixWaveDecoder.mixIdTs("OptionX.wav") == 0xab9d1eba,
+                    "mixIdTs OptionX.wav mismatch: 0x" + Integer.toHexString(MixWaveDecoder.mixIdTs("OptionX.wav")));
+            check(MixWaveDecoder.mixIdTs("Defend.wav") == 0xabbc4614,
+                    "mixIdTs Defend.wav mismatch: 0x" + Integer.toHexString(MixWaveDecoder.mixIdTs("Defend.wav")));
+            byte[] adpcm = new byte[16]; // stereo: 8-byte header + 8-byte nibble chunk (8 samples/ch)
+            adpcm[0] = 0x10; adpcm[1] = 0x00; adpcm[2] = 5;
+            adpcm[4] = (byte) 0xE0; adpcm[5] = (byte) 0xFF; adpcm[6] = 3;
+            short[] pcm = new short[32];
+            int decoded = MixWaveDecoder.decodeImaAdpcmBlock(adpcm, adpcm.length, 2, pcm);
+            check(decoded == 18 && pcm[0] == 0x0010 && pcm[1] == (short) 0xFFE0,
+                    "IMA-ADPCM stereo block decode mismatch: " + decoded);
+
+            // Test LanLobbyProtocol round-trip encode/decode with special characters
+            LanLobbyProtocol.DiscoveredRoom dr = new LanLobbyProtocol.DiscoveredRoom(
+                    "r1", "A|B\\C Room", "Cmdr|1", "192.168.1.4", 26398,
+                    "Mod;Test", "Map|1", 2, 6, 3, 1000L);
+            LanLobbyProtocol.DiscoveredRoom dr2 = LanLobbyProtocol.decodeBeacon(
+                    LanLobbyProtocol.encodeBeacon(dr), "10.0.0.1", 2000L);
+            check(dr2 != null && dr2.roomName.equals("A|B\\C Room") && dr2.hostName.equals("Cmdr|1")
+                    && dr2.modName.equals("Mod;Test") && dr2.gameSpeed == 3 && dr2.maxPlayers == 6,
+                    "BEACON round-trip failed");
+
+            LanLobbyProtocol.RoomSettings rs = new LanLobbyProtocol.RoomSettings();
+            rs.roomName = "Test Room";
+            rs.mapKey = "Maps/Alpha.map";
+            rs.mapName = "Alpha Arena";
+            rs.maxPlayers = 4;
+            rs.gameSpeed = 2;
+            rs.creditsIdx = 4;
+            rs.crates = true;
+            LanLobbyProtocol.RoomSlot[] slots = new LanLobbyProtocol.RoomSlot[8];
+            for (int i = 0; i < 8; ++i) slots[i] = new LanLobbyProtocol.RoomSlot(i, LanLobbyProtocol.SLOT_CLOSED);
+            slots[0].type = LanLobbyProtocol.SLOT_HOST;
+            slots[0].name = "Host,One|A";
+            slots[0].ip = "192.168.1.4";
+            slots[0].ready = true;
+            slots[1].type = LanLobbyProtocol.SLOT_AI;
+            slots[1].aiDiff = 3;
+            LanLobbyProtocol.RoomSettings rsOut = new LanLobbyProtocol.RoomSettings();
+            LanLobbyProtocol.RoomSlot[] slotsOut = new LanLobbyProtocol.RoomSlot[8];
+            check(LanLobbyProtocol.decodeState(LanLobbyProtocol.encodeState(rs, slots), rsOut, slotsOut),
+                    "STATE decode failed");
+            check(rsOut.gameSpeed == 2 && rsOut.crates && rsOut.creditsIdx == 4
+                    && slotsOut[0].name.equals("Host,One|A") && slotsOut[0].ready
+                    && slotsOut[1].type == LanLobbyProtocol.SLOT_AI && slotsOut[1].aiDiff == 3,
+                    "STATE round-trip values mismatch");
+
+            LanLobbyProtocol.LaunchPayload lp = new LanLobbyProtocol.LaunchPayload(
+                    2, LanLobbyProtocol.joinPeerIps(java.util.Arrays.asList("192.168.1.4", "192.168.1.9", "192.168.1.4")),
+                    LanLobbyProtocol.formatLanOptionsCsv(15000, 2, true, false, true, false, true, true));
+            LanLobbyProtocol.LaunchPayload lp2 = LanLobbyProtocol.decodeLaunch(LanLobbyProtocol.encodeLaunch(lp));
+            check(lp2 != null && lp2.gameSpeed == 2
+                    && lp2.peerIpsCsv.equals("192.168.1.4,192.168.1.9")
+                    && lp2.optionsCsv.contains("credits=15000") && lp2.optionsCsv.contains("sw=0"),
+                    "LAUNCH round-trip failed");
+
             System.out.println("ModShellConfigTest: all checks passed");
         } finally {
             deleteRec(tmp);
