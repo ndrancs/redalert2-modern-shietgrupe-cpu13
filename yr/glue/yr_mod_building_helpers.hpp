@@ -35,6 +35,13 @@ inline void copy_trimmed(const char *src, char *dst, size_t cap)
     dst[len] = '\0';
 }
 
+inline int clamp_foundation_dim(int v)
+{
+    if (v < 1) return 1;
+    if (v > 32) return 32;
+    return v;
+}
+
 inline bool is_custom_foundation_token(const char *s)
 {
     if (!s) return false;
@@ -117,13 +124,6 @@ inline int parse_optional_bool(const char *s)
         return 0;
     }
     return -1;
-}
-
-inline int clamp_foundation_dim(int v)
-{
-    if (v < 1) return 1;
-    if (v > 32) return 32;
-    return v;
 }
 
 // Parses "x,y" with optional whitespace around numbers and comma.
