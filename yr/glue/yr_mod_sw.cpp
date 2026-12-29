@@ -1326,7 +1326,7 @@ int Yr_Mod_SW_Try_Nuke(SuperClass *super, Cell const &cell)
     if (!has_override && !super->Class->Weapon) return 0;
     WeaponTypeClass *wtype = NULL;
     if (slot && slot->nuke_payload[0]) wtype = find_weapon_type(slot->nuke_payload);
-    if (!wtype) wtype = super->Class->Weapon;
+    if (!wtype) wtype = (WeaponTypeClass *)super->Class->Weapon;
     if (!wtype) wtype = find_weapon_type("NukePayload");
     if (!wtype || !wtype->Bullet) return 0;
 

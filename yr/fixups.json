@@ -4664,7 +4664,7 @@
     {
       "file": "src/ldprgmgr.cpp",
       "old": "\t\tColorScheme * scheme = Progress.Loading_Scheme();\n\t\tRGBClass rgb = scheme->HSV;\n\t\tint text_color = DSurface::Build_Hicolor_Pixel(rgb);",
-      "new": "\t\textern ColorScheme *Yr_Mod_Country_Load_Color(int);\n\t\tColorScheme * scheme = Yr_Mod_Country_Load_Color(country);\n\t\tif (!scheme) scheme = Progress.Loading_Scheme();\n\t\tRGBClass rgb = scheme ? scheme->HSV : RGBClass(240, 240, 240);\n\t\tint text_color = DSurface::Build_Hicolor_Pixel(rgb);",
+      "new": "\t\textern ColorScheme *Yr_Mod_Country_Load_Color(int);\n\t\tColorScheme * scheme = Yr_Mod_Country_Load_Color(country);\n\t\tif (!scheme) scheme = Progress.Loading_Scheme();\n\t\tRGBClass rgb = scheme ? RGBClass(scheme->HSV) : RGBClass(240, 240, 240);\n\t\tint text_color = DSurface::Build_Hicolor_Pixel(rgb);",
       "why": "Wave 45 (B32): honor Ares LoadScreenText.Color= and guard NULL ColorScheme in skirmish/MP loading screen."
     }
   ]
