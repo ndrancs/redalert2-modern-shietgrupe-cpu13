@@ -300,6 +300,9 @@ void Yr_Mod_Prereq_Read_Techno(TechnoTypeClass const *type, CCINIClass const &in
     }
 }
 
+int Yr_Mod_Prereq_Resolve_Any_Group(char const *token);
+int Yr_Mod_Prereq_House_Has_Entry(HouseClass const *house, int entry_id);
+
 int Yr_Mod_Prereq_Is_Negative_Blocked(HouseClass const *house, TechnoTypeClass const *type)
 {
     if (!ra2port_mod_active() || !house || !type || g_neg_prereq_count == 0) return 0;

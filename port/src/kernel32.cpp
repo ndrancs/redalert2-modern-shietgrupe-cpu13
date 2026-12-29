@@ -991,6 +991,7 @@ void set_launcher(const char *event_name, const char *message)
 {
     launcher_event_name = event_name ? event_name : "";
     launcher_text = message ? message : "";
+    launcher_answered = false;
     if (getenv("RA2_NATIVE_PROGRESS_LOG")) fprintf(stderr, "launcher handoff: armed event=%s text=%s\n", launcher_event_name.c_str(), launcher_text.c_str());
 }
 }  // namespace ra2port

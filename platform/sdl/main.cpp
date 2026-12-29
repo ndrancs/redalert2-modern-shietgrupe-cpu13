@@ -52,7 +52,11 @@ constexpr char kLauncherMutexName[] = "48BC11BD-C4D7-466b-8A31-C6ABBAD47B3E";
 // WinMain also probes the launcher-process mutex before it accepts the 0xBEEF mapping response.
 constexpr char kLauncherProcessMutexName[] = "01AF9993-3492-11d3-8F6F-0060089C05B1";
 constexpr char kLauncherEventName[] = "D6E7FC97-64F9-4d28-B52C-754EDF721C6F";
+#ifdef RA2_NATIVE_YR
 constexpr char kLauncherExpectedMessage[] = "UIDATA,3DDATA,MAPS";
+#else
+constexpr char kLauncherExpectedMessage[] = "(c) 2000 Electronic Arts, Inc. All Rights Reserved";
+#endif
 extern "C" void *CreateMutexA(void *security, int owned, const char *name);
 extern "C" void *CreateEventA(void *security, int manual, int initial, const char *name);
 // C linkage, as the original's entry and the draft declare it.
