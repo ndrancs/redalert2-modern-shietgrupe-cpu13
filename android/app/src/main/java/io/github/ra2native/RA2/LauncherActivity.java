@@ -1820,6 +1820,16 @@ public class LauncherActivity extends Activity {
                 + values.get("controls") + " controls, mod "
                 + (modChoice().isEmpty() ? "none" : modChoice())
                 + ", layers " + layerSummary());
+        if ("yr".equals(selectedGame) && !selectedMod.isEmpty()) {
+            File modDir = new File(new File(settingsFile().getParentFile(), "Mods"), selectedMod);
+            startBusy("Skirmish maps", "Reading map list…", () -> {
+                String catalog = ModShellConfig.classicCatalog(modDir, getCacheDir());
+                intent.putExtra(RA2Activity.EXTRA_MAP_CATALOG, catalog);
+            }, () -> {
+                if (!busyCancel.get() && !isFinishing() && !isDestroyed()) startActivity(intent);
+            });
+            return;
+        }
         startActivity(intent);
     }
 

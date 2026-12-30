@@ -30,6 +30,7 @@
 #include "ra2port/win32_port.hpp"
 #include "ra2port/game_modes.hpp"
 #include "ra2port/mix_reader.hpp"
+#include "ra2port/map_catalog.hpp"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -440,7 +441,11 @@ struct ModFiles {
         maps_rel = explicit_maps.empty() ? (d.empty() ? "" : "INI/MPMaps.ini") : explicit_maps;
         options_rel = mod.get(G, "GameOptionsIni", d.empty() ? "" : "Resources/GameOptions.ini");
         std::string mp = mod_file_in(root, maps_rel), op = mod_file_in(root, options_rel);
-        if (mp.empty() && explicit_maps.empty()) {
+        if (mp.empty()) {
+            maps_rel = "INI/MPMaps.ini";
+            mp = mod_file_in(root, maps_rel);
+        }
+        if (mp.empty()) {
             maps_rel = discover_multimaps_ini(root);
             mp = maps_rel.empty() ? std::string() : mod_file_in(root, maps_rel);
         }
@@ -523,10 +528,14 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
     // The map's entry in the maps list (its path, else its file name).
     std::string key = map_key(name), map_section;
     if (const Ini::Section *mm = maps.find("MultiMaps")) {
-        for (int pass = 0; pass < 2 && map_section.empty(); ++pass)
+        for (int pass = 0; pass < (key == base_of(key) ? 2 : 1) && map_section.empty(); ++pass)
             for (const auto &kv : mm->keys) {
                 std::string k = map_key(trim(kv.second));
-                if (pass == 0 ? k == key : base_of(k) == base_of(key)) { map_section = trim(kv.second); break; }
+                if (pass == 0 && k == key) { map_section = trim(kv.second); break; }
+                if (pass == 1 && base_of(k) == key) {
+                    if (!map_section.empty()) { map_section.clear(); break; }
+                    map_section = trim(kv.second);
+                }
             }
     }
     if (!map_section.empty() && !mode_asked) {
@@ -678,13 +687,23 @@ static void collect_dir_files_lower(const std::string &root, const std::string &
 extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *description, int desc_size, int *min_players,
                                 int *max_players)
 {
-    struct Entry { std::string file, description; int min, max; };
+    using Entry = ra2port::CatalogMap;
+    static std::string loaded_snapshot;
     static std::vector<Entry> list;
     static std::string loaded_for;
     static bool loaded = false;
     const char *root = ra2port::mod_dir();
     if (!root || index < 0) return false;
-    if (!loaded || loaded_for != root) {
+    const char *path = getenv("RA2_NATIVE_MAP_CATALOG");
+    if (!path) path = "";
+    if (!loaded || loaded_for != root || loaded_snapshot != path) {
+        loaded_snapshot = path;
+        loaded_for = root;
+        list.clear();
+        loaded = ra2port::read_map_catalog(loaded_snapshot, root, list);
+        if (loaded) fprintf(stderr, "mod: shared Android catalog: %zu maps\n", list.size());
+    }
+    if (!loaded) {
         auto t0 = std::chrono::steady_clock::now();
         loaded = true;
         loaded_for = root;

@@ -108,14 +108,14 @@ int find_scenario_index(char const *wanted)
         if (strcmp(cand_norm, want_norm) == 0) {
             return i;
         }
-        if (base_match < 0) {
+        if (basename_slash(wanted) == wanted) {
             normalize_map_key(basename_slash(fn), cand_base, sizeof(cand_base));
             if (cand_base[0] && strcmp(cand_base, want_base) == 0) {
-                base_match = i;
+                base_match = base_match == -1 ? i : -2;
             }
         }
     }
-    return base_match;
+    return base_match < 0 ? -1 : base_match;
 }
 
 // Mod Shell return routing: once a session was started by the Android Mod Shell (direct
@@ -503,8 +503,9 @@ int Yr_Mod_Try_Direct_Skirmish(void)
 
         scen_idx = find_scenario_index(map_name);
         if (scen_idx < 0) {
-            fprintf(stderr, "mod: direct skirmish map '%s' not found; using index 0\n", map_name);
-            scen_idx = 0;
+            fprintf(stderr, "mod: direct skirmish map '%s' unavailable or ambiguous; launch cancelled\n", map_name);
+            Session.Type = GAME_NORMAL;
+            return 0;
         }
         Session.Options.ScenarioIndex = scen_idx;
         Session.Skirmish.ScenIndex = scen_idx;

@@ -67,6 +67,7 @@ public class RA2Activity extends SDLActivity {
     static final String EXTRA_GAME_MODE = "ra2_game_mode";
     static final String EXTRA_GAME_OPTIONS = "ra2_game_options";
     static final String EXTRA_MENU_ACTION = "ra2_menu_action";
+    static final String EXTRA_MAP_CATALOG = "ra2_map_catalog";
     static final String EXTRA_MOD_SHELL = "ra2_mod_shell";
     static final String EXTRA_LAN_GAMESPEED = "ra2_lan_gamespeed";
     static final String EXTRA_LAN_PLAYERNAME = "ra2_lan_playername";
@@ -159,7 +160,10 @@ public class RA2Activity extends SDLActivity {
     }
 
     /** Configures direct skirmish launch extras from ModShellActivity (debug and release). */
-    private static void applyModLaunchExtras(Intent intent) {
+    private void applyModLaunchExtras(Intent intent) {
+        String catalog = intent == null ? null : intent.getStringExtra(EXTRA_MAP_CATALOG);
+        setOrUnsetEnv("RA2_NATIVE_MAP_CATALOG", catalog != null && catalog.matches("maps-[0-9]+\\.tsv")
+                ? new File(getCacheDir(), catalog).getAbsolutePath() : null);
         String skirmishPath = intent != null ? intent.getStringExtra(EXTRA_SKIRMISH_LAUNCH) : null;
         if (skirmishPath != null && !skirmishPath.isEmpty()) {
             if (new File(skirmishPath).isFile()) {
@@ -372,6 +376,7 @@ public class RA2Activity extends SDLActivity {
     }
 
     private void setupLoadingOverlay(Intent intent) {
+        dismissLoadingOverlayImmediate();
         if (intent == null) {
             return;
         }
@@ -380,7 +385,6 @@ public class RA2Activity extends SDLActivity {
             return;
         }
         intent.removeExtra(EXTRA_LOADING_META);
-        dismissLoadingOverlayImmediate();
 
         final ModShellConfig.LoadingPayload p = ModShellConfig.LoadingPayload.decode(meta);
         final int bgRgb = p.bgColor & 0xFFFFFF;

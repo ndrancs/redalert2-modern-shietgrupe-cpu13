@@ -7,6 +7,7 @@
 // summary to stderr. Diagnostics only; the game never depends on it.
 #include "ra2port/win32_port.hpp"
 #include "os.hpp"
+#include "ra2port/phase_timer.hpp"
 
 #include <chrono>
 #include <condition_variable>
@@ -573,3 +574,38 @@ extern "C" void ra2port_swizzle_done(void)
     if (!getenv("RA2_NATIVE_SWIZZLE_CONTINUE")) { (void)n; raise(SIGFPE); }
 }
 
+
+// The main thread owns the window. Nested operations are inclusive and can overlap.
+namespace ra2perf {
+namespace {
+struct Counter { uint64_t calls, total, peak; };
+thread_local Counter counters[Count]{};
+thread_local bool enabled = false;
+}
+void enable(bool on)
+{
+    enabled = on;
+    for (auto &c : counters) c = {};
+}
+uint64_t begin() { return enabled ? ra2port::os::monotonic_ns() : 0; }
+void end(Phase phase, uint64_t start)
+{
+    const uint64_t ns = ra2port::os::monotonic_ns() - start;
+    Counter &c = counters[phase];
+    ++c.calls;
+    c.total += ns;
+    if (ns > c.peak) c.peak = ns;
+}
+void report()
+{
+    static const char *const names[] = {"map", "shp", "voxel", "rle", "logic", "render", "upload", "present"};
+    static_assert(sizeof(names) / sizeof(*names) == Count, "phase labels");
+    for (int i = 0; i < Count; ++i) {
+        Counter &c = counters[i];
+        if (!c.calls) continue;
+        fprintf(stderr, "phase: %s calls=%llu total_ms=%.3f peak_ms=%.3f\n", names[i],
+                (unsigned long long)c.calls, c.total / 1e6, c.peak / 1e6);
+        c = {};
+    }
+}
+}

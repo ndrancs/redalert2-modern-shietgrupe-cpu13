@@ -135,10 +135,10 @@ void Yr_Mod_Add_Maps(DynamicVectorClass<MultiMission *> &scenarios)
                 match_idx = index; min_p = mn; max_p = mx;
                 break;
             }
-            if (base_match < 0) {
+            if (Base_Name(target_map) == target_map) {
                 norm_map_key_gm(Base_Name(file), cand_base, sizeof(cand_base));
                 if (cand_base[0] && strcmp(cand_base, want_base) == 0) {
-                    base_match = index; b_min = mn; b_max = mx;
+                    base_match = base_match == -1 ? index : -2; b_min = mn; b_max = mx;
                     strncpy(b_file, file, sizeof(b_file) - 1); b_file[sizeof(b_file) - 1] = '\0';
                     strncpy(b_text, text, sizeof(b_text) - 1); b_text[sizeof(b_text) - 1] = '\0';
                 }

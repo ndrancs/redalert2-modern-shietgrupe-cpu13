@@ -25,6 +25,8 @@
 #include "touch.hpp"
 #include "command_rail.hpp"
 #include "perf_stats.hpp"
+#include "ra2port/phase_timer.hpp"
+#include <algorithm>
 
 namespace ra2port { void set_key_state(int vk, bool down); }
 void ra2_enhancements_start();   // platform/sdl/enhancements.cpp
@@ -2910,6 +2912,54 @@ long sample_rss_mb()
     return 0;
 }
 
+// Opt-in device benchmark. Measure every present interval after gameplay warm-up,
+// including stalls. Never infer run-wide lows from overlapping HUD windows.
+void benchmark_sample(Uint64 now)
+{
+    static const char *duration = getenv("RA2_NATIVE_BENCH_SECONDS");
+    static const int seconds = duration ? atoi(duration) : 0;
+    if (seconds <= 0 || seconds > 3600) return;
+    static const char *delay = getenv("RA2_NATIVE_BENCH_WARMUP");
+    static const int warmup = delay ? atoi(delay) : 0;
+    static const bool menu = getenv("RA2_NATIVE_BENCH_MENU") != nullptr;
+    static bool done = false;
+    static Uint64 ready = 0, start = 0, last = 0;
+    static int width = 0, height = 0;
+    static std::vector<float> samples;
+    if (done) return;
+    if ((!menu && !ra2_enh_game_in_play()) || (start && (width != pic_w || height != pic_h))) {
+        if (start) {
+            fprintf(stderr, "bench: INVALID scene or resolution changed\n");
+            done = true;
+        }
+        ready = 0;
+        return;
+    }
+    if (!ready) ready = now;
+    if (warmup > 0 && now - ready < Uint64(warmup) * 1000000000ULL) return;
+    if (!start) {
+        width = pic_w;
+        height = pic_h;
+        start = last = now;
+        ra2perf::enable(true);
+        fprintf(stderr, "bench: STARTED resolution=%dx%d\n", width, height);
+        return;
+    }
+    samples.push_back(float((now - last) / 1e6));
+    last = now;
+    if (now - start < Uint64(seconds) * 1000000000ULL) return;
+    done = true;
+    std::sort(samples.begin(), samples.end());
+    size_t n = samples.size(), slow = (n + 99) / 100;
+    double total = 0;
+    for (size_t i = n - slow; i < n; ++i) total += samples[i];
+    ra2perf::report();
+    fprintf(stderr, "bench: DONE fps=%.3f low1=%.3f p95_ms=%.3f worst_ms=%.3f frames=%zu resolution=%dx%d\n",
+            n * 1e9 / (now - start), total ? slow * 1000.0 / total : 0.0,
+            samples[(95 * n - 1) / 100], samples.back(), n, width, height);
+    std::vector<float>().swap(samples);
+}
+
 void record_perf_sample()
 {
     if (!perf_overlay_enabled) {
@@ -2917,6 +2967,7 @@ void record_perf_sample()
         return;
     }
     Uint64 now_ns = SDL_GetTicksNS();
+    benchmark_sample(now_ns);
     if (perf_last_ns != 0 && now_ns > perf_last_ns) {
         float dt_ms = (float)((double)(now_ns - perf_last_ns) / 1e6);
         if (dt_ms > 0.1f && dt_ms < 2000.0f) perf_ring.add(dt_ms);
@@ -2928,6 +2979,7 @@ void record_perf_sample()
         perf_rss_mb = sample_rss_mb();
     }
     if (perf_log_last_ms == 0 || now_ms - perf_log_last_ms >= 5000) {
+        if (perf_log_last_ms) ra2perf::report();
         perf_log_last_ms = now_ms;
         fprintf(stderr, "perf: fps=%.1f low1=%.1f frame_ms=%.2f worst_ms=%.2f resolution=%dx%d rss_mb=%ld samples=%d\n",
                 perf_ring.average_fps(), perf_ring.low_fps(0.01),
@@ -4053,8 +4105,11 @@ void present_now(const void *pixels, int width, int height, int pitch)
         }
     }
     if (layout_dirty) update_layout();
-    if (pixels && texture) upload_picture(pixels, width, height, pitch);
-    hd_update(pixels, width, height, pitch);
+    {
+        ra2perf::Scope upload(ra2perf::Upload);
+        if (pixels && texture) upload_picture(pixels, width, height, pitch);
+        hd_update(pixels, width, height, pitch);
+    }
     // No drawing while the window's drawable has no size (lane P32: a renderer made on the window
     // the combined app keeps, after a swap, before the window has its size back, or with no screen
     // to draw on): Metal's next drawable for a zero-height layer aborts the process ("texture
@@ -4263,7 +4318,7 @@ void present_now(const void *pixels, int width, int height, int pitch)
             }
         }
     }
-    SDL_RenderPresent(renderer);
+    { ra2perf::Scope present(ra2perf::Present); SDL_RenderPresent(renderer); }
     if (pixels) record_perf_sample();
     {
         static bool s_loading_done = false;
@@ -5149,9 +5204,11 @@ void ra2_host_set_focus_pause(bool on)
 
 void ra2_host_set_perf_log(bool on)
 {
+    ra2perf::enable(on);
     perf_overlay_enabled = on;
     if (on) {
         perf_overlay_visible = true;
+        perf_ring = {};
         perf_last_ns = 0;
         perf_log_last_ms = 0;
     }

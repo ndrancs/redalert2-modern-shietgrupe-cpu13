@@ -13,6 +13,7 @@
 #endif
 #include <stddef.h>
 #include <stdint.h>
+#include "ra2port/phase_timer.hpp"
 #include <stdarg.h>
 #include <sys/types.h>
 #include <time.h>

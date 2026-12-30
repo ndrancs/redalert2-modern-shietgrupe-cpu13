@@ -4798,6 +4798,42 @@
       "old": "\t\t\tif (!IsActive) {\n\t\t\t\treturn(res);\n\t\t\t}\n\t\t\tswitch (res) {",
       "new": "\t\t\tif (!IsActive) {\n\t\t\t\treturn(res);\n\t\t\t}\n\t\t\t{ extern void Yr_Mod_Building_UC_PassThrough(BuildingClass *, int, WarheadTypeClass const *, TechnoClass *, HouseClass *); if (res != RESULT_DESTROYED && res != RESULT_ALREADY_DESTROYED) Yr_Mod_Building_UC_PassThrough(this, damage, warhead, source, house); }\n\t\t\tswitch (res) {",
       "why": "Wave 51 (B38): honor Ares/Phobos [BuildingType] UC.PassThrough= damage bleed-through to garrisoned occupants."
+    },
+    {
+      "file": "src/scenario.cpp",
+      "old": "bool Read_Scenario_INI(char const * fname, bool)\n{",
+      "new": "bool Read_Scenario_INI(char const * fname, bool)\n{\n\tra2perf::Scope measure(ra2perf::MapLoad);",
+      "why": "Performance stats: measure MapLoad when enabled."
+    },
+    {
+      "file": "src/objtype.cpp",
+      "old": "void ObjectTypeClass::Fetch_Voxel_Image(void)\n{",
+      "new": "void ObjectTypeClass::Fetch_Voxel_Image(void)\n{\n\tra2perf::Scope measure(ra2perf::VoxelLoad);",
+      "why": "Performance stats: measure VoxelLoad when enabled."
+    },
+    {
+      "file": "src/shaperef.cpp",
+      "old": "\t\tif (!ref->Loaded) {",
+      "new": "\t\tif (!ref->Loaded) {\n\tra2perf::Scope measure(ra2perf::ShapeLoad);",
+      "why": "Performance stats: measure ShapeLoad when enabled."
+    },
+    {
+      "file": "src/rle.cpp",
+      "old": "int RLEEngine::Decompress(void const * source, void * dest, int length) const\n{",
+      "new": "int RLEEngine::Decompress(void const * source, void * dest, int length) const\n{\n\tra2perf::Scope measure(ra2perf::RleDecode);",
+      "why": "Performance stats: measure RleDecode when enabled."
+    },
+    {
+      "file": "src/mainloop.cpp",
+      "old": "Logic.AI();",
+      "new": "{ ra2perf::Scope measure(ra2perf::Logic); Logic.AI(); }",
+      "why": "Performance stats: measure Logic when enabled."
+    },
+    {
+      "file": "src/mainloop.cpp",
+      "old": "Map.Render();",
+      "new": "{ ra2perf::Scope measure(ra2perf::Render); Map.Render(); }",
+      "why": "Performance stats: measure Render when enabled."
     }
   ]
 }

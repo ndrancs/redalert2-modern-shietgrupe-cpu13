@@ -3,6 +3,8 @@ package io.github.ra2native.RA2;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -131,7 +133,8 @@ final class ModShellConfig {
 
     static final class MapEntry {
         final String key;
-        final String filePath; // normalized relative path with '/', ending in .map
+        final String filePath; // resolved .map, .yrm or .mpr path
+        final int minPlayers;
         final String name;
         final int maxPlayers;
         final List<String> gameModes;
@@ -141,11 +144,12 @@ final class ModShellConfig {
         final float[] waypointV; // length 8, Float.NaN if absent
         final int waypointCount;
 
-        MapEntry(String key, String filePath, String name, int maxPlayers,
+        MapEntry(String key, String filePath, String name, int minPlayers, int maxPlayers,
                  List<String> gameModes, String author, File previewPng,
                  float[] waypointU, float[] waypointV, int waypointCount) {
             this.key = key;
             this.filePath = filePath;
+            this.minPlayers = minPlayers;
             this.name = name;
             this.maxPlayers = maxPlayers;
             this.gameModes = gameModes;
@@ -400,7 +404,7 @@ final class ModShellConfig {
         String title = (fallbackTitle != null && !fallbackTitle.trim().isEmpty())
                 ? fallbackTitle.trim() : modDir.getName();
         String themeFolder = "";
-        String mapsIniRel = "INI/MPMaps.ini";
+
         String battleIniRel = "";
 
         File clientDefsFile = findPathICase(modDir, "Resources/ClientDefinitions.ini");
@@ -409,8 +413,6 @@ final class ModShellConfig {
             defs = readIni(clientDefsFile);
             String longName = defs.get("Settings", "LongGameName", "");
             if (!longName.isEmpty()) title = longName;
-            String mp = defs.get("Settings", "MPMapsPath", "");
-            if (!mp.isEmpty()) mapsIniRel = normalizeRel(mp);
             String bf = defs.get("Settings", "BattleFSFileName", "");
             if (!bf.isEmpty()) battleIniRel = normalizeRel(bf);
             themeFolder = parseDefaultThemeFolder(defs);
@@ -547,15 +549,7 @@ final class ModShellConfig {
 
         List<String> gameModes = new ArrayList<>();
         List<MapEntry> maps = new ArrayList<>();
-        File mapsFile = findPathICase(modDir, mapsIniRel);
-        if (mapsFile == null && !"INI/MPMaps.ini".equalsIgnoreCase(mapsIniRel)) {
-            mapsFile = findPathICase(modDir, "INI/MPMaps.ini");
-        }
-        if (mapsFile == null) mapsFile = findMultiMapsIni(modDir);
-        if (mapsFile != null) mapsIniRel = relativePath(modDir, mapsFile);
-        if (mapsFile != null) {
-            parseMaps(modDir, readIni(mapsFile), gameModes, maps);
-        }
+        String mapsIniRel = loadMaps(modDir, defs, gameModes, maps);
         if (gameModes.isEmpty()) gameModes.add("All Maps");
 
         List<CampaignEntry> campaigns = new ArrayList<>();
@@ -785,6 +779,67 @@ final class ModShellConfig {
         }
     }
 
+    private static String loadMaps(File root, IniDoc defs, List<String> modes, List<MapEntry> maps) {
+        File modIni = findPathICase(root, "mod.ini");
+        IniDoc mod = modIni == null ? new IniDoc() : readIni(modIni);
+        if (!isTruthy(mod.get("Game Modes", "Client", "yes"))) return "";
+        String rel = normalizeRel(mod.get("Game Modes", "MapsIni", ""));
+        if (rel.isEmpty() && defs != null) rel = normalizeRel(defs.get("Settings", "MPMapsPath", ""));
+        File file = rel.isEmpty() || rel.contains("..") ? null : findPathICase(root, rel);
+        if (file == null || !file.isFile()) file = findPathICase(root, "INI/MPMaps.ini");
+        if (file == null || !file.isFile()) file = findMultiMapsIni(root);
+        parseMaps(root, file == null ? new IniDoc() : readIni(file), modes, maps);
+        return file == null ? "" : relativePath(root, file);
+    }
+
+    static String classicCatalog(File root, File cache) {
+        File defs = findPathICase(root, "Resources/ClientDefinitions.ini");
+        List<MapEntry> entries = new ArrayList<>();
+        loadMaps(root, defs == null ? null : readIni(defs), new ArrayList<>(), entries);
+        return writeCatalog(root, entries, cache);
+    }
+
+    // One immutable snapshot per launch. The native reader checks root, count and each
+    // record before accepting it. Cache eviction falls back to native discovery.
+    static String writeCatalog(File root, List<MapEntry> entries, File cache) {
+        if (entries.isEmpty()) return null;
+        try {
+            File[] old = cache.listFiles((dir, name) -> name.matches("maps-[0-9]+\\.tsv"));
+            if (old != null) for (File f : old) {
+                if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+            }
+            File file = File.createTempFile("maps-", ".tsv", cache);
+            try (BufferedWriter out = new BufferedWriter(new OutputStreamWriter(
+                    new FileOutputStream(file), StandardCharsets.UTF_8))) {
+                out.write("RA2MAP1\t" + entries.size() + "\t" + root.getCanonicalPath() + "\n");
+                for (MapEntry map : entries) {
+                    out.write(map.minPlayers + "\t" + map.maxPlayers + "\t" + map.filePath + "\t"
+                            + map.name.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ') + "\n");
+                }
+            }
+            return file.getName();
+        } catch (IOException e) {
+            System.err.println("Map catalog unavailable: " + e);
+            return null;
+        }
+    }
+
+    static String launchMode(MapEntry map, String filter) {
+        if (map == null || filter == null || "Custom Maps".equalsIgnoreCase(filter)) return "";
+        if (!"All Maps".equalsIgnoreCase(filter)) return filter;
+        for (String mode : map.gameModes) {
+            if (!"Custom Maps".equalsIgnoreCase(mode) && !"All Maps".equalsIgnoreCase(mode)) return mode;
+        }
+        return "";
+    }
+
+    private static boolean usableMapPath(String path) {
+        if (path.isEmpty() || path.contains("..") || path.contains(":") || path.contains("//")
+                || path.startsWith("/") || path.getBytes(StandardCharsets.UTF_8).length >= 260) return false;
+        for (int i = 0; i < path.length(); i++) if (path.charAt(i) < 32) return false;
+        return true;
+    }
+
     private static void parseMaps(File modDir, IniDoc ini, List<String> modesOut, List<MapEntry> mapsOut) {
         Map<File, Map<String, File>> dirCache = new HashMap<>();
         List<String> declaredModes = new ArrayList<>();
@@ -800,15 +855,14 @@ final class ModShellConfig {
             }
         }
         Map<String, String> multi = ini.section("MultiMaps");
-        if (multi == null) {
-            modesOut.addAll(declaredModes);
-            return;
-        }
-        List<Set<Long>> mapArchiveNames = readMapArchiveNameIndexes(modDir);
+        if (multi == null) multi = Collections.emptyMap();
+        Set<String> listed = new HashSet<>();
+        List<Set<Long>> mapArchiveNames = multi.isEmpty() ? Collections.emptyList() : readMapArchiveNameIndexes(modDir);
         Map<String, String> observedModes = new LinkedHashMap<>();
         for (String rawRel : multi.values()) {
             String rel = normalizeRel(rawRel);
             if (rel.isEmpty() || rel.contains("..")) continue;
+            if (!usableMapPath(rel)) continue;
             String mapKey = rel;
             String lowRel = rel.toLowerCase(Locale.ROOT);
             boolean hasMapExt = lowRel.endsWith(".map") || lowRel.endsWith(".yrm") || lowRel.endsWith(".mpr");
@@ -823,7 +877,6 @@ final class ModShellConfig {
                 }
             }
             if (mapFile == null || !mapFile.isFile()) {
-                String firstCandidate = hasMapExt ? rel : rel + ".map";
                 boolean foundInArchive = false;
                 for (String candidate : hasMapExt
                         ? Collections.singletonList(rel)
@@ -837,15 +890,21 @@ final class ModShellConfig {
                 if (!foundInArchive) continue;
             }
 
+            if (!usableMapPath(mapRel) || !listed.add(mapRel.toLowerCase(Locale.ROOT))) continue;
             IniDoc.SecData sec = ini.sectionIgnoreCase(rawRel.trim());
             if (sec == null) sec = ini.sectionIgnoreCase(mapKey);
             if (sec == null) sec = ini.sectionIgnoreCase(mapKey.replace('/', '\\'));
             if (sec == null) sec = ini.sectionIgnoreCase(mapRel);
             if (sec == null) sec = ini.sectionIgnoreCase(mapRel.replace('/', '\\'));
+            if (sec == null && hasMapExt) {
+                String stem = rel.substring(0, rel.length() - 4);
+                sec = ini.sectionIgnoreCase(stem);
+                if (sec == null) sec = ini.sectionIgnoreCase(stem.replace('/', '\\'));
+            }
             if (sec != null && isTruthy(sec.get("IsCoopMission", "false"))) continue;
             String desc = sec != null ? sec.get("Description", "") : "";
             String lowDesc = desc.toLowerCase(Locale.ROOT);
-            if (lowDesc.startsWith("[co-op]") || lowDesc.startsWith("co-op")) continue;
+            if (lowDesc.startsWith("[co-op") || lowDesc.startsWith("co-op") || lowDesc.startsWith("coop ") || lowDesc.equals("coop")) continue;
             if (desc.isEmpty()) {
                 int slash = rel.lastIndexOf('/');
                 desc = slash >= 0 ? rel.substring(slash + 1) : rel;
@@ -915,19 +974,15 @@ final class ModShellConfig {
                 }
                 wpCount = kept;
             }
-            mapsOut.add(new MapEntry(mapKey, mapRel, desc, maxP, modes, author, preview, wpU, wpV, wpCount));
+            int minP = 2;
+            if (sec != null) {
+                try { minP = Math.max(2, Math.min(maxP, Integer.parseInt(sec.get("MinPlayers", "2")))); }
+                catch (NumberFormatException ignored) {}
+            }
+            mapsOut.add(new MapEntry(mapKey, mapRel, desc, minP, maxP, modes, author, preview, wpU, wpV, wpCount));
         }
 
         // Auto-discover loose custom maps placed under Maps/Custom/ even when unlisted in MPMaps.ini.
-        Set<String> existingPaths = new HashSet<>();
-        for (MapEntry me : mapsOut) {
-            existingPaths.add(normalizeRel(me.filePath).toLowerCase(Locale.ROOT));
-            try {
-                File ef = findPathICaseCached(modDir, me.filePath, dirCache);
-                if (ef != null) existingPaths.add(ef.getCanonicalPath().toLowerCase(Locale.ROOT));
-            } catch (Throwable ignored) {
-            }
-        }
         int customAdded = 0;
         File customDir = findPathICaseCached(modDir, "Maps/Custom", dirCache);
         if (customDir != null && customDir.isDirectory()) {
@@ -940,14 +995,7 @@ final class ModShellConfig {
                     String lowNm = nm.toLowerCase(Locale.ROOT);
                     if (!lowNm.endsWith(".map") && !lowNm.endsWith(".yrm") && !lowNm.endsWith(".mpr")) continue;
                     String relCustom = "Maps/Custom/" + nm;
-                    String canonLow = relCustom.toLowerCase(Locale.ROOT);
-                    try {
-                        canonLow = f.getCanonicalPath().toLowerCase(Locale.ROOT);
-                    } catch (Throwable ignored) {
-                    }
-                    if (!existingPaths.add(relCustom.toLowerCase(Locale.ROOT)) || !existingPaths.add(canonLow)) {
-                        continue;
-                    }
+                    if (!usableMapPath(relCustom) || !listed.add(relCustom.toLowerCase(Locale.ROOT))) continue;
                     String stem = nm.substring(0, nm.length() - 4);
                     String title = stem;
                     try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.ISO_8859_1))) {
@@ -982,7 +1030,7 @@ final class ModShellConfig {
                     int maxP = wpCount >= 2 ? Math.min(8, wpCount) : 8;
                     List<String> cModes = new ArrayList<>();
                     cModes.add("Custom Maps");
-                    mapsOut.add(new MapEntry("Maps/Custom/" + stem, relCustom, title, maxP, cModes, "Custom", preview, wpU, wpV, wpCount));
+                    mapsOut.add(new MapEntry(relCustom, relCustom, title, 2, maxP, cModes, "Custom", preview, wpU, wpV, wpCount));
                     ++customAdded;
                 }
             }

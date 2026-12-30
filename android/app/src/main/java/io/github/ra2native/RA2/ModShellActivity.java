@@ -198,6 +198,7 @@ public class ModShellActivity extends Activity {
     private String lastGuestHashMapKey = "";
     private final List<ModShellConfig.MapEntry> filteredMaps = new ArrayList<>();
     private ModShellConfig.MapEntry selectedMap;
+    private String mapCatalog;
     private String selectedMode = "Standard";
     private String mapFilter = "";
     private int selectedPlayersFilter = 0; // 0 = All, else 2/3/4/6/8
@@ -279,6 +280,7 @@ public class ModShellActivity extends Activity {
             } catch (Throwable ignored) {
             }
             ModShellConfig loaded = ModShellConfig.load(modDir, modTitle);
+            String catalog = ModShellConfig.writeCatalog(modDir, loaded.maps, getCacheDir());
             int poolSize = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
             ExecutorService pool = Executors.newFixedThreadPool(poolSize);
             final boolean startInLobby = restoreLobby;
@@ -323,6 +325,7 @@ public class ModShellActivity extends Activity {
                     return;
                 }
                 cfg = loaded;
+                mapCatalog = catalog;
                 if (startInLobby && loaded.lobbyBg != null) {
                     lobbyBgBmp = finalPrimaryBg;
                 } else {
@@ -1644,6 +1647,7 @@ public class ModShellActivity extends Activity {
         if (selectedMap == null && !filteredMaps.isEmpty()) {
             selectMap(filteredMaps.get(0));
         } else if (filteredMaps.isEmpty()) {
+            loadPreviewAsync(null);
             if (mapTitleView != null) mapTitleView.setText("No maps found");
             if (mapMetaView != null) mapMetaView.setText("");
         } else if (mapListView != null) {
@@ -1762,7 +1766,7 @@ public class ModShellActivity extends Activity {
         }
         playSfxLaunch();
         ModShellConfig.LoadingPayload lp = buildSkirmishLoadingPayload(req);
-        launchEngine(launchFile.getAbsolutePath(), selectedMode,
+        launchEngine(launchFile.getAbsolutePath(), ModShellConfig.launchMode(selectedMap, selectedMode),
                 ModShellConfig.formatGameOptionsEnv(req.modOptions), null, -1, null, null, null, lp);
     }
 
@@ -2034,7 +2038,7 @@ public class ModShellActivity extends Activity {
         if (map == null) return;
         p.mapName = map.name != null ? map.name : "";
         p.mapAuthor = map.author != null ? map.author : "";
-        p.gameMode = modeName != null ? modeName : "";
+        p.gameMode = ModShellConfig.launchMode(map, modeName);
         p.maxPlayers = map.maxPlayers;
         if (map.previewPng != null && map.previewPng.isFile()) {
             p.mapPreviewPath = map.previewPng.getAbsolutePath();
@@ -2118,6 +2122,7 @@ public class ModShellActivity extends Activity {
         Intent intent = new Intent(this, RA2Activity.class);
         intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, gameArg);
         intent.putExtra(RA2Activity.EXTRA_MOD_SHELL, true);
+        intent.putExtra(RA2Activity.EXTRA_MAP_CATALOG, mapCatalog);
         intent.putExtra(RA2Activity.EXTRA_CAMPAIGN_LAUNCH, campaignLaunchPath);
         if (loadingPayload != null) {
             intent.putExtra(RA2Activity.EXTRA_LOADING_META, loadingPayload.encode());
@@ -2157,6 +2162,7 @@ public class ModShellActivity extends Activity {
         Intent intent = new Intent(this, RA2Activity.class);
         intent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, gameArg);
         intent.putExtra(RA2Activity.EXTRA_MOD_SHELL, true);
+        intent.putExtra(RA2Activity.EXTRA_MAP_CATALOG, mapCatalog);
         if (skirmishLaunchPath != null && !skirmishLaunchPath.isEmpty()) {
             intent.putExtra(RA2Activity.EXTRA_SKIRMISH_LAUNCH, skirmishLaunchPath);
         }
@@ -2691,9 +2697,11 @@ public class ModShellActivity extends Activity {
 
     private void syncSelectedMapFromLanSettings() {
         if (lanSettings.mapKey == null || lanSettings.mapKey.isEmpty()) return;
-        if (selectedMap != null && selectedMap.key.equals(lanSettings.mapKey)) return;
+        if (selectedMap != null && selectedMap.key.equalsIgnoreCase(lanSettings.mapKey)) return;
+        selectedMap = null;
+        loadPreviewAsync(null);
         for (ModShellConfig.MapEntry m : cfg.maps) {
-            if (m.key.equals(lanSettings.mapKey)) {
+            if (m.key.equalsIgnoreCase(lanSettings.mapKey)) {
                 selectedMap = m;
                 loadPreviewAsync(m.previewPng);
                 break;
@@ -3456,7 +3464,7 @@ public class ModShellActivity extends Activity {
                 return;
             }
             playSfxLaunch();
-            launchEngine(launchFile.getAbsolutePath(), lanSettings.mode,
+            launchEngine(launchFile.getAbsolutePath(), ModShellConfig.launchMode(selectedMap, lanSettings.mode),
                     ModShellConfig.formatGameOptionsEnv(req.modOptions), null, -1, null, null, null,
                     buildLanLoadingPayload());
             return;
