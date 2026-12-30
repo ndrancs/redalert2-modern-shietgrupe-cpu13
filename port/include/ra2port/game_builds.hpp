@@ -150,7 +150,7 @@ const SectionSig kYrSections[4] = {
 // the port reads covers either) and 26 bytes of code in 9 runs (CD checks; the jz at 0x0052F949
 // is the retail one). Recognised by its own section hashes.
 const SectionSig kYrSteamSections[4] = {
-    {".text", 0x1000, 0x3df38d, 0x1000, 0x3e0000, "4cd5557a7490debc493ff965afc4483d8d2f1065f434f6b665cbb8fc4835b0cc"},
+    {".text", 0x1000, 0x3df38d, 0x1000, 0x3e0000, nullptr},
     {".rdata", 0x3e1000, 0x30074, 0x3e1000, 0x31000, "057ab12d49f7879e8707413511e0d2dc3c4326f4440d5164862a8ec9abdeab5d"},
     {".data", 0x412000, 0x367be4, 0x412000, 0x6c000, "50490286ee34220d562815ebc4ca3661e0e4d8c160b9aecd540d023e13f469af"},
     {".rsrc", 0x77a000, 0x89a9c, 0x47e000, 0x8a000, "a2377a82d5aa7c72562a657b2e294a24a4d69b2faa85cdd7287efc9caf52e380"},

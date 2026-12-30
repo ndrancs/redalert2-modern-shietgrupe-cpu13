@@ -96,17 +96,39 @@ inline Exe check_exe(std::string const &path, std::string &digest, long long &si
     return kind == ra2build::Kind::other ? Exe::other : Exe::supported;
 }
 
+// Resolves a 1-level wrapper subfolder if `dir` itself is missing required MIX files
+// (common when users pick a parent folder like Download/RA2_Game containing RA2/).
+inline std::string resolve_game_subdir(std::string const &dir, ra2build::Game game)
+{
+    if (!is_dir(dir)) return dir;
+    if (missing_mix(dir, game).empty()) return dir;
+    DIR *d = opendir(dir.c_str());
+    if (!d) return dir;
+    std::string found;
+    while (struct dirent *e = readdir(d)) {
+        if (e->d_name[0] == '.' && (e->d_name[1] == '\0' || (e->d_name[1] == '.' && e->d_name[2] == '\0'))) continue;
+        std::string sub = dir + "/" + e->d_name;
+        if (is_dir(sub) && missing_mix(sub, game).empty()) {
+            found = sub;
+            break;
+        }
+    }
+    closedir(d);
+    return found.empty() ? dir : found;
+}
+
 // The imported files are complete for a game: "" or why not (iOS's GameData; lane Y9).
 inline std::string imported_problem(std::string const &dir, ra2build::Game game)
 {
     if (!is_dir(dir)) return "no game files have been imported";
     std::string missing = missing_mix(dir, game);
     if (!missing.empty()) return "missing " + missing;
-    if (!is_file(dir + "/binkw32.dll")) return "missing BINKW32.DLL";
+    if (!is_file(find_file(dir, "binkw32.dll"))) return "missing BINKW32.DLL";
     std::string digest;
     long long size = 0;
-    Exe exe = check_exe(dir + "/" + ra2build::exe_name(game), digest, size, game);
     std::string name = ra2build::exe_name(game);
+    std::string exe_path = find_file(dir, name.c_str());
+    Exe exe = check_exe(exe_path, digest, size, game);
     if (exe == Exe::missing) return "missing " + name;
     if (exe == Exe::other)
         return name + " is a build the native game cannot read (" + exe_reason() + "). " + ra2build::refusal_advice(game, digest);
@@ -153,7 +175,7 @@ inline bool import_wanted(std::string const &lower, ra2build::Game game, bool bo
         for (const char *name : {"ra2md.mix", "langmd.mix", "multimd.mix", "thememd.mix"}) if (lower == name) return true;
         for (const char *stem : {"expandmd", "mapsmd", "movmd", "ecachemd", "elocalmd"}) if (numbered(stem, ".mix")) return true;
     }
-    for (const char *ext : {".mmx", ".map", ".mpr", ".ini", ".csf", ".pkt"}) if (ends(ext)) return true;
+    for (const char *ext : {".mmx", ".map", ".mpr", ".yrm", ".yro", ".ini", ".csf", ".pkt"}) if (ends(ext)) return true;
     return false;
 }
 

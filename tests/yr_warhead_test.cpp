@@ -340,6 +340,24 @@ void test_versus_inheritance_and_engine_verses()
     CHECK(t2.at(idx_of("sub_sub_heavy")) == 0.35);  // chained to engine_verses[heavy]
     CHECK(t2.at(idx_of("immune_armor")) == 0.0);    // 0% default applies
     CHECK(t2.at(idx_of("sub_immune")) == 0.0);      // chained to 0% default
+
+    // AllowZeroDamage=yes parsing + cached armor map invalidation on reload.
+    MapIni zd_ini;
+    zd_ini.put("ZeroWH", "AllowZeroDamage", "yes");
+    WarheadExtData zd_ext;
+    load_warhead_ext(zd_ini, "ZeroWH", zd_ext);
+    CHECK(zd_ext.allow_zero_damage);
+    CHECK(zd_ext.has_any());
+
+    registries().armor_types.clear();
+    MapIni arm_ini2;
+    arm_ini2.put("ArmorTypes", "brand_new_armor", "light");
+    load_armor_types(arm_ini2, {"none", "flak", "plate", "light", "medium", "heavy", "wood", "steel", "concrete", "special_1", "special_2"});
+    MapIni wh_ini2;
+    wh_ini2.put("WH2", "Versus.brand_new_armor", "42%");
+    VersusTable t3;
+    load_versus(wh_ini2, "WH2", t3, engine_verses, 11);
+    CHECK(std::fabs(t3.at(11) - 0.42) < 1e-6);
 }
 
 }  // namespace

@@ -1068,45 +1068,168 @@ public class RA2Activity extends SDLActivity {
     }
 
     /**
+     * Shows an actionable import/validation error dialog from native setup_imported().
+     * Blocks the calling native thread until the user chooses:
+     * returns 0 to choose another folder, 1 to go back to the launcher.
+     */
+    public static int showImportError(final String title, final String message) {
+        final RA2Activity activity = instance;
+        if (activity == null) {
+            return 1;
+        }
+        final int[] result = new int[]{1};
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String body = (message != null && !message.isEmpty() ? message + "\n\n" : "")
+                            + "Tip: Grant 'All files access' in Android Settings or select the folder containing "
+                            + "ra2.mix / ra2md.mix, BINKW32.DLL, and game.exe / gamemd.exe.";
+                    new android.app.AlertDialog.Builder(activity)
+                            .setTitle(title != null && !title.isEmpty() ? title : "Game Files Not Found")
+                            .setMessage(body)
+                            .setCancelable(false)
+                            .setPositiveButton("Choose Another Folder", (d, w) -> {
+                                result[0] = 0;
+                                latch.countDown();
+                            })
+                            .setNegativeButton("Back to Launcher", (d, w) -> {
+                                result[0] = 1;
+                                latch.countDown();
+                            })
+                            .show();
+                } catch (Throwable t) {
+                    Log.w(TAG, "showImportError", t);
+                    latch.countDown();
+                }
+            }
+        });
+        try {
+            latch.await();
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return result[0];
+    }
+
+    private static boolean hasGameMix(File dir) {
+        File[] files = dir == null ? null : dir.listFiles();
+        if (files == null) {
+            return false;
+        }
+        for (File f : files) {
+            if (f.isFile()) {
+                String n = f.getName().toLowerCase(Locale.ROOT);
+                if (n.equals("ra2.mix") || n.equals("ra2md.mix")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isWantedGameFile(String name) {
+        if (name == null || name.isEmpty()) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("._")) {
+            return false;
+        }
+        if (lower.equals("game.exe") || lower.equals("gamemd.exe") || lower.equals("binkw32.dll")) {
+            return true;
+        }
+        return lower.endsWith(".mix") || lower.endsWith(".ini") || lower.endsWith(".csf")
+                || lower.endsWith(".pkt") || lower.endsWith(".mmx") || lower.endsWith(".map")
+                || lower.endsWith(".mpr") || lower.endsWith(".yrm") || lower.endsWith(".yro");
+    }
+
+    /**
      * The filesystem path behind a tree URI of the system Files provider, when the app can read
      * it (in-place mode); null otherwise (the tree is then copied).
      */
     private static String realPath(Uri tree) {
         try {
+            if (tree == null) {
+                return null;
+            }
+            if ("file".equalsIgnoreCase(tree.getScheme()) && tree.getPath() != null) {
+                File dir = new File(tree.getPath());
+                return dir.isDirectory() && dir.list() != null && readProbe(dir, 0)
+                        ? resolveChildWithMix(dir).getAbsolutePath() : null;
+            }
             if (!"com.android.externalstorage.documents".equals(tree.getAuthority())) {
                 return null;
             }
             String[] parts = DocumentsContract.getTreeDocumentId(tree).split(":", 2);
-            String root = "primary".equalsIgnoreCase(parts[0])
-                    ? Environment.getExternalStorageDirectory().getAbsolutePath()
-                    : "/storage/" + parts[0];
-            String path = parts.length > 1 && !parts[1].isEmpty() ? root + "/" + parts[1] : root;
+            String vol = parts[0];
+            String rel = parts.length > 1 ? parts[1] : "";
+            String path;
+            if ("primary".equalsIgnoreCase(vol)) {
+                String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+                path = rel.isEmpty() ? root : root + "/" + rel;
+            } else if ("home".equalsIgnoreCase(vol)) {
+                // Samsung Android 13 Files/My Files uses "home:" for /storage/emulated/0/Documents.
+                String root = new File(Environment.getExternalStorageDirectory(), "Documents").getAbsolutePath();
+                path = rel.isEmpty() ? root : root + "/" + rel;
+            } else if ("raw".equalsIgnoreCase(vol)) {
+                path = rel;
+            } else {
+                String root = "/storage/" + vol;
+                path = rel.isEmpty() ? root : root + "/" + rel;
+            }
+            if (path == null || path.isEmpty()) {
+                return null;
+            }
             File dir = new File(path);
             // Listing is not enough: scoped storage can hide the files' contents from a
             // path read while the directory is visible. One file is opened as a probe.
-            return dir.isDirectory() && dir.list() != null && readProbe(dir, 0)
-                    ? dir.getAbsolutePath() : null;
+            if (!dir.isDirectory() || dir.list() == null || !readProbe(dir, 0)) {
+                return null;
+            }
+            File resolved = resolveChildWithMix(dir);
+            return resolved.getAbsolutePath();
         } catch (Exception e) {
             Log.w(TAG, "no path behind " + tree, e);
             return null;
         }
     }
 
-    /** Whether one ordinary file (a few folders deep) can be opened by path. */
+    private static File resolveChildWithMix(File dir) {
+        if (hasGameMix(dir)) {
+            return dir;
+        }
+        File[] children = dir.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (child.isDirectory() && hasGameMix(child) && readProbe(child, 0)) {
+                    return child;
+                }
+            }
+        }
+        return dir;
+    }
+
+    /** Whether at least one ordinary file (a few folders deep) can be opened by path. */
     private static boolean readProbe(File dir, int depth) {
         File[] children = dir.listFiles();
         if (children == null) {
             return false;
         }
+        int tried = 0;
         for (File child : children) {
             try {
                 if (child.isDirectory()) {
                     if (depth < 3 && readProbe(child, depth + 1)) {
                         return true;
                     }
-                } else if (child.isFile()) {
+                } else if (child.isFile() && tried < 5) {
+                    ++tried;
                     try (InputStream in = new java.io.FileInputStream(child)) {
-                        return in.read() >= 0;
+                        if (child.length() == 0 || in.read() >= 0) {
+                            return true;
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -1130,10 +1253,12 @@ public class RA2Activity extends SDLActivity {
             return "";
         }
         try {
-            copyTree(activity, tree, DocumentsContract.getTreeDocumentId(tree), temporary);
+            int[] counter = new int[]{0};
+            boolean[] foundMix = new boolean[]{false};
+            copyTree(activity, tree, DocumentsContract.getTreeDocumentId(tree), temporary, 0, counter, foundMix);
             int files = countFiles(temporary);
             if (files == 0) {
-                SessionLog.w(activity, "the picked folder has no files", new java.io.IOException("empty tree"));
+                SessionLog.w(activity, "the picked folder has no matching game files", new java.io.IOException("empty tree"));
                 return "";
             }
             if (!replaceDirectory(temporary, target)) {
@@ -1195,8 +1320,10 @@ public class RA2Activity extends SDLActivity {
         file.delete();
     }
 
-    private static void copyTree(Activity activity, Uri tree, String documentId, File out) throws Exception {
+    private static void copyTree(Activity activity, Uri tree, String documentId, File out,
+                                 int depth, int[] counter, boolean[] foundMix) throws Exception {
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, documentId);
+        List<String[]> subdirs = new ArrayList<>();
         try (Cursor c = activity.getContentResolver().query(children, new String[]{
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -1211,24 +1338,50 @@ public class RA2Activity extends SDLActivity {
                 if (name == null || name.equals(".") || name.equals("..") || name.indexOf('/') >= 0) {
                     continue;   // never escape the temporary folder
                 }
-                File target = new File(out, name);
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                    if (target.mkdirs() || target.isDirectory()) {
-                        copyTree(activity, tree, id, target);
+                    if (depth == 0) {
+                        subdirs.add(new String[]{id, name});
                     }
-                } else {
-                    Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, id);
-                    try (InputStream in = activity.getContentResolver().openInputStream(doc);
-                         OutputStream os = new FileOutputStream(target)) {
-                        if (in == null) {
-                            throw new IllegalStateException("cannot open " + name);
-                        }
-                        byte[] buf = new byte[1 << 16];
-                        int n;
-                        while ((n = in.read(buf)) > 0) {
-                            os.write(buf, 0, n);
-                        }
+                    continue;
+                }
+                if (!isWantedGameFile(name)) {
+                    continue;
+                }
+                String lower = name.toLowerCase(Locale.ROOT);
+                if (lower.equals("ra2.mix") || lower.equals("ra2md.mix")) {
+                    foundMix[0] = true;
+                }
+                File target = new File(out, lower);
+                Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+                try (InputStream in = activity.getContentResolver().openInputStream(doc);
+                     OutputStream os = new FileOutputStream(target)) {
+                    if (in == null) {
+                        Log.w(TAG, "skipping unreadable file " + name);
+                        continue;
                     }
+                    byte[] buf = new byte[1 << 16];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        os.write(buf, 0, n);
+                    }
+                    counter[0]++;
+                    if (counter[0] == 1 || counter[0] % 5 == 0) {
+                        onNativeLoadingProgress(Math.min(90, 5 + counter[0] * 2),
+                                "Copying game files\u2026 " + counter[0] + " file(s)");
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "failed copying " + name + ", skipping", e);
+                    //noinspection ResultOfMethodCallIgnored
+                    target.delete();
+                }
+            }
+        }
+        // Only recurse 1 level deep if the picked folder itself had no ra2.mix / ra2md.mix.
+        if (depth == 0 && !foundMix[0]) {
+            for (String[] sub : subdirs) {
+                File subOut = new File(out, sub[1]);
+                if (subOut.mkdirs() || subOut.isDirectory()) {
+                    copyTree(activity, tree, sub[0], subOut, 1, counter, foundMix);
                 }
             }
         }

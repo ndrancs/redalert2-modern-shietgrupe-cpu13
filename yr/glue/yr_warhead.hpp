@@ -114,10 +114,20 @@ inline void load_versus(IniSource const &ini, std::string const &section, Versus
         return out;
     };
 
-    std::unordered_map<std::string, int> armor_index;
-    armor_index.reserve(count * 2 + 1);
-    for (size_t i = 0; i < count; ++i) {
-        armor_index[lower_str(armor.at(i).name)] = (int)i;
+    static std::unordered_map<std::string, int> armor_index;
+    static size_t cached_count = 0;
+    static std::string cached_first, cached_last;
+    std::string cur_first = count > 0 ? armor.at(0).name : "";
+    std::string cur_last = count > 0 ? armor.at(count - 1).name : "";
+    if (cached_count != count || cached_first != cur_first || cached_last != cur_last) {
+        armor_index.clear();
+        armor_index.reserve(count * 2 + 1);
+        for (size_t i = 0; i < count; ++i) {
+            armor_index[lower_str(armor.at(i).name)] = (int)i;
+        }
+        cached_count = count;
+        cached_first = std::move(cur_first);
+        cached_last = std::move(cur_last);
     }
 
     for (std::string const &key : ini.entries(section)) {
@@ -271,6 +281,7 @@ struct WarheadExtData {
     bool cell_spread_cylinder = false;  // CellSpread.Cylinder
     bool has_allow_damage_on_self = false;
     bool allow_damage_on_self = false;  // AllowDamageOnSelf
+    bool allow_zero_damage = false;     // AllowZeroDamage (Phobos: allow 0-damage warhead detonation)
     bool has_merge_building_damage = false;
     bool merge_building_damage = true;  // MergeBuildingDamage
     double damage_owner_multiplier = 1.0;    // DamageOwnerMultiplier
@@ -303,7 +314,8 @@ struct WarheadExtData {
                remove_mind_control || remove_parasite || penetrates_iron_curtain ||
                !affects_air || !affects_ground || cell_spread_cylinder ||
                damage_owner_multiplier != 1.0 || damage_allies_multiplier != 1.0 ||
-               damage_enemies_multiplier != 1.0 || !return_warhead.empty() || !crit_warhead.empty();
+               damage_enemies_multiplier != 1.0 || !return_warhead.empty() || !crit_warhead.empty() ||
+               allow_zero_damage;
     }
 };
 
@@ -493,6 +505,7 @@ inline void load_warhead_ext(IniSource const &ini, std::string const &section, W
     text = ini.read(section, "AllowDamageOnSelf");
     out.has_allow_damage_on_self = !text.empty();
     out.allow_damage_on_self = parse_bool(text, false);
+    out.allow_zero_damage = read_bool("AllowZeroDamage", false);
     text = ini.read(section, "MergeBuildingDamage");
     out.has_merge_building_damage = !text.empty();
     out.merge_building_damage = parse_bool(text, true);

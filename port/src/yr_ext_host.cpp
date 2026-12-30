@@ -1209,6 +1209,13 @@ int yr_ext_warhead_has_crit(void const *warhead)
     return (found != warhead_ext().end() && found->second.crit_chance > 0.0 && found->second.crit_extra_damage != 0) ? 1 : 0;
 }
 
+int yr_ext_warhead_allow_zero_damage(void const *warhead)
+{
+    if (!ext_enabled() || !warhead || warhead_ext().empty()) return 0;
+    auto found = warhead_ext().find(warhead);
+    return (found != warhead_ext().end() && found->second.allow_zero_damage) ? 1 : 0;
+}
+
 int yr_ext_warhead_crit_affects(void const *warhead, int rtti_kind)
 {
     if (!ext_enabled() || !warhead) return 1;

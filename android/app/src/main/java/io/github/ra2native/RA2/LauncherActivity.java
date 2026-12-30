@@ -6,7 +6,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -78,6 +80,8 @@ public class LauncherActivity extends Activity {
          "Use the CnCNet-style mod shell or launch straight into the classic in-game menu."},
         {"displayview", "Display View", "widescreen|normalscreen", "Widescreen|Normalscreen",
          "Widescreen fills the screen aspect ratio; Normalscreen uses classic 4:3. Applies to vanilla games and all mods."},
+        {"scaling", "Picture scaling", "sharp|nearest|smooth", "Sharp|Fast (Nearest)|Smooth",
+         "Fast (Nearest) lowers GPU load on Mali/older GPUs. Sharp keeps crisp pixel edges."},
     };
     private static final String[][] SWITCHES = {
         {"tapagain", "Tap again to deploy", "A second tap on a selected unit deploys or undeploys it."},
@@ -103,6 +107,7 @@ public class LauncherActivity extends Activity {
         DEFAULTS.put("camspeed", "100");
         DEFAULTS.put("modmenu", "shell");
         DEFAULTS.put("displayview", "widescreen");
+        DEFAULTS.put("scaling", "sharp");
         // The mod each game runs (mod_catalog.hpp's selection_key: plain keys, the ones
         // the engine reads). Empty is the game itself.
         DEFAULTS.put("mod_ra2", "");
@@ -138,6 +143,7 @@ public class LauncherActivity extends Activity {
     private LinearLayout advanced;
     private TextView advancedButton, mobileButton, pcButton, profileNote, railAction;
     private TextView status;
+    private TextView gameFolderText, gameDataStatusText, fileAccessText, fileAccessButton;
     private LinearLayout modsList;
     private TextView modsNote, modStatus, runSummary;
     private Switch phobosLayer, aresLayer;
@@ -301,16 +307,123 @@ public class LauncherActivity extends Activity {
     }
 
     private String gameFolder() {
+        File inPlace = readInPlaceDir();
+        if (inPlace != null && inPlace.isDirectory()) return inPlace.getAbsolutePath();
+        File imported = new File(settingsFile().getParentFile(), "GameData");
+        if (imported.isDirectory() && hasRequiredGameData(imported, yrGame()).isEmpty())
+            return "Imported in app storage (" + imported.getAbsolutePath() + ")";
+        return "not chosen yet (tap Choose folder or press Play)";
+    }
+
+    private File readInPlaceDir() {
         for (File file : new File[]{new File(getFilesDir(), "RA2Native/in_place"),
                                     new File(Environment.getExternalStorageDirectory(), "Documents/Ra2Native/in_place")}) {
             try (FileInputStream in = new FileInputStream(file)) {
                 byte[] buffer = new byte[1024];
                 int n = in.read(buffer);
-                if (n > 0) return new String(buffer, 0, n, "UTF-8").trim();
+                if (n > 0) {
+                    String p = new String(buffer, 0, n, "UTF-8").trim();
+                    if (!p.isEmpty()) return new File(p);
+                }
             } catch (Exception ignored) {
             }
         }
-        return "not chosen yet (the game asks on its first start)";
+        return null;
+    }
+
+    private void writeInPlaceDir(File dir) {
+        File file = new File(settingsFile().getParentFile(), "in_place");
+        File parent = file.getParentFile();
+        if (parent != null) parent.mkdirs();
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write((dir.getAbsolutePath() + "\n").getBytes("UTF-8"));
+        } catch (Exception e) {
+            SessionLog.w(this, "could not write in_place to " + file, e);
+        }
+    }
+
+    private static File findChildIgnoreCase(File dir, String targetName) {
+        File[] files = dir == null ? null : dir.listFiles();
+        if (files == null) return null;
+        for (File f : files) {
+            if (f.isFile() && f.getName().equalsIgnoreCase(targetName)) return f;
+        }
+        return null;
+    }
+
+    private static String hasRequiredGameData(File dir, boolean yr) {
+        if (dir == null || !dir.isDirectory()) return "folder not found";
+        String[] reqMix = yr
+                ? new String[]{"ra2.mix", "language.mix", "multi.mix", "theme.mix",
+                               "ra2md.mix", "langmd.mix", "multimd.mix", "thememd.mix"}
+                : new String[]{"ra2.mix", "language.mix", "multi.mix", "theme.mix"};
+        List<String> missing = new ArrayList<>();
+        for (String m : reqMix) {
+            if (findChildIgnoreCase(dir, m) == null) missing.add(m);
+        }
+        if (findChildIgnoreCase(dir, "binkw32.dll") == null) missing.add("BINKW32.DLL");
+        String exe = yr ? "gamemd.exe" : "game.exe";
+        if (findChildIgnoreCase(dir, exe) == null) missing.add(exe);
+        return missing.isEmpty() ? "" : "Missing: " + join(missing, ", ");
+    }
+
+    private static boolean hasAllFilesAccess() {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return true;
+    }
+
+    private void openAllFilesAccessSettings() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            } catch (Exception e2) {
+                SessionLog.w(this, "could not open All files access settings", e2);
+            }
+        }
+    }
+
+    private void refreshDataStatus() {
+        if (gameFolderText != null) gameFolderText.setText(gameFolder());
+        if (gameDataStatusText != null) {
+            boolean yr = yrGame();
+            File inPlace = readInPlaceDir();
+            File imported = new File(settingsFile().getParentFile(), "GameData");
+            String check = null;
+            if (inPlace != null) {
+                check = hasRequiredGameData(inPlace, yr);
+                if (!check.isEmpty() && imported.isDirectory()) {
+                    String impCheck = hasRequiredGameData(imported, yr);
+                    if (impCheck.isEmpty()) check = "";
+                }
+            } else if (imported.isDirectory()) {
+                check = hasRequiredGameData(imported, yr);
+            }
+            if (check == null) {
+                gameDataStatusText.setText("No game folder selected yet.");
+                gameDataStatusText.setTextColor(MUTED);
+            } else if (check.isEmpty()) {
+                gameDataStatusText.setText((yr ? "Yuri's Revenge" : "Red Alert 2") + " files ready.");
+                gameDataStatusText.setTextColor(ACCENT);
+            } else {
+                gameDataStatusText.setText(check);
+                gameDataStatusText.setTextColor(WARN);
+            }
+        }
+        if (fileAccessText != null && Build.VERSION.SDK_INT >= 30) {
+            boolean granted = hasAllFilesAccess();
+            fileAccessText.setText(granted
+                    ? "Granted (reads game folder & mods directly in place)"
+                    : "Off \u2014 tap Grant so Android 13+ can read game files");
+            fileAccessText.setTextColor(granted ? ACCENT : WARN);
+            if (fileAccessButton != null) {
+                fileAccessButton.setText(granted ? "Settings" : "Grant");
+                fileAccessButton.setTextColor(granted ? MUTED : ACCENT);
+            }
+        }
     }
 
     // The Mobile/PC profile is a view of the existing "controls" setting: Mobile is
@@ -353,6 +466,7 @@ public class LauncherActivity extends Activity {
             phobosLayer.setEnabled(NativeCapabilities.PHOBOS && yrGame());
             aresLayer.setEnabled(NativeCapabilities.ARES && yrGame());
         }
+        refreshDataStatus();
         refreshRunSummary();
     }
 
@@ -697,6 +811,166 @@ public class LauncherActivity extends Activity {
     }
 
     private static final int PICK_ZIP = 4001;
+    private static final int PICK_GAME_FOLDER = 4002;
+
+    private void pickGameFolder() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, PICK_GAME_FOLDER);
+        } catch (Exception e) {
+            if (status != null) status.setText("No folder picker available: " + e.getMessage());
+        }
+    }
+
+    private static String resolveTreePath(Uri tree) {
+        if (tree == null) return null;
+        if ("file".equalsIgnoreCase(tree.getScheme()) && tree.getPath() != null) {
+            File dir = new File(tree.getPath());
+            return dir.isDirectory() && dir.list() != null ? dir.getAbsolutePath() : null;
+        }
+        if (!"com.android.externalstorage.documents".equals(tree.getAuthority())) return null;
+        try {
+            String[] parts = DocumentsContract.getTreeDocumentId(tree).split(":", 2);
+            String vol = parts[0];
+            String rel = parts.length > 1 ? parts[1] : "";
+            String path;
+            if ("primary".equalsIgnoreCase(vol)) {
+                String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+                path = rel.isEmpty() ? root : root + "/" + rel;
+            } else if ("home".equalsIgnoreCase(vol)) {
+                String root = new File(Environment.getExternalStorageDirectory(), "Documents").getAbsolutePath();
+                path = rel.isEmpty() ? root : root + "/" + rel;
+            } else if ("raw".equalsIgnoreCase(vol)) {
+                path = rel;
+            } else {
+                String root = "/storage/" + vol;
+                path = rel.isEmpty() ? root : root + "/" + rel;
+            }
+            if (path == null || path.isEmpty()) return null;
+            File dir = new File(path);
+            if (!dir.isDirectory() || dir.list() == null) return null;
+            // Verify at least one file is readable by path (scoped storage can allow list() but block open()).
+            if (probeReadable(dir, 0)) return resolveGameSubdir(dir).getAbsolutePath();
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private static boolean probeReadable(File dir, int depth) {
+        File[] files = dir.listFiles();
+        if (files == null) return false;
+        int tried = 0;
+        for (File f : files) {
+            try {
+                if (f.isDirectory()) {
+                    if (depth < 2 && probeReadable(f, depth + 1)) return true;
+                } else if (f.isFile() && tried < 5) {
+                    tried++;
+                    try (InputStream in = new FileInputStream(f)) {
+                        if (f.length() == 0 || in.read() >= 0) return true;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static File resolveGameSubdir(File dir) {
+        if (findChildIgnoreCase(dir, "ra2.mix") != null || findChildIgnoreCase(dir, "ra2md.mix") != null)
+            return dir;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isDirectory() && (findChildIgnoreCase(f, "ra2.mix") != null || findChildIgnoreCase(f, "ra2md.mix") != null))
+                    return f;
+            }
+        }
+        return dir;
+    }
+
+    private static boolean isWantedGameFile(String name) {
+        if (name == null || name.isEmpty()) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("._")) return false;
+        if (lower.equals("game.exe") || lower.equals("gamemd.exe") || lower.equals("binkw32.dll")) return true;
+        return lower.endsWith(".mix") || lower.endsWith(".ini") || lower.endsWith(".csf")
+                || lower.endsWith(".pkt") || lower.endsWith(".mmx") || lower.endsWith(".map")
+                || lower.endsWith(".mpr") || lower.endsWith(".yrm") || lower.endsWith(".yro");
+    }
+
+    private void importGameFolderFromTree(Uri tree) {
+        if (busy()) return;
+        File gameData = new File(settingsFile().getParentFile(), "GameData");
+        if (!gameData.isDirectory()) gameData.mkdirs();
+        final boolean yr = yrGame();
+        final String[] result = new String[]{""};
+        startBusy("Import game files", "Scanning folder\u2026", () -> {
+            try {
+                int[] copied = new int[]{0};
+                boolean[] foundMix = new boolean[]{false};
+                copyWantedTree(tree, DocumentsContract.getTreeDocumentId(tree), gameData, 0, copied, foundMix);
+                String check = hasRequiredGameData(gameData, yr);
+                result[0] = check.isEmpty() ? ("Imported " + copied[0] + " game file(s).") : check;
+            } catch (Exception e) {
+                SessionLog.w(this, "game folder SAF copy failed", e);
+                result[0] = "Import failed: " + e.getMessage();
+            }
+        }, () -> {
+            refreshDataStatus();
+            loadMods();
+            if (status != null) status.setText(result[0]);
+        });
+    }
+
+    private void copyWantedTree(Uri tree, String documentId, File out, int depth, int[] copied, boolean[] foundMix) throws Exception {
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, documentId);
+        List<String[]> subdirs = new ArrayList<>();
+        try (Cursor c = getContentResolver().query(children, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+            if (c == null) throw new IOException("folder listing unavailable");
+            while (c.moveToNext()) {
+                if (busyCancel.get()) throw new IOException("cancelled");
+                String id = c.getString(0);
+                String name = c.getString(1);
+                String mime = c.getString(2);
+                if (name == null || name.equals(".") || name.equals("..") || name.indexOf('/') >= 0) continue;
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    if (depth == 0) subdirs.add(new String[]{id, name});
+                    continue;
+                }
+                if (!isWantedGameFile(name)) continue;
+                String lower = name.toLowerCase(Locale.ROOT);
+                if (lower.equals("ra2.mix") || lower.equals("ra2md.mix")) foundMix[0] = true;
+                File target = new File(out, lower);
+                Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+                try (InputStream in = getContentResolver().openInputStream(doc);
+                     FileOutputStream os = new FileOutputStream(target)) {
+                    if (in == null) continue;
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        if (busyCancel.get()) throw new IOException("cancelled");
+                        os.write(buf, 0, n);
+                    }
+                    copied[0]++;
+                    busyProgress(copied[0], 0, "Copying " + name + " (" + copied[0] + " files)");
+                } catch (IOException e) {
+                    if ("cancelled".equals(e.getMessage())) throw e;
+                    target.delete();
+                }
+            }
+        }
+        if (depth == 0 && !foundMix[0]) {
+            for (String[] sub : subdirs) {
+                copyWantedTree(tree, sub[0], out, 1, copied, foundMix);
+                if (foundMix[0]) break;
+            }
+        }
+    }
 
     // Import: the player picks a .zip with the system picker (SAF, no storage
     // permission); it is copied into the Mods folder off the UI thread and the engine
@@ -717,6 +991,27 @@ public class LauncherActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_GAME_FOLDER && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri tree = data.getData();
+            String direct = resolveTreePath(tree);
+            if (direct != null) {
+                File dir = new File(direct);
+                writeInPlaceDir(dir);
+                String check = hasRequiredGameData(dir, yrGame());
+                if (status != null) {
+                    status.setText(check.isEmpty()
+                            ? "Game folder set: " + direct
+                            : "Folder saved, but: " + check);
+                }
+                SessionLog.i(this, "game folder picked in place: " + direct + (check.isEmpty() ? " (valid)" : " (" + check + ")"));
+                refreshDataStatus();
+                loadMods();
+            } else {
+                SessionLog.i(this, "game folder requires SAF copy: " + tree);
+                importGameFolderFromTree(tree);
+            }
+            return;
+        }
         if (requestCode != PICK_ZIP || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         String shown = "archive.zip";
@@ -1068,7 +1363,32 @@ public class LauncherActivity extends Activity {
         LinearLayout dataPanel = panel();
         head(dataPanel, "03 / Game data", "Read in place");
         LinearLayout dataRow = row(dataPanel, true);
-        textBlock(dataRow, "Game folder", gameFolder());
+        LinearLayout dataBlock = new LinearLayout(this);
+        dataBlock.setOrientation(LinearLayout.VERTICAL);
+        dataBlock.addView(label("Game folder", 13, TEXT, true));
+        gameFolderText = label(gameFolder(), 11, MUTED, false);
+        dataBlock.addView(gameFolderText);
+        gameDataStatusText = label("", 11, MUTED, false);
+        gameDataStatusText.setPadding(0, dp(2), 0, 0);
+        dataBlock.addView(gameDataStatusText);
+        dataRow.addView(dataBlock, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView chooseFolder = label("Choose folder", 13, ACCENT, true);
+        chooseFolder.setPadding(dp(10), dp(6), 0, dp(6));
+        chooseFolder.setOnClickListener(v -> pickGameFolder());
+        dataRow.addView(chooseFolder);
+        if (Build.VERSION.SDK_INT >= 30) {
+            LinearLayout accessRow = row(dataPanel, false);
+            LinearLayout accessBlock = new LinearLayout(this);
+            accessBlock.setOrientation(LinearLayout.VERTICAL);
+            accessBlock.addView(label("All files access", 13, TEXT, true));
+            fileAccessText = label("", 11, MUTED, false);
+            accessBlock.addView(fileAccessText);
+            accessRow.addView(accessBlock, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            fileAccessButton = label("Grant", 13, ACCENT, true);
+            fileAccessButton.setPadding(dp(10), dp(6), 0, dp(6));
+            fileAccessButton.setOnClickListener(v -> openAllFilesAccessSettings());
+            accessRow.addView(fileAccessButton);
+        }
         LinearLayout userRow = row(dataPanel, false);
         textBlock(userRow, "User data", "Documents/Ra2Native (saves, settings, mods)");
 
@@ -1239,7 +1559,7 @@ public class LauncherActivity extends Activity {
         config.addView(systemTab);
 
         for (String[] c : CHOICES) {
-            LinearLayout into = ("camspeed".equals(c[0]) || "modmenu".equals(c[0]) || "displayview".equals(c[0])) ? displayTab : controlsTab;
+            LinearLayout into = ("camspeed".equals(c[0]) || "modmenu".equals(c[0]) || "displayview".equals(c[0]) || "scaling".equals(c[0])) ? displayTab : controlsTab;
             choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4], into);
         }
         for (String[] s : SWITCHES) {
@@ -1509,6 +1829,13 @@ public class LauncherActivity extends Activity {
             }
         }
         for (Map.Entry<String, Switch> e : checks.entrySet()) values.put(e.getKey(), e.getValue().isChecked() ? "on" : "off");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshDataStatus();
+        loadMods();
     }
 
     @Override

@@ -414,6 +414,27 @@ std::string read_in_place()
     while (!out.empty() && (out.back() == '\n' || out.back() == '\r')) out.pop_back();
     return out;
 }
+inline void write_in_place(std::string const &dir)
+{
+    std::string path = in_place_path();
+    size_t slash = path.rfind('/');
+    if (slash != std::string::npos) make_dirs(path.substr(0, slash));
+    std::string tmp = path + ".tmp";
+    FILE *f = fopen(tmp.c_str(), "w");
+    if (!f) return;
+    fprintf(f, "%s\n", dir.c_str());
+    fclose(f);
+    rename(tmp.c_str(), path.c_str());
+}
+
+// Strong definition in platform/android/host_android.cpp shows a real Android dialog.
+// Returns -1 when unavailable (non-Android), 0 to pick again, 1 to go back.
+extern "C" __attribute__((weak)) int ra2_android_show_import_error(const char *title, const char *message)
+{
+    (void)title;
+    (void)message;
+    return -1;
+}
 
 // The imported files are complete (for this game, or the given one): "" or why not.
 std::string imported_problem(std::string const &dir, ra2build::Game game = host_game())
@@ -440,8 +461,10 @@ std::string import_game_files(std::string source)
     // are moved into GameData and the copy is removed, whatever the import's outcome.
     std::string staged = support_dir() + "/ImportSource";
     bool own_copy = source == staged;
-    std::string error = gamefiles::import_game_files(source, support_dir(), game_data_dir(), kHostGame, kImportBothGames,
-                                                     hostos::exclude_from_backup, own_copy);
+    ra2build::Game active_game = host_game();
+    std::string resolved = gamefiles::resolve_game_subdir(source, active_game);
+    std::string error = gamefiles::import_game_files(resolved, support_dir(), game_data_dir(), active_game, kImportBothGames,
+                                                     hostos::exclude_from_backup, own_copy && resolved == source);
     if (own_copy) gamefiles::remove_tree(staged);
     return error;
 }
@@ -454,14 +477,29 @@ std::string import_game_files(std::string source)
 #define RA2_IMPORT_WHERE "for example on a Mac shared in Files or copied to On My iPhone"
 #define RA2_IMPORT_WHERE_TAIL "a Mac shared in Files or copied to On My iPhone"
 #endif
-struct ImportPick { bool done = false; std::string path, error; };
+struct ImportPick { bool done = false; bool used_in_place = false; std::string path, error; };
 void import_picked(void *user, const char *path)
 {
     ImportPick *p = (ImportPick *)user;
     // The picker's folder is readable only during this call: the copy runs here.
     if (path && *path) {
         p->path = path;
-        p->error = import_game_files(path);
+        std::string staged = support_dir() + "/ImportSource";
+        if (hostos::import_picks_directly() && p->path != staged) {
+            // Android returned a direct POSIX-readable path: validate and use in place (no 2 GB copy).
+            std::string candidate = gamefiles::resolve_game_subdir(p->path, host_game());
+            std::string check = imported_problem(candidate, host_game());
+            if (check.empty()) {
+                write_in_place(candidate);
+                p->path = candidate;
+                p->used_in_place = true;
+                p->error.clear();
+            } else {
+                p->error = check;
+            }
+        } else {
+            p->error = import_game_files(path);
+        }
     }
     p->done = true;
 }
@@ -477,11 +515,18 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
     // Prefer that existing selection before testing the optional imported copy.
     std::string in_place = read_in_place();
     if (!force && !in_place.empty()) {
-        std::string problem = imported_problem(in_place, host_game());
+        std::string resolved = gamefiles::resolve_game_subdir(in_place, host_game());
+        std::string problem = imported_problem(resolved, host_game());
         if (problem.empty()) {
+            if (resolved != in_place) {
+                write_in_place(resolved);
+                in_place = resolved;
+            }
             fprintf(stderr, "app: game folder in place %s\n", in_place.c_str());
             data_dir = in_place;
+            std::string found_exe = find_file(in_place, ra2build::exe_name(host_game()));
             game_exe = in_place + "/" + ra2build::exe_name(host_game());
+            if (!found_exe.empty()) game_exe = found_exe;
             return true;
         }
         fprintf(stderr, "app: the folder read in place is not usable (%s): %s\n", in_place.c_str(), problem.c_str());
@@ -542,12 +587,25 @@ bool setup_imported(void *native_window, bool force, std::string &data_dir, std:
             SDL_Event e;
             SDL_WaitEventTimeout(&e, 50);
         }
-        // Cancelled: the files imported before, when complete, are used; else ask again.
+        if (pick.used_in_place) {
+            fprintf(stderr, "app: game folder picked in place %s\n", pick.path.c_str());
+            data_dir = pick.path;
+            std::string found_exe = find_file(pick.path, ra2build::exe_name(host_game()));
+            game_exe = found_exe.empty() ? pick.path + "/" + ra2build::exe_name(host_game()) : found_exe;
+            return true;
+        }
+        // Cancelled: the files imported before, when complete, are used; on Android return cleanly to launcher.
         problem = pick.path.empty() || pick.error.empty() ? imported_problem(dir) : pick.error;
+        if (hostos::import_picks_directly() && !problem.empty()) {
+            if (pick.path.empty()) return false;
+            int choice = ra2_android_show_import_error(title(), problem.c_str());
+            if (choice != 0) return false;
+        }
         note = problem.empty() ? "" : "The import did not work: " + problem + ".\n\n";
     }
     data_dir = dir;
-    game_exe = dir + "/" + ra2build::exe_name(host_game());
+    std::string found_exe = find_file(dir, ra2build::exe_name(host_game()));
+    game_exe = found_exe.empty() ? dir + "/" + ra2build::exe_name(host_game()) : found_exe;
     return true;
 }
 

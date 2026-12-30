@@ -27,7 +27,7 @@ ExtendedWeaponsEntry *g_entries = NULL;
 int g_entry_count = 0;
 int g_entry_cap = 0;
 
-static const int kWpnHashSize = 1024;
+static const int kWpnHashSize = 4096;
 static const int kWpnHashMask = kWpnHashSize - 1;
 int g_wpn_hash[kWpnHashSize];  // 1-based index into g_entries, 0 = empty
 bool g_wpn_hash_overflow = false;

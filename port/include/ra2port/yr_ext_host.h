@@ -66,6 +66,8 @@ double yr_ext_warhead_versus(void const *warhead, int armor);
 /* Writes the cached versus multiplier (including Versus.<stock_armor>= overrides)
  * to *out and returns 1 when present, else 0. */
 int yr_ext_warhead_versus_cached(void const *warhead, int armor, double *out);
+/* Returns 1 if the warhead specifies AllowZeroDamage=yes, else 0. */
+int yr_ext_warhead_allow_zero_damage(void const *warhead);
 /* Optional explicit Ares Versus.<armor>.ForceFire/Retaliate/PassiveAcquire flag:
  * which is 0=ForceFire, 1=Retaliate, 2=PassiveAcquire. Returns -1 when unset. */
 int yr_ext_warhead_versus_flag(void const *warhead, int armor, int which);

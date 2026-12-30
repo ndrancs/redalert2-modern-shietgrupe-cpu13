@@ -436,6 +436,25 @@ void loading_progress(int percent, const char *stage)
     env->DeleteLocalRef(cls);
 }
 
+extern "C" int ra2_android_show_import_error(const char *title, const char *message)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jclass cls = nullptr;
+    jmethodID m = activity_method(env, &cls, "showImportError", "(Ljava/lang/String;Ljava/lang/String;)I");
+    if (!m) return -1;
+    jstring jtitle = env->NewStringUTF(title ? title : "Game Files");
+    jstring jmsg = env->NewStringUTF(message ? message : "");
+    jint result = env->CallStaticIntMethod(cls, m, jtitle, jmsg);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        result = 1;
+    }
+    if (jtitle) env->DeleteLocalRef(jtitle);
+    if (jmsg) env->DeleteLocalRef(jmsg);
+    env->DeleteLocalRef(cls);
+    return (int)result;
+}
+
 // SDL's lifecycle events are the report on Android.
 bool app_active() { return false; }
 bool background_task_begin(const char *) { return false; }

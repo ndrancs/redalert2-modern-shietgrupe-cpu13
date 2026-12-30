@@ -1781,6 +1781,11 @@ int YR_Ext_Weapon_OmniTurn(WeaponTypeClass const *weapon)
 	return weapon ? yr_ext_weapon_omni_turn(weapon) : 0;
 }
 
+int YR_Ext_Warhead_AllowZeroDamage(WarheadTypeClass const *warhead)
+{
+	return warhead ? yr_ext_warhead_allow_zero_damage(warhead) : 0;
+}
+
 // OmniFire.TurnToTarget (Phobos UnitClass_UpdateFiring_OmniFireTurnToTarget):
 // a turretless, non-spinning unit that can fire turns its body toward the
 // target. may_turn is (ok == FIRE_OK || ok == FIRE_REARM), decided in the unit

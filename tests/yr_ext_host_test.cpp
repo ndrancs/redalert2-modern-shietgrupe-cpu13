@@ -1502,6 +1502,13 @@ int main(int argc, char **argv)
         CHECK(yr_ext_warhead_versus_cached(&mod_wh, custom_idx, &got_custom) == 1);
         CHECK(std::fabs(got_custom - 1.75) < 1e-6);
 
+        // AllowZeroDamage=yes bridge check (Wave 50 / B37).
+        int zero_wh = 604;
+        put("ZEROWH", "AllowZeroDamage", "yes");
+        yr_ext_cache_warhead_ex(&zero_wh, "ZEROWH", base_verses, 11);
+        CHECK(yr_ext_warhead_allow_zero_damage(&zero_wh) == 1);
+        CHECK(yr_ext_warhead_allow_zero_damage(&mod_wh) == 0);
+
         yr_ext_source_release();
         CHECK(yr_ext_has_rules_source() == 0);
         sections = std::move(saved_sections);

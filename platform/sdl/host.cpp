@@ -182,8 +182,7 @@ bool upload_picture(const void *pixels, int width, int height, int pitch)
         // compared again, since the loops below stop only at a pixel that differs.
         memcpy(line.data(), row, (size_t)width * 2);
         row = line.data();
-        if (!memcmp(row, kept, (size_t)width * 2)) continue;
-        int a = 0, b = width - 1;
+    int a = 0, b = width - 1;
         while (a + 4 <= b) {
             uint64_t r64, k64;
             memcpy(&r64, row + a, 8);
@@ -191,7 +190,8 @@ bool upload_picture(const void *pixels, int width, int height, int pitch)
             if (r64 != k64) break;
             a += 4;
         }
-        while (row[a] == kept[a]) ++a;
+        while (a < width && row[a] == kept[a]) ++a;
+        if (a >= width) continue; // reverted while snapshotting
         while (b - 4 >= a) {
             uint64_t r64, k64;
             memcpy(&r64, row + b - 3, 8);
@@ -199,7 +199,7 @@ bool upload_picture(const void *pixels, int width, int height, int pitch)
             if (r64 != k64) break;
             b -= 4;
         }
-        while (row[b] == kept[b]) --b;
+        while (b > a && row[b] == kept[b]) --b;
         memcpy(kept + a, row + a, (size_t)(b - a + 1) * 2);
         if (y0 < 0) y0 = y;
         y1 = y;
@@ -1328,7 +1328,30 @@ void *create_window(const char *title, int width, int height)
         // A window the app made already (iOS: the import's; ra2_sdl_host_use_window) is the game's.
         if (window) SDL_SetWindowTitle(window, title);
         else window = SDL_CreateWindow(title, width, height, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
+#ifdef __ANDROID__
+        const char *forced_drv = getenv("RA2_NATIVE_RENDERER");
+        if (!forced_drv || !*forced_drv) forced_drv = getenv("SDL_RENDER_DRIVER");
+        if (window) {
+            if (forced_drv && *forced_drv) {
+                renderer = SDL_CreateRenderer(window, forced_drv);
+            } else {
+                // Prefer OpenGL ES 2 on Android so Mali-G52 / Vulkan 1.0-1.1 drivers never hit
+                // Vulkan swapchain/pipeline failures; fall back to SDL's default if unavailable.
+                renderer = SDL_CreateRenderer(window, "opengles2");
+                if (!renderer) {
+                    fprintf(stderr, "host: opengles2 renderer unavailable (%s), falling back to default\n",
+                            SDL_GetError());
+                    renderer = SDL_CreateRenderer(window, nullptr);
+                }
+            }
+            if (renderer)
+                fprintf(stderr, "host: renderer=%s\n", SDL_GetRendererName(renderer));
+            else
+                fprintf(stderr, "host: SDL_CreateRenderer failed: %s\n", SDL_GetError());
+        }
+#else
         renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+#endif
         if (renderer) {
             ra2_enhancements_start();     // the saved enhancement settings (off by default)
             hostos::loading_progress(15, "Starting game engine\xe2\x80\xa6");

@@ -136,6 +136,8 @@ struct TypeCombatData {
     AnimTypeClass const *destroy_anims[8];
     int destroy_anim_count;
     bool destroy_anim_random;
+    signed char can_passive_acquire; // -1 unset, 0 no, 1 yes
+    signed char can_retaliate;       // -1 unset, 0 no, 1 yes
 };
 
 static inline uint32_t ptr_hash(void const *p)
@@ -373,6 +375,8 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->has_empty_reload_amount = false;
     slot->empty_reload_amount = 1;
     slot->no_manual_fire = false;
+    slot->can_passive_acquire = -1;
+    slot->can_retaliate = -1;
     slot->chronoshift_allow = -1;
     slot->protected_driver = false;
     slot->vehicle_thief_allow = -1;
@@ -833,6 +837,21 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
             interesting = true;
         }
     }
+    int can_pa = -1;
+    if (yr_sec_has(sec_ptr, "CanPassiveAquire") || yr_sec_has(sec_ptr, "CanPassiveAcquire")) {
+        char const *k = yr_sec_has(sec_ptr, "CanPassiveAquire") ? "CanPassiveAquire" : "CanPassiveAcquire";
+        buf[0] = '\0';
+        ini.Get_String(sec, k, "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { can_pa = b; interesting = true; }
+    }
+    int can_ret = -1;
+    if (yr_sec_has(sec_ptr, "CanRetaliate")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "CanRetaliate", "", buf, sizeof(buf));
+        int b = yr_mod_combat::parse_optional_bool(buf);
+        if (b >= 0) { can_ret = b; interesting = true; }
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -896,6 +915,8 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         for (int da = 0; da < destroy_anim_count; ++da) slot->destroy_anims[da] = destroy_anims[da];
     }
     if (has_destroy_anim_random) { slot->destroy_anim_random = destroy_anim_random; }
+    if (can_pa >= 0) { slot->can_passive_acquire = (signed char)can_pa; }
+    if (can_ret >= 0) { slot->can_retaliate = (signed char)can_ret; }
 
     if (kind == 2 && yr_sec_has(sec_ptr, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -1881,6 +1902,20 @@ int Yr_Mod_Techno_No_Manual_Fire(TechnoTypeClass const *tt)
     if (!ra2port_mod_active() || !tt) return 0;
     TypeCombatData *tc = get_type_combat(tt, false);
     return (tc && tc->no_manual_fire) ? 1 : 0;
+}
+
+int Yr_Mod_Techno_Can_Passive_Acquire(TechnoTypeClass const *tt)
+{
+    if (!ra2port_mod_active() || !tt || g_type_combat_count == 0) return 1;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    return (tc && tc->can_passive_acquire == 0) ? 0 : 1;
+}
+
+int Yr_Mod_Techno_Can_Retaliate(TechnoTypeClass const *tt)
+{
+    if (!ra2port_mod_active() || !tt || g_type_combat_count == 0) return 1;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    return (tc && tc->can_retaliate == 0) ? 0 : 1;
 }
 
 void Yr_Mod_Combat_Clear_Temp_Cloak(void)

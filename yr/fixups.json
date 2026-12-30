@@ -4298,8 +4298,8 @@
     {
       "file": "src/techno.cpp",
       "old": "bool TechnoClass::CanAutoTargetObject(\n\tThreatType method, int mask, int range,\n\tTechnoClass const * object, int & value,\n\tint zone, Coord const & coord) const\n{\n\tbool engineer = Is_Renovator();",
-      "new": "bool TechnoClass::CanAutoTargetObject(\n\tThreatType method, int mask, int range,\n\tTechnoClass const * object, int & value,\n\tint zone, Coord const & coord) const\n{\n\tif (object == NULL) return(false);\n\tbool engineer = Is_Renovator();",
-      "why": "Wave 30: guard NULL object at entry of TechnoClass::CanAutoTargetObject before calling What_Weapon_Should_I_Use or reading EstimatedHealth."
+      "new": "bool TechnoClass::CanAutoTargetObject(\n\tThreatType method, int mask, int range,\n\tTechnoClass const * object, int & value,\n\tint zone, Coord const & coord) const\n{\n\tif (object == NULL) return(false);\n\t{ extern int Yr_Mod_Techno_Can_Passive_Acquire(TechnoTypeClass const *); if (!Yr_Mod_Techno_Can_Passive_Acquire(TClass)) return(false); }\n\tbool engineer = Is_Renovator();",
+      "why": "Wave 30/50: guard NULL object at entry of CanAutoTargetObject and honor Ares CanPassiveAquire=/CanPassiveAcquire=no."
     },
     {
       "file": "src/techno.cpp",
@@ -4762,6 +4762,18 @@
       "old": "swprintf(armor, L\"Armor: %s\", ArmorName[techtype->Armor]);",
       "new": "{ extern char const *YR_Ext_Armor_Name(int); swprintf(armor, L\"Armor: %s\", YR_Ext_Armor_Name((int)techtype->Armor)); }",
       "why": "Wave 49 (B36): bounds-safe ArmorName lookup in dropship preview for custom armor indices >= ARMOR_COUNT."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\tWeaponDataStruct const * wdata = Get_Class_Weapon_Data(which);\n\tWeaponTypeClass const * weapon = wdata->Weapon;",
+      "new": "\t{ extern int Yr_Mod_Techno_Can_Retaliate(TechnoTypeClass const *); if (!Yr_Mod_Techno_Can_Retaliate(TClass)) return(false); }\n\tWeaponDataStruct const * wdata = Get_Class_Weapon_Data(which);\n\tWeaponTypeClass const * weapon = wdata->Weapon;",
+      "why": "Wave 50 (B37): honor Ares [TechnoType] CanRetaliate=no in TechnoClass::Is_Allowed_To_Retaliate."
+    },
+    {
+      "file": "src/combat.cpp",
+      "old": "\tif (!strength || Scen->Special.IsInert || warhead == 0) {",
+      "new": "\textern int YR_Ext_Warhead_AllowZeroDamage(WarheadTypeClass const *);\n\tif ((!strength && !YR_Ext_Warhead_AllowZeroDamage(warhead)) || Scen->Special.IsInert || warhead == 0) {",
+      "why": "Wave 50 (B37): honor Phobos [Warhead] AllowZeroDamage=yes in Explosion_Damage so 0-damage debuff/AttachEffect/EMP warheads detonate."
     }
   ]
 }

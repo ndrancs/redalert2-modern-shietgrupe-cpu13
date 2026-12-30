@@ -1231,7 +1231,15 @@ int main(int argc, char **argv)
     }
 #endif
     SDL_Window *window = SDL_CreateWindow("RA2", 800, 600, SDL_WINDOW_HIGH_PIXEL_DENSITY);
-    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+    SDL_Renderer *renderer = nullptr;
+#ifdef __ANDROID__
+    if (window) {
+        renderer = SDL_CreateRenderer(window, "opengles2");
+        if (!renderer) renderer = SDL_CreateRenderer(window, nullptr);
+    }
+#else
+    renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+#endif
     if (!renderer) {
         fprintf(stderr, "window: %s\n", SDL_GetError());
         SDL_Quit();

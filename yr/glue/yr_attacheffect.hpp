@@ -169,6 +169,7 @@ struct AttachEffectType {
     bool unkillable = false;              // Unkillable: the techno cannot die while attached
     bool cloakable = false;               // Cloakable
     bool force_decloak = false;           // ForceDecloak
+    int ares_delay = 0;                   // Ares AttachEffect.Delay (0 = none, <0 = once, >0 = cooldown frames)
     unsigned char expire_weapon_trigger_on = ExpireWeaponCondition_Expire;
 };
 
@@ -495,6 +496,7 @@ inline bool read_ares_inline_attach_effect(IniSource const &ini, std::string con
     bool cumulative = parse_bool(ini.read(section, "AttachEffect.Cumulative"), false);
     bool cloakable = parse_bool(ini.read(section, "AttachEffect.Cloakable"), false);
     bool force_decloak = parse_bool(ini.read(section, "AttachEffect.ForceDecloak"), false);
+    int delay = parse_int(ini.read(section, "AttachEffect.Delay"), 0);
 
     bool has_effect = !anim.empty() || fp != 1.0 || arm != 1.0 || spd != 1.0 || rof != 1.0 ||
                       cloakable || force_decloak;
@@ -513,6 +515,7 @@ inline bool read_ares_inline_attach_effect(IniSource const &ini, std::string con
     }
     out.cloakable = cloakable;
     out.force_decloak = force_decloak;
+    out.ares_delay = delay;
     return true;
 }
 
