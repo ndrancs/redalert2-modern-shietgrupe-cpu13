@@ -534,6 +534,11 @@ void test_scenario_settings(Tree const &t)
     write_file(t.mod + "/absent.ini", "[MultiplayerDialogSettings]\nAlliesAllowed=no\n");
     ra2port::set_game_mode_choice("Naval", "teams=1");
     CHECK(merge().find("AlliesAllowed=no") != std::string::npos);
+    write_file(t.mod + "/SpawnMap.INI", "bundled client map");
+    CHECK(merge().find("NavalTest=yes") != std::string::npos);
+    CHECK(read_file(t.mod + "/SpawnMap.INI") == "bundled client map");
+    CHECK(read_file(t.write + "/ra2spawn.ini").find("NavalTest=yes") != std::string::npos);
+    CHECK(!ra2port_scenario_overlay("RA2SPAWN.INI", data, sizeof(data) - 1, 1));
     ra2port::set_game_mode_choice("", "");
 }
 

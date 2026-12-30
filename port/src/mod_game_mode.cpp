@@ -419,7 +419,9 @@ void take_forced(const Ini &maps, const std::string &section, std::map<std::stri
     for (const auto &kv : s->keys) states[lower(kv.first)] = kv.second;
 }
 
-std::string out_name = "spawnmap.ini";
+// Keep the returned filename stable until the next launch. A bundled client
+// may leave its own spawnmap.ini in the mod, above the write overlay.
+const char *const generated_maps[] = {"spawnmap.ini", "ra2spawn.ini", "ra2spawn2.ini"};
 
 // The mod's own settings (mod.ini [Game Modes]) and its client's files: the maps list and the lobby's options.
 struct ModFiles {
@@ -506,7 +508,8 @@ extern "C" const char *ra2port_game_mode_summary(void)
 extern "C" const char *ra2port_scenario_overlay(const char *name, const char *data, int size, int skirmish)
 {
     if (!name || !data || size <= 0 || !ra2port::mod_dir()) return nullptr;
-    if (!strcasecmp(base_of(map_key(name)).c_str(), "spawnmap")) return nullptr;   // already merged
+    for (const char *generated : generated_maps)
+        if (!strcasecmp(name, generated)) return nullptr;   // already merged
     ModFiles mf;
     mf.load(ra2port::mod_dir());
     const Ini &mod = mf.mod, &maps = mf.maps, &options = mf.options;
@@ -628,17 +631,24 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
             break;
         }
 
-    char host[4096];
-    ra2port::host_path_write(out_name.c_str(), host, sizeof host);
-    FILE *f = fopen(host, "wb");
-    if (!f) { fprintf(stderr, "%s: cannot write %s\n", log_tag, host); return nullptr; }
-    std::string text = map.text();
-    fwrite(text.data(), 1, text.size(), f);
-    fclose(f);
-    char back[4096];
-    ra2port::host_path(out_name.c_str(), back, sizeof back);
-    if (strcmp(back, host) != 0) {
-        fprintf(stderr, "%s: %s is read from %s, not the merged %s: map read as it is\n", log_tag, out_name.c_str(), back, host);
+    char host[4096], back[4096];
+    const char *out_name = nullptr;
+    const std::string text = map.text();
+    for (const char *candidate : generated_maps) {
+        if (!mod_file(candidate).empty()) continue;
+        ra2port::host_path_write(candidate, host, sizeof host);
+        FILE *f = fopen(host, "wb");
+        if (!f) continue;
+        size_t written = fwrite(text.data(), 1, text.size(), f);
+        if (fclose(f) != 0 || written != text.size()) continue;
+        ra2port::host_path(candidate, back, sizeof back);
+        if (!strcmp(back, host)) {
+            out_name = candidate;
+            break;
+        }
+    }
+    if (!out_name) {
+        fprintf(stderr, "%s: no readable destination for merged map, keeping original\n", log_tag);
         return nullptr;
     }
     std::string files;
@@ -649,7 +659,7 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
             skirmish ? "skirmish" : "multiplayer", map_section.empty() ? "" : ", ", map_section.c_str(), mode.c_str(),
             files.c_str(), m.keys_set, host);
     if (!opts.empty()) fprintf(stderr, "%s: options: %s\n", log_tag, opts.c_str());
-    return out_name.c_str();
+    return out_name;
 }
 
 // The running mod's client maps (lane C16): the maps list's [MultiMaps] (MPMapsPath= of ClientDefinitions.ini,
