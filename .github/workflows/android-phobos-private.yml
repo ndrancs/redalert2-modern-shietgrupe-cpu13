@@ -190,9 +190,11 @@ jobs:
           zipalign=$(ls "$ANDROID_HOME"/build-tools/*/zipalign | tail -1)
           "$zipalign" -c -P 16 4 "$apk"
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
-          signer=$($apksigner verify --print-certs "$apk" \
-            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 \
-            | tr -d ':' | tr 'A-F' 'a-f')
+          cert_output=$($apksigner verify --print-certs "$apk" 2>&1)
+          printf '%s\n' "$cert_output"
+          signer=$(printf '%s\n' "$cert_output" \
+            | grep -Eio '[0-9a-f]{64}' | head -1 | tr 'A-F' 'a-f')
+          test -n "$signer"
           test "$signer" = "$EXPECTED_SIGNER_SHA256"
           echo "SIGNER_SHA256=$signer" >> "$GITHUB_ENV"
           echo "APK_SHA256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
