@@ -161,7 +161,7 @@ jobs:
         env:
           ENGINE_SHA: ${{ inputs.engine_sha }}
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           apk=engine/android/app/build/outputs/apk/debug/app-debug.apk
           test -n "$apk"
           echo "APK_PATH=$apk" >> "$GITHUB_ENV"
