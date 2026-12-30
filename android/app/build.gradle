@@ -116,7 +116,6 @@ android {
         // APK Ares.
         aresDebug {
             initWith debug
-            applicationIdSuffix '.ares'
             manifestPlaceholders = [appLabel: 'RA2 Native Ares']
         }
     }
