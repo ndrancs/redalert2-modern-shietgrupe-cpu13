@@ -191,6 +191,7 @@ void yr_ext_techno_init(void *techno, void const *type_key, char const *type_nam
 /* One update. type_key lets the host notice an in-place type conversion (Ares's
  * Convert.Water/Land, a Phobos transformation): the old type's own effects and
  * shield are replaced by the new type's once, before the tick (PLANTOMODS M1). */
+int yr_ext_techno_has_effects(void *techno);
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name);
 /* DiscardOn=: evaluates the attached effects against a snapshot of the techno
  * state and drops the ones whose condition matched. Returns how many went.
@@ -503,6 +504,7 @@ int yr_ext_prerequisite_stolen_techs(void const *type_key, void const *house_key
  * engine's 0..31 country indices. Returns 1 allowed, 0 denied, and -1 for
  * malformed configured input (the caller must mask unsupported input). */
 typedef int (*yr_ext_factory_owner_resolve_fn)(void *context, char const *country);
+int yr_ext_factory_owners_configured(void const *type_key);
 int yr_ext_factory_owners_allowed(void const *type_key, int const *live_origins,
                                   int origin_count, unsigned int permanent_plan_mask,
                                   int is_building, int is_ai,

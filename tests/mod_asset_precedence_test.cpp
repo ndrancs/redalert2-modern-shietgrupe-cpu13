@@ -6,7 +6,7 @@
 // resolver, not a copy of it:
 //
 //   g++ -std=c++17 -Wall -Wextra -I port/include -I port/src
-//       tests/mod_asset_precedence_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp port/src/mix_reader.cpp
+//       tests/mod_asset_precedence_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp port/src/mix_reader.cpp port/src/mod_game_mode.cpp
 //       -o /tmp/mod_asset_precedence_test
 //   /tmp/mod_asset_precedence_test
 //
@@ -17,6 +17,7 @@
 // internal ordering remains an engine-runtime check.
 #include "os.hpp"
 #include "ra2port/map_catalog.hpp"
+#include "ra2port/game_modes.hpp"
 #include "ra2port/mix_reader.hpp"
 #include "ra2port/win32_port.hpp"
 
@@ -509,6 +510,33 @@ void test_source_preferences()
     ra2port::set_mod_sources(std::vector<std::pair<std::string, std::string>>{});
 }
 
+extern "C" const char *ra2port_scenario_overlay(const char *, const char *, int, int);
+
+void test_scenario_settings(Tree const &t)
+{
+    write_file(t.mod + "/mod.ini", "[Game Modes]\nGameOptionsIni=client.ini\nMapsIni=list.ini\nCodeDir=maps\n");
+    write_file(t.mod + "/list.ini", "[MultiMaps]\n0=maps/b\n[maps/b]\nGameModes=Naval\n[Naval]\nCustomIniPath=maps/sea.ini\n");
+    write_file(t.mod + "/maps/sea.ini", "[General]\nNavalTest=yes\n");
+    write_file(t.mod + "/client.ini", "[SkirmishLobby]\nCheckBoxes=teams\n[teams]\n"
+               "CustomIniPath=absent.ini\nSpawnIniOption=AlliesAllowed\nChecked=true\n");
+    const char data[] = "[Basic]\nName=test\n";
+    auto merge = [&]() {
+        const char *out = ra2port_scenario_overlay("maps/b.map", data, sizeof(data) - 1, 1);
+        CHECK(out != nullptr);
+        return out ? read_file(host(out)) : std::string();
+    };
+    ra2port::set_game_mode_choice("All Maps", "");
+    std::string result = merge();
+    CHECK(result.find("NavalTest=yes") != std::string::npos);
+    CHECK(result.find("AlliesAllowed=yes") != std::string::npos);
+    ra2port::set_game_mode_choice("Naval", "teams=0");
+    CHECK(merge().find("AlliesAllowed=no") != std::string::npos);
+    write_file(t.mod + "/absent.ini", "[MultiplayerDialogSettings]\nAlliesAllowed=no\n");
+    ra2port::set_game_mode_choice("Naval", "teams=1");
+    CHECK(merge().find("AlliesAllowed=no") != std::string::npos);
+    ra2port::set_game_mode_choice("", "");
+}
+
 int main()
 {
     Tree t;
@@ -525,6 +553,7 @@ int main()
     test_write_overlay(t);
     test_renames(t);
     test_source_preferences();
+    test_scenario_settings(t);
     remove_tree(t.root);
     if (failures) {
         std::fprintf(stderr, "mod asset precedence: %d check(s) failed\n", failures);

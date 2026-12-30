@@ -21,7 +21,7 @@ public:
     Value *find(Key key)
     {
         if (slots_.empty()) return nullptr;
-        for (size_t at = probe(key);; at = (at + 1) % slots_.size()) {
+        for (size_t at = probe(key);; at = (at + 1) & (slots_.size() - 1)) {
             Slot &slot = slots_[at];
             if (slot.state == State::empty) return nullptr;
             if (slot.state == State::used && slot.key == key) return &slot.value;
@@ -30,24 +30,37 @@ public:
     // The value of the key, made first if absent.
     Value &find_or_make(Key key)
     {
-        if (slots_.empty() || (used_ + 1) * 4 >= slots_.size() * 3) grow();
-        for (size_t at = probe(key);; at = (at + 1) % slots_.size()) {
+        // Count tombstones too. Otherwise a long battle can consume the last
+        // empty slot, and an unsuccessful lookup will never terminate.
+        if ((used_ + gone_ + 1) * 4 >= slots_.size() * 3) {
+            if (Value *current = find(key)) return *current;
+            rehash();
+        }
+        Slot *vacant = nullptr;
+        for (size_t at = probe(key);; at = (at + 1) & (slots_.size() - 1)) {
             Slot &slot = slots_[at];
-            if (slot.state != State::used) {
-                slot.state = State::used;
-                slot.key = key;
-                slot.value = Value();
-                ++used_;
-                return slot.value;
+            if (slot.state == State::used) {
+                if (slot.key == key) return slot.value;
+                continue;
             }
-            if (slot.key == key) return slot.value;
+            if (slot.state == State::gone) {
+                if (!vacant) vacant = &slot;
+                continue;  // An existing entry can be farther along the chain.
+            }
+            Slot &target = vacant ? *vacant : slot;
+            if (vacant) --gone_;
+            target.state = State::used;
+            target.key = key;
+            target.value = Value();
+            ++used_;
+            return target.value;
         }
     }
     // Erases the key; the slot becomes a tombstone that keeps the chain probeable.
     bool erase(Key key)
     {
         if (slots_.empty()) return false;
-        for (size_t at = probe(key);; at = (at + 1) % slots_.size()) {
+        for (size_t at = probe(key);; at = (at + 1) & (slots_.size() - 1)) {
             Slot &slot = slots_[at];
             if (slot.state == State::empty) return false;
             if (slot.state == State::used && slot.key == key) {
@@ -91,16 +104,18 @@ private:
         h ^= h >> 33;
         return h;
     }
-    void grow()
+    void rehash()
     {
         std::vector<Slot> old;
         old.swap(slots_);
-        size_t capacity = old.empty() ? 64 : old.size() * 2;
+        size_t capacity = old.empty() ? 64 : old.size();
+        // Reuse the capacity when dead entries caused the high load.
+        if ((used_ + 1) * 2 >= capacity) capacity *= 2;
         slots_.resize(capacity);
         used_ = gone_ = 0;
         for (Slot &slot : old)
             if (slot.state == State::used) {
-                for (size_t at = probe(slot.key);; at = (at + 1) % slots_.size()) {
+                for (size_t at = probe(slot.key);; at = (at + 1) & (slots_.size() - 1)) {
                     Slot &target = slots_[at];
                     if (target.state != State::used) {
                         target.state = State::used;

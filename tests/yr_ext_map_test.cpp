@@ -48,6 +48,20 @@ int main()
     map.find_or_make(&b).value = 30;
     CHECK(map.find(&b)->value == 30);
     CHECK(map.size() == 2);
+    // Repeated removal and reinsertion must not split colliding entries.
+    // Use real addresses and rotate the live set across many table capacities.
+    ExtMap<Techno *, int> active;
+    std::vector<Techno> army(8192);
+    for (int i = 0; i < 8192; ++i) {
+        if (i >= 32) CHECK(active.erase(&army[i - 32]));
+        active.find_or_make(&army[i]) = i + 1;
+        if (i >= 32) {
+            CHECK(!active.find(&army[i - 32]));
+            for (int j = i - 31; j <= i; ++j)
+                CHECK(active.find_or_make(&army[j]) == j + 1);
+            CHECK(active.size() == 32);
+        }
+    }
     // Growth keeps every entry (the heap objects are freed at the end).
     std::map<void *, int> expected;
     std::vector<Techno *> heap;

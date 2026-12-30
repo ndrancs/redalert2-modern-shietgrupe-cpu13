@@ -875,6 +875,7 @@ static int YR_Ext_Factory_Owner_Resolve(void *, char const *name)
 int YR_Ext_House_Factory_Owners(HouseClass const *house, TechnoTypeClass const *type)
 {
 	if (!house || !type) return -1;
+	if (!yr_ext_factory_owners_configured(type)) return 1;
 	int origins[256];
 	int count = 0;
 	unsigned int plans = yr_ext_house_factory_plan_mask(house);
@@ -994,7 +995,7 @@ void YR_Ext_Techno_AI(TechnoClass *techno)
 	// DiscardOn=: the engine state the model needs, read here. Only what the
 	// pinned subset really has is passed; health ratio, target range, harvesting
 	// and the infantry sequence stay deferred (docs/subsystems/wave2-techno.md).
-	{
+	if (yr_ext_techno_has_effects(techno)) {
 		CellClass *cell = techno->Get_Cell_Ptr();
 		FootClass *foot = techno->Is_Foot() ? static_cast<FootClass *>(techno) : NULL;
 		int moving = (foot && foot->Locomotion && foot->Locomotion->Is_Really_Moving_Now()) ? 1 : 0;
@@ -1006,6 +1007,7 @@ void YR_Ext_Techno_AI(TechnoClass *techno)
 		                      techno->Fetch_RTTI() == RTTI_INFANTRY ? 1 : 0, "", 0, 0);
 	}
 	drain_pending_anims();
+	if (!yr_ext_techno_trails_count(techno)) return;
 	Coord here = techno->Center_Coord();
 	yr_ext_techno_trails_update(techno, here.X, here.Y, here.Z);
 }

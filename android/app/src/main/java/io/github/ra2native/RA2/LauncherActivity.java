@@ -1755,7 +1755,7 @@ public class LauncherActivity extends Activity {
     private void choice(String key, String label, String[] values, String[] names, String help, LinearLayout parent) {
         LinearLayout row = row(parent, parent.getChildCount() == 0);
         textBlock(row, label, help);
-        Spinner spinner = new Spinner(this);
+        Spinner spinner = new Spinner(this, Spinner.MODE_DROPDOWN);
         ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {

@@ -520,6 +520,10 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
     if (env && *env) mode = env;
     else if (!chosen_mode.empty()) mode = chosen_mode;
     if (!strcasecmp(mode.c_str(), "none")) return nullptr;
+    // Older shells can pass a display filter as a game mode. Respect a
+    // mod's own definition if it explicitly supplies a section of that name.
+    if ((lower(mode) == "all maps" || lower(mode) == "custom maps") && !maps.find(mode))
+        mode.clear();
     bool mode_asked = !mode.empty() || !mod.get(G, "Default").empty();
     if (mode.empty()) mode = mod.get(G, "Default");
     if (mode.empty() && maps.find("GameModes") && !maps.find("GameModes")->keys.empty()) mode = trim(maps.find("GameModes")->keys[0].second);
@@ -552,13 +556,18 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
 
     Ini map;
     map.parse(data, (size_t)size);
-    Merger m{map, mode, code_dir};
+    Merger m{map, mode, code_dir, {}};
 
     // 1, 2: the mode's code and the global code.
     std::string extra = mod.get(G, "Code");
     if (!mode.empty() && (client || extra.empty())) {
-        std::string file = maps.get(mode, "MapCodeININame", mode + ".ini");
-        m.apply(join_path(code_dir, file), client);
+        // CnCNet clients use either a root-relative CustomIniPath or a
+        // MapCodeININame relative to CodeDir. The mode label need not be a file.
+        std::string custom = maps.get(mode, "CustomIniPath");
+        if (custom.empty() || !m.apply(custom, false)) {
+            std::string file = maps.get(mode, "MapCodeININame", mode + ".ini");
+            m.apply(join_path(code_dir, file), client);
+        }
     }
     if (client) {
         m.apply(join_path(code_dir, "GlobalCode.ini"), false);
@@ -582,9 +591,18 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
         if (!map_section.empty()) take_forced(maps, maps.get(map_section, "ForcedOptions"), states);
         for (const std::string &b : boxes) {
             std::string path = options.get(b, "CustomIniPath");
-            if (path.empty()) continue;
-            bool checked = truthy(states[lower(b)]);
-            if (checked == truthy(options.get(b, "Reversed"))) continue;
+            bool enabled = truthy(states[lower(b)]) != truthy(options.get(b, "Reversed"));
+            // CnCNet options may specify a spawn setting alongside an optional
+            // map patch. Use the engine setting if the mod ships no patch.
+            if (lower(options.get(b, "SpawnIniOption")) == "alliesallowed" &&
+                (path.empty() || mod_file(path).empty())) {
+                map.add("MultiplayerDialogSettings").set("AlliesAllowed", enabled ? "yes" : "no");
+                ++m.keys_set;
+                m.applied.push_back("SpawnIniOption=AlliesAllowed");
+                chosen.push_back(b + (enabled ? "=1" : "=0"));
+                continue;
+            }
+            if (path.empty() || !enabled) continue;
             if (m.apply(path)) chosen.push_back(b);
         }
         for (const std::string &d : drops) {

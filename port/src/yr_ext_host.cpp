@@ -483,6 +483,14 @@ std::map<void *, std::map<std::string, std::string, CaseInsensitiveLess>> &ini_v
     return all;
 }
 
+// Only types with a factory origin policy need a walk over house buildings.
+// Keep the two presence bits in sync with the raw INI, including empty keys.
+std::unordered_map<void const *, unsigned> &factory_owner_keys()
+{
+    static std::unordered_map<void const *, unsigned> keys;
+    return keys;
+}
+
 struct CachedBuildLimitGroup {
     yr_ext::BuildLimitGroupRule rule;
     bool content_if_any = false;
@@ -692,6 +700,7 @@ void ext_reset()
     building_factory_origins().clear();
     house_factory_plans().clear();
     ini_values().clear();
+    factory_owner_keys().clear();
     build_limit_groups().clear();
     cached_type_names().clear();
     build_limit_upgrade_targets().clear();
@@ -751,6 +760,7 @@ void yr_ext_load_rules(yr_ext_read_fn read, yr_ext_entries_fn entries,
     unit_load_rate().clear();
     house_parallel().clear();
     ini_values().clear();
+    factory_owner_keys().clear();
     build_limit_groups().clear();
     cached_type_names().clear();
     build_limit_upgrade_targets().clear();
@@ -1107,6 +1117,9 @@ void sync_anim_effects(void *techno)
     if (yr_ext::AttachEffectList *list = techno_effects().find(techno)) {
         for (std::string const &name : yr_ext::effect_animations(*list)) present[name] = 1;
     }
+    // Avoid allocating and immediately freeing an empty tree node for every
+    // unrelated unit each tick while any unit has an active effect.
+    if (present.empty() && !anim_effects().count(techno)) return;
     std::map<std::string, void *> &tracked = anim_effects()[techno];
     for (auto it = tracked.begin(); it != tracked.end();) {
         if (present.find(it->first) == present.end()) {
@@ -1165,6 +1178,11 @@ int yr_ext_techno_discard_on_entry(void *techno)
     if (list->count() == 0) techno_effects().erase(techno);
     if (removed > 0) sync_anim_effects(techno);
     return removed;
+}
+
+int yr_ext_techno_has_effects(void *techno)
+{
+    return ext_enabled() && techno && !techno_effects().empty() && techno_effects().find(techno);
 }
 
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
@@ -2667,6 +2685,20 @@ void yr_ext_house_factory_destroyed(void *factory)
 void yr_ext_ini_store(void *type_key, char const *key, char const *value)
 {
     if (!ext_enabled() || !type_key || !key) return;
+    if (*key == 'F' || *key == 'f') {
+        CaseInsensitiveLess less;
+        std::string name(key);
+        auto same = [&](std::string const &s) { return !less(name, s) && !less(s, name); };
+        unsigned bit = same("FactoryOwners") ? 1u : same("FactoryOwners.Forbidden") ? 2u : 0u;
+        if (bit) {
+            auto &keys = factory_owner_keys();
+            if (value) keys[type_key] |= bit;
+            else if (auto it = keys.find(type_key); it != keys.end()) {
+                it->second &= ~bit;
+                if (!it->second) keys.erase(it);
+            }
+        }
+    }
     if (value) {
         ini_values()[type_key][key] = value;
         return;
@@ -2799,6 +2831,11 @@ int yr_ext_prerequisite_stolen_techs(void const *type_key, void const *house_key
     }
     if (!decision.configured) return 0;
     return decision.satisfied ? 1 : -1;
+}
+
+int yr_ext_factory_owners_configured(void const *type_key)
+{
+    return ext_enabled() && factory_owner_keys().count(type_key) != 0;
 }
 
 int yr_ext_factory_owners_allowed(void const *type_key, int const *live_origins,

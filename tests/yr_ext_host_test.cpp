@@ -61,7 +61,12 @@ void test_factory_owners_bridge()
 {
     int type = 86;
     int origins[] = {1};
-    yr_ext_ini_store(&type, "FactoryOwners", "Americans");
+    CHECK(!yr_ext_factory_owners_configured(&type));
+    yr_ext_ini_store(&type, "factoryOWNERS", "Americans");
+    CHECK(yr_ext_factory_owners_configured(&type));
+    yr_ext_ini_store(&type, "FactoryOwners.Forbidden", "");
+    yr_ext_ini_store(&type, "FactoryOwners.Forbidden", nullptr);
+    CHECK(yr_ext_factory_owners_configured(&type));
     CHECK(yr_ext_factory_owners_allowed(&type, origins, 1, 0, 0, 0,
                                         factory_owner_resolve, nullptr) == 0);
     origins[0] = 0;
@@ -81,6 +86,7 @@ void test_factory_owners_bridge()
                                         factory_owner_resolve, nullptr) == -1);
     yr_ext_ini_store(&type, "FactoryOwners.Forbidden", nullptr);
 
+    CHECK(!yr_ext_factory_owners_configured(&type));
     int building = 87, building_type = 88, captured_house = 89;
     CHECK(yr_ext_building_factory_owner_register(&building, 0) == 0);
     CHECK(yr_ext_building_factory_owner_register(&building, 1) == 0); // capture never rewrites origin
@@ -996,8 +1002,10 @@ int main(int argc, char **argv)
     {
         void *walker = (void *)86;
         yr_ext_techno_init(walker, &discard_type_key, "DISC");
+        CHECK(yr_ext_techno_has_effects(walker));
         CHECK(yr_ext_techno_discard(walker, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.0, "", "", 1, 0, "", 0, 0) == 0);
         CHECK(yr_ext_techno_discard(walker, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1.0, "", "", 1, 0, "", 0, 0) == 1);
+        CHECK(!yr_ext_techno_has_effects(walker));
         yr_ext_techno_destroy(walker);
     }
 
