@@ -2,8 +2,8 @@
 # One PLAN1 U6 benchmark run on the Android device: the manifest, the launch, the
 # log, the summary. The phone must be free and the game data installed.
 #
-#   .\bench\run.ps1 -Scene skirmish-idle -Game yr
-#   .\bench\run.ps1 -Scene skirmish-pinch -Game yr -Seconds 300 -Install -Apk ..\app-debug.apk -Tag after
+#   .\bench\run.ps1 -Scene yr-skirmish-idle -Game yr
+#   .\bench\run.ps1 -Scene yr-skirmish-pinch -Game yr -Seconds 300 -Install -Apk ..\app-debug.apk -Tag after
 #
 # The scene's env goes into the ra2_env extra (RA2_NATIVE_* only); the input script
 # is pushed to Documents/Ra2Native/bench. The settings file is backed up and put
@@ -90,13 +90,18 @@ try {
     # The measured window and the warm-up (host.cpp's bench markers): the runner waits for
     # the marker lines in the log, never for the process (the TA recipe).
     $warmup = if ($null -ne $sceneDef.warmup) { [int]$sceneDef.warmup } else { 0 }
-    $envPairs += "RA2_NATIVE_BENCH_SECONDS=$Seconds"
-    $envPairs += "RA2_NATIVE_BENCH_WARMUP=$warmup"
+    $selfTimed = $Scene -like '*-zoomcheck'
+    if (-not $selfTimed) {
+        $envPairs += "RA2_NATIVE_BENCH_SECONDS=$Seconds"
+        $envPairs += "RA2_NATIVE_BENCH_WARMUP=$warmup"
+    }
+    if ($Scene -eq 'menu-idle') { $envPairs += 'RA2_NATIVE_BENCH_MENU=1' }
     $ra2Env = $envPairs -join '|'
 
     # ---- launch and measure ---------------------------------------------------------
-    Adb logcat -c
+    $logPath = "/sdcard/Android/data/io.github.ra2native.RA2/files/Logs/ra2-native.log"
     Adb shell am force-stop io.github.ra2native.RA2
+    $previous = (Adb shell "head -1 $logPath") -join ''
     # Single quotes around the value: adb's shell quoting keeps them, while it breaks a
     # double-quoted value at '|' (verified on the device: only the first entry arrived).
     $startArgs = "am start -n io.github.ra2native.RA2/.RA2Activity --es ra2_env '$ra2Env' -f 0x10000000"
@@ -116,7 +121,12 @@ try {
         if (-not $appPid.Trim()) { break }
         $elapsed = ((Get-Date) - $started).TotalSeconds
         # The markers bound the measured window; the process is stopped after DONE.
-        $tail = (Adb shell "tail -n 300 /storage/emulated/0/Documents/Ra2Native/Logs/ra2-native.log") -join "`n"
+        if (((Adb shell "head -1 $logPath") -join '') -eq $previous) {
+            Start-Sleep -Seconds 2
+            continue
+        }
+        $tail = (Adb shell "tail -n 300 $logPath") -join "`n"
+        if ($tail -match 'bench: INVALID') { Adb shell am force-stop io.github.ra2native.RA2; break }
         if ($tail -match 'bench: STARTED') { $benchStarted = $true }
         if ($tail -match 'bench: DONE') { $benchDone = $true; Adb shell am force-stop io.github.ra2native.RA2; break }
         if (((Get-Date) - $lastSample).TotalSeconds -ge 5) {
@@ -137,7 +147,8 @@ try {
 
     # ---- the log and the summary ------------------------------------------------------
     $log = Join-Path $OutDir 'ra2-native.log'
-    cmd /c "adb exec-out cat /storage/emulated/0/Documents/Ra2Native/Logs/ra2-native.log > `"$log`""
+    cmd /c "adb exec-out cat $logPath > `"$log`""
+    if (((Adb shell "head -1 $logPath") -join '') -eq $previous) { throw 'No new game log' }
     $manifest = [ordered]@{
         scene = $Scene; tag = $Tag; started = $started.ToString('o'); measured_seconds = [math]::Round($measured, 1)
         bench_started = $benchStarted; bench_done = $benchDone; warmup_seconds = $warmup
@@ -151,8 +162,9 @@ try {
         battery_before = ((Adb shell dumpsys battery | Select-String -Pattern 'level|temperature') -join ' ').Trim()
     }
     $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutDir 'manifest.json')
-    if (-not $benchDone) { Write-Output 'benchmark: no bench: DONE marker: the run is not measured' }
+    if (-not $benchDone -and -not $selfTimed) { throw 'Missing benchmark completion marker' }
     python (Join-Path $bench 'analyze.py') --log $log --scene $Scene --warmup $warmup --json (Join-Path $OutDir 'summary.json') | Tee-Object -FilePath (Join-Path $OutDir 'summary.txt')
+    if ($LASTEXITCODE -ne 0) { throw 'Log analysis failed' }
     Write-Output "manifest: $(Join-Path $OutDir 'manifest.json')"
 } finally {
     # Only the lines this runner changed: the whole file is put back from the backup.

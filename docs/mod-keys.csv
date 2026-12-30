@@ -1,0 +1,68 @@
+family,key,status,scope,evidence
+Ares,Prerequisite.Lists,supported,Alternative prerequisite sets,yr_ext_host
+Ares,Prerequisite.List*,supported,Numbered sets including empty List0,yr_ext_host
+Ares,Prerequisite.Negative,supported,Block when a listed prerequisite is owned,yr_ext_host
+Ares,Prerequisite.StolenTechs,supported,Per-house stolen tech indices,yr_ext_host
+Ares,SpyEffect.StolenTechIndex,supported,Grant stolen index on infiltration,yr_ext_host
+Ares,FactoryOwners,supported,Production origin allow list,yr_ext_host
+Ares,FactoryOwners.Forbidden,supported,Production origin deny list,yr_ext_host
+Ares,FactoryOwners.Permanent,supported,Captured factory plan persistence within a match,yr_ext_host
+Ares,FactoryOwners.HasAllPlans,partial,Building and installed upgrade path,yr/glue/yr_ext_engine.cpp
+Ares,GenericPrerequisites,partial,Group names and building lookup,yr/glue/yr_mod_prereq.cpp
+Ares,ArmorTypes,supported,Custom armor registry with inherited modifiers,yr_warhead
+Ares,Versus.*,supported,Numeric damage modifiers by armor name,yr_warhead
+Ares,AttachEffect.Duration,supported,Inline effect lifetime,yr_ext_host
+Ares,AttachEffect.SpeedMultiplier,supported,Inline movement speed,yr_ext_host
+Ares,AttachEffect.ArmorMultiplier,supported,Inverse incoming damage,yr_ext_host
+Ares,AttachEffect.FirepowerMultiplier,supported,Outgoing damage,yr_ext_host
+Ares,AttachEffect.ROFMultiplier,supported,Reload interval,yr_ext_host
+Ares,AttachEffect.Cumulative,supported,Repeated warhead applications,yr_ext_host
+Ares,AttachEffect.Delay,partial,Inline delay parsing and cooldown logic,yr/glue/yr_attacheffect.hpp
+Phobos,AttachEffect.AttachTypes,supported,Named effects take precedence over inline effects,yr_ext_host
+Phobos,AttachEffect.RemoveTypes,supported,Warhead removal by name,yr_ext_host
+Phobos,AllowZeroDamage,supported,Zero damage opt-in flag,yr_ext_host
+Phobos,CellSpread.MaxAffect,partial,Target cap requires detonation parity checks,yr/glue/yr_warhead.hpp
+Ares,SW.RequiredHouses,supported,House inclusion gate,yr_swtype
+Ares,SW.ForbiddenHouses,supported,House exclusion gate,yr_swtype
+Ares,SW.AllowPlayer,supported,Parse player availability,yr_swtype
+Ares,SW.Shots,supported,Read shot limit,yr_swtype
+Ares,SW.Designators,partial,Target designator checks,yr/glue/yr_mod_sw.cpp
+Phobos,SW.Inhibitors,supported,Presence and range model,yr_swtype
+Phobos,SW.Next,supported,Chained launch selection model,yr_swtype
+Ares,SW.RangeMinimum,supported,Minimum launch range,yr_swtype
+Ares,SW.RangeMaximum,supported,Maximum launch range,yr_swtype
+Ares,SW.CreateRadarEvent,partial,Radar event hook needs device verification,yr/glue/yr_mod_sw.cpp
+Ares,SW.EVA.Detected,partial,EVA event mapping,yr/glue/yr_mod_sw.cpp
+Ares,Cursor.Frame,missing,Legacy per-superweapon cursor frame override,
+Phobos,AutoDeath.AfterDelay,partial,Timed destruction only,yr/glue/yr_mod_combat.cpp
+Phobos,AutoDeath.Behavior,partial,Limited set of behaviors,yr/glue/yr_mod_combat.cpp
+Phobos,AutoDeath.OnAmmoDepletion,missing,No ammo depletion trigger located,
+Ares,Convert.Deploy,partial,Deploy conversion path,yr/glue/yr_mod_combat.cpp
+Ares,InitialPayload.Types,partial,Initial passengers,yr/glue/yr_mod_combat.cpp
+Ares,InitialPayload.Nums,partial,Initial passenger counts,yr/glue/yr_mod_combat.cpp
+Phobos,HealthBar.Hide,partial,Health bar hook,yr/glue/yr_mod_combat.cpp
+Ares,UC.PassThrough,partial,Occupant damage fraction,yr/glue/yr_mod_combat.cpp
+Phobos,LaserDuration,supported,Custom beam duration field,yr_ext_host
+Phobos,LaserOuterColor,supported,Outer RGB field,yr_ext_host
+Phobos,LaserTrail.Types,partial,Art trail lookup,yr/glue/yr_ext_engine.cpp
+Ares,SW.AllowAI,supported,Parse AI availability,yr_swtype
+Ares,AttachEffect.Animation,supported,Inline animation reference,yr_ext_host
+Ares,AttachEffect.DiscardOnEntry,partial,Transport entry flag,yr/glue/yr_attacheffect.hpp
+Ares,AttachEffect.ForceDecloak,partial,Decloak flag,yr/glue/yr_attacheffect.hpp
+Phobos,AttachEffect.DurationOverrides,supported,Per-effect duration list,yr_warhead
+Ares,Convert.Water,partial,Amphibious conversion,yr/glue/yr_mod_combat.cpp
+Ares,Convert.Land,partial,Amphibious conversion,yr/glue/yr_mod_combat.cpp
+Ares,SW.AuxBuildings,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.NegBuildings,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.ShowCameo,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.AutoFire,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.AITargeting,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.Animation,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.Sound,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.MaxCount,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.InitialReady,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.FireIntoShroud,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.Deferment,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.AlwaysGranted,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.UseAITargeting,partial,Superweapon key read by native engine,yr/glue/yr_mod_sw.cpp
+Ares,SW.AffectsHouse,partial,Parse affected house mask for custom effects,yr/glue/yr_mod_sw.cpp

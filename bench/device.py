@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Run a fixed YR skirmish on the selected Android device without changing launcher settings."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shlex
+import statistics
+import subprocess
+import time
+import uuid
+
+from metrics import WINDOW, measured, phases, trend
+
+PACKAGE = "io.github.ra2native.RA2"
+FILES = "/sdcard/Android/data/" + PACKAGE + "/files"
+LOG = FILES + "/Logs/ra2-native.log"
+
+
+def shell(*args, check=True):
+    return subprocess.run(["adb", "shell", shlex.join(args)], check=check,
+                          capture_output=True, text=True, errors="replace", timeout=30).stdout.strip()
+
+
+def thermal():
+    temp = re.search(r"temperature:\s*(-?\d+)", shell("dumpsys", "battery", check=False))
+    status = re.search(r"Thermal Status:\s*(\d+)", shell("dumpsys", "thermalservice", check=False))
+    return {"battery_c": int(temp[1]) / 10 if temp else None, "thermal": int(status[1]) if status else None}
+
+
+def summary(log, path, legacy=False, warmup=15, seconds=60):
+    if log.count("mod: direct skirmish launch ->") != 1:
+        raise ValueError("Expected exactly one skirmish launch")
+    match = re.search(r"mod: direct skirmish launch -> (.*?) \(scen=", log)
+    if not match or match[1].replace("\\", "/").casefold() != path.casefold():
+        raise ValueError("No matching skirmish launch receipt")
+    body, data = measured(log[match.end():])
+    if "progress: dialog " in body:
+        raise ValueError("Dialog interrupted the skirmish")
+    windows = [(float(f), float(l), res) for f, l, res, n in WINDOW.findall(body) if int(n) == 240]
+    if not data:
+        skip, needed = (warmup + 4) // 5, (seconds + 4) // 5
+        if not legacy or len(windows) < skip + needed:
+            raise ValueError("No complete benchmark")
+        windows = windows[skip:skip + needed]
+        data["resolution"] = windows[0][2]
+    else:
+        data["phases"] = phases(body)
+        data["trend"] = trend(body)
+    if any(w[2] != data["resolution"] for w in windows):
+        raise ValueError("Resolution changed during benchmark")
+    data["windows"] = len(windows)
+    if windows:
+        data.update(window_fps=statistics.median(w[0] for w in windows),
+                    window_low1=statistics.median(w[1] for w in windows))
+    return data
+
+
+def compare(prior, data):
+    if not prior.get("complete"):
+        raise ValueError("Incomplete baseline")
+    for field in ("scenario_sha256", "settings_sha256", "screen", "model", "device_sha256",
+                  "resolution", "seconds", "warmup"):
+        if prior[field] != data[field]:
+            raise ValueError("Different " + field)
+    if prior["start"]["thermal"] != data["start"]["thermal"]:
+        raise ValueError("Different starting thermal status")
+    delta = {k: round(data[k] - prior[k], 3) for k in
+             ("fps", "low1", "window_fps", "window_low1") if k in prior and k in data}
+    if not delta:
+        raise ValueError("No common metrics")
+    return delta
+
+
+def scenario(path, opponents, credits, side):
+    spec = f"map={path}\nplayer_side={side}\nai_count={opponents}\ngame_speed=1\ncredits={credits}\nunit_count=0\n"
+    for i in range(1, opponents + 1):
+        spec += f"ai{i}_side=1\nai{i}_diff=1\n"
+    return spec
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--map", required=True)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--opponents", type=int, choices=range(1, 8), default=1)
+    parser.add_argument("--credits", type=int, default=10000)
+    parser.add_argument("--side", type=int, default=0)
+    parser.add_argument("--seconds", type=int, default=60)
+    parser.add_argument("--warmup", type=int, default=15)
+    parser.add_argument("--legacy", action="store_true", help="Collect B38 rolling windows only")
+    parser.add_argument("--compare", type=Path)
+    a = parser.parse_args()
+    path = a.map.replace("\\", "/")
+    if (path.startswith("/") or ".." in path or len(path.encode()) >= 260 or
+            any(ord(c) < 32 for c in path) or not path.lower().endswith((".map", ".yrm", ".mpr"))):
+        parser.error("Use a relative map path from the catalog")
+    if not 10 <= a.seconds <= 3600 or not 0 <= a.warmup <= 600:
+        parser.error("Invalid duration or warmup")
+    if not 0 <= a.credits <= 2147483647 or not 0 <= a.side < 32:
+        parser.error("Invalid credits or side")
+    if shell("pidof", PACKAGE, check=False):
+        parser.error("Close the running game before measuring a new skirmish")
+    settings = shell("cat", "/sdcard/Documents/Ra2Native/settings")
+    if "game=yr" not in settings.splitlines():
+        parser.error("Select YR in the launcher first")
+    apk = shell("pm", "path", PACKAGE).splitlines()[0].split(":", 1)[1]
+    a.out.mkdir(parents=True, exist_ok=False)
+    spec = scenario(path, a.opponents, a.credits, a.side)
+    launch = a.out / "launch.ini"
+    launch.write_text(spec)
+    token = uuid.uuid4().hex
+    remote = FILES + "/bench-" + token + ".ini"
+    env = "|".join(["RA2_NATIVE_SKIRMISH_LAUNCH=" + remote, "RA2_NATIVE_SKIP_MOVIES=1",
+                    "RA2_NATIVE_ENHANCEMENTS=perflog=on", "RA2_NATIVE_BENCH_SECONDS=" + str(a.seconds),
+                    "RA2_NATIVE_BENCH_WARMUP=" + str(a.warmup)])
+    serial = subprocess.check_output(["adb", "get-serialno"]).strip()
+    data = dict(complete=False, device_sha256=hashlib.sha256(serial).hexdigest(),
+                map=path, model=shell("getprop", "ro.product.model"), screen=shell("wm", "size"),
+                apk_sha256=shell("sha256sum", apk).split()[0], seconds=a.seconds, warmup=a.warmup,
+                settings_sha256=hashlib.sha256(settings.encode()).hexdigest(), start=thermal(),
+                scenario_sha256=hashlib.sha256(spec.encode()).hexdigest(), legacy=a.legacy)
+    previous = shell("head", "-1", LOG, check=False)
+    subprocess.run(["adb", "push", str(launch), remote], check=True)
+    log = ""
+    started = False
+    try:
+        response = shell("am", "start", "-W", "-n", PACKAGE + "/.RA2Activity", "--es", "ra2_env", env)
+        if "Status: ok" not in response:
+            raise RuntimeError(response)
+        started = True
+        deadline = time.monotonic() + a.warmup + a.seconds + 180
+        while time.monotonic() < deadline:
+            time.sleep(3)
+            if not shell("pidof", PACKAGE, check=False):
+                break
+            focus = shell("dumpsys", "window", "windows", check=False)
+            resumed = [line for line in focus.splitlines() if "mCurrentFocus=Window{" in line]
+            if resumed and not any(PACKAGE in line for line in resumed):
+                raise ValueError("Game moved out of foreground")
+            if shell("head", "-1", LOG, check=False) == previous:
+                continue
+            if not a.legacy:
+                recent = shell("tail", "-n", "100", LOG)
+                if not any(tag in recent for tag in ("bench: DONE", "bench: INVALID", "skirmish aborted")):
+                    continue
+            log = shell("cat", LOG)
+            if "bench: DONE" in log or "bench: INVALID" in log or "skirmish aborted" in log:
+                break
+            if a.legacy and "mod: direct skirmish launch ->" in log:
+                tail = log.split("mod: direct skirmish launch ->")[-1]
+                if sum(int(w[3]) == 240 for w in WINDOW.findall(tail)) >= (a.warmup + 4) // 5 + (a.seconds + 4) // 5:
+                    break
+        data.update(summary(log, path, a.legacy, a.warmup, a.seconds))
+        expected = f"side={a.side}, ai={a.opponents}, credits={a.credits}, units=0)"
+        if not any(expected in line and "mod: direct skirmish launch ->" in line for line in log.splitlines()):
+            raise ValueError("Engine did not launch the requested skirmish settings")
+        data["complete"] = True
+        if a.compare:
+            prior = json.loads(a.compare.read_text())
+            data["delta"] = compare(prior, data)
+            data["prior_start"] = prior["start"]
+    finally:
+        data["end"] = thermal()
+        if started:
+            if shell("head", "-1", LOG, check=False) != previous:
+                log = shell("cat", LOG, check=False)
+            shell("am", "force-stop", PACKAGE)
+        shell("rm", "-f", remote, check=False)
+        (a.out / "ra2-native.log").write_text(log)
+        (a.out / "summary.json").write_text(json.dumps(data, indent=2) + "\n")
+    print(json.dumps(data, indent=2))
+
+
+if __name__ == "__main__":
+    main()
