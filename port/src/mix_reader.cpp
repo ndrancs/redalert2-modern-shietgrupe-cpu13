@@ -33,8 +33,13 @@ bool MixReader::open(std::vector<std::uint8_t> bytes, std::string *error) {
         if (e.offset > data_size || e.size > data_size - e.offset) return fail("entry outside MIX payload");
         entries.push_back(e);
     }
-    if (!std::is_sorted(entries.begin(), entries.end(), [](MixEntry const &a, MixEntry const &b) { return a.crc < b.crc; }))
-        return fail("MIX entries are not CRC-sorted");
+    auto by_crc = [](const MixEntry &a, const MixEntry &b) { return a.crc < b.crc; };
+    if (!std::is_sorted(entries.begin(), entries.end(), by_crc)) {
+        if (!std::is_sorted(entries.begin(), entries.end(), [](const MixEntry &a, const MixEntry &b) {
+                return (a.crc ^ 0x80000000u) < (b.crc ^ 0x80000000u);
+            })) return fail("MIX entries are not CRC-sorted");
+        std::sort(entries.begin(), entries.end(), by_crc);
+    }
     bytes_ = std::move(bytes); entries_ = std::move(entries); data_start_ = start;
     if (error) error->clear();
     return true;
@@ -47,12 +52,18 @@ MixEntry const *MixReader::find(std::uint32_t crc) const {
 }
 
 std::uint32_t MixReader::filename_crc(std::string const &name) {
-    // Engine uppercases the requested basename before CRCEngine(name, strlen(name)).
+    // YR CRCEngine::Add_Padding (vendor/tibsun/code/crc.h) completes the last word.
     std::uint32_t crc = 0xffffffffu;
-    for (unsigned char c : name) {
-        c = static_cast<unsigned char>(std::toupper(c));
+    auto feed = [&](unsigned char c) {
         crc ^= c;
         for (int i = 0; i < 8; ++i) crc = (crc >> 1) ^ ((crc & 1) ? 0xedb88320u : 0u);
+    };
+    for (unsigned char c : name) feed(static_cast<unsigned char>(std::toupper(c)));
+    const auto tail = name.size() % 4;
+    if (tail) {
+        feed(static_cast<unsigned char>(tail));
+        for (size_t i = tail + 1; i < 4; ++i)
+            feed(static_cast<unsigned char>(std::toupper((unsigned char)name[name.size() - tail])));
     }
     return crc ^ 0xffffffffu;
 }
@@ -79,10 +90,10 @@ bool MixReader::file_name_index(std::string const &path, std::vector<std::uint32
     in.seekg(0, std::ios::beg);
     unsigned char header[10]{};
     if (!in.read(reinterpret_cast<char *>(header), 6)) return false;
-    // MIX v2 starts with a 32-bit flags word. Unencrypted archives have zero
+    // MIX v2 starts with a 32-bit flags word. Accept zero or checksum-only
     // flags, then count and payload size; encrypted variants need a key and are
     // deliberately not treated as proof that an arbitrary map is present.
-    bool v2 = length >= 10 && header[0] == 0 && header[1] == 0 && header[2] == 0 && header[3] == 0;
+    bool v2 = length >= 10 && header[0] == 0 && header[1] == 0 && header[2] <= 1 && header[3] == 0;
     std::size_t header_size = v2 ? 10 : 6;
     if (v2 && !in.read(reinterpret_cast<char *>(header + 6), 4)) return false;
     std::size_t count = v2
@@ -98,6 +109,7 @@ bool MixReader::file_name_index(std::string const &path, std::vector<std::uint32
     if (data_size > static_cast<std::size_t>(length) - data_start) return false;
     in.seekg(static_cast<std::streamoff>(header_size), std::ios::beg);
     std::uint32_t previous = 0;
+    bool signed_order = true, unsigned_order = true;
     crcs->reserve(count);
     for (std::size_t i = 0; i < count; ++i) {
         unsigned char row[12];
@@ -108,9 +120,13 @@ bool MixReader::file_name_index(std::string const &path, std::vector<std::uint32
             (static_cast<std::uint32_t>(row[6]) << 16) | (static_cast<std::uint32_t>(row[7]) << 24);
         std::uint32_t size = static_cast<std::uint32_t>(row[8]) | (static_cast<std::uint32_t>(row[9]) << 8) |
             (static_cast<std::uint32_t>(row[10]) << 16) | (static_cast<std::uint32_t>(row[11]) << 24);
-        if ((i > 0 && crc < previous) || offset > data_size || size > data_size - offset) return false;
+        if (i) {
+            signed_order &= (crc ^ 0x80000000u) >= (previous ^ 0x80000000u);
+            unsigned_order &= crc >= previous;
+        }
+        if ((!signed_order && !unsigned_order) || offset > data_size || size > data_size - offset) return false;
         previous = crc;
-        crcs->push_back(crc);
+        if (size) crcs->push_back(crc);
     }
     return true;
 }

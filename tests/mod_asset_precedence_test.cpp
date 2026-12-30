@@ -6,7 +6,7 @@
 // resolver, not a copy of it:
 //
 //   g++ -std=c++17 -Wall -Wextra -I port/include -I port/src
-//       tests/mod_asset_precedence_test.cpp port/src/port_core.cpp
+//       tests/mod_asset_precedence_test.cpp port/src/port_core.cpp port/src/mod_resources.cpp port/src/mix_reader.cpp
 //       -o /tmp/mod_asset_precedence_test
 //   /tmp/mod_asset_precedence_test
 //
@@ -16,6 +16,8 @@
 // below prove which archive file the resolver hands the engine; MixFileClass's
 // internal ordering remains an engine-runtime check.
 #include "os.hpp"
+#include "ra2port/map_catalog.hpp"
+#include "ra2port/mix_reader.hpp"
 #include "ra2port/win32_port.hpp"
 
 #include <cctype>
@@ -201,6 +203,12 @@ uint32_t mix_crc32(const std::string &name)
         unsigned char up = (unsigned char)toupper(ch);
         crc = (crc >> 8) ^ table[(crc ^ up) & 0xFF];
     }
+    size_t tail = name.size() % 4;
+    if (tail) {
+        crc = (crc >> 8) ^ table[(crc ^ tail) & 0xff];
+        for (size_t i = tail + 1; i < 4; ++i)
+            crc = (crc >> 8) ^ table[(crc ^ toupper(name[name.size() - tail])) & 0xff];
+    }
     return ~crc;
 }
 
@@ -240,6 +248,12 @@ bool build_tree(Tree &t)
     t.install = t.root + "/install";
     t.mod = t.root + "/mod";
     t.write = t.root + "/write";
+
+    for (const char *art : {"unit.shp", "unit.vxl", "unit.hva", "unit.pal", "opaque.rff"}) {
+        write_file(t.install + "/" + art, "base");
+        write_file(t.write + "/" + art, "overlay");
+        write_file(t.mod + "/" + art, "custom");
+    }
 
     // The installation: loose files, a base MIX and a bootstrap MIX.
     write_file(t.install + "/rules.ini", "install rules");
@@ -289,6 +303,26 @@ void test_read_precedence(const Tree &t)
     ra2port::set_mod_dir(t.mod.c_str());
     ra2port::set_write_dir(t.write.c_str());
 
+    for (const char *art : {"UNIT.SHP", "UNIT.VXL", "UNIT.HVA", "UNIT.PAL", "OPAQUE.RFF"})
+        CHECK(read_file(host(art)) == "custom");
+    std::string bytes = read_file(host("expandmd01.mix"));
+    ra2port::MixReader archive;
+    CHECK(archive.open(std::vector<uint8_t>(bytes.begin(), bytes.end())));
+    auto entry = archive.find_name("RULES.INI");
+    CHECK(entry && bytes.substr(archive.data_start() + entry->offset, entry->size) == "mod mix rules");
+    std::vector<ra2port::CatalogMap> rows;
+    std::string catalog = t.root + "/maps.tsv", header = "RA2MAP1\t2\t" + t.mod + "\n";
+    write_file(catalog, header + "3\t4\tMaps/A/Twin.yrm\tWest\n2\t2\tMaps/B/Twin.mpr\tEast\n");
+    CHECK(ra2port::read_map_catalog(catalog, t.mod.c_str(), rows));
+    CHECK(rows.size() == 2 && rows[0].file == "Maps\\A\\Twin.yrm" && rows[0].min == 3 &&
+          rows[0].max == 4 && rows[1].description == "East");
+    CHECK(!ra2port::read_map_catalog(catalog, t.install.c_str(), rows));
+    for (const char *tail : {"", "2\t4\t../escape.map\tBad\n", "2\t4\tA.MAP\tDuplicate\n",
+                            "7\t3\tb.map\tBad limits\n", "2\t8\tb.map\tTruncated"}) {
+        write_file(catalog, header + "2\t4\ta.map\tOne\n" + tail);
+        CHECK(!ra2port::read_map_catalog(catalog, t.mod.c_str(), rows));
+        CHECK(rows.size() == 2 && rows[1].description == "East");
+    }
     // All three layers have it: the mod's file is read.
     CHECK_PATH(host("rules.ini"), t.mod + "/rules.ini");
     CHECK(read_file(host("rules.ini")) == "mod rules");

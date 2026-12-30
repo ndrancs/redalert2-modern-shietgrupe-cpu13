@@ -12,8 +12,10 @@ static int failed = 0;
 
 int main() {
     using namespace ra2port;
-    CHECK(MixReader::filename_crc("rulesmd.ini") == 0x1f674573u);
+    CHECK(MixReader::filename_crc("rulesmd.ini") == 0x8218f9f4u);
     CHECK(MixReader::filename_crc("rulesmd.ini") == MixReader::filename_crc("RULESMD.INI"));
+    CHECK(MixReader::filename_crc("artmd.ini") == 0x5b47d8d5u);
+    CHECK(MixReader::filename_crc("ab.map") == 0xb2bd8398u);
     std::vector<unsigned char> b;
     put16(b, 2); put32(b, 5);
     put32(b, 20); put32(b, 0); put32(b, 2);
@@ -32,12 +34,14 @@ int main() {
     CHECK(!MixReader::file_contains_name(path, "MISSING.MAP"));
     std::remove(path);
     std::vector<unsigned char> v2;
-    put32(v2, 0); put16(v2, 1); put32(v2, 0);
-    put32(v2, MixReader::filename_crc("ARCHIVE_MAP.MAP")); put32(v2, 0); put32(v2, 0);
+    put32(v2, 0); put16(v2, 2); put32(v2, 1);
+    put32(v2, 0x8218f9f4u); put32(v2, 0); put32(v2, 0);
+    put32(v2, 0x61526aaeu); put32(v2, 0); put32(v2, 1); v2.push_back(1);
     std::snprintf(path, sizeof path, "/tmp/ra2-mix-reader-v2-%ld.mix", (long)getpid());
     { std::ofstream file(path, std::ios::binary); file.write(reinterpret_cast<char const *>(v2.data()), v2.size()); }
     CHECK(MixReader::file_contains_name(path, "MapsMO\\Standard\\archive_map.map"));
     CHECK(!MixReader::file_contains_name(path, "NOT_IN_ARCHIVE.MAP"));
+    CHECK(!MixReader::file_contains_name(path, "rulesmd.ini"));
     std::remove(path);
     std::snprintf(path, sizeof path, "/tmp/ra2-mix-reader-invalid-%ld.mix", (long)getpid());
     { std::ofstream file(path, std::ios::binary); file << "not a MIX archive"; }

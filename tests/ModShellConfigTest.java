@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.zip.CRC32;
 
 /** Pure JVM host test for ModShellConfig (run in Android CI alongside ModsCatalogTest). */
 public final class ModShellConfigTest {
@@ -40,15 +39,18 @@ public final class ModShellConfigTest {
     }
 
     private static void writeMapMix(File file, String mapName) throws Exception {
-        CRC32 crc = new CRC32();
-        crc.update(mapName.toUpperCase(java.util.Locale.ROOT).getBytes(StandardCharsets.US_ASCII));
+        check(mapName.equalsIgnoreCase("archive_map.map"), "expected fixture filename");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        put32(out, 0); // unencrypted MIX v2 flags
-        put16(out, 1);
         put32(out, 0);
-        put32(out, crc.getValue());
+        put16(out, 2);
+        put32(out, 1);
+        put32(out, 0x8218f9f4L); // signed index sorts before the positive map ID
         put32(out, 0);
         put32(out, 0);
+        put32(out, 0x61526aaeL); // CRCEngine("ARCHIVE_MAP.MAP")
+        put32(out, 0);
+        put32(out, 1);
+        out.write(1);
         file.getParentFile().mkdirs();
         try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(out.toByteArray()); }
     }
@@ -428,6 +430,30 @@ public final class ModShellConfigTest {
                         "custom map auto-discovery mismatch: " + cm.name + " maxP=" + cm.maxPlayers + " modes=" + cm.gameModes);
             } finally {
                 deleteRec(tmp5);
+            }
+
+            File catalogRoot = Files.createTempDirectory("catalog").toFile();
+            try {
+                writeText(new File(catalogRoot, "mod.ini"), "[Game Modes]\nMapsIni=INI/list.ini\n");
+                writeText(new File(catalogRoot, "INI/list.ini"), "[GameModes]\n0=Standard\n1=Naval\n"
+                        + "[MultiMaps]\n0=Maps\\A\\Twin\n1=maps/a/TWIN.YRM\n2=Maps/B/Twin.mpr\n3=Maps/Custom/Coop\n"
+                        + "[Maps/A/Twin.yrm]\nDescription=West\nMinPlayers=3\nMaxPlayers=4\nGameModes=Naval\n"
+                        + "[Maps\\B\\Twin]\nDescription=East\nMaxPlayers=2\n"
+                        + "[Maps/Custom/Coop]\nIsCoopMission=yes\n");
+                for (String path : new String[]{"A/Twin.yrm", "B/Twin.mpr", "Custom/Coop.map", "Custom/Extra.map"})
+                    writeText(new File(catalogRoot, "Maps/" + path), "[Basic]\nName=Extra\n");
+                ModShellConfig config = ModShellConfig.load(catalogRoot, "Fixture");
+                check(config.maps.size() == 3, "duplicates, same basenames, custom coop");
+                check(ModShellConfig.launchMode(config.maps.get(0), "All Maps").equals("Naval"), "filter leaked");
+                check(ModShellConfig.launchMode(config.maps.get(2), "Custom Maps").isEmpty(), "synthetic mode leaked");
+                File shell = new File(catalogRoot, ModShellConfig.writeCatalog(catalogRoot, config.maps, catalogRoot));
+                File classic = new File(catalogRoot, ModShellConfig.classicCatalog(catalogRoot, catalogRoot));
+                check(java.util.Arrays.equals(Files.readAllBytes(shell.toPath()), Files.readAllBytes(classic.toPath())),
+                        "classic and shell catalogs differ");
+                String rows = new String(Files.readAllBytes(shell.toPath()), StandardCharsets.UTF_8);
+                check(rows.contains("3\t4\tMaps/A/Twin.yrm\tWest\n2\t2\tMaps/B/Twin.mpr\tEast\n"), "catalog fields");
+            } finally {
+                deleteRec(catalogRoot);
             }
 
             // Wave 45 (B32): LoadingScreen.ini resolution & LoadingPayload encode/decode round-trip

@@ -1383,6 +1383,25 @@ int main(int argc, char **argv)
 
     type_immune_to_crit();
     test_build_limit_group_bridge();
+    // The alternative tree can unlock while a negative tech still blocks production.
+    {
+        int unit = 718;
+        PrerequisiteFixture f;
+        yr_ext_ini_store(&unit, "Prerequisite.Lists", "1");
+        yr_ext_ini_store(&unit, "Prerequisite.List0", "LAB,POWER");
+        yr_ext_ini_store(&unit, "Prerequisite.List1", "FIELDLAB");
+        yr_ext_ini_store(&unit, "Prerequisite.Negative", "LOCK");
+        f.owned = {"LAB"};
+        CHECK(yr_ext_prerequisite_alternatives(&unit, &f, prerequisite_owned) == -1);
+        f.owned = {"FIELDLAB", "LOCK"};
+        CHECK(yr_ext_prerequisite_alternatives(&unit, &f, prerequisite_owned) == 1);
+        CHECK(yr_ext_negative_prerequisites(&unit, &f, prerequisite_owned) == 1);
+        f.owned = {"LAB", "POWER"};
+        CHECK(yr_ext_prerequisite_alternatives(&unit, &f, prerequisite_owned) == 1);
+        CHECK(yr_ext_negative_prerequisites(&unit, &f, prerequisite_owned) == 0);
+        for (const char *key : {"Prerequisite.Lists", "Prerequisite.List0", "Prerequisite.List1", "Prerequisite.Negative"})
+            yr_ext_ini_store(&unit, key, nullptr);
+    }
     test_prerequisite_alternatives_bridge();
     test_negative_prerequisite_bridge();
     test_required_theater_bridge();
@@ -1436,6 +1455,7 @@ int main(int argc, char **argv)
         CHECK(yr_ext_techno_rof(au, 20) == 10);
         CHECK(yr_ext_techno_damage(au, nullptr, 100) == 50);      // Ares ArmorMultiplier=2.0 -> 0.5x dmg
         CHECK(yr_ext_techno_damage(pl, au, 100) == 200);          // FirepowerMultiplier=2.0 -> 2.0x dmg
+        CHECK(yr_ext_techno_damage(pl, pu, 50) == 150);
         CHECK(yr_ext_techno_damage(pl, pu, 100) == 300);          // Phobos AttachTypes wins (not 600!)
 
         // Zero-damage Ares warhead hit applies debuff + queues DEBUFFANIM.
@@ -1501,6 +1521,8 @@ int main(int argc, char **argv)
         CHECK(std::fabs(got_none - 0.25) < 1e-6);
         CHECK(yr_ext_warhead_versus_cached(&mod_wh, custom_idx, &got_custom) == 1);
         CHECK(std::fabs(got_custom - 1.75) < 1e-6);
+        CHECK(yr_ext_armor_index("MISSING_PLATE") < 0);
+        CHECK(yr_ext_armor_index("Custom_Plate") == custom_idx);
 
         // AllowZeroDamage=yes & CellSpread.MaxAffect= bridge checks (Wave 50/51).
         int zero_wh = 604;

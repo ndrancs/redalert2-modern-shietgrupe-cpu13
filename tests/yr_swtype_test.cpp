@@ -76,6 +76,9 @@ void test_load()
     ini.values["SW.SW.AllowAI"] = "yes,no,yes";
     ini.values["SW.SW.Inhibitors"] = "PDPLANE,MTNK";
     ini.values["SW.SW.RangeMinimum"] = "2.5";
+    ini.values["SW.SW.RangeMaximum"] = "7.5";
+    ini.values["SW.SW.Shots"] = "2";
+    ini.values["SW.SW.AllowPlayer"] = "no";
     ini.values["SW.SW.RequiredHouses"] = "Americans,British";
     ini.values["SW.SW.ForbiddenHouses"] = "Soviet";
     ini.values["SW.ShowTimer.Percentage"] = "yes";
@@ -101,7 +104,8 @@ void test_load()
     CHECK(data.eva_impatient == "EVA_Impatient");
     CHECK(data.allow_ai.size() == 3 && data.allow_ai[0] && !data.allow_ai[1] && data.allow_ai[2]);
     CHECK(data.inhibitors.size() == 2 && data.inhibitors[1] == "MTNK");
-    CHECK(data.range_minimum == 2.5 && data.range_maximum == -1.0);
+    CHECK(data.range_minimum == 2.5 && data.range_maximum == 7.5);
+    CHECK(data.shots == 2 && !data.allow_player);
     CHECK(data.required_houses_text == "Americans,British");
     CHECK(data.forbidden_houses_text == "Soviet");
     CHECK(data.show_timer_percentage_set && data.show_timer_percentage);
@@ -119,7 +123,7 @@ void test_load()
     CHECK(data.tab_index == 2);
     CHECK(data.message_activated_owner == "Hello");
     // Keys not in this section keep their defaults.
-    CHECK(data.tech_level == 0 && data.shots == -1 && data.manual_fire);
+    CHECK(data.tech_level == 0 && data.manual_fire);
 
     // The house lists resolve against the house type array (index bits).
     resolve_swtype_house_lists(data, {"Americans", "Soviet", "British"});

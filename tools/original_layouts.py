@@ -578,7 +578,8 @@ def yr_i686_support(build, cache):
 
 def yr_args(build, unit, triple, cache):
     gen = build / 'gen-yr'
-    inc = ['-I', str(YR_SDK), '-I', str(gen / 'hdr'), '-I', str(gen / 'hdr/vqalib')]
+    inc = ['-I', str(YR_SDK), '-I', str(gen / 'hdr'), '-I', str(gen / 'hdr/vqalib'),
+           '-I', str(ROOT / 'port/include')]
     if triple == 'i686':
         d = yr_i686_support(build, cache)
         return ([CXX['i686'], '-target', 'i686-pc-windows-msvc', '-ffreestanding', '-U_MSC_VER', '-D_X86_=1',

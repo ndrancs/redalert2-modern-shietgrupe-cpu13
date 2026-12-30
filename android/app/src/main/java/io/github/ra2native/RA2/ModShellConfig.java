@@ -1089,11 +1089,11 @@ final class ModShellConfig {
     }
 
     private static Set<Long> readMixNameIndex(File archive) {
-        try (FileInputStream in = new FileInputStream(archive)) {
+        try (BufferedInputStream in = new BufferedInputStream(new FileInputStream(archive))) {
             byte[] header = new byte[10];
             if (!readExact(in, header, 0, 6)) return null;
             boolean v2 = archive.length() >= 10 && header[0] == 0 && header[1] == 0
-                    && header[2] == 0 && header[3] == 0;
+                    && (header[2] & 255) <= 1 && header[3] == 0;
             int headerSize = v2 ? 10 : 6;
             if (v2 && !readExact(in, header, 6, 4)) return null;
             int countOffset = v2 ? 4 : 0;
@@ -1107,6 +1107,7 @@ final class ModShellConfig {
             Set<Long> ids = new HashSet<>();
             byte[] row = new byte[12];
             long previous = 0;
+            boolean signedOrder = true, unsignedOrder = true;
             for (long i = 0; i < count; ++i) {
                 if (!readExact(in, row, 0, row.length)) return null;
                 long id = (row[0] & 0xffL) | ((row[1] & 0xffL) << 8)
@@ -1115,10 +1116,14 @@ final class ModShellConfig {
                         | ((row[6] & 0xffL) << 16) | ((row[7] & 0xffL) << 24);
                 long size = (row[8] & 0xffL) | ((row[9] & 0xffL) << 8)
                         | ((row[10] & 0xffL) << 16) | ((row[11] & 0xffL) << 24);
-                if ((i > 0 && Long.compareUnsigned(id, previous) < 0)
+                if (i > 0) {
+                    signedOrder &= (int) id >= (int) previous;
+                    unsignedOrder &= id >= previous;
+                }
+                if ((!signedOrder && !unsignedOrder)
                         || offset > dataSize || size > dataSize - offset) return null;
                 previous = id;
-                ids.add(id);
+                if (size > 0) ids.add(id);
             }
             return ids;
         } catch (Exception ignored) {
@@ -1126,7 +1131,7 @@ final class ModShellConfig {
         }
     }
 
-    private static boolean readExact(FileInputStream in, byte[] bytes, int offset, int length) throws Exception {
+    private static boolean readExact(java.io.InputStream in, byte[] bytes, int offset, int length) throws Exception {
         while (length > 0) {
             int got = in.read(bytes, offset, length);
             if (got <= 0) return false;
@@ -1139,9 +1144,7 @@ final class ModShellConfig {
     private static boolean mapNameInArchive(String path, List<Set<Long>> archives) {
         int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
         String base = path.substring(slash + 1).toUpperCase(Locale.ROOT);
-        CRC32 crc = new CRC32();
-        crc.update(base.getBytes(StandardCharsets.US_ASCII));
-        long id = crc.getValue();
+        long id = MixWaveDecoder.mixIdTs(base) & 0xffffffffL;
         for (Set<Long> archive : archives) if (archive.contains(id)) return true;
         return false;
     }
