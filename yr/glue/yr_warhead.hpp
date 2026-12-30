@@ -231,6 +231,7 @@ struct WarheadExtData {
     int transact_money = 0;          // TransactMoney (credit/debit attacker house)
     int attach_duration = 0;        // AttachEffect.Duration (0 = type default)
     std::vector<std::string> attach_effects;  // AttachEffect.AttachTypes
+    std::vector<int> attach_duration_overrides; // AttachEffect.DurationOverrides, aligned with AttachTypes
     std::vector<std::string> remove_effects;  // AttachEffect.RemoveTypes
     std::vector<int> remove_groups;           // AttachEffect.RemoveGroups
 
@@ -444,6 +445,8 @@ inline void load_warhead_ext(IniSource const &ini, std::string const &section, W
     out.transact_money = parse_int(ini.read(section, "TransactMoney"), 0);
     out.attach_duration = parse_int(ini.read(section, "AttachEffect.Duration"), 0);
     out.attach_effects = split_names(ini.read(section, "AttachEffect.AttachTypes"));
+    for (std::string const &token : split_names(ini.read(section, "AttachEffect.DurationOverrides")))
+        out.attach_duration_overrides.push_back(parse_int(token, 0));
     out.remove_effects = split_names(ini.read(section, "AttachEffect.RemoveTypes"));
     for (std::string const &token : split_names(ini.read(section, "AttachEffect.RemoveGroups"))) {
         int group = parse_int(token, -1);

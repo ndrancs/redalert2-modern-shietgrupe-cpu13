@@ -201,6 +201,9 @@ int yr_ext_techno_discard(void *techno, int moving, int harvesting, int selling,
                           int ammo, double health_ratio, char const *land_type, char const *mission,
                           int controlled_by_human, int is_infantry, char const *sequence,
                           int invoker_died, int owner_changed);
+/* Ares AttachEffect.DiscardOnEntry: removes marked effects when a techno
+ * successfully leaves the map by entering a transport or building. */
+int yr_ext_techno_discard_on_entry(void *techno);
 int yr_ext_techno_damage(void *techno, void *source, int damage);
 /* Full combat damage seam with warhead extensions (Crit, Shield.Penetrate/Break,
  * AttachEffect.AttachTypes/RemoveTypes/RemoveGroups). crit_roll is a deterministic

@@ -101,7 +101,8 @@ name-based counts are misleading; the modules above are the scope.
 | `InitialStrength` | **integrated** | `type_initial_strength` at `TechnoClass` init |
 | `ImmuneToCrit` | **integrated** | `type_crit_immune` at the damage seam |
 | `SelfHealGainType` | **remaining** | needs `TechnoClass::AI` self-heal step + `Draw_Pips`; Ares has rows on the same functions (`docs/ares-upgrade-delta.json`) |
-| `AttachEffect.DurationOverrides/Delays/InitialDelays/RecreationDelays` | **remaining** | the attach info is not modelled |
+| `AttachEffect.DurationOverrides` | **integrated** | per-entry durations now align with `AttachEffect.AttachTypes` on warheads; `AttachEffect.Duration` remains the fallback |
+| `AttachEffect.Delays/InitialDelays/RecreationDelays` | **remaining** | the attach info is not modelled |
 | `AttachEffect.Cumulative*`, `ReplaceLongerDuration` | **remaining** | needs source identity on the attached instance |
 | `Bounty` | **remaining** | not in Phobos's TechnoTypeExt; it is an Ares feature (`FlyingStrings` only mentions it). Do not duplicate Ares. |
 

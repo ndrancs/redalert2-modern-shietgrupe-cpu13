@@ -205,6 +205,12 @@
     },
     {
       "file": "src/techno.cpp",
+      "old": "\treturn(BASECLASS::Limbo());",
+      "new": "\tbool yr_limbo_result = BASECLASS::Limbo();\n\tif (yr_limbo_result) { extern void YR_Ext_Techno_Limbo(TechnoClass *); YR_Ext_Techno_Limbo(this); }\n\treturn(yr_limbo_result);",
+      "why": "Ares AttachEffect.DiscardOnEntry removes marked effects when a techno successfully enters a transport or building. The hook runs only after the original Limbo succeeds and reconciles the effect animations through the existing queue."
+    },
+    {
+      "file": "src/techno.cpp",
       "old": "void TechnoClass::AI(void)\n{\n",
       "new": "void TechnoClass::AI(void)\n{\n\t{ extern void YR_Ext_Techno_AI_Tick(TechnoClass *); YR_Ext_Techno_AI_Tick(this); }\n\textern int YR_Ext_Drain_Money_Amount(TechnoTypeClass const *, int);\n\textern int YR_Ext_Drain_Money_Frame_Delay(TechnoTypeClass const *, int);\n",
       "why": "The shared per-frame techno update (PLANTOMODS M1): the seam in yr/glue/yr_ext_seam.cpp ticks the Phobos AttachEffect/shield state and, in an Ares build with Ares enabled, Antares's convert/attach update - one call, independently gated by each layer's own enabled state."

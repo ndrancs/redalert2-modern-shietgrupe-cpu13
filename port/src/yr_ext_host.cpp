@@ -1156,6 +1156,17 @@ int yr_ext_techno_discard(void *techno, int moving, int harvesting, int selling,
     return removed;
 }
 
+int yr_ext_techno_discard_on_entry(void *techno)
+{
+    if (!ext_enabled() || !techno || techno_effects().empty()) return 0;
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    if (!list) return 0;
+    int removed = list->discard_on_entry();
+    if (list->count() == 0) techno_effects().erase(techno);
+    if (removed > 0) sync_anim_effects(techno);
+    return removed;
+}
+
 void yr_ext_techno_ai(void *techno, void const *type_key, char const *type_name)
 {
     if (!ext_enabled() || !techno) return;
@@ -1421,10 +1432,14 @@ int yr_ext_techno_damage_ex(void *techno, void *source, void const *warhead, int
         }
         if (!wh->attach_effects.empty()) {
             yr_ext::AttachEffectList *list = nullptr;
-            for (std::string const &name : wh->attach_effects) {
+            for (size_t i = 0; i < wh->attach_effects.size(); ++i) {
+                std::string const &name = wh->attach_effects[i];
                 if (yr_ext::AttachEffectType *at = yr_ext::registries().attach_effects.find(name)) {
                     if (!list) list = &techno_effects().find_or_make(techno);
-                    list->attach(at, wh->attach_duration);
+                    int duration = wh->attach_duration;
+                    if (i < wh->attach_duration_overrides.size())
+                        duration = wh->attach_duration_overrides[i];
+                    list->attach(at, duration);
                 }
             }
         }

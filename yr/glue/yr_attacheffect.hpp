@@ -169,6 +169,7 @@ struct AttachEffectType {
     bool unkillable = false;              // Unkillable: the techno cannot die while attached
     bool cloakable = false;               // Cloakable
     bool force_decloak = false;           // ForceDecloak
+    bool discard_on_entry = false;        // Ares AttachEffect.DiscardOnEntry
     int ares_delay = 0;                   // Ares AttachEffect.Delay (0 = none, <0 = once, >0 = cooldown frames)
     unsigned char expire_weapon_trigger_on = ExpireWeaponCondition_Expire;
 };
@@ -368,6 +369,19 @@ public:
                        effects_.end());
         return (int)(before - effects_.size());
     }
+    // Ares removes marked effects when their owner leaves the map by entering
+    // a transport or building. This is deliberately separate from Phobos's
+    // DiscardOn conditions, whose Entry flag is not the Ares key's meaning.
+    int discard_on_entry()
+    {
+        size_t const before = effects_.size();
+        effects_.erase(std::remove_if(effects_.begin(), effects_.end(),
+                                      [](AttachedEffect const &e) {
+                                          return e.type && e.type->discard_on_entry;
+                                      }),
+                       effects_.end());
+        return (int)(before - effects_.size());
+    }
     void clear() { effects_.clear(); }
     // Drops every entry of one type and returns how many went (a type
     // conversion replaces its own effect; others stay, PLANTOMODS M1).
@@ -496,10 +510,11 @@ inline bool read_ares_inline_attach_effect(IniSource const &ini, std::string con
     bool cumulative = parse_bool(ini.read(section, "AttachEffect.Cumulative"), false);
     bool cloakable = parse_bool(ini.read(section, "AttachEffect.Cloakable"), false);
     bool force_decloak = parse_bool(ini.read(section, "AttachEffect.ForceDecloak"), false);
+    bool discard_on_entry = parse_bool(ini.read(section, "AttachEffect.DiscardOnEntry"), false);
     int delay = parse_int(ini.read(section, "AttachEffect.Delay"), 0);
 
     bool has_effect = !anim.empty() || fp != 1.0 || arm != 1.0 || spd != 1.0 || rof != 1.0 ||
-                      cloakable || force_decloak;
+                      cloakable || force_decloak || discard_on_entry;
     if (!has_effect) return false;
 
     out.duration = duration;
@@ -515,6 +530,7 @@ inline bool read_ares_inline_attach_effect(IniSource const &ini, std::string con
     }
     out.cloakable = cloakable;
     out.force_decloak = force_decloak;
+    out.discard_on_entry = discard_on_entry;
     out.ares_delay = delay;
     return true;
 }

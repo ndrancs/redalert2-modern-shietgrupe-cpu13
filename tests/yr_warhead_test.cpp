@@ -118,6 +118,8 @@ void test_combat_model()
     ini.put("WH", "Crit.AffectsBelowPercent", "75%");
     ini.put("WH", "Crit.Warhead", "CritWH");
     ini.put("WH", "Crit.Warhead.FullDetonation", "yes");
+    ini.put("WH", "AttachEffect.AttachTypes", "AESovMoral,AESecond");
+    ini.put("WH", "AttachEffect.DurationOverrides", "50,20");
     ini.put("WH", "ReturnWarhead", "ReturnWH");
     ini.put("WH", "ReturnWarhead.Damage", "40");
     ini.put("WH", "ReturnWarhead.Chance", "50%");
@@ -147,6 +149,8 @@ void test_combat_model()
           data.rocker_amplitude_override == 8);
     CHECK(data.has_allow_damage_on_self && data.allow_damage_on_self);
     CHECK(data.has_merge_building_damage && !data.merge_building_damage);
+    CHECK(data.attach_effects == (std::vector<std::string>{"AESovMoral", "AESecond"}));
+    CHECK(data.attach_duration_overrides == (std::vector<int>{50, 20}));
     CHECK(data.has_any());
 
     // The crit health window: [above, below], both inclusive.

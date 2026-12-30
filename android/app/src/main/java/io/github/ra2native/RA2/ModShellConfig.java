@@ -391,6 +391,7 @@ final class ModShellConfig {
         if (clientDefs != null && clientDefs.isFile()) return true;
         File mpMaps = findPathICase(modDir, "INI/MPMaps.ini");
         if (mpMaps != null && mpMaps.isFile() && mpMaps.length() > 64) return true;
+        if (findMultiMapsIni(modDir) != null) return true;
         File bg = findLargestPngPrefix(findPathICase(modDir, "Resources/MainMenu"), "mainmenubg");
         return bg != null;
     }
@@ -550,6 +551,8 @@ final class ModShellConfig {
         if (mapsFile == null && !"INI/MPMaps.ini".equalsIgnoreCase(mapsIniRel)) {
             mapsFile = findPathICase(modDir, "INI/MPMaps.ini");
         }
+        if (mapsFile == null) mapsFile = findMultiMapsIni(modDir);
+        if (mapsFile != null) mapsIniRel = relativePath(modDir, mapsFile);
         if (mapsFile != null) {
             parseMaps(modDir, readIni(mapsFile), gameModes, maps);
         }
@@ -801,6 +804,7 @@ final class ModShellConfig {
             modesOut.addAll(declaredModes);
             return;
         }
+        boolean mapArchiveAvailable = hasMapArchive(modDir);
         Map<String, String> observedModes = new LinkedHashMap<>();
         for (String rawRel : multi.values()) {
             String rel = normalizeRel(rawRel);
@@ -818,7 +822,9 @@ final class ModShellConfig {
                     mapFile = findPathICaseCached(modDir, mapRel, dirCache);
                 }
             }
-            if (mapFile == null || !mapFile.isFile()) continue;
+            if ((mapFile == null || !mapFile.isFile()) && !mapArchiveAvailable) continue;
+            if ((mapFile == null || !mapFile.isFile()) && mapArchiveAvailable)
+                mapRel = hasMapExt ? rel : rel + ".map";
 
             IniDoc.SecData sec = ini.sectionIgnoreCase(rawRel.trim());
             if (sec == null) sec = ini.sectionIgnoreCase(mapKey);
@@ -868,7 +874,7 @@ final class ModShellConfig {
                 File jpg = findPathICaseCached(modDir, pngBase + ".jpg", dirCache);
                 if (jpg != null && jpg.isFile() && jpg.length() > 16) preview = jpg;
             }
-            if (preview == null && mapFile.getParentFile() != null) {
+            if (preview == null && mapFile != null && mapFile.getParentFile() != null) {
                 String baseName = mapFile.getName();
                 int dot = baseName.lastIndexOf('.');
                 String stem = (dot > 0 ? baseName.substring(0, dot) : baseName).toLowerCase(Locale.ROOT);
@@ -992,6 +998,43 @@ final class ModShellConfig {
         } else {
             modesOut.addAll(declaredModes);
         }
+    }
+
+    private static File findMultiMapsIni(File modDir) {
+        File iniDir = findPathICase(modDir, "INI");
+        if (iniDir == null || !iniDir.isDirectory()) return null;
+        File[] files = iniDir.listFiles();
+        if (files == null) return null;
+        Arrays.sort(files, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        for (File f : files) {
+            String name = f.getName().toLowerCase(Locale.ROOT);
+            if (!f.isFile() || !name.endsWith(".ini") || !name.contains("map")) continue;
+            if (name.equals("mpmaps.ini")) continue; // the explicit standard path was checked first
+            if (readIni(f).section("MultiMaps") != null) return f;
+        }
+        return null;
+    }
+
+    private static boolean hasMapArchive(File modDir) {
+        if (modDir == null || !modDir.isDirectory()) return false;
+        File[] files = modDir.listFiles();
+        if (files == null) return false;
+        for (File f : files) {
+            String name = f.getName().toLowerCase(Locale.ROOT);
+            if (f.isFile() && name.startsWith("maps") && name.endsWith(".mix") && f.length() > 0) return true;
+        }
+        return false;
+    }
+
+    private static String relativePath(File root, File file) {
+        try {
+            String base = root.getCanonicalPath();
+            String path = file.getCanonicalPath();
+            if (path.startsWith(base + File.separator))
+                return path.substring(base.length() + 1).replace(File.separatorChar, '/');
+        } catch (Exception ignored) {
+        }
+        return "INI/MPMaps.ini";
     }
 
     private static List<SideEntry> stockSides() {

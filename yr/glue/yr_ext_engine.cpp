@@ -304,6 +304,17 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 	{ extern void Yr_Mod_Initial_Payload_Spawn(TechnoClass *); Yr_Mod_Initial_Payload_Spawn(techno); }
 }
 
+void drain_pending_anims(void);
+
+// Ares AttachEffect.DiscardOnEntry runs after the engine successfully removes
+// a techno from the map; reconcile attached animations at the same boundary.
+void YR_Ext_Techno_Limbo(TechnoClass *techno)
+{
+	if (!techno) return;
+	yr_ext_techno_discard_on_entry(techno);
+	drain_pending_anims();
+}
+
 // The AttachEffect animations: the host queues create/remove requests when an
 // effect's Animation= name appears or goes; this drain makes and deletes the
 // engine's AnimClass objects. One anim per type name, attached to the techno,

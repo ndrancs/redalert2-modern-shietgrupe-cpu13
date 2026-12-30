@@ -15,6 +15,7 @@
 //   [Sources]         <file>=<archive>: a file inside a MIX taken from that archive first
 //   [Game Modes]      a mod's game modes (port/src/mod_game_mode.cpp)
 #include "mod_import.hpp"
+#include "ra2port/mod_resources.hpp"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -630,7 +631,30 @@ bool yes(std::string v)
 
 std::vector<std::pair<std::string, std::string>> renames(const std::string &mod_dir)
 {
-    return ini_pairs(mod_dir, "Renames", true);
+    std::vector<std::pair<std::string, std::string>> out = ini_pairs(mod_dir, "Renames", true);
+    std::vector<std::string> files;
+    if (DIR *d = opendir(mod_dir.c_str())) {
+        while (struct dirent *e = readdir(d)) {
+            std::string name = e->d_name;
+            if (name.size() < 4 || strcasecmp(name.c_str() + name.size() - 4, ".mix") != 0) continue;
+            struct stat st;
+            std::string path = mod_dir + "/" + name;
+            if (lstat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode)) files.push_back(name);
+        }
+        closedir(d);
+    }
+    // Mods that ship their expansion archives under a different two-letter
+    // family (for example, a numbered XX archive family) need the engine's
+    // standard MD bootstrap names mapped onto those files. Explicit mod.ini
+    // rows remain first and therefore keep precedence over inferred aliases.
+    std::vector<ra2port::modres::Rename> inferred = ra2port::modres::discover_numbered_mix_renames(files);
+    for (ra2port::modres::Rename const &rename : inferred) {
+        bool explicit_name = false;
+        for (std::pair<std::string, std::string> const &entry : out)
+            if (!strcasecmp(entry.first.c_str(), rename.from.c_str())) { explicit_name = true; break; }
+        if (!explicit_name) out.push_back({rename.from, rename.to});
+    }
+    return out;
 }
 
 std::vector<std::pair<std::string, std::string>> sources(const std::string &mod_dir)

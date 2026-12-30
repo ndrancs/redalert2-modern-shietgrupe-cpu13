@@ -139,6 +139,25 @@ public final class ModShellConfigTest {
                 deleteRec(tmp2);
             }
 
+            // Map lists with nonstandard names and archived maps, as shipped by
+            // several CnCNet mods, must use the same entries as the engine.
+            File tmpMapsArchive = Files.createTempDirectory("modshellmapsarchive").toFile();
+            try {
+                writeText(new File(tmpMapsArchive, "INI/MentalOmegaMaps.ini"),
+                        "[MultiMaps]\n0=MapsMO/Standard/archive_map\n"
+                                + "[MapsMO/Standard/archive_map]\nDescription=Archive Arena\nMaxPlayers=4\n");
+                writeText(new File(tmpMapsArchive, "mapsmo03.mix"), "MIX");
+                check(ModShellConfig.hasShellData(tmpMapsArchive), "alternate MultiMaps INI enables the shell");
+                ModShellConfig archiveCfg = ModShellConfig.load(tmpMapsArchive, "ArchiveMod");
+                check(archiveCfg.maps.size() == 1
+                                && archiveCfg.maps.get(0).filePath.equals("MapsMO/Standard/archive_map.map")
+                                && archiveCfg.maps.get(0).name.equals("Archive Arena")
+                                && archiveCfg.maps.get(0).maxPlayers == 4,
+                        "maps listed only in a maps MIX are kept in the shell list");
+            } finally {
+                deleteRec(tmpMapsArchive);
+            }
+
             ModShellConfig.LaunchRequest req = new ModShellConfig.LaunchRequest();
             req.mapPath = "Maps/Alpha.map";
             req.playerSide = 11;

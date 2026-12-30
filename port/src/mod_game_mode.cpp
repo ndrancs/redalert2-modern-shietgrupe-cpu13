@@ -38,6 +38,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <chrono>
+#include <algorithm>
 #include <map>
 #include <string>
 #include <unordered_set>
@@ -236,6 +237,52 @@ std::string mod_dir_in(const char *root, const std::string &rel)
     struct stat st;
     return stat(at.c_str(), &st) == 0 && S_ISDIR(st.st_mode) ? at : std::string();
 }
+std::string discover_multimaps_ini(const char *root)
+{
+    std::string ini_dir = mod_dir_in(root, "INI");
+    if (ini_dir.empty()) return std::string();
+    std::vector<std::string> candidates;
+    if (DIR *d = opendir(ini_dir.c_str())) {
+        while (struct dirent *e = readdir(d)) {
+            std::string name = e->d_name;
+            std::string folded = lower(name);
+            if (folded.size() < 5 || folded.substr(folded.size() - 4) != ".ini" || folded.find("map") == std::string::npos)
+                continue;
+            if (folded == "mpmaps.ini") continue;
+            struct stat st;
+            if (stat((ini_dir + "/" + name).c_str(), &st) == 0 && S_ISREG(st.st_mode)) candidates.push_back(name);
+        }
+        closedir(d);
+    }
+    std::sort(candidates.begin(), candidates.end(), [](std::string const &a, std::string const &b) {
+        return strcasecmp(a.c_str(), b.c_str()) < 0;
+    });
+    for (std::string const &name : candidates) {
+        std::string rel = "INI/" + name;
+        std::string path = mod_file_in(root, rel);
+        Ini candidate;
+        if (!path.empty() && candidate.load(path) && candidate.find("MultiMaps")) return rel;
+    }
+    return std::string();
+}
+bool has_map_archive(const char *root)
+{
+    if (!root || !*root) return false;
+    if (DIR *d = opendir(root)) {
+        while (struct dirent *e = readdir(d)) {
+            std::string name = lower(e->d_name);
+            if (name.size() < 8 || name.compare(0, 4, "maps") != 0 ||
+                name.compare(name.size() - 4, 4, ".mix") != 0) continue;
+            struct stat st;
+            if (stat((std::string(root) + "/" + e->d_name).c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+                closedir(d);
+                return true;
+            }
+        }
+        closedir(d);
+    }
+    return false;
+}
 // The same below the running mod's folder.
 std::string mod_file(const std::string &rel) { return mod_file_in(ra2port::mod_dir(), rel); }
 
@@ -379,9 +426,15 @@ struct ModFiles {
         if (!client) return;
         std::string d = mod_file_in(root, "Resources/ClientDefinitions.ini");
         if (!d.empty()) defs.load(d);
-        maps_rel = mod.get(G, "MapsIni", defs.get("Settings", "MPMapsPath", d.empty() ? "" : "INI/MPMaps.ini"));
+        std::string explicit_maps = mod.get(G, "MapsIni");
+        if (explicit_maps.empty()) explicit_maps = defs.get("Settings", "MPMapsPath");
+        maps_rel = explicit_maps.empty() ? (d.empty() ? "" : "INI/MPMaps.ini") : explicit_maps;
         options_rel = mod.get(G, "GameOptionsIni", d.empty() ? "" : "Resources/GameOptions.ini");
         std::string mp = mod_file_in(root, maps_rel), op = mod_file_in(root, options_rel);
+        if (mp.empty() && explicit_maps.empty()) {
+            maps_rel = discover_multimaps_ini(root);
+            mp = maps_rel.empty() ? std::string() : mod_file_in(root, maps_rel);
+        }
         if (!mp.empty()) maps.load(mp);
         if (!op.empty()) options.load(op);
         if (mp.empty()) maps_rel.clear();
@@ -563,8 +616,9 @@ extern "C" const char *ra2port_scenario_overlay(const char *name, const char *da
     return out_name.c_str();
 }
 
-// The running mod's client maps (lane C16): the maps list's [MultiMaps] (MPMapsPath= of ClientDefinitions.ini, or
-// mod.ini [Game Modes] MapsIni=) whose <path>.map the mod has, coop missions (IsCoopMission=) left out, for the
+// The running mod's client maps (lane C16): the maps list's [MultiMaps] (MPMapsPath= of ClientDefinitions.ini,
+// mod.ini [Game Modes] MapsIni=, or a discovered INI containing [MultiMaps]) whose map file is loose or in a
+// standard maps*.mix archive, coop missions (IsCoopMission=) left out, for the
 // game's skirmish and multiplayer map list (yr/glue/yr_game_mode.cpp, Read_Scenario_Descriptions). The client's
 // mods keep their maps there rather than in the game's MISSIONSMD.PKT. index from
 // 0: false past the last. file: the map's game path ("Maps\Standard\x.map"); description: its Description= ("" when
@@ -635,6 +689,7 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
         std::unordered_set<std::string> indexed_prefixes;
         std::unordered_set<std::string> known_files;
         std::unordered_set<std::string> seen;
+        bool map_archive_available = has_map_archive(root);
         const Ini::Section *mm = mf.client ? mf.maps.find("MultiMaps") : nullptr;
         if (mm) {
             for (const auto &kv : mm->keys) {
@@ -660,28 +715,49 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
                 std::string section = trim(kv.second);
                 if (section.empty()) continue;
                 if (truthy(mf.maps.get(section, "IsCoopMission"))) { ++coop; continue; }
-                std::string rel = section + ".map";
-                std::string rel_low = lower_ascii_str(rel);
-                if (seen.find(rel_low) != seen.end()) continue;
-                bool exists = false;
-                size_t slash = rel_low.find('/');
-                if (slash != std::string::npos && slash > 0 &&
-                    indexed_prefixes.find(rel_low.substr(0, slash)) != indexed_prefixes.end()) {
-                    exists = (known_files.find(rel_low) != known_files.end());
-                } else {
-                    exists = !mod_file(rel).empty();
+                std::string section_low = lower_ascii_str(section);
+                bool has_extension = section_low.size() >= 4 &&
+                    (section_low.compare(section_low.size() - 4, 4, ".map") == 0 ||
+                     section_low.compare(section_low.size() - 4, 4, ".yrm") == 0 ||
+                     section_low.compare(section_low.size() - 4, 4, ".mpr") == 0);
+                std::vector<std::string> candidates;
+                if (has_extension) candidates.push_back(section);
+                else {
+                    candidates.push_back(section + ".map");
+                    candidates.push_back(section + ".yrm");
+                    candidates.push_back(section + ".mpr");
                 }
+                std::string rel;
+                bool exists = false;
+                for (std::string const &candidate : candidates) {
+                    std::string candidate_low = lower_ascii_str(candidate);
+                    size_t slash = candidate_low.find('/');
+                    bool found = false;
+                    if (slash != std::string::npos && slash > 0 &&
+                        indexed_prefixes.find(candidate_low.substr(0, slash)) != indexed_prefixes.end()) {
+                        found = known_files.find(candidate_low) != known_files.end();
+                    } else {
+                        found = !mod_file(candidate).empty();
+                    }
+                    if (found) { rel = candidate; exists = true; break; }
+                }
+                if (!exists && map_archive_available) { rel = candidates.front(); exists = true; }
                 if (!exists) { ++skipped; continue; }
-                seen.insert(rel_low);
+                std::string seen_key = map_key(section);
+                if (!seen.insert(seen_key).second) continue;
                 std::string mn = mf.maps.get(section, "MinPlayers"), mx = mf.maps.get(section, "MaxPlayers");
+                std::string description = mf.maps.get(section, "Description");
+                std::string desc_low = lower(trim(description));
+                if (desc_low.compare(0, 6, "[co-op") == 0 || desc_low.compare(0, 4, "coop") == 0 ||
+                    desc_low.compare(0, 5, "co-op") == 0) { ++coop; continue; }
                 for (char &c : rel) if (c == '/') c = '\\';
-                list.push_back({rel, mf.maps.get(section, "Description"), mn.empty() ? 0 : atoi(mn.c_str()),
+                list.push_back({rel, description, mn.empty() ? 0 : atoi(mn.c_str()),
                                 mx.empty() ? 0 : atoi(mx.c_str())});
             }
         }
         auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
         if (!list.empty() || skipped)
-            fprintf(stderr, "%s: %zu maps from the client's maps list %s (%d listed without their .map, %d coop missions left out) [%lld ms]\n",
+            fprintf(stderr, "%s: %zu maps from the client's maps list %s (%d listed without a loose map source, %d coop missions left out) [%lld ms]\n",
                     log_tag, list.size(), mf.maps_rel.c_str(), skipped, coop, (long long)ms);
     }
     if (index >= (int)list.size()) return false;

@@ -440,7 +440,9 @@ if(WIN32 AND RA2_NATIVE_WINE)
 endif()
 if((APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS") OR RA2_LINUX OR WIN32)
   add_executable(mod-import-check EXCLUDE_FROM_ALL tests/mod_import_check.cpp platform/sdl/mod_import.cpp
+                 port/src/mod_resources.cpp
                  ${ra2_libarchive_sources})
+  target_include_directories(mod-import-check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/port/include")
   if(WIN32)
     target_link_libraries(mod-import-check PRIVATE bcrypt)   # zlib is vendor/zlib's, in ra2_libarchive_sources
     # cmake/windows.cmake's forced include for mod_import.cpp (host_compat.h) reads one SDL header.

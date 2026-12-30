@@ -295,6 +295,18 @@ void test_lifecycle_flags()
     CHECK(expire_weapon_fires(type, ExpireWeaponCondition_Expire, true, 1));
 }
 
+void test_discard_on_entry()
+{
+    AttachEffectType entry = make_type("Entry", -1, 1, -1);
+    entry.discard_on_entry = true;
+    AttachEffectType persistent = make_type("Persistent", -1, 1, -1);
+    AttachEffectList list;
+    list.attach(&entry);
+    list.attach(&persistent);
+    CHECK(list.discard_on_entry() == 1);
+    CHECK(list.count() == 1 && list.count(&persistent) == 1);
+}
+
 // A DiscardOn=Firing/ReceivedDamage effect goes when its counters reach the limits.
 void test_discard_counters()
 {
@@ -327,6 +339,7 @@ int main()
     test_powered_online();
     test_applies_to();
     test_lifecycle_flags();
+    test_discard_on_entry();
     test_discard_counters();
     if (failures) {
         std::fprintf(stderr, "attach effect: %d check(s) failed\n", failures);

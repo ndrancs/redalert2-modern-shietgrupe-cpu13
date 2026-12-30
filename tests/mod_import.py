@@ -179,6 +179,15 @@ def run_checks(checker, problems):
         got = sorted(l for l in got if l)
         want = sorted(['Renames RULESMD.INI=RULESMO.INI', 'Renames EXPANDMD##.MIX=EXPANDMO##.MIX', 'Sources THEME.INI=MO.MIX'])
         check(got == want, 'mod.ini names read as %r, not %r' % (got, want), problems)
+        auto = os.path.join(scratch, 'AutoRename')
+        os.mkdir(auto)
+        for name in ('expandmo95.mix', 'EXPANDMO96.MIX'):
+            open(os.path.join(auto, name), 'wb').close()
+        inferred = checker('--names', auto)
+        got_auto = sorted(l for l in inferred.stdout.split('\n') if l)
+        want_auto = sorted(['Renames EXPANDMD95.MIX=EXPANDMO95.MIX',
+                            'Renames EXPANDMD96.MIX=EXPANDMO96.MIX'])
+        check(got_auto == want_auto, 'numbered expansion aliases were %r, not %r' % (got_auto, want_auto), problems)
     for p in problems:
         print('mod_import: ' + p)
     print('mod_import: %s' % ('ok: a .zip and RAR4/RAR5 .rar files unpacked, links skipped, ../ refused; mod.ini names outside the folder refused'
