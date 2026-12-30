@@ -804,7 +804,7 @@ final class ModShellConfig {
             modesOut.addAll(declaredModes);
             return;
         }
-        boolean mapArchiveAvailable = hasMapArchive(modDir);
+        List<Set<Long>> mapArchiveNames = readMapArchiveNameIndexes(modDir);
         Map<String, String> observedModes = new LinkedHashMap<>();
         for (String rawRel : multi.values()) {
             String rel = normalizeRel(rawRel);
@@ -822,9 +822,20 @@ final class ModShellConfig {
                     mapFile = findPathICaseCached(modDir, mapRel, dirCache);
                 }
             }
-            if ((mapFile == null || !mapFile.isFile()) && !mapArchiveAvailable) continue;
-            if ((mapFile == null || !mapFile.isFile()) && mapArchiveAvailable)
-                mapRel = hasMapExt ? rel : rel + ".map";
+            if (mapFile == null || !mapFile.isFile()) {
+                String firstCandidate = hasMapExt ? rel : rel + ".map";
+                boolean foundInArchive = false;
+                for (String candidate : hasMapExt
+                        ? Collections.singletonList(rel)
+                        : Arrays.asList(rel + ".map", rel + ".yrm", rel + ".mpr")) {
+                    if (mapNameInArchive(candidate, mapArchiveNames)) {
+                        mapRel = candidate;
+                        foundInArchive = true;
+                        break;
+                    }
+                }
+                if (!foundInArchive) continue;
+            }
 
             IniDoc.SecData sec = ini.sectionIgnoreCase(rawRel.trim());
             if (sec == null) sec = ini.sectionIgnoreCase(mapKey);
@@ -1015,14 +1026,75 @@ final class ModShellConfig {
         return null;
     }
 
-    private static boolean hasMapArchive(File modDir) {
-        if (modDir == null || !modDir.isDirectory()) return false;
+    private static List<Set<Long>> readMapArchiveNameIndexes(File modDir) {
+        List<Set<Long>> out = new ArrayList<>();
+        if (modDir == null || !modDir.isDirectory()) return out;
         File[] files = modDir.listFiles();
-        if (files == null) return false;
+        if (files == null) return out;
         for (File f : files) {
             String name = f.getName().toLowerCase(Locale.ROOT);
-            if (f.isFile() && name.startsWith("maps") && name.endsWith(".mix") && f.length() > 0) return true;
+            if (!f.isFile() || !name.startsWith("maps") || !name.endsWith(".mix")) continue;
+            Set<Long> ids = readMixNameIndex(f);
+            if (ids != null) out.add(ids);
         }
+        return out;
+    }
+
+    private static Set<Long> readMixNameIndex(File archive) {
+        try (FileInputStream in = new FileInputStream(archive)) {
+            byte[] header = new byte[10];
+            if (!readExact(in, header, 0, 6)) return null;
+            boolean v2 = archive.length() >= 10 && header[0] == 0 && header[1] == 0
+                    && header[2] == 0 && header[3] == 0;
+            int headerSize = v2 ? 10 : 6;
+            if (v2 && !readExact(in, header, 6, 4)) return null;
+            int countOffset = v2 ? 4 : 0;
+            int sizeOffset = v2 ? 6 : 2;
+            long count = (header[countOffset] & 0xffL) | ((header[countOffset + 1] & 0xffL) << 8);
+            long dataSize = (header[sizeOffset] & 0xffL) | ((header[sizeOffset + 1] & 0xffL) << 8)
+                    | ((header[sizeOffset + 2] & 0xffL) << 16) | ((header[sizeOffset + 3] & 0xffL) << 24);
+            long tableBytes = count * 12L;
+            if (count == 0 || tableBytes > archive.length() - headerSize
+                    || dataSize > archive.length() - headerSize - tableBytes) return null;
+            Set<Long> ids = new HashSet<>();
+            byte[] row = new byte[12];
+            long previous = 0;
+            for (long i = 0; i < count; ++i) {
+                if (!readExact(in, row, 0, row.length)) return null;
+                long id = (row[0] & 0xffL) | ((row[1] & 0xffL) << 8)
+                        | ((row[2] & 0xffL) << 16) | ((row[3] & 0xffL) << 24);
+                long offset = (row[4] & 0xffL) | ((row[5] & 0xffL) << 8)
+                        | ((row[6] & 0xffL) << 16) | ((row[7] & 0xffL) << 24);
+                long size = (row[8] & 0xffL) | ((row[9] & 0xffL) << 8)
+                        | ((row[10] & 0xffL) << 16) | ((row[11] & 0xffL) << 24);
+                if ((i > 0 && Long.compareUnsigned(id, previous) < 0)
+                        || offset > dataSize || size > dataSize - offset) return null;
+                previous = id;
+                ids.add(id);
+            }
+            return ids;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static boolean readExact(FileInputStream in, byte[] bytes, int offset, int length) throws Exception {
+        while (length > 0) {
+            int got = in.read(bytes, offset, length);
+            if (got <= 0) return false;
+            offset += got;
+            length -= got;
+        }
+        return true;
+    }
+
+    private static boolean mapNameInArchive(String path, List<Set<Long>> archives) {
+        int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+        String base = path.substring(slash + 1).toUpperCase(Locale.ROOT);
+        CRC32 crc = new CRC32();
+        crc.update(base.getBytes(StandardCharsets.US_ASCII));
+        long id = crc.getValue();
+        for (Set<Long> archive : archives) if (archive.contains(id)) return true;
         return false;
     }
 

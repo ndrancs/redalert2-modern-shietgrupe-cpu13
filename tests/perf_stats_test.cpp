@@ -61,7 +61,9 @@ int main()
     CHECK(frames.slowest_mean(1.0) == 5.5);              // every frame
     CHECK(frames.low_fps(0.20) == 1000.0 / 9.5);
     CHECK(frames.average_fps() == 1000.0 / 5.5);
+    CHECK(frames.worst_frame_ms() == 10.0);
     CHECK(empty.slowest_mean(0.01) == 0 && empty.low_fps(0.01) == 0 && empty.average_fps() == 0);
+    CHECK(empty.worst_frame_ms() == 0);
 
     // RSS from the real page size: 1 GiB is 1 GiB on 4 KB and 16 KB pages alike.
     CHECK(perf_stats::rss_mb(0, 4096) == 0);

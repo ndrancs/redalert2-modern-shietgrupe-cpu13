@@ -29,6 +29,7 @@
 //   MapsIni=, GameOptionsIni=, CodeDir=   the client's files when not where ClientDefinitions.ini says
 #include "ra2port/win32_port.hpp"
 #include "ra2port/game_modes.hpp"
+#include "ra2port/mix_reader.hpp"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -265,24 +266,6 @@ std::string discover_multimaps_ini(const char *root)
     }
     return std::string();
 }
-bool has_map_archive(const char *root)
-{
-    if (!root || !*root) return false;
-    if (DIR *d = opendir(root)) {
-        while (struct dirent *e = readdir(d)) {
-            std::string name = lower(e->d_name);
-            if (name.size() < 8 || name.compare(0, 4, "maps") != 0 ||
-                name.compare(name.size() - 4, 4, ".mix") != 0) continue;
-            struct stat st;
-            if (stat((std::string(root) + "/" + e->d_name).c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
-                closedir(d);
-                return true;
-            }
-        }
-        closedir(d);
-    }
-    return false;
-}
 // The same below the running mod's folder.
 std::string mod_file(const std::string &rel) { return mod_file_in(ra2port::mod_dir(), rel); }
 
@@ -291,6 +274,32 @@ std::string join_path(const std::string &dir, const std::string &file)
     if (dir.empty()) return file;
     char last = dir[dir.size() - 1];
     return (last == '/' || last == '\\') ? dir + file : dir + "/" + file;
+}
+
+void index_map_mix_archives(const char *root, std::unordered_set<std::uint32_t> &names)
+{
+    if (!root || !*root) return;
+    if (DIR *d = opendir(root)) {
+        while (struct dirent *e = readdir(d)) {
+            std::string archive = lower(e->d_name);
+            if (archive.size() < 8 || archive.compare(0, 4, "maps") != 0 ||
+                archive.compare(archive.size() - 4, 4, ".mix") != 0) continue;
+            struct stat st;
+            std::string path = std::string(root) + "/" + e->d_name;
+            if (stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+                std::vector<std::uint32_t> crcs;
+                if (ra2port::MixReader::file_name_index(path, &crcs))
+                    names.insert(crcs.begin(), crcs.end());
+            }
+        }
+        closedir(d);
+    }
+}
+bool map_in_mix_archive(const std::unordered_set<std::uint32_t> &names, const std::string &candidate)
+{
+    size_t slash = candidate.find_last_of("/\\");
+    std::string name = candidate.substr(slash == std::string::npos ? 0 : slash + 1);
+    return !name.empty() && names.find(ra2port::MixReader::filename_crc(name)) != names.end();
 }
 
 // The map's name as the client's maps list keys it: its path below the game's folder, '\' separated, without
@@ -689,7 +698,8 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
         std::unordered_set<std::string> indexed_prefixes;
         std::unordered_set<std::string> known_files;
         std::unordered_set<std::string> seen;
-        bool map_archive_available = has_map_archive(root);
+        std::unordered_set<std::uint32_t> map_archive_names;
+        index_map_mix_archives(root, map_archive_names);
         const Ini::Section *mm = mf.client ? mf.maps.find("MultiMaps") : nullptr;
         if (mm) {
             for (const auto &kv : mm->keys) {
@@ -741,7 +751,11 @@ extern "C" bool ra2port_mod_map(int index, char *file, int file_size, char *desc
                     }
                     if (found) { rel = candidate; exists = true; break; }
                 }
-                if (!exists && map_archive_available) { rel = candidates.front(); exists = true; }
+                if (!exists) {
+                    for (const std::string &candidate : candidates) {
+                        if (map_in_mix_archive(map_archive_names, candidate)) { rel = candidate; exists = true; break; }
+                    }
+                }
                 if (!exists) { ++skipped; continue; }
                 std::string seen_key = map_key(section);
                 if (!seen.insert(seen_key).second) continue;

@@ -41,21 +41,27 @@ struct SampleRing {
     double slowest_mean(double fraction) const
     {
         if (count <= 0) return 0;
-        float sorted[kSamples];
-        memcpy(sorted, values, sizeof(float) * count);
-        for (int i = 1; i < count; ++i) {   // insertion sort: 240 values, no heap
-            float v = sorted[i];
-            int j = i - 1;
-            while (j >= 0 && sorted[j] > v) { sorted[j + 1] = sorted[j]; --j; }
-            sorted[j + 1] = v;
-        }
         int keep = (int)(count * fraction);
         if ((double)keep < count * fraction) ++keep;   // ceil
         if (keep < 1) keep = 1;
         if (keep > count) keep = count;
+        // Keep only the slowest `keep` frame times. Sorting all 240 samples here
+        // ran on every draw while the FPS overlay was visible; for a 1% low that
+        // did roughly 28,000 comparisons per frame to average three values.
+        float slowest[kSamples];
+        int kept = 0;
+        for (int i = 0; i < count; ++i) {
+            float v = values[i];
+            int at = 0;
+            while (at < kept && slowest[at] >= v) ++at;
+            if (at >= keep) continue;
+            int end = kept < keep ? kept++ : keep - 1;
+            for (int j = end; j > at; --j) slowest[j] = slowest[j - 1];
+            slowest[at] = v;
+        }
         double sum = 0;
-        for (int i = count - keep; i < count; ++i) sum += sorted[i];
-        return sum / keep;
+        for (int i = 0; i < kept; ++i) sum += slowest[i];
+        return kept > 0 ? sum / kept : 0;
     }
     // The low FPS of the slowest `fraction` of the frame times (ms kept): the
     // mean of the slowest frames, not a percentile relabeled as a low.
@@ -72,6 +78,13 @@ struct SampleRing {
         for (int i = 0; i < count; ++i) sum += values[i];
         double mean = sum / count;
         return mean > 0 ? 1000.0 / mean : 0;
+    }
+    double worst_frame_ms() const
+    {
+        if (count <= 0) return 0;
+        float worst = values[0];
+        for (int i = 1; i < count; ++i) if (values[i] > worst) worst = values[i];
+        return worst;
     }
 };
 

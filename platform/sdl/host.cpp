@@ -2276,6 +2276,7 @@ bool perf_overlay_enabled = false;
 bool perf_overlay_visible = true;
 perf_stats::SampleRing perf_ring;
 Uint64 perf_last_ns = 0;
+Uint64 perf_log_last_ms = 0;
 Uint64 perf_rss_last_ms = 0;
 long perf_rss_mb = 0;
 Uint64 perf_three_finger_ms = 0;
@@ -2925,6 +2926,13 @@ void record_perf_sample()
     if (perf_rss_last_ms == 0 || now_ms - perf_rss_last_ms >= 1000) {
         perf_rss_last_ms = now_ms;
         perf_rss_mb = sample_rss_mb();
+    }
+    if (perf_log_last_ms == 0 || now_ms - perf_log_last_ms >= 5000) {
+        perf_log_last_ms = now_ms;
+        fprintf(stderr, "perf: fps=%.1f low1=%.1f frame_ms=%.2f worst_ms=%.2f resolution=%dx%d rss_mb=%ld samples=%d\n",
+                perf_ring.average_fps(), perf_ring.low_fps(0.01),
+                perf_ring.average_fps() > 0.1 ? 1000.0 / perf_ring.average_fps() : 0.0,
+                perf_ring.worst_frame_ms(), pic_w, pic_h, perf_rss_mb, perf_ring.count);
     }
 }
 
@@ -5142,7 +5150,11 @@ void ra2_host_set_focus_pause(bool on)
 void ra2_host_set_perf_log(bool on)
 {
     perf_overlay_enabled = on;
-    if (on) perf_overlay_visible = true;
+    if (on) {
+        perf_overlay_visible = true;
+        perf_last_ns = 0;
+        perf_log_last_ms = 0;
+    }
 }
 // Menu fill: 0 off (the original look), 1 blurred backdrop, 2 scale to fit (lane Y11b); RA2_NATIVE_MENU_FILL=backdrop|fit|off
 // overrides it (tests, the C11 prototype's variable).

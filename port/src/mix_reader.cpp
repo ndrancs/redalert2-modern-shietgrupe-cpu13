@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
 #include <limits>
 
 namespace ra2port {
@@ -57,4 +58,60 @@ std::uint32_t MixReader::filename_crc(std::string const &name) {
 }
 
 MixEntry const *MixReader::find_name(std::string const &name) const { return find(filename_crc(name)); }
+
+bool MixReader::file_contains_name(std::string const &path, std::string const &name) {
+    std::vector<std::uint32_t> crcs;
+    if (!file_name_index(path, &crcs)) return false;
+    std::size_t slash = name.find_last_of("/\\");
+    std::string basename = name.substr(slash == std::string::npos ? 0 : slash + 1);
+    std::uint32_t wanted = filename_crc(basename);
+    return std::find(crcs.begin(), crcs.end(), wanted) != crcs.end();
+}
+
+bool MixReader::file_name_index(std::string const &path, std::vector<std::uint32_t> *crcs) {
+    if (!crcs) return false;
+    crcs->clear();
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return false;
+    in.seekg(0, std::ios::end);
+    std::streamoff length = in.tellg();
+    if (length < 6) return false;
+    in.seekg(0, std::ios::beg);
+    unsigned char header[10]{};
+    if (!in.read(reinterpret_cast<char *>(header), 6)) return false;
+    // MIX v2 starts with a 32-bit flags word. Unencrypted archives have zero
+    // flags, then count and payload size; encrypted variants need a key and are
+    // deliberately not treated as proof that an arbitrary map is present.
+    bool v2 = length >= 10 && header[0] == 0 && header[1] == 0 && header[2] == 0 && header[3] == 0;
+    std::size_t header_size = v2 ? 10 : 6;
+    if (v2 && !in.read(reinterpret_cast<char *>(header + 6), 4)) return false;
+    std::size_t count = v2
+        ? static_cast<std::size_t>(header[4] | (static_cast<unsigned>(header[5]) << 8))
+        : static_cast<std::size_t>(header[0] | (static_cast<unsigned>(header[1]) << 8));
+    std::size_t data_size = v2
+        ? static_cast<std::size_t>(header[6]) | (static_cast<std::size_t>(header[7]) << 8) |
+              (static_cast<std::size_t>(header[8]) << 16) | (static_cast<std::size_t>(header[9]) << 24)
+        : static_cast<std::size_t>(header[2]) | (static_cast<std::size_t>(header[3]) << 8) |
+              (static_cast<std::size_t>(header[4]) << 16) | (static_cast<std::size_t>(header[5]) << 24);
+    if (count == 0 || count > (static_cast<std::size_t>(length) - header_size) / 12) return false;
+    std::size_t data_start = header_size + count * 12;
+    if (data_size > static_cast<std::size_t>(length) - data_start) return false;
+    in.seekg(static_cast<std::streamoff>(header_size), std::ios::beg);
+    std::uint32_t previous = 0;
+    crcs->reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        unsigned char row[12];
+        if (!in.read(reinterpret_cast<char *>(row), sizeof row)) return false;
+        std::uint32_t crc = static_cast<std::uint32_t>(row[0]) | (static_cast<std::uint32_t>(row[1]) << 8) |
+            (static_cast<std::uint32_t>(row[2]) << 16) | (static_cast<std::uint32_t>(row[3]) << 24);
+        std::uint32_t offset = static_cast<std::uint32_t>(row[4]) | (static_cast<std::uint32_t>(row[5]) << 8) |
+            (static_cast<std::uint32_t>(row[6]) << 16) | (static_cast<std::uint32_t>(row[7]) << 24);
+        std::uint32_t size = static_cast<std::uint32_t>(row[8]) | (static_cast<std::uint32_t>(row[9]) << 8) |
+            (static_cast<std::uint32_t>(row[10]) << 16) | (static_cast<std::uint32_t>(row[11]) << 24);
+        if ((i > 0 && crc < previous) || offset > data_size || size > data_size - offset) return false;
+        previous = crc;
+        crcs->push_back(crc);
+    }
+    return true;
+}
 } // namespace ra2port

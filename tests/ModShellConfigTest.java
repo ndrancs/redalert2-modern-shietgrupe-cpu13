@@ -3,10 +3,12 @@ package io.github.ra2native.RA2;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.zip.CRC32;
 
 /** Pure JVM host test for ModShellConfig (run in Android CI alongside ModsCatalogTest). */
 public final class ModShellConfigTest {
@@ -26,6 +28,29 @@ public final class ModShellConfigTest {
         try (FileOutputStream out = new FileOutputStream(f)) {
             out.write(PNG_SIG);
         }
+    }
+
+    private static void put16(ByteArrayOutputStream out, int value) {
+        out.write(value & 0xff);
+        out.write((value >>> 8) & 0xff);
+    }
+
+    private static void put32(ByteArrayOutputStream out, long value) {
+        for (int i = 0; i < 4; ++i) out.write((int) (value >>> (8 * i)) & 0xff);
+    }
+
+    private static void writeMapMix(File file, String mapName) throws Exception {
+        CRC32 crc = new CRC32();
+        crc.update(mapName.toUpperCase(java.util.Locale.ROOT).getBytes(StandardCharsets.US_ASCII));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        put32(out, 0); // unencrypted MIX v2 flags
+        put16(out, 1);
+        put32(out, 0);
+        put32(out, crc.getValue());
+        put32(out, 0);
+        put32(out, 0);
+        file.getParentFile().mkdirs();
+        try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(out.toByteArray()); }
     }
 
     private static void check(boolean cond, String msg) {
@@ -146,7 +171,7 @@ public final class ModShellConfigTest {
                 writeText(new File(tmpMapsArchive, "INI/MentalOmegaMaps.ini"),
                         "[MultiMaps]\n0=MapsMO/Standard/archive_map\n"
                                 + "[MapsMO/Standard/archive_map]\nDescription=Archive Arena\nMaxPlayers=4\n");
-                writeText(new File(tmpMapsArchive, "mapsmo03.mix"), "MIX");
+                writeMapMix(new File(tmpMapsArchive, "mapsmo03.mix"), "archive_map.map");
                 check(ModShellConfig.hasShellData(tmpMapsArchive), "alternate MultiMaps INI enables the shell");
                 ModShellConfig archiveCfg = ModShellConfig.load(tmpMapsArchive, "ArchiveMod");
                 check(archiveCfg.maps.size() == 1
@@ -154,6 +179,15 @@ public final class ModShellConfigTest {
                                 && archiveCfg.maps.get(0).name.equals("Archive Arena")
                                 && archiveCfg.maps.get(0).maxPlayers == 4,
                         "maps listed only in a maps MIX are kept in the shell list");
+                writeText(new File(tmpMapsArchive, "INI/MentalOmegaMaps.ini"),
+                        "[MultiMaps]\n0=MapsMO/Standard/archive_map\n1=MapsMO/Standard/not_in_archive\n"
+                                + "[MapsMO/Standard/archive_map]\nDescription=Archive Arena\nMaxPlayers=4\n");
+                archiveCfg = ModShellConfig.load(tmpMapsArchive, "ArchiveMod");
+                check(archiveCfg.maps.size() == 1,
+                        "archive fallback requires the listed map's CRC in a valid MIX, not merely a maps*.mix file");
+                writeText(new File(tmpMapsArchive, "mapsmo03.mix"), "not a MIX archive");
+                archiveCfg = ModShellConfig.load(tmpMapsArchive, "ArchiveMod");
+                check(archiveCfg.maps.isEmpty(), "invalid map archive does not make missing maps appear");
             } finally {
                 deleteRec(tmpMapsArchive);
             }
