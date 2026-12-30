@@ -29,6 +29,7 @@
 #include "houstype.h"
 #include "cell.h"
 #include "map.h"
+#include "scenario.h"
 #include "anim.h"
 #include "animtype.h"
 #include "voc.h"
@@ -1955,7 +1956,7 @@ void Yr_Mod_Self_Heal_Tick(TechnoClass *techno)
             autodeath_erase(techno);
             if (tc->auto_death_behavior == 1) {
                 techno->Limbo();
-                techno->UnInit();
+                techno->Delete_Me();
                 return;
             } else if (tc->auto_death_behavior == 2 && techno->Fetch_RTTI() == RTTI_BUILDING) {
                 ((BuildingClass *)techno)->Sell_Back(1);
@@ -2065,7 +2066,7 @@ void Yr_Mod_Techno_Combat_AI(TechnoClass *techno)
             autodeath_erase(techno);
             if (tc->auto_death_behavior == 1) {
                 techno->Limbo();
-                techno->UnInit();
+                techno->Delete_Me();
                 return;
             } else if (tc->auto_death_behavior == 2 && techno->Fetch_RTTI() == RTTI_BUILDING) {
                 ((BuildingClass *)techno)->Sell_Back(1);
