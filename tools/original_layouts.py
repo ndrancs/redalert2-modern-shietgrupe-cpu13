@@ -581,7 +581,7 @@ def yr_args(build, unit, triple, cache):
     inc = ['-I', str(YR_SDK), '-I', str(gen / 'hdr'), '-I', str(gen / 'hdr/vqalib'),
            '-I', str(ROOT / 'port/include')]
     if triple == 'i686':
-        d = yr_i686_support(build, cache)
+        d = cache / 'i686'
         return ([CXX['i686'], '-target', 'i686-pc-windows-msvc', '-ffreestanding', '-U_MSC_VER', '-D_X86_=1',
                  '-DRA2PORT_ALLOW_HOST'] + YR_DEFINES + ['-I', str(YR_SDK / 'i686')] + inc + DIALECT + YR_WARNINGS +
                 ['-include', str(d / 'prelude_i686.hpp'), '-include', str(d / 'yr_prelude_i686.h'),
@@ -804,6 +804,11 @@ def main():
     # And every unit that reads a stream itself (its records: the structs and lists it loads).
     reader = re.compile(r'(?:stream|Stream|pStm|stm)\w*(?:\.Checked\(\))?\s*->\s*Read\(')
     needed = sorted(set(where.values()) | {u for u, text in units_text if reader.search(text)})
+
+    # Publish the shared forced includes before starting any compiler. A worker
+    # rewriting a header could otherwise truncate it while another reads it.
+    if GAME == 'yr':
+        yr_i686_support(build, cache)
 
     def both(u):
         return u, parse(dump(build, u, 'i686', cache)), parse(dump(build, u, NATIVE, cache))
