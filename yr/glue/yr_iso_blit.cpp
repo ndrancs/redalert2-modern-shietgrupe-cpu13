@@ -3,6 +3,7 @@
 // A transliteration of the assembly, verified against the C++ fallback (Draw_Tile).
 #include "always.h"
 #include <stdint.h>
+#include <string.h>
 #include "isotype.h"
 
 // isotype.cpp:1191 (file-local there). This copy must stay token-identical to it: the
@@ -58,6 +59,19 @@ extern "C" void __cdecl Iso_Blit_Asm2(IsoBlitState *state)
 	do {                                            // runs once even if height == 0
 		unsigned char col = 0;
 		do {
+			if ((signed char)(col + 8) <= (signed char)width && col <= 119) {
+				uint64_t run = 0;
+				memcpy(&run, src, 8);
+				if (run == 0) {
+					src += 8;
+					zsrc += 8;
+					depth += 8;
+					alpha += 8;
+					dest += 8;
+					col += 8;
+					continue;
+				}
+			}
 			unsigned char pixel = *src++;
 			if (pixel != 0) {
 				unsigned short newdepth = (unsigned short)(*zsrc + depth_bias);

@@ -50,6 +50,7 @@ extern "C" __attribute__((weak)) void ra2_enh_map_view(int, int, int, int, int, 
 extern "C" __attribute__((weak)) void ra2_enh_map_show(double, double, double, double) {}
 extern "C" void ra2_enh_in_play(int on);
 extern "C" __attribute__((weak)) int ra2_enh_zoom_gestures(void) { return 0; }
+extern "C" __attribute__((weak)) int ra2_enh_zoom_out(void) { return 1; }
 extern "C" __attribute__((weak)) void ra2_enh_set_render_scale(int) {}
 extern "C" __attribute__((weak)) void ra2_enh_set_dialog_screen(int) {}
 extern "C" __attribute__((weak)) void ra2_enh_set_dialog_box(int, int) {}
@@ -384,7 +385,7 @@ void Yr_Game_Mode_Size(int *w, int *h)
     }
     *w = Options.ScreenWidth;
     *h = Options.ScreenHeight;
-    if (!ra2_enh_zoom_gestures() || *w < 800 || *h < 600) return;
+    if (!ra2_enh_zoom_gestures() || !ra2_enh_zoom_out() || *w < 800 || *h < 600) return;
     *w = (*w - 168) * 2 + 168;
     *h = (*h - 32) * 2 + 32;
 }

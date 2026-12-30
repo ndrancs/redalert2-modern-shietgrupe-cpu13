@@ -3278,8 +3278,8 @@
     {
       "file": "src/combat.cpp",
       "old": "\t\t\t\t\tint damage = strength;\n\t\t\t\t\tobject->Take_Damage(\n\t\t\t\t\t\tdamage, distance, warhead,\n\t\t\t\t\t\tsource, false, false, house);\n\t\t\t\t\thit = true;",
-      "new": "\t\t\t\t\t{ extern void Yr_Mod_Combat_Apply_EMP(ObjectClass *, WarheadTypeClass const *, TechnoClass *, HouseClass *); Yr_Mod_Combat_Apply_EMP(object, warhead, source, house); }\n\t\t\t\t\tif (object->IsActive && object->Strength > 0) {\n\t\t\t\t\t\tint damage = strength;\n\t\t\t\t\t\tobject->Take_Damage(\n\t\t\t\t\t\t\tdamage, distance, warhead,\n\t\t\t\t\t\t\tsource, false, false, house);\n\t\t\t\t\t\thit = true;\n\t\t\t\t\t}",
-      "why": "Wave 5 (ares-emp.md): apply Ares EMP.Duration/Cap/Sparkles before ordinary explosion damage and guard destroyed targets."
+      "new": "\t\t\t\t\t{ extern int YR_Ext_Warhead_CellSpread_MaxAffect(WarheadTypeClass const *); static int yr_cs_frame = -1; static WarheadTypeClass const *yr_cs_wh = NULL; static int yr_cs_n = 0; int yr_max_aff = YR_Ext_Warhead_CellSpread_MaxAffect(warhead); if (yr_max_aff > 0) { if (j == 0 || yr_cs_frame != Frame || yr_cs_wh != warhead) { yr_cs_frame = Frame; yr_cs_wh = warhead; yr_cs_n = 0; } if (yr_cs_n >= yr_max_aff) break; ++yr_cs_n; } }\n\t\t\t\t\t{ extern void Yr_Mod_Combat_Apply_EMP(ObjectClass *, WarheadTypeClass const *, TechnoClass *, HouseClass *); Yr_Mod_Combat_Apply_EMP(object, warhead, source, house); }\n\t\t\t\t\tif (object->IsActive && object->Strength > 0) {\n\t\t\t\t\t\tint damage = strength;\n\t\t\t\t\t\tobject->Take_Damage(\n\t\t\t\t\t\t\tdamage, distance, warhead,\n\t\t\t\t\t\t\tsource, false, false, house);\n\t\t\t\t\t\thit = true;\n\t\t\t\t\t}",
+      "why": "Wave 5/51: enforce Phobos CellSpread.MaxAffect= and apply Ares EMP.Duration/Cap/Sparkles before ordinary explosion damage."
     },
     {
       "file": "src/techno.cpp",
@@ -4774,6 +4774,24 @@
       "old": "\tif (!strength || Scen->Special.IsInert || warhead == 0) {",
       "new": "\textern int YR_Ext_Warhead_AllowZeroDamage(WarheadTypeClass const *);\n\tif ((!strength && !YR_Ext_Warhead_AllowZeroDamage(warhead)) || Scen->Special.IsInert || warhead == 0) {",
       "why": "Wave 50 (B37): honor Phobos [Warhead] AllowZeroDamage=yes in Explosion_Damage so 0-damage debuff/AttachEffect/EMP warheads detonate."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "void TechnoClass::Draw_Health_Bar(Point2D const & xpoint, Rect const & cliprect, bool sensed_underground) const\n{\n\tif (RTTI == RTTI_BUILDING) {",
+      "new": "void TechnoClass::Draw_Health_Bar(Point2D const & xpoint, Rect const & cliprect, bool sensed_underground) const\n{\n\t{ extern int Yr_Mod_Techno_Hide_Health_Bar(TechnoTypeClass const *); if (Yr_Mod_Techno_Hide_Health_Bar(TClass)) return; }\n\tif (RTTI == RTTI_BUILDING) {",
+      "why": "Wave 51 (B38): honor Phobos [TechnoType] HealthBar.Hide=yes."
+    },
+    {
+      "file": "src/unit.cpp",
+      "old": "void UnitClass::Deploy(void)\n{\n\tif (Class->IsSimpleDeployer) {",
+      "new": "void UnitClass::Deploy(void)\n{\n\t{ extern int Yr_Mod_Convert_Deploy(TechnoClass *); if (Yr_Mod_Convert_Deploy(this)) return; }\n\tif (Class->IsSimpleDeployer) {",
+      "why": "Wave 51 (B38): honor Ares [TechnoType] Convert.Deploy= in UnitClass::Deploy."
+    },
+    {
+      "file": "src/building.cpp",
+      "old": "\t\t\tif (!IsActive) {\n\t\t\t\treturn(res);\n\t\t\t}\n\t\t\tswitch (res) {",
+      "new": "\t\t\tif (!IsActive) {\n\t\t\t\treturn(res);\n\t\t\t}\n\t\t\t{ extern void Yr_Mod_Building_UC_PassThrough(BuildingClass *, int, WarheadTypeClass const *, TechnoClass *, HouseClass *); if (res != RESULT_DESTROYED && res != RESULT_ALREADY_DESTROYED) Yr_Mod_Building_UC_PassThrough(this, damage, warhead, source, house); }\n\t\t\tswitch (res) {",
+      "why": "Wave 51 (B38): honor Ares/Phobos [BuildingType] UC.PassThrough= damage bleed-through to garrisoned occupants."
     }
   ]
 }

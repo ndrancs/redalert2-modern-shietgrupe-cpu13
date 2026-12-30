@@ -282,6 +282,7 @@ struct WarheadExtData {
     bool has_allow_damage_on_self = false;
     bool allow_damage_on_self = false;  // AllowDamageOnSelf
     bool allow_zero_damage = false;     // AllowZeroDamage (Phobos: allow 0-damage warhead detonation)
+    int cell_spread_max_affect = -1;    // CellSpread.MaxAffect (Phobos: cap AoE targets per detonation)
     bool has_merge_building_damage = false;
     bool merge_building_damage = true;  // MergeBuildingDamage
     double damage_owner_multiplier = 1.0;    // DamageOwnerMultiplier
@@ -315,7 +316,7 @@ struct WarheadExtData {
                !affects_air || !affects_ground || cell_spread_cylinder ||
                damage_owner_multiplier != 1.0 || damage_allies_multiplier != 1.0 ||
                damage_enemies_multiplier != 1.0 || !return_warhead.empty() || !crit_warhead.empty() ||
-               allow_zero_damage;
+               allow_zero_damage || cell_spread_max_affect > 0;
     }
 };
 
@@ -506,6 +507,7 @@ inline void load_warhead_ext(IniSource const &ini, std::string const &section, W
     out.has_allow_damage_on_self = !text.empty();
     out.allow_damage_on_self = parse_bool(text, false);
     out.allow_zero_damage = read_bool("AllowZeroDamage", false);
+    out.cell_spread_max_affect = parse_int(ini.read(section, "CellSpread.MaxAffect"), -1);
     text = ini.read(section, "MergeBuildingDamage");
     out.has_merge_building_damage = !text.empty();
     out.merge_building_damage = parse_bool(text, true);

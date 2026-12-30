@@ -138,6 +138,14 @@ struct TypeCombatData {
     bool destroy_anim_random;
     signed char can_passive_acquire; // -1 unset, 0 no, 1 yes
     signed char can_retaliate;       // -1 unset, 0 no, 1 yes
+    bool hide_health_bar;            // HealthBar.Hide
+    int auto_death_delay;            // AutoDeath.AfterDelay (>0)
+    signed char auto_death_behavior; // 0=kill, 1=vanish, 2=sell
+    TechnoTypeClass const *convert_deploy; // Convert.Deploy
+    double uc_pass_through;          // UC.PassThrough (-1 unset, 0..1 fraction)
+    TechnoTypeClass const *initial_payload_types[4];
+    int initial_payload_nums[4];
+    int initial_payload_count;
 };
 
 static inline uint32_t ptr_hash(void const *p)
@@ -252,9 +260,108 @@ int g_type_combat_count = 0;
 static const int kTypeCombatHashMask = 8191; // 2x kMaxTypes (4096)
 int g_type_combat_hash[kTypeCombatHashMask + 1]; // 1-based index into g_type_combat, 0 = empty
 
+// O(1) case-insensitive FNV-1a lookup tables built once per rules load.
+static const int kLookupHashSize = 8192;
+static const int kLookupHashMask = kLookupHashSize - 1;
+static int g_anim_name_hash[kLookupHashSize];
+static int g_unit_name_hash[kLookupHashSize];
+static int g_inf_name_hash[kLookupHashSize];
+static bool g_name_hashes_ready = false;
+
+static inline uint32_t str_hash_ci(char const *s)
+{
+    uint32_t h = 2166136261u;
+    for (; s && *s; ++s) {
+        unsigned char c = (unsigned char)*s;
+        if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + ('a' - 'A'));
+        h ^= c;
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static void build_type_name_hashes()
+{
+    memset(g_anim_name_hash, 0, sizeof(g_anim_name_hash));
+    memset(g_unit_name_hash, 0, sizeof(g_unit_name_hash));
+    memset(g_inf_name_hash, 0, sizeof(g_inf_name_hash));
+    if (AnimTypes.Count() < kLookupHashSize / 2) {
+        for (int i = 0; i < AnimTypes.Count(); ++i) {
+            if (!AnimTypes[i] || !AnimTypes[i]->Name()) continue;
+            uint32_t idx = str_hash_ci(AnimTypes[i]->Name()) & kLookupHashMask;
+            while (g_anim_name_hash[idx] != 0) idx = (idx + 1u) & kLookupHashMask;
+            g_anim_name_hash[idx] = i + 1;
+        }
+    }
+    if (UnitTypes.Count() < kLookupHashSize / 2) {
+        for (int i = 0; i < UnitTypes.Count(); ++i) {
+            if (!UnitTypes[i] || !UnitTypes[i]->Name()) continue;
+            uint32_t idx = str_hash_ci(UnitTypes[i]->Name()) & kLookupHashMask;
+            while (g_unit_name_hash[idx] != 0) idx = (idx + 1u) & kLookupHashMask;
+            g_unit_name_hash[idx] = i + 1;
+        }
+    }
+    if (InfantryTypes.Count() < kLookupHashSize / 2) {
+        for (int i = 0; i < InfantryTypes.Count(); ++i) {
+            if (!InfantryTypes[i] || !InfantryTypes[i]->Name()) continue;
+            uint32_t idx = str_hash_ci(InfantryTypes[i]->Name()) & kLookupHashMask;
+            while (g_inf_name_hash[idx] != 0) idx = (idx + 1u) & kLookupHashMask;
+            g_inf_name_hash[idx] = i + 1;
+        }
+    }
+    g_name_hashes_ready = true;
+}
+
+// Per-instance AutoDeath birth-frame hash table (cleared on load & techno destroy).
+struct AutoDeathEntry {
+    TechnoClass const *techno;
+    int birth_frame;
+};
+static const int kAutoDeathHashSize = 2048;
+static const int kAutoDeathHashMask = kAutoDeathHashSize - 1;
+static AutoDeathEntry g_autodeath_hash[kAutoDeathHashSize];
+
+static int autodeath_get_or_set_birth(TechnoClass const *techno, int frame)
+{
+    uint32_t base = ptr_hash(techno) & kAutoDeathHashMask;
+    for (int step = 0; step < 16; ++step) {
+        int idx = (int)((base + (uint32_t)step) & kAutoDeathHashMask);
+        if (g_autodeath_hash[idx].techno == techno) return g_autodeath_hash[idx].birth_frame;
+        if (g_autodeath_hash[idx].techno == NULL) {
+            g_autodeath_hash[idx].techno = techno;
+            g_autodeath_hash[idx].birth_frame = frame;
+            return frame;
+        }
+    }
+    return frame;
+}
+
+static void autodeath_erase(TechnoClass const *techno)
+{
+    if (!techno) return;
+    uint32_t base = ptr_hash(techno) & kAutoDeathHashMask;
+    for (int step = 0; step < 16; ++step) {
+        int idx = (int)((base + (uint32_t)step) & kAutoDeathHashMask);
+        if (g_autodeath_hash[idx].techno == techno) {
+            g_autodeath_hash[idx].techno = NULL;
+            g_autodeath_hash[idx].birth_frame = 0;
+            return;
+        }
+    }
+}
+
 AnimTypeClass const *find_anim_type(char const *name)
 {
     if (!name || !*name) return NULL;
+    if (g_name_hashes_ready && AnimTypes.Count() < kLookupHashSize / 2) {
+        uint32_t idx = str_hash_ci(name) & kLookupHashMask;
+        while (g_anim_name_hash[idx] != 0) {
+            int i = g_anim_name_hash[idx] - 1;
+            if (AnimTypes[i] && stricmp(AnimTypes[i]->Name(), name) == 0) return AnimTypes[i];
+            idx = (idx + 1u) & kLookupHashMask;
+        }
+        return NULL;
+    }
     int idx = AnimTypeClass::From_Name(name);
     if (idx < 0 || idx >= AnimTypes.Count()) return NULL;
     return AnimTypes[idx];
@@ -263,6 +370,15 @@ AnimTypeClass const *find_anim_type(char const *name)
 UnitTypeClass const *find_unit_type(char const *name)
 {
     if (!name || !*name) return NULL;
+    if (g_name_hashes_ready && UnitTypes.Count() < kLookupHashSize / 2) {
+        uint32_t idx = str_hash_ci(name) & kLookupHashMask;
+        while (g_unit_name_hash[idx] != 0) {
+            int i = g_unit_name_hash[idx] - 1;
+            if (UnitTypes[i] && stricmp(UnitTypes[i]->Name(), name) == 0) return UnitTypes[i];
+            idx = (idx + 1u) & kLookupHashMask;
+        }
+        return NULL;
+    }
     for (int i = 0; i < UnitTypes.Count(); ++i) {
         if (UnitTypes[i] && stricmp(UnitTypes[i]->Name(), name) == 0) return UnitTypes[i];
     }
@@ -272,6 +388,15 @@ UnitTypeClass const *find_unit_type(char const *name)
 InfantryTypeClass const *find_inf_type(char const *name)
 {
     if (!name || !*name) return NULL;
+    if (g_name_hashes_ready && InfantryTypes.Count() < kLookupHashSize / 2) {
+        uint32_t idx = str_hash_ci(name) & kLookupHashMask;
+        while (g_inf_name_hash[idx] != 0) {
+            int i = g_inf_name_hash[idx] - 1;
+            if (InfantryTypes[i] && stricmp(InfantryTypes[i]->Name(), name) == 0) return InfantryTypes[i];
+            idx = (idx + 1u) & kLookupHashMask;
+        }
+        return NULL;
+    }
     for (int i = 0; i < InfantryTypes.Count(); ++i) {
         if (InfantryTypes[i] && stricmp(InfantryTypes[i]->Name(), name) == 0) return InfantryTypes[i];
     }
@@ -377,6 +502,16 @@ TypeCombatData *get_type_combat(TechnoTypeClass const *type, bool create)
     slot->no_manual_fire = false;
     slot->can_passive_acquire = -1;
     slot->can_retaliate = -1;
+    slot->hide_health_bar = false;
+    slot->auto_death_delay = 0;
+    slot->auto_death_behavior = 0;
+    slot->convert_deploy = NULL;
+    slot->uc_pass_through = -1.0;
+    for (int pi = 0; pi < 4; ++pi) {
+        slot->initial_payload_types[pi] = NULL;
+        slot->initial_payload_nums[pi] = 1;
+    }
+    slot->initial_payload_count = 0;
     slot->chronoshift_allow = -1;
     slot->protected_driver = false;
     slot->vehicle_thief_allow = -1;
@@ -852,6 +987,70 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
         int b = yr_mod_combat::parse_optional_bool(buf);
         if (b >= 0) { can_ret = b; interesting = true; }
     }
+    bool hide_hb = false;
+    if (yr_sec_has(sec_ptr, "HealthBar.Hide")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "HealthBar.Hide", "", buf, sizeof(buf));
+        if (yr_mod_combat::parse_optional_bool(buf) == 1) { hide_hb = true; interesting = true; }
+    }
+    int ad_delay = 0;
+    signed char ad_behavior = 0;
+    if (yr_sec_has(sec_ptr, "AutoDeath.AfterDelay")) {
+        ad_delay = ini.Get_Int(sec, "AutoDeath.AfterDelay", 0);
+        if (ad_delay > 0) interesting = true;
+    }
+    if (yr_sec_has(sec_ptr, "AutoDeath.Behavior")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "AutoDeath.Behavior", "", buf, sizeof(buf));
+        if (stricmp(buf, "vanish") == 0) ad_behavior = 1;
+        else if (stricmp(buf, "sell") == 0) ad_behavior = 2;
+        else ad_behavior = 0;
+    }
+    TechnoTypeClass const *cdeploy = NULL;
+    if ((kind == 0 || kind == 1) && yr_sec_has(sec_ptr, "Convert.Deploy")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "Convert.Deploy", "", buf, sizeof(buf));
+        if (buf[0] && !yr_mod_combat::is_clear_token(buf)) {
+            cdeploy = (kind == 1) ? (TechnoTypeClass const *)find_unit_type(buf)
+                                  : (TechnoTypeClass const *)find_inf_type(buf);
+            if (cdeploy) interesting = true;
+        }
+    }
+    double uc_pt = -1.0;
+    if (kind == 2 && yr_sec_has(sec_ptr, "UC.PassThrough")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "UC.PassThrough", "", buf, sizeof(buf));
+        double v = ini.Get_Float(sec, "UC.PassThrough", -1.0);
+        if (strchr(buf, '%') && v > 1.0) v *= 0.01;
+        if (v >= 0.0) { uc_pt = v > 1.0 ? 1.0 : v; interesting = true; }
+    }
+    TechnoTypeClass const *ip_types[4] = {NULL, NULL, NULL, NULL};
+    int ip_nums[4] = {1, 1, 1, 1};
+    int ip_count = 0;
+    if (yr_sec_has(sec_ptr, "InitialPayload.Types")) {
+        char pbuf[256];
+        pbuf[0] = '\0';
+        ini.Get_String(sec, "InitialPayload.Types", "", pbuf, sizeof(pbuf));
+        char ptoks[4][64];
+        int npt = yr_mod_combat::split_csv_tokens(pbuf, ptoks, 4);
+        for (int ti = 0; ti < npt; ++ti) {
+            TechnoTypeClass const *pt = (TechnoTypeClass const *)find_inf_type(ptoks[ti]);
+            if (!pt) pt = (TechnoTypeClass const *)find_unit_type(ptoks[ti]);
+            if (pt && ip_count < 4) ip_types[ip_count++] = pt;
+        }
+        if (ip_count > 0 && yr_sec_has(sec_ptr, "InitialPayload.Nums")) {
+            char nbuf[128];
+            nbuf[0] = '\0';
+            ini.Get_String(sec, "InitialPayload.Nums", "", nbuf, sizeof(nbuf));
+            char ntoks[4][64];
+            int nnt = yr_mod_combat::split_csv_tokens(nbuf, ntoks, 4);
+            for (int ti = 0; ti < nnt && ti < ip_count; ++ti) {
+                int cnt = 0;
+                if (sscanf(ntoks[ti], "%d", &cnt) == 1 && cnt > 0) ip_nums[ti] = cnt;
+            }
+        }
+        if (ip_count > 0) interesting = true;
+    }
 
     if (!interesting) return;
     TypeCombatData *slot = get_type_combat(type, true);
@@ -917,6 +1116,17 @@ void read_techno_entry(CCINIClass const &ini, TechnoTypeClass const *type, int k
     if (has_destroy_anim_random) { slot->destroy_anim_random = destroy_anim_random; }
     if (can_pa >= 0) { slot->can_passive_acquire = (signed char)can_pa; }
     if (can_ret >= 0) { slot->can_retaliate = (signed char)can_ret; }
+    if (hide_hb) { slot->hide_health_bar = true; }
+    if (ad_delay > 0) { slot->auto_death_delay = ad_delay; slot->auto_death_behavior = ad_behavior; }
+    if (cdeploy) { slot->convert_deploy = cdeploy; }
+    if (uc_pt >= 0.0) { slot->uc_pass_through = uc_pt; }
+    if (ip_count > 0) {
+        slot->initial_payload_count = ip_count;
+        for (int pi = 0; pi < ip_count; ++pi) {
+            slot->initial_payload_types[pi] = ip_types[pi];
+            slot->initial_payload_nums[pi] = ip_nums[pi];
+        }
+    }
 
     if (kind == 2 && yr_sec_has(sec_ptr, "SpyEffect.Custom")) {
         buf[0] = '\0';
@@ -1071,6 +1281,8 @@ void Yr_Mod_Combat_Read_INI(CCINIClass const &ini)
     g_type_combat_count = 0;
     memset(g_type_combat_hash, 0, sizeof(g_type_combat_hash));
     memset(g_last_dmg_hash, 0, sizeof(g_last_dmg_hash));
+    memset(g_autodeath_hash, 0, sizeof(g_autodeath_hash));
+    build_type_name_hashes();
     g_weapon_ammo_count = 0;
     memset(g_weapon_ammo_hash, 0, sizeof(g_weapon_ammo_hash));
     g_spy_count = 0;
@@ -1584,7 +1796,9 @@ int Yr_Mod_Weapon_RadBeam_Params(WeaponTypeClass const *weapon,
 
 void Yr_Mod_Techno_Destroy_Anim(TechnoClass *techno)
 {
-    if (!ra2port_mod_active() || !techno || techno->IsInLimbo) return;
+    if (!ra2port_mod_active() || !techno) return;
+    autodeath_erase(techno);
+    if (techno->IsInLimbo) return;
     TechnoTypeClass const *tt = techno->Techno_Type_Class();
     if (!tt) return;
     TypeCombatData *tc = get_type_combat(tt, false);
@@ -1735,6 +1949,24 @@ void Yr_Mod_Self_Heal_Tick(TechnoClass *techno)
     if (tc->cloakable_allowed == 0 && techno->IsCloakable) {
         techno->IsCloakable = false;
     }
+    if (tc->auto_death_delay > 0) {
+        int birth = autodeath_get_or_set_birth(techno, Frame);
+        if (Frame - birth >= tc->auto_death_delay) {
+            autodeath_erase(techno);
+            if (tc->auto_death_behavior == 1) {
+                techno->Limbo();
+                techno->UnInit();
+                return;
+            } else if (tc->auto_death_behavior == 2 && techno->Fetch_RTTI() == RTTI_BUILDING) {
+                ((BuildingClass *)techno)->Sell_Back(1);
+                return;
+            } else {
+                int dmg = techno->Strength + 10000;
+                techno->Take_Damage(dmg, 0, Rule->C4Warhead, NULL, true, true, NULL);
+                return;
+            }
+        }
+    }
     if (tc->self_heal_amount > 0 && tc->self_heal_rate > 0.0) {
         int last_dmg = get_techno_last_damaged(techno);
         if (!yr_mod_combat::self_heal_delay_elapsed(Frame, last_dmg, tc->self_heal_combat_delay)) {
@@ -1827,6 +2059,24 @@ void Yr_Mod_Techno_Combat_AI(TechnoClass *techno)
     if (tc->cloakable_allowed == 0 && techno->IsCloakable) {
         techno->IsCloakable = false;
     }
+    if (tc->auto_death_delay > 0) {
+        int birth = autodeath_get_or_set_birth(techno, Frame);
+        if (Frame - birth >= tc->auto_death_delay) {
+            autodeath_erase(techno);
+            if (tc->auto_death_behavior == 1) {
+                techno->Limbo();
+                techno->UnInit();
+                return;
+            } else if (tc->auto_death_behavior == 2 && techno->Fetch_RTTI() == RTTI_BUILDING) {
+                ((BuildingClass *)techno)->Sell_Back(1);
+                return;
+            } else {
+                int dmg = techno->Strength + 10000;
+                techno->Take_Damage(dmg, 0, Rule->C4Warhead, NULL, true, true, NULL);
+                return;
+            }
+        }
+    }
     if (tc->self_heal_amount > 0 && tc->self_heal_rate > 0.0) {
         int last_dmg = get_techno_last_damaged(techno);
         if (!yr_mod_combat::self_heal_delay_elapsed(Frame, last_dmg, tc->self_heal_combat_delay)) {
@@ -1916,6 +2166,83 @@ int Yr_Mod_Techno_Can_Retaliate(TechnoTypeClass const *tt)
     if (!ra2port_mod_active() || !tt || g_type_combat_count == 0) return 1;
     TypeCombatData *tc = get_type_combat(tt, false);
     return (tc && tc->can_retaliate == 0) ? 0 : 1;
+}
+
+int Yr_Mod_Techno_Hide_Health_Bar(TechnoTypeClass const *tt)
+{
+    if (!ra2port_mod_active() || !tt || g_type_combat_count == 0) return 0;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    return (tc && tc->hide_health_bar) ? 1 : 0;
+}
+
+int Yr_Mod_Convert_Deploy(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno || g_type_combat_count == 0 ||
+        !techno->IsActive || techno->IsInLimbo || techno->Strength <= 0 ||
+        techno->IsBeingWarpedOut() || techno->In_Air()) return 0;
+    RTTIType rtti = techno->Fetch_RTTI();
+    if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY) return 0;
+    TechnoTypeClass const *cur = techno->Techno_Type_Class();
+    TypeCombatData *tc = cur ? get_type_combat(cur, false) : NULL;
+    if (!tc || !tc->convert_deploy || tc->convert_deploy == cur) return 0;
+    int old_max = cur->MaxStrength;
+    if (rtti == RTTI_UNIT) {
+        UnitClass *u = (UnitClass *)techno;
+        u->Class = (UnitTypeClass *)tc->convert_deploy;
+        u->Strength = yr_mod_combat::scale_strength_on_convert(u->Strength, old_max, tc->convert_deploy->MaxStrength);
+        u->EstimatedHealth = u->Strength;
+        u->Mark(MARK_CHANGE);
+    } else {
+        InfantryClass *inf = (InfantryClass *)techno;
+        inf->Class = (InfantryTypeClass *)tc->convert_deploy;
+        inf->Strength = yr_mod_combat::scale_strength_on_convert(inf->Strength, old_max, tc->convert_deploy->MaxStrength);
+        inf->EstimatedHealth = inf->Strength;
+        inf->Mark(MARK_CHANGE);
+    }
+    return 1;
+}
+
+void Yr_Mod_Building_UC_PassThrough(BuildingClass *bldg, int damage, WarheadTypeClass const *wh,
+                                    TechnoClass *source, HouseClass *house)
+{
+    if (!ra2port_mod_active() || !bldg || !bldg->Class || damage <= 0 || g_type_combat_count == 0) return;
+    if (bldg->Occupants.Count() <= 0) return;
+    TypeCombatData *tc = get_type_combat(bldg->Class, false);
+    if (!tc || tc->uc_pass_through <= 0.0) return;
+    int chance = (int)(tc->uc_pass_through * 100.0 + 0.5);
+    if (chance < 100 && Scen->RandomNumber(0, 99) >= chance) return;
+    int pick = bldg->Occupants.Count() == 1 ? 0 : Scen->RandomNumber(0, bldg->Occupants.Count() - 1);
+    InfantryClass *victim = bldg->Occupants[pick];
+    if (victim && victim->IsActive && victim->Strength > 0) {
+        int pass_dmg = damage;
+        victim->Take_Damage(pass_dmg, 0, wh, source, true, true, house);
+    }
+}
+
+void Yr_Mod_Initial_Payload_Spawn(TechnoClass *techno)
+{
+    if (!ra2port_mod_active() || !techno || g_type_combat_count == 0 || Frame <= 0 || !techno->House) return;
+    if (techno->Cargo.How_Many() > 0) return;
+    TechnoTypeClass const *tt = techno->Techno_Type_Class();
+    if (!tt || tt->Max_Passengers() <= 0) return;
+    TypeCombatData *tc = get_type_combat(tt, false);
+    if (!tc || tc->initial_payload_count <= 0) return;
+    int max_cap = tt->Max_Passengers();
+    int added = 0;
+    for (int i = 0; i < tc->initial_payload_count && added < max_cap; ++i) {
+        TechnoTypeClass const *pt = tc->initial_payload_types[i];
+        int num = tc->initial_payload_nums[i];
+        if (!pt || num <= 0) continue;
+        for (int n = 0; n < num && added < max_cap; ++n) {
+            ObjectClass *obj = pt->Create_One_Of(techno->House);
+            if (!obj || !obj->Is_Foot()) continue;
+            FootClass *foot = (FootClass *)obj;
+            foot->Transporter = techno;
+            foot->Limbo();
+            techno->Cargo.Attach(foot);
+            ++added;
+        }
+    }
 }
 
 void Yr_Mod_Combat_Clear_Temp_Cloak(void)

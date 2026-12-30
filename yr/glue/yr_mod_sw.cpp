@@ -48,6 +48,7 @@
 #include "bullet.h"
 #include "scenario.h"
 #include "mouse.h"
+#include "revent.h"
 #include "session.h"
 #include "stringtable.h"
 #include "yr_mod_sw_helpers.hpp"
@@ -138,9 +139,11 @@ struct SWExtData {
     AnimTypeClass const *anim;
     char eva_ready[48];
     char eva_activated[48];
+    char eva_detected[48];
     char eva_select[48];
     char eva_impatient[48];
     char eva_insuff_funds[48];
+    bool create_radar_event;
     SWTextOverride text_ready;
     SWTextOverride text_preparing;
     SWTextOverride text_charging;
@@ -1137,8 +1140,15 @@ void Yr_Mod_SW_Read_INI(SuperWeaponTypeClass const *sw, CCINIClass const &ini)
             }
         }
     }
+    if (ini.Is_Present(sec, "SW.CreateRadarEvent")) {
+        buf[0] = '\0';
+        ini.Get_String(sec, "SW.CreateRadarEvent", "", buf, sizeof(buf));
+        int b = yr_mod_sw::parse_optional_bool(buf);
+        if (b >= 0) slot->create_radar_event = (b == 1);
+    }
     read_eva_pair(ini, sec, "SW.EVA.Ready", "EVA.Ready", slot->eva_ready);
     read_eva_pair(ini, sec, "SW.EVA.Activated", "EVA.Activated", slot->eva_activated);
+    read_eva_pair(ini, sec, "SW.EVA.Detected", "EVA.Detected", slot->eva_detected);
     read_eva_pair(ini, sec, "SW.EVA.SelectTarget", "EVA.SelectTarget", slot->eva_select);
     read_eva_pair(ini, sec, "SW.EVA.Impatient", "EVA.Impatient", slot->eva_impatient);
     read_eva_pair(ini, sec, "SW.EVA.InsufficientFunds", "EVA.InsufficientFunds", slot->eva_insuff_funds);
@@ -1953,6 +1963,12 @@ void Yr_Mod_SW_Post_Launch(SuperClass *super, Cell const &cell)
     }
     if (slot->eva_activated[0]) {
         VoxClass::Play(slot->eva_activated);
+    }
+    if (slot->eva_detected[0] && super->House != PlayerPtr) {
+        VoxClass::Play(slot->eva_detected);
+    }
+    if (slot->create_radar_event) {
+        RadarEventClass::Create(RADAREVENT_SUPERWEAPON_ACTIVATED, cell);
     }
 
     // Ares GenericWarhead

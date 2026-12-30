@@ -68,6 +68,8 @@ double yr_ext_warhead_versus(void const *warhead, int armor);
 int yr_ext_warhead_versus_cached(void const *warhead, int armor, double *out);
 /* Returns 1 if the warhead specifies AllowZeroDamage=yes, else 0. */
 int yr_ext_warhead_allow_zero_damage(void const *warhead);
+/* Returns CellSpread.MaxAffect (>0) if set on the warhead, else -1. */
+int yr_ext_warhead_cell_spread_max_affect(void const *warhead);
 /* Optional explicit Ares Versus.<armor>.ForceFire/Retaliate/PassiveAcquire flag:
  * which is 0=ForceFire, 1=Retaliate, 2=PassiveAcquire. Returns -1 when unset. */
 int yr_ext_warhead_versus_flag(void const *warhead, int armor, int which);
@@ -87,6 +89,10 @@ void yr_ext_versus_flags(double value, int *force_fire, int *retaliate, int *pas
 
 /* The weapon's laser thickness (the engine's fallback when it names none). */
 int yr_ext_weapon_laser_thickness(void const *type_key, int fallback);
+/* The weapon's laser duration (the engine's fallback when it names none). */
+int yr_ext_weapon_laser_duration(void const *type_key, int fallback);
+/* The weapon's LaserOuterColor RGB override: returns 1 when set, else 0. */
+int yr_ext_weapon_laser_outer_color(void const *type_key, int *r, int *g, int *b);
 /* IsSingleColor: draw the beam like a house-colour one, with its inner colour. */
 int yr_ext_weapon_single_color(void const *type_key);
 /* Burst.Delays for one shot: -1 means the engine's own logic. */

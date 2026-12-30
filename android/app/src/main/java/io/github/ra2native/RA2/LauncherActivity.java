@@ -87,6 +87,7 @@ public class LauncherActivity extends Activity {
         {"tapagain", "Tap again to deploy", "A second tap on a selected unit deploys or undeploys it."},
         {"doubletap", "Double-tap type select", "A double tap selects your units of that type (never in Mobile)."},
         {"zoomgestures", "Pinch zoom", "Two fingers pinching over the map zoom it in play."},
+        {"zoomout", "Zoom out below 1x (2x res)", "Allows 0.5x zoom-out at 2x software resolution. Keep Off for 2x-3x higher FPS on most phones."},
         {"edgescroll", "Edge scrolling", "The map scrolls when the pointer stays at the picture's edge."},
         {"haptics", "Haptics", "A short vibration when a held tap fires or two fingers tap."},
     };
@@ -97,6 +98,7 @@ public class LauncherActivity extends Activity {
         DEFAULTS.put("tapagain", "on");
         DEFAULTS.put("doubletap", "on");
         DEFAULTS.put("zoomgestures", "on");
+        DEFAULTS.put("zoomout", "off");
         DEFAULTS.put("edgescroll", "on");
         DEFAULTS.put("haptics", "off");
         DEFAULTS.put("perflog", "off");
@@ -1563,7 +1565,7 @@ public class LauncherActivity extends Activity {
             choice(c[0], c[1], c[2].split("\\|"), c[3].split("\\|"), c[4], into);
         }
         for (String[] s : SWITCHES) {
-            LinearLayout into = "zoomgestures".equals(s[0]) || "edgescroll".equals(s[0]) ? displayTab
+            LinearLayout into = ("zoomgestures".equals(s[0]) || "zoomout".equals(s[0]) || "edgescroll".equals(s[0])) ? displayTab
                     : "haptics".equals(s[0]) ? systemTab : controlsTab;
             switchRow(s[0], s[1], s[2], into);
         }

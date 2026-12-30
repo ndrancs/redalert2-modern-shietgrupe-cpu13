@@ -1502,12 +1502,25 @@ int main(int argc, char **argv)
         CHECK(yr_ext_warhead_versus_cached(&mod_wh, custom_idx, &got_custom) == 1);
         CHECK(std::fabs(got_custom - 1.75) < 1e-6);
 
-        // AllowZeroDamage=yes bridge check (Wave 50 / B37).
+        // AllowZeroDamage=yes & CellSpread.MaxAffect= bridge checks (Wave 50/51).
         int zero_wh = 604;
         put("ZEROWH", "AllowZeroDamage", "yes");
+        put("ZEROWH", "CellSpread.MaxAffect", "3");
         yr_ext_cache_warhead_ex(&zero_wh, "ZEROWH", base_verses, 11);
         CHECK(yr_ext_warhead_allow_zero_damage(&zero_wh) == 1);
         CHECK(yr_ext_warhead_allow_zero_damage(&mod_wh) == 0);
+        CHECK(yr_ext_warhead_cell_spread_max_affect(&zero_wh) == 3);
+        CHECK(yr_ext_warhead_cell_spread_max_affect(&mod_wh) == -1);
+
+        // LaserDuration= & LaserOuterColor= bridge checks (Wave 51).
+        int laser_wpn = 605;
+        put("LASERWPN", "LaserDuration", "24");
+        put("LASERWPN", "LaserOuterColor", "10,120,255");
+        yr_ext_cache_weapon_type(&laser_wpn, "LASERWPN");
+        int lr = 0, lg = 0, lb = 0;
+        CHECK(yr_ext_weapon_laser_duration(&laser_wpn, 15) == 24);
+        CHECK(yr_ext_weapon_laser_outer_color(&laser_wpn, &lr, &lg, &lb) == 1);
+        CHECK(lr == 10 && lg == 120 && lb == 255);
 
         yr_ext_source_release();
         CHECK(yr_ext_has_rules_source() == 0);

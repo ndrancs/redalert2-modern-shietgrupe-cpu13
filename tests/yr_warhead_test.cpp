@@ -344,9 +344,11 @@ void test_versus_inheritance_and_engine_verses()
     // AllowZeroDamage=yes parsing + cached armor map invalidation on reload.
     MapIni zd_ini;
     zd_ini.put("ZeroWH", "AllowZeroDamage", "yes");
+    zd_ini.put("ZeroWH", "CellSpread.MaxAffect", "5");
     WarheadExtData zd_ext;
     load_warhead_ext(zd_ini, "ZeroWH", zd_ext);
     CHECK(zd_ext.allow_zero_damage);
+    CHECK(zd_ext.cell_spread_max_affect == 5);
     CHECK(zd_ext.has_any());
 
     registries().armor_types.clear();

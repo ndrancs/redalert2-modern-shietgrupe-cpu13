@@ -445,6 +445,11 @@ inline bool weapon_attach_effect_gate(AttachEffectGateData const &gate,
 // engine's own value (the defaults below are the engine's or Phobos's).
 struct WeaponExtData {
     int laser_thickness = -1;             // LaserThickness (-1: the engine's own)
+    int laser_duration = -1;              // LaserDuration (-1: the engine's own)
+    bool has_laser_outer_color = false;   // LaserOuterColor (R,G,B)
+    int laser_outer_r = 0;
+    int laser_outer_g = 0;
+    int laser_outer_b = 0;
     bool single_color = false;            // IsSingleColor
     std::vector<int> burst_delays;        // Burst.Delays; -1 keeps the engine's logic for that shot
     bool omni_turn = false;               // OmniFire.TurnToTarget
@@ -620,6 +625,15 @@ inline void load_weapon_ext(IniSource const &ini, std::string const &section, We
     };
     std::string thickness = ini.read(section, "LaserThickness");
     out.laser_thickness = thickness.empty() ? -1 : std::atoi(thickness.c_str());
+    std::string laser_dur = ini.read(section, "LaserDuration");
+    out.laser_duration = laser_dur.empty() ? -1 : std::atoi(laser_dur.c_str());
+    std::vector<int> outer_rgb = int_list(ini.read(section, "LaserOuterColor"));
+    if (outer_rgb.size() >= 3) {
+        out.has_laser_outer_color = true;
+        out.laser_outer_r = outer_rgb[0] < 0 ? 0 : (outer_rgb[0] > 255 ? 255 : outer_rgb[0]);
+        out.laser_outer_g = outer_rgb[1] < 0 ? 0 : (outer_rgb[1] > 255 ? 255 : outer_rgb[1]);
+        out.laser_outer_b = outer_rgb[2] < 0 ? 0 : (outer_rgb[2] > 255 ? 255 : outer_rgb[2]);
+    }
     out.single_color = read_bool("IsSingleColor", false);
     out.burst_delays = int_list(ini.read(section, "Burst.Delays"));
     out.omni_turn = read_bool("OmniFire.TurnToTarget", false);

@@ -1216,6 +1216,14 @@ int yr_ext_warhead_allow_zero_damage(void const *warhead)
     return (found != warhead_ext().end() && found->second.allow_zero_damage) ? 1 : 0;
 }
 
+int yr_ext_warhead_cell_spread_max_affect(void const *warhead)
+{
+    if (!ext_enabled() || !warhead || warhead_ext().empty()) return -1;
+    auto found = warhead_ext().find(warhead);
+    return (found != warhead_ext().end() && found->second.cell_spread_max_affect > 0)
+        ? found->second.cell_spread_max_affect : -1;
+}
+
 int yr_ext_warhead_crit_affects(void const *warhead, int rtti_kind)
 {
     if (!ext_enabled() || !warhead) return 1;
@@ -1555,10 +1563,31 @@ void yr_ext_versus_flags(double value, int *force_fire, int *retaliate, int *pas
 
 int yr_ext_weapon_laser_thickness(void const *type_key, int fallback)
 {
+    if (!type_key || weapon_ext().empty()) return fallback;
     auto found = weapon_ext().find(type_key);
     return found != weapon_ext().end() && found->second.laser_thickness > 0
         ? found->second.laser_thickness
         : fallback;
+}
+
+int yr_ext_weapon_laser_duration(void const *type_key, int fallback)
+{
+    if (!type_key || weapon_ext().empty()) return fallback;
+    auto found = weapon_ext().find(type_key);
+    return found != weapon_ext().end() && found->second.laser_duration > 0
+        ? found->second.laser_duration
+        : fallback;
+}
+
+int yr_ext_weapon_laser_outer_color(void const *type_key, int *r, int *g, int *b)
+{
+    if (!type_key || weapon_ext().empty()) return 0;
+    auto found = weapon_ext().find(type_key);
+    if (found == weapon_ext().end() || !found->second.has_laser_outer_color) return 0;
+    if (r) *r = found->second.laser_outer_r;
+    if (g) *g = found->second.laser_outer_g;
+    if (b) *b = found->second.laser_outer_b;
+    return 1;
 }
 
 int yr_ext_weapon_single_color(void const *type_key)

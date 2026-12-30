@@ -3942,6 +3942,16 @@ void present_now(const void *pixels, int width, int height, int pitch)
         }
         last_drawn_ns = now_ns;
         last_drawn_frame = present_loop_frame;
+    } else if (pixels && !picture_vsync && present_loop_frame > 0) {
+        static Uint64 last_unpaced_ns = 0;
+        static int last_unpaced_frame = -1;
+        Uint64 now_ns = SDL_GetTicksNS();
+        if (last_unpaced_ns && present_loop_frame == last_unpaced_frame && now_ns - last_unpaced_ns < 4000000ull) {
+            deferred_pending = true;
+            return;
+        }
+        last_unpaced_ns = now_ns;
+        last_unpaced_frame = present_loop_frame;
     }
     last_present_ms = SDL_GetTicks();
     // RA2_NATIVE_PRESENT_COUNT=1 (diagnostics, Scout1249): presents a second against the game's

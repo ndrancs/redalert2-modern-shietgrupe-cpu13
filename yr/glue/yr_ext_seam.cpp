@@ -198,6 +198,14 @@ void YR_Ext_Laser_Created(LaserDrawClass *laser, WeaponTypeClass *weapon)
 	if (!laser) return;
 	int thickness = YR_Ext_Weapon_LaserThickness(weapon, laser->Thickness);
 	laser->Thickness = thickness;
+	if (weapon) {
+		int dur = yr_ext_weapon_laser_duration(weapon, laser->Duration);
+		if (dur > 0) laser->Duration = dur;
+		int or_ = 0, og_ = 0, ob_ = 0;
+		if (yr_ext_weapon_laser_outer_color(weapon, &or_, &og_, &ob_)) {
+			laser->OuterColor = RGBClass(or_, og_, ob_);
+		}
+	}
 	if (!laser->IsHouseColor && YR_Ext_Weapon_SingleColor(weapon)) laser->IsHouseColor = true;
 	if (thickness > 3) laser->IsSupported = true;
 #ifdef RA2_HAVE_ARES

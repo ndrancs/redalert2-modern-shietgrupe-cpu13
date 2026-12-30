@@ -133,8 +133,10 @@ const std::vector<Row> &rows()
         // resolution (link/native_hd_vehicles.cpp); the game's own drawing is unchanged.
         // Lane C16 (user, 2026-11-14): the map zoom follows the wheel and a trackpad pinch (Mac,
         // Windows) or a two-finger pinch (touch) in play; Map zoom above is the zoom a game starts at.
-        {"zoomgestures", "Trackpad and wheel zoom", "The wheel or a trackpad pinch over the map zooms it in play, 0.5x to 3x (Map zoom is where it starts).",
+        {"zoomgestures", "Trackpad and wheel zoom", "The wheel or a trackpad pinch over the map zooms it in play, 1x to 3x (or 0.5x to 3x with Zoom out below 1x).",
          {"off", "on"}, {"Off", "On"}, true},
+        {"zoomout", "Zoom out below 1x", "Allows 0.5x zoom-out using 2x software resolution. Off gives 2x-3x higher FPS on most phones.",
+         {"off", "on"}, {"Off", "On"}, false},
         // Lane C17 (user, 2026-11-15): 3x as well, aircraft and voxel building parts with them; at 3x
         // a game whose 3x work runs over the frame budget drops to 2x (the Enhanced preset keeps 2x).
         {"hdvehicles", "HD vehicles", "Vehicles, aircraft and voxel building parts at two or three times the detail. From the next game.",
@@ -220,6 +222,10 @@ const std::string &default_value(const Row &r)
     static const std::string on = "on";
     if (std::string(r.key) == "zoomgestures") return on;
 #endif
+#if !defined(__ANDROID__)
+    static const std::string on_desktop = "on";
+    if (std::string(r.key) == "zoomout") return on_desktop;
+#endif
     return r.values[0];
 }
 
@@ -262,7 +268,7 @@ void load()
     for (const Row &r : rows()) current[r.key] = default_value(r);
     if (store_get)
         for (const Row &r : rows())
-            if (r.preset || std::string(r.key) == "displayview" || std::string(r.key) == "perflog") {
+            if (r.preset || std::string(r.key) == "displayview" || std::string(r.key) == "perflog" || std::string(r.key) == "zoomout") {
                 std::string value = store_get((std::string("enh_") + r.key).c_str());
                 // Read the pre-launcher setting name once; the next save uses enh_holdms.
                 if (value.empty() && std::string(r.key) == "holdms")
@@ -903,7 +909,7 @@ static void ra2_enh_accept_page(void)
     if (!ra2_host_touch() && full != ra2_host_is_fullscreen()) ra2_host_set_fullscreen(full);
     if (store_set)
         for (const Row &r : rows())
-            if (r.preset || std::string(r.key) == "displayview" || std::string(r.key) == "perflog") store_set((std::string("enh_") + r.key).c_str(), current[r.key].c_str());
+            if (r.preset || std::string(r.key) == "displayview" || std::string(r.key) == "perflog" || std::string(r.key) == "zoomout") store_set((std::string("enh_") + r.key).c_str(), current[r.key].c_str());
     fprintf(stderr, "enhancements: accepted vsync %s, scaling %s, interface %sx, map zoom %sx, menu fill %s, queue five %s, controls %s, fullscreen %s\n",
             current["vsync"].c_str(), current["scaling"].c_str(), current["uisize"].c_str(), current["mapzoom"].c_str(),
             current["menufill"].c_str(), current["queuefive"].c_str(), current["controls"].c_str(), full ? "on" : "off");
@@ -1094,6 +1100,11 @@ int ra2_enh_zoom_gestures(void)
 {
     load();
     return current["zoomgestures"] == "on";
+}
+extern "C" int ra2_enh_zoom_out(void)
+{
+    load();
+    return current["zoomout"] == "on" ? 1 : 0;
 }
 int ra2_enh_hd_vehicles(void)
 {

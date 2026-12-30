@@ -301,6 +301,7 @@ void YR_Ext_Techno_Init(TechnoClass *techno)
 		yr_ext_techno_trails_init(techno, trail_types);
 	}
 	{ extern void Yr_Mod_Academy_Apply(TechnoClass *); Yr_Mod_Academy_Apply(techno); }
+	{ extern void Yr_Mod_Initial_Payload_Spawn(TechnoClass *); Yr_Mod_Initial_Payload_Spawn(techno); }
 }
 
 // The AttachEffect animations: the host queues create/remove requests when an
@@ -1784,6 +1785,11 @@ int YR_Ext_Weapon_OmniTurn(WeaponTypeClass const *weapon)
 int YR_Ext_Warhead_AllowZeroDamage(WarheadTypeClass const *warhead)
 {
 	return warhead ? yr_ext_warhead_allow_zero_damage(warhead) : 0;
+}
+
+int YR_Ext_Warhead_CellSpread_MaxAffect(WarheadTypeClass const *warhead)
+{
+	return warhead ? yr_ext_warhead_cell_spread_max_affect(warhead) : -1;
 }
 
 // OmniFire.TurnToTarget (Phobos UnitClass_UpdateFiring_OmniFireTurnToTarget):
