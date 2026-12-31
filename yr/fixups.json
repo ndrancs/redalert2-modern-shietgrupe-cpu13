@@ -4867,8 +4867,8 @@
     },
     {
       "file": "src/logic.cpp",
-      "old": "\tfor (index = 0; index < Factories.Count(); index++) {",
-      "new": "\t}\n\t{ ra2perf::Scope measure(ra2perf::LogicHouses);\n\tfor (index = 0; index < Factories.Count(); index++) {",
+      "old": "\tra2port_set_crash_note(\"Logic::AI factories\", \"\");",
+      "new": "\t}\n\t{ ra2perf::Scope measure(ra2perf::LogicHouses);\n\tra2port_set_crash_note(\"Logic::AI factories\", \"\");",
       "why": "Performance stats: time factory and house AI."
     },
     {
