@@ -147,6 +147,10 @@ def main():
                 settings_sha256=hashlib.sha256(settings.encode()).hexdigest(), start=thermal(),
                 launch_route="LauncherActivity -> ModShellActivity lobby -> RA2Activity",
                 legacy=a.legacy)
+    # A force-stopped app may append to the same native log on the next run.
+    # Remove it so this benchmark cannot mistake an older DONE receipt for the
+    # current launch (the first line alone is not a unique session marker).
+    shell("rm", "-f", LOG, check=False)
     previous = shell("head", "-1", LOG, check=False)
     log = ""
     started = False
