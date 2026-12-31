@@ -215,6 +215,16 @@ jobs:
           echo "SIGNER_SHA256=$signer" >> "$GITHUB_ENV"
           echo "APK_SHA256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
+      - name: Upload exact unstripped native library for profiling
+        uses: actions/upload-artifact@v4
+        with:
+          name: RA2Native-phobos-symbols-${{ inputs.engine_sha }}
+          path: |
+            engine/android/app/.cxx/*/*/arm64-v8a/libmain.so
+            engine/android/app/build/intermediates/cxx/*/*/obj/arm64-v8a/libmain.so
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Deliver APK and receipt to the private release
         env:
           GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}

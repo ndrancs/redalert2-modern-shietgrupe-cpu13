@@ -169,29 +169,33 @@ def main():
         deadline = time.monotonic() + a.warmup + a.seconds + 180
         while time.monotonic() < deadline:
             time.sleep(3)
-            if not shell("pidof", PACKAGE, check=False):
-                log = shell("cat", LOG, check=False)
-                data["failure"] = "RA2 process exited before the benchmark completed"
-                raise ValueError(data["failure"])
-            focus = shell("dumpsys", "window", "windows", check=False)
-            resumed = [line for line in focus.splitlines() if "mCurrentFocus=Window{" in line]
-            if resumed and not any(PACKAGE in line for line in resumed):
-                raise ValueError("Game moved out of foreground")
+            alive = bool(shell("pidof", PACKAGE, check=False))
             sessions = int(shell("grep", "-c", "^ra2-native: session started", LOG,
                                  check=False) or "0")
-            if sessions <= previous_sessions:
-                continue
-            if not a.legacy:
-                recent = shell("tail", "-n", "100", LOG)
-                if not any(tag in recent for tag in ("bench: DONE", "bench: INVALID", "skirmish aborted")):
-                    continue
-            log = shell("cat", LOG)
-            if "bench: DONE" in log or "bench: INVALID" in log or "skirmish aborted" in log:
-                break
-            if a.legacy and "mod: direct skirmish launch ->" in log:
+            fresh_session = sessions > previous_sessions
+            if fresh_session and a.legacy:
+                log = shell("cat", LOG, check=False)
+            elif fresh_session:
+                completed = sum(int(shell("grep", "-c", marker, LOG,
+                                           check=False) or "0")
+                                for marker in ("bench: DONE", "bench: INVALID",
+                                               "skirmish aborted"))
+                if completed:
+                    log = shell("cat", LOG, check=False)
+                    break
+            if fresh_session and a.legacy and "mod: direct skirmish launch ->" in log:
                 tail = log.split("mod: direct skirmish launch ->")[-1]
                 if sum(int(w[3]) == 240 for w in WINDOW.findall(tail)) >= (a.warmup + 4) // 5 + (a.seconds + 4) // 5:
                     break
+            if not alive:
+                log = shell("cat", LOG, check=False)
+                data["failure"] = "RA2 process exited before the benchmark completed"
+                raise ValueError(data["failure"])
+            if fresh_session:
+                focus = shell("dumpsys", "window", "windows", check=False)
+                resumed = [line for line in focus.splitlines() if "mCurrentFocus=Window{" in line]
+                if resumed and not any(PACKAGE in line for line in resumed):
+                    raise ValueError("Game moved out of foreground")
         if not log:
             log = shell("cat", LOG, check=False)
         try:
