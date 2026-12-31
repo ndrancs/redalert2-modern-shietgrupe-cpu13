@@ -24,6 +24,18 @@ def target_orders(target):
     return f"+1 mixbegin {count} 10; +{attack} mixstatus; +{attack + 30} hunt all; +1200 mixstatus"
 
 
+def parse_target(value):
+    if value == "all":
+        return value
+    try:
+        count = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError("target must be 'all' or an integer from 1 to 5000")
+    if not 1 <= count <= 5000:
+        raise argparse.ArgumentTypeError("numeric target must be from 1 to 5000 units per side")
+    return str(count)
+
+
 def shell(*args, check=True):
     return subprocess.run(["adb", "shell", shlex.join(args)], check=check,
                           capture_output=True, text=True, errors="replace", timeout=30).stdout.strip()
@@ -95,8 +107,8 @@ def main():
     parser.add_argument("--side", type=int, default=0)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--warmup", type=int, default=15)
-    parser.add_argument("--target", choices=("500", "1000", "all"), default="all",
-        help="Units per side, or all loaded unit/infantry/aircraft types (all has a 1000-unit minimum)")
+    parser.add_argument("--target", type=parse_target, default="all",
+        help="Units per side (1-5000), or all loaded unit/infantry/aircraft types")
     parser.add_argument("--orders",
         help="Deterministic RA2_NATIVE_ORDERS payload passed through the shell")
     parser.add_argument("--legacy", action="store_true", help="Collect B38 rolling windows only")

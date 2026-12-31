@@ -29,7 +29,7 @@ using namespace yr_ext;
 struct Tables {
     ExtMap<void *, AttachEffectList> effects;
     ExtMap<void *, Shield> shields;
-    std::map<void *, void const *> types;
+    std::unordered_map<void *, void const *> types;
     SideTables view() { return SideTables{effects, shields, types}; }
 };
 

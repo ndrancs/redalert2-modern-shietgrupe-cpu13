@@ -96,6 +96,15 @@ class BenchTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 device.summary(invalid, "maps/test.map")
 
+    def test_population_targets(self):
+        self.assertEqual(device.parse_target("all"), "all")
+        self.assertEqual(device.parse_target("2500"), "2500")
+        self.assertEqual(device.target_orders("2500"),
+                         "+1 mixbegin 2500 10; +280 mixstatus; +310 hunt all; +1200 mixstatus")
+        for invalid in ("0", "5001", "lots"):
+            with self.assertRaises(device.argparse.ArgumentTypeError):
+                device.parse_target(invalid)
+
     def test_trend(self):
         late = self.window.replace("48.0", "28.0")
         log = self.window + self.launch + self.window * 12 + late * 12 + "progress: dialog x\n" + self.window

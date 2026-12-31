@@ -47,6 +47,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -193,7 +194,7 @@ inline char const *save_error_text(SaveError error)
 struct SideTables {
     ExtMap<void *, AttachEffectList> &effects;
     ExtMap<void *, Shield> &shields;
-    std::map<void *, void const *> &types;
+    std::unordered_map<void *, void const *> &types;
 };
 
 // Stable identities. id_of must give each live object a value that is the same

@@ -322,9 +322,9 @@ yr_ext::ExtMap<void *, yr_ext::Shield> &techno_shields()
 // The type each techno currently is, keyed by its pointer: an in-place type
 // conversion is noticed at the next update, so the old type's own effects and
 // shield do not stay on the new type (PLANTOMODS M1).
-std::map<void *, void const *> &techno_types()
+std::unordered_map<void *, void const *> &techno_types()
 {
-    static std::map<void *, void const *> all;
+    static std::unordered_map<void *, void const *> all;
     return all;
 }
 
