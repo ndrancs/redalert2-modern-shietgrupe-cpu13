@@ -17,7 +17,7 @@ PACKAGE = "io.github.ra2native.RA2"
 FILES = "/sdcard/Android/data/" + PACKAGE + "/files"
 LOG = FILES + "/Logs/ra2-native.log"
 DEFAULT_ORDERS = (
-    "+1 mixbegin 1000 10; +110 hunt all; +150 mixstatus; +1200 mixstatus")
+    "+1 mixbegin 1000 10; +150 mixstatus; +240 hunt all; +1200 mixstatus")
 
 
 def shell(*args, check=True):
