@@ -1025,15 +1025,29 @@ extern "C" const char *ra2port_mod_dir_c(void) { return ra2port::mod_dir(); }
 
 namespace {
 char g_crash_note[192] = "";
+
+// Crash breadcrumbs are updated from LogicClass::AI once per live object, so
+// keep this path free of printf formatting and allocations. The note is
+// intentionally truncated to the same fixed buffer as before.
+size_t crash_note_append(size_t used, const char *text)
+{
+    if (!text) return used;
+    while (*text && used + 1 < sizeof(g_crash_note)) {
+        g_crash_note[used++] = *text++;
+    }
+    g_crash_note[used] = '\0';
+    return used;
+}
 }
 
 extern "C" void ra2port_set_crash_note(const char *phase, const char *detail)
 {
-    if (!phase) phase = "";
-    if (!detail || !*detail) {
-        snprintf(g_crash_note, sizeof(g_crash_note), "%s", phase);
-    } else {
-        snprintf(g_crash_note, sizeof(g_crash_note), "%s (%s)", phase, detail);
+    g_crash_note[0] = '\0';
+    size_t used = crash_note_append(0, phase ? phase : "");
+    if (detail && *detail) {
+        used = crash_note_append(used, " (");
+        used = crash_note_append(used, detail);
+        crash_note_append(used, ")");
     }
 }
 

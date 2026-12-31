@@ -512,6 +512,20 @@ void test_source_preferences()
 
 extern "C" const char *ra2port_scenario_overlay(const char *, const char *, int, int);
 extern "C" const char *ra2port_game_mode_spawn_option(const char *);
+extern "C" void ra2port_set_crash_note(const char *, const char *);
+extern "C" const char *ra2port_crash_note(void);
+
+void test_crash_note()
+{
+    ra2port_set_crash_note("Logic::AI object", "YMIN");
+    CHECK(std::string(ra2port_crash_note()) == "Logic::AI object (YMIN)");
+    ra2port_set_crash_note("Logic::AI map", nullptr);
+    CHECK(std::string(ra2port_crash_note()) == "Logic::AI map");
+    std::string long_detail(240, 'x');
+    ra2port_set_crash_note("phase", long_detail.c_str());
+    CHECK(std::strlen(ra2port_crash_note()) == 191);
+    CHECK(std::string(ra2port_crash_note()).compare(0, 7, "phase (") == 0);
+}
 
 void test_scenario_settings(Tree const &t)
 {
@@ -564,6 +578,7 @@ int main()
     test_renames(t);
     test_source_preferences();
     test_scenario_settings(t);
+    test_crash_note();
     remove_tree(t.root);
     if (failures) {
         std::fprintf(stderr, "mod asset precedence: %d check(s) failed\n", failures);
