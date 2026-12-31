@@ -495,7 +495,7 @@ TechnoClass * First_Of(char const * id, HouseClass * house, bool not_house = fal
 
 // spawn: the first free cell in rings around the player's first building (or first techno).
 int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const * beside = NULL,
-	int max_ring = 12, bool use_house_anchor = false)
+		int max_ring = 12, bool use_house_anchor = false, bool quiet = false)
 {
 	ObjectTypeClass const * type = ObjectTypeClass::From_Name(id);
 	HouseClass * house = enemy ? Enemy_House() : PlayerPtr;
@@ -537,6 +537,7 @@ int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const *
 			at.Z = Map.Get_Height_GL(at);
 			if (object->Unlimbo(at, DIR_N)) {
 				if (!enemy && object->Is_Techno()) Track(id, (TechnoClass *)object);
+				if (!quiet) fprintf(stderr, "harness-spawn %s h%d @%d,%d &%p\n", id, house->HeapID, cell.X, cell.Y, (void *)object);
 				return(1);
 			}
 		}
@@ -600,7 +601,7 @@ void Mix_Step(void)
 			if ((mix_attempted[side] & 31) == 1)
 				fprintf(stderr, "harness-mix progress h%d attempted=%d created=%d/%d last=%s\n",
 					house ? house->HeapID : -1, mix_attempted[side], mix_created[side], mix_target, id);
-			int result = Spawn(id, side != 0, 0, 0, false, NULL, mix_max_ring, true);
+			int result = Spawn(id, side != 0, 0, 0, false, NULL, mix_max_ring, true, true);
 			if (result > 0) {
 				++mix_created[side];
 				mix_consecutive_failures[side] = 0;
