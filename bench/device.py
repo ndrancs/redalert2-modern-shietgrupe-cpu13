@@ -151,12 +151,11 @@ def main():
                 settings_sha256=hashlib.sha256(settings.encode()).hexdigest(), start=thermal(),
                 launch_route="LauncherActivity -> ModShellActivity lobby -> RA2Activity",
                 legacy=a.legacy)
-    # A force-stopped app may append to the same native log on the next run.
-    # Remove it so this benchmark cannot mistake an older DONE receipt for the
-    # current launch (the first line alone is not a unique session marker).
-    shell("rm", "-f", LOG, check=False)
-    previous_sessions = int(shell("grep", "-c", "^ra2-native: session started", LOG,
-                                   check=False) or "0")
+    # Android may deny shell deletion of the app-owned external log, and the
+    # engine may truncate it on startup. Track marker values, not just count.
+    prior_log = shell("cat", LOG, check=False)
+    previous_markers = {line for line in prior_log.splitlines()
+                        if line.startswith("ra2-native: session started ")}
     log = ""
     started = False
     try:
@@ -170,25 +169,24 @@ def main():
         while time.monotonic() < deadline:
             time.sleep(3)
             alive = bool(shell("pidof", PACKAGE, check=False))
-            sessions = int(shell("grep", "-c", "^ra2-native: session started", LOG,
-                                 check=False) or "0")
-            fresh_session = sessions > previous_sessions
-            if fresh_session and a.legacy:
-                log = shell("cat", LOG, check=False)
-            elif fresh_session:
-                completed = sum(int(shell("grep", "-c", marker, LOG,
-                                           check=False) or "0")
-                                for marker in ("bench: DONE", "bench: INVALID",
-                                               "skirmish aborted"))
-                if completed:
-                    log = shell("cat", LOG, check=False)
+            all_log = shell("cat", LOG, check=False)
+            lines = all_log.splitlines()
+            session_lines = [i for i, line in enumerate(lines)
+                             if line.startswith("ra2-native: session started ")
+                             and line not in previous_markers]
+            fresh_session = bool(session_lines)
+            if fresh_session:
+                log = "\n".join(lines[session_lines[0]:]) + "\n"
+            if fresh_session and not a.legacy:
+                if any(marker in log for marker in ("bench: DONE", "bench: INVALID", "skirmish aborted")):
                     break
             if fresh_session and a.legacy and "mod: direct skirmish launch ->" in log:
                 tail = log.split("mod: direct skirmish launch ->")[-1]
                 if sum(int(w[3]) == 240 for w in WINDOW.findall(tail)) >= (a.warmup + 4) // 5 + (a.seconds + 4) // 5:
                     break
             if not alive:
-                log = shell("cat", LOG, check=False)
+                if not fresh_session:
+                    log = all_log
                 data["failure"] = "RA2 process exited before the benchmark completed"
                 raise ValueError(data["failure"])
             if fresh_session:
@@ -264,10 +262,13 @@ def main():
     finally:
         data["end"] = thermal()
         if started:
-            sessions = int(shell("grep", "-c", "^ra2-native: session started", LOG,
-                                 check=False) or "0")
-            if sessions > previous_sessions:
-                log = shell("cat", LOG, check=False)
+            all_log = shell("cat", LOG, check=False)
+            lines = all_log.splitlines()
+            session_lines = [i for i, line in enumerate(lines)
+                             if line.startswith("ra2-native: session started ")
+                             and line not in previous_markers]
+            if session_lines:
+                log = "\n".join(lines[session_lines[0]:]) + "\n"
             shell("am", "force-stop", PACKAGE)
         (a.out / "ra2-native.log").write_text(log)
         (a.out / "summary.json").write_text(json.dumps(data, indent=2) + "\n")

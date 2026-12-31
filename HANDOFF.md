@@ -1,16 +1,16 @@
 # RA2Modern handoff
 
-Updated 2026-12-31 UTC. Checkout: `/tmp/ra2modern-mod-compat`, branch `codex/mod-compatibility`. Remote target: `shietgrupe-cpu13/redalert2-modern:android-upstream-next`.
+Updated 2027-01-01 UTC. Checkout: `/tmp/ra2modern-mod-compat`, branch `codex/mod-compatibility`. Remote target: `shietgrupe-cpu13/redalert2-modern:android-upstream-next`.
 
 ## Goal and current device
 
-Continue improving Phobos/Ares compatibility and Android FPS without changing gameplay cadence or dropping unit behavior. Stress target is 5,000 active units; do not promise smooth 60 FPS at that population. The phone is `2412DPC0AG` (1220x2712), ADB serial `emulator-5554`. Benchmarks must use the modified shell path and keep the game in the foreground.
+Continue improving Phobos/Ares compatibility and Android FPS without changing gameplay cadence or dropping unit behavior. Stress target is 5,000 active units; do not promise smooth 60 FPS at that population. Connected device: Xiaomi `2412DPC0AG`, Mali-G720 MC7, GLES 3.2, 1220x2712, ADB serial `emulator-5554`. The user mentioned a Galaxy F22/Mali-G52; that is not the device currently connected. Benchmarks must use the modified shell route.
 
 Ares is not available in these APKs. The private build workflow currently builds Phobos only.
 
 ## Current code and installed APK
 
-Current pushed HEAD: `4c32e76e` (`fix(bench): reject stale native benchmark receipts`). Normal B45 is installed, versionCode 45, SHA-256 `59b6a01ee7025e48072b4f1287fe16c9413f0e928204a0c3068b1e5aa0857f37`, from `/tmp/ra2-b45-download/RA2Native-phobos-ed33f3f604e8.apk`.
+Current pushed HEAD: `c08e3124` (`perf: capture symbols for Android 5k profiling`). Normal B45 is installed, versionCode 45, SHA-256 `59b6a01ee7025e48072b4f1287fe16c9413f0e928204a0c3068b1e5aa0857f37`, from `/tmp/ra2-b45-download/RA2Native-phobos-ed33f3f604e8.apk`.
 
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
@@ -18,7 +18,7 @@ The `-O3` setting is in `android/app/build.gradle`. An LTO experiment using `CMA
 
 ## 5k benchmark results
 
-Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, fixed seed, modified shell route, 800x600, 15-second warmup, 60-second measured battle, thermal status 0. On this map 18 loaded unit IDs cannot be placed; the harness repeats placeable types to reach 2,500 per side. It still exercises 1,657 distinct placed types out of 1,675 loaded. Keep the skipped-type list in benchmark records.
+Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, fixed seed, modified shell route, 800x600, thermal status 0. On this map 18 loaded unit IDs cannot be placed; the harness repeats placeable types to reach 2,500 per side. It exercises 1,657 distinct placed types out of 1,675 loaded. Keep the skipped-type list in benchmark records.
 
 | Build | Runs | Mean FPS | Mean low-1% | Notes |
 |---|---:|---:|---:|---|
@@ -28,6 +28,8 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
+A later 40-second B45 run (10-second warmup) completed with 9.259 FPS, low-1% 3.351, p95 156.088 ms, 370 logic calls, 22.51 seconds in `logic_objects`, and 13.01 seconds in `render`. It reached 2,500 units per side. Do not compare this directly with 60-second runs; duration and measured phase mix differ. A 30-second Simpleperf capture mistakenly sampled startup/rules loading because the runner matched an old status line; its call graph is not a battle profile and must not guide runtime optimization.
+
 ## PGO work in progress
 
 Web research points to Clang Profile-Guided Optimization as the next compiler experiment: it uses a representative runtime profile for inlining and code layout. Android apps must explicitly call the profile write function because app termination does not run `atexit` handlers. Sources: [Android NDK PGO](https://developer.android.com/ndk/guides/pgo), [Simpleperf](https://developer.android.com/ndk/guides/simpleperf).
@@ -36,9 +38,9 @@ Commits `095aec0c` through `9b6f7534` add opt-in instrumentation and profile-use
 
 Instrumented APK: `/tmp/ra2-pgo-instrumented/RA2Native-phobos-9b6f75340759-pgo.apk`, SHA-256 `e6bb02f0f75b70c0d2f3a530bad51403438b03f0cd70fbd6b1da71f73e6071c4`, source `9b6f75340759ffa2c2165c7690fd81296977097c`, Actions run `52958759874`. It compiled, passed APK verification, and was delivered successfully. It is not installed now; normal B45 was restored.
 
-The profile has not been collected yet. The phone became locked during the PGO run, so that run only returned an old `bench: DONE` line. Commit `4c32e76e` fixes the harness to require a new native session and reject an exited process; do not use the stale PGO summary. The current asynchronous user request asks them to unlock the phone and keep it awake for about two minutes.
+The instrumented PGO APK repeatedly exited with SIGSEGV/status 139 before a valid profile was written. The cause is unresolved; no PGO profile exists. Normal B45 was restored. PGO is not the current FPS baseline.
 
-Once unlocked:
+For later PGO work:
 
 1. Install the verified instrumented APK, run the same command with `--pgo`, and check for `pgo: profile_write=0` plus a new `ra2-pgo-*.profraw` under `/data/user/0/io.github.ra2native.RA2/files/`.
 2. Pull that file with `adb exec-out run-as io.github.ra2native.RA2 cat files/<profile> > /tmp/ra2-pgo.profraw`.
@@ -46,16 +48,24 @@ Once unlocked:
 4. Extend the private workflow to accept the profile-use input, build a normal optimized APK, install it, and run at least two matched unprofiled 5k battles.
 5. Keep PGO only if the mean gain survives repeated runs and low-1%/p95 do not regress. Do not use instrumented FPS as the production comparison.
 
+## Renderer and profiling status
+
+- Android `platform/sdl/host.cpp` requests SDL's `opengles2` renderer. The game paints its frame in software and presents it as one streaming texture; it is not a GPU scene of per-unit meshes. Current measured `upload` + `present` is about 1 second per minute, much less than object logic and software rendering.
+- The current renderer is GLES2 path even though this connected device advertises GLES 3.2. Do not add Vulkan/instancing/shader settings as FPS fixes without a replacement renderer and matched measurements.
+- CI run `53012493023` rebuilt the B45 source and uploaded `RA2Native-phobos-symbols-ed33f3f604e8e24bb4e457f880b837f632f1167b`. The unstripped library build ID matches the installed B45 APK (`5544031101778312abbf1a740cac66ea67e4b73d`). Artifact is downloaded at `/tmp/ra2-profile-build/symbols/build/intermediates/cxx/Release/5s3r6f4l/obj/arm64-v8a/libmain.so`.
+- `bench/device.py` still needs a final session-marker fix: Android denied deleting the old external log, and engine startup may truncate it. Count-only receipts can miss a new run. Worktree has an uncommitted change comparing new session marker values and slicing the log at that marker. The latest 5k run completed by fallback parsing, but a subsequent launch produced only the session-start line and timed out before a scenario receipt. Do not claim the profiler captured steady-state battle code yet.
+
 ## Other relevant changes
 
 - `vendor/ra2-decomp/src/techno.cpp`: auto-target checks now test for empty occupancy before the map-zone lookup and reuse `Combat_Damage()` once per occupied-cell check.
 - `port/src/yr_ext_host.cpp` and `yr/glue/yr_ext_save.hpp`: O(1) extension techno-type lookup with deterministic save ordering.
 - Earlier B41 fixes preserve Mental Omega forced skirmish game modes and explicit zero-AI selection; still needs a live Mental Omega lobby reproduction.
-- `bench/device.py` accepts `--target all` or 1..5000 per side and rejects stale log results using a session count. Use the full shell-catalog map path above; the shorter engine-only path without `RiseoftheEast` is absent from the shell catalog.
+- `bench/device.py` accepts `--target all` or 1..5000 per side. Use the full shell-catalog map path above; the shorter engine-only path without `RiseoftheEast` is absent from the shell catalog.
 
 ## Next work
 
-1. Finish PGO collection/use and compare against B45.
-2. Use PGO function counts and phase metrics to pick another targeted hot path. Object simulation is the main limit; rendering-only changes cannot remove that bottleneck.
-3. Keep unit behavior, deterministic saves, tech-tree rules, and AI cadence intact. Avoid skipping simulation ticks to inflate FPS.
-4. Slow save loading remains unverified; capture a real load session with phase timing if continuing that issue.
+1. Finish and commit the session-marker fix, then run a valid benchmark and Simpleperf capture only after the fresh 5k mix status. Use the matching symbol library above for symbolization.
+2. Optimize the hottest steady-state object-update functions found in that call graph. Keep unit behavior, deterministic saves, tech-tree rules, and AI cadence intact; avoid skipping simulation ticks.
+3. Use Android GPU Inspector system profiling on Mali to check actual GPU busy/frequency and CPU scheduling before changing SDL/GLES. GPU-specific advice is secondary until those counters contradict the current phase timings.
+4. Revisit PGO only after collecting a valid profile; first isolate its startup SIGSEGV.
+5. Slow save loading remains unverified; capture a real load session with phase timing if continuing that issue.
