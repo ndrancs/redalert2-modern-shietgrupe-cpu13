@@ -340,6 +340,7 @@ int Yr_Mod_Try_Direct_Skirmish(void)
     int build_off_ally = 1;
     int bases = 1;
     int ai_count = 1;
+    bool ai_count_present = false;
     int ai_diff[8];
     int ai_side[8];
     int ai_color[8];
@@ -406,6 +407,7 @@ int Yr_Mod_Try_Direct_Skirmish(void)
             bases = atoi(val) != 0 ? 1 : 0;
         } else if (streq_icase(key, "ai_count")) {
             ai_count = atoi(val);
+            ai_count_present = true;
         } else if ((key[0] == 'a' || key[0] == 'A') && (key[1] == 'i' || key[1] == 'I') &&
                    key[2] >= '1' && key[2] <= '7' && key[3] == '_') {
             int slot = key[2] - '0';
@@ -432,6 +434,24 @@ int Yr_Mod_Try_Direct_Skirmish(void)
     if (game_speed > 6) game_speed = 6;
     if (ai_count < 0) ai_count = 0;
     if (ai_count > 7) ai_count = 7;
+    if (ai_count_present) {
+        int configured = 0;
+        for (int slot = 1; slot <= 7; ++slot) {
+            if (ai_diff[slot] < 0 || ai_diff[slot] > 2) {
+                ai_diff[slot] = -1;
+            } else if (configured >= ai_count) {
+                ai_diff[slot] = -1;
+            } else {
+                ++configured;
+            }
+        }
+        for (int slot = 1; slot <= 7 && configured < ai_count; ++slot) {
+            if (ai_diff[slot] < 0) {
+                ai_diff[slot] = 1;
+                ++configured;
+            }
+        }
+    }
 
     reset_mod_color_overrides();
     g_mod_mp_color_count = mp_color_count > 0 ? mp_color_count : 0;
