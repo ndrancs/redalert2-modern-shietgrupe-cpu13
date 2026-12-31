@@ -1971,16 +1971,19 @@ bool TechnoClass::TryAutoTargetObject(ThreatType method, int mask, Cell const & 
 	value = 0;
 
 	CellClass * cellptr = &Map[cell];
+	ObjectClass const * tentative = cellptr->Cell_Occupier(true);
+	if (tentative == NULL) {
+		tentative = cellptr->Cell_Occupier(false);
+	}
+	if (tentative == NULL) {
+		return(false);
+	}
 
 	if (zone != -1 && Map.Get_Cell_Zone(&cell, TClass->MZone, true) != zone) {
 		return(false);
 	}
 
-	ObjectClass const * tentative = cellptr->Cell_Occupier(true);
 	TechnoClass * tech = NULL;
-	if (tentative == NULL) {
-		tentative = cellptr->Cell_Occupier(false);
-	}
 
 	bool controlled = false;
 	HouseClass * controller = NULL;
