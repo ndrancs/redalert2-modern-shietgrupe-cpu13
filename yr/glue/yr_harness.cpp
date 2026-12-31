@@ -497,6 +497,10 @@ TechnoClass * First_Of(char const * id, HouseClass * house, bool not_house = fal
 int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const * beside = NULL,
 		int max_ring = 12, bool use_house_anchor = false, bool quiet = false)
 {
+	if (id == NULL) {
+		fprintf(stderr, "harness-spawn: null type id\n");
+		return(-2);
+	}
 	ObjectTypeClass const * type = ObjectTypeClass::From_Name(id);
 	HouseClass * house = enemy ? Enemy_House() : PlayerPtr;
 	if (type == NULL || house == NULL || PlayerPtr == NULL) {

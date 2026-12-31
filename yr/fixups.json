@@ -4876,6 +4876,12 @@
       "old": "\tif (Map.Object_To_Follow() != NULL) {",
       "new": "\t}\n\tif (Map.Object_To_Follow() != NULL) {",
       "why": "Close the LogicHouses profiler scope before following the viewed object."
+    },
+    {
+      "file": "src/objtype.cpp",
+      "old": "ObjectTypeClass const * ObjectTypeClass::From_Name(char const * name)\n{\n\tint classid = 0; for(; classid < ObjectTypes.Count(); classid++) {\n\t\tif (stricmp(ObjectTypes[classid]->IniName, name) == 0) {\n\t\t\treturn(ObjectTypes[classid]);\n\t\t}\n\t}",
+      "new": "ObjectTypeClass const * ObjectTypeClass::From_Name(char const * name)\n{\n\tif (name == NULL) return(NULL);\n\tfor (int classid = 0; classid < ObjectTypes.Count(); classid++) {\n\t\tObjectTypeClass const * type = ObjectTypes[classid];\n\t\tif (type != NULL && type->IniName != NULL && stricmp(type->IniName, name) == 0) {\n\t\t\treturn(type);\n\t\t}\n\t}",
+      "why": "Prevent a null mod type name or sparse ObjectTypes slot from reaching stricmp during generic type lookup. The full-roster stress harness resolved here from null name after hundreds of spawns."
     }
   ]
 }
