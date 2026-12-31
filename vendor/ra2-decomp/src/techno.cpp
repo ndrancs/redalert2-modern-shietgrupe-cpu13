@@ -1984,7 +1984,8 @@ bool TechnoClass::TryAutoTargetObject(ThreatType method, int mask, Cell const & 
 
 	bool controlled = false;
 	HouseClass * controller = NULL;
-	int combat_damage = Combat_Damage();
+	int combat_damage = 0;
+	bool combat_damage_checked = false;
 	if (Transporter != NULL && Transporter->TClass->OpenTopped) {
 		if (Transporter->MindControlledBy != NULL) {
 			controller = Transporter->MindControlledBy->House;
@@ -1996,6 +1997,10 @@ bool TechnoClass::TryAutoTargetObject(ThreatType method, int mask, Cell const & 
 		if (tentative != this) {
 			tech = (TechnoClass *)As_Techno(tentative);
 			if (tech) {
+				if (!combat_damage_checked) {
+					combat_damage = Combat_Damage();
+					combat_damage_checked = true;
+				}
 				if (combat_damage < 0) {
 					if (tech->HealthRatio < Rule->ConditionGreen && House->Is_Ally(tech)) break;
 				} else {
