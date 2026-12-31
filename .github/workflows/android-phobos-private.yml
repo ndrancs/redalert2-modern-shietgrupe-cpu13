@@ -143,6 +143,7 @@ jobs:
       - name: Assemble the Phobos APK
         env:
           ENGINE_SHA: ${{ inputs.engine_sha }}
+          PGO_GENERATE: ${{ inputs.pgo_generate }}
         run: |
           set -euo pipefail
           export RA2_LLVM_MINGW="$HOME/ra2-toolchains/$LLVM_MINGW"
