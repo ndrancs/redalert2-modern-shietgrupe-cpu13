@@ -25,6 +25,7 @@
 
 MultiplayerGameMode *First_Game_Mode(void);
 MultiplayerGameMode *Get_Current_Game_Mode(void);
+extern "C" const char *ra2port_game_mode_spawn_option(const char *key);
 void Clear_Vector(DynamicVectorClass<NodeNameType *> *vector);
 wchar_t const *__fastcall Narrow_To_Wide(char const *text);
 
@@ -453,6 +454,16 @@ int Yr_Mod_Try_Direct_Skirmish(void)
 
     MultiplayerGameMode *mode = Get_Current_Game_Mode();
     if (!mode) mode = First_Game_Mode();
+    const char *forced_mode_index = ra2port_game_mode_spawn_option("GameMode");
+    if (forced_mode_index && *forced_mode_index) {
+        MultiplayerGameMode *forced_mode = MultiplayerGameMode::Get(atoi(forced_mode_index));
+        if (forced_mode) {
+            mode = forced_mode;
+            fprintf(stderr, "mod: forced skirmish game mode index %s\n", forced_mode_index);
+        } else {
+            fprintf(stderr, "mod: forced skirmish game mode index %s is unavailable\n", forced_mode_index);
+        }
+    }
     if (mode) {
         Session.MPGameMode = mode;
         Session.Skirmish.MPGameMode = mode->MPModeIndex;

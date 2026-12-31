@@ -502,6 +502,35 @@ extern "C" const char *ra2port_game_mode_summary(void)
     return text.c_str();
 }
 
+// A client's ForcedSpawnIniOptions are separate from the map-code patches. The native
+// direct-skirmish path needs these values before it starts the scenario (e.g. Mental
+// Omega's Unholy Alliance sets GameMode=4 here).
+extern "C" const char *ra2port_game_mode_spawn_option(const char *key)
+{
+    static std::string value;
+    value.clear();
+    if (!key || !*key || !ra2port::mod_dir()) return nullptr;
+
+    ModFiles mf;
+    mf.load(ra2port::mod_dir());
+    std::string mode;
+    const char *env = getenv("RA2_NATIVE_GAME_MODE");
+    if (env && *env) mode = env;
+    else if (!chosen_mode.empty()) mode = chosen_mode;
+    if (mode.empty()) mode = mf.mod.get(mf.G, "Default");
+    if (mode.empty()) {
+        ra2port::GameModesInfo info = ra2port::game_modes(ra2port::mod_dir());
+        if (!info.modes.empty()) mode = info.modes[0].name;
+    }
+    if (!strcasecmp(mode.c_str(), "none")) return nullptr;
+    if ((lower(mode) == "all maps" || lower(mode) == "custom maps") && !mf.maps.find(mode)) return nullptr;
+
+    std::string section = mf.maps.get(mode, "ForcedSpawnIniOptions");
+    if (section.empty()) return nullptr;
+    value = mf.maps.get(section, key);
+    return value.empty() ? nullptr : value.c_str();
+}
+
 // The map name (as the game opens it) and its text, data/size, merged with the mod's game mode: the game path of
 // the merged scenario (spawnmap.ini in the write folder, as the client names it), or NULL to read the map as it is.
 // skirmish: a skirmish (else a multiplayer game: MultiplayerGlobalCode.ini, the lobby's [MultiplayerGameLobby]).

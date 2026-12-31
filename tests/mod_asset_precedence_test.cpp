@@ -511,11 +511,13 @@ void test_source_preferences()
 }
 
 extern "C" const char *ra2port_scenario_overlay(const char *, const char *, int, int);
+extern "C" const char *ra2port_game_mode_spawn_option(const char *);
 
 void test_scenario_settings(Tree const &t)
 {
     write_file(t.mod + "/mod.ini", "[Game Modes]\nGameOptionsIni=client.ini\nMapsIni=list.ini\nCodeDir=maps\n");
-    write_file(t.mod + "/list.ini", "[MultiMaps]\n0=maps/b\n[maps/b]\nGameModes=Naval\n[Naval]\nCustomIniPath=maps/sea.ini\n");
+    write_file(t.mod + "/list.ini", "[MultiMaps]\n0=maps/b\n[maps/b]\nGameModes=Naval\n[Naval]\nCustomIniPath=maps/sea.ini\n"
+               "ForcedSpawnIniOptions=NavalForcedSpawnIniOptions\n[NavalForcedSpawnIniOptions]\nGameMode=4\n");
     write_file(t.mod + "/maps/sea.ini", "[General]\nNavalTest=yes\n");
     write_file(t.mod + "/client.ini", "[SkirmishLobby]\nCheckBoxes=teams\n[teams]\n"
                "CustomIniPath=absent.ini\nSpawnIniOption=AlliesAllowed\nChecked=true\n");
@@ -531,6 +533,8 @@ void test_scenario_settings(Tree const &t)
     CHECK(result.find("AlliesAllowed=yes") != std::string::npos);
     ra2port::set_game_mode_choice("Naval", "teams=0");
     CHECK(merge().find("AlliesAllowed=no") != std::string::npos);
+    const char *forced_game_mode = ra2port_game_mode_spawn_option("GameMode");
+    CHECK(forced_game_mode && std::string(forced_game_mode) == "4");
     write_file(t.mod + "/absent.ini", "[MultiplayerDialogSettings]\nAlliesAllowed=no\n");
     ra2port::set_game_mode_choice("Naval", "teams=1");
     CHECK(merge().find("AlliesAllowed=no") != std::string::npos);
@@ -539,7 +543,8 @@ void test_scenario_settings(Tree const &t)
     CHECK(read_file(t.mod + "/SpawnMap.INI") == "bundled client map");
     CHECK(read_file(t.write + "/ra2spawn.ini").find("NavalTest=yes") != std::string::npos);
     CHECK(!ra2port_scenario_overlay("RA2SPAWN.INI", data, sizeof(data) - 1, 1));
-    ra2port::set_game_mode_choice("", "");
+    ra2port::set_game_mode_choice("none", "");
+    CHECK(ra2port_game_mode_spawn_option("GameMode") == nullptr);
 }
 
 int main()
