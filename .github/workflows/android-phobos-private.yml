@@ -220,6 +220,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
           TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
           ENGINE_SHA: ${{ inputs.engine_sha }}
+          PGO_GENERATE: ${{ inputs.pgo_generate }}
         run: |
           set -euo pipefail
           if [ -z "${TOKEN:-}" ]; then echo 'PRIVATE_WRITE: token absent'; exit 1; fi
