@@ -45,13 +45,14 @@ jobs:
           PGO_GENERATE: ${{ inputs.pgo_generate }}
         run: |
           set -euo pipefail
-          for pair in "engine_sha:$ENGINE_SHA" "pgo_generate:$PGO_GENERATE"; do
-            name=${pair%%:*}; value=${pair#*:}
-            if ! [[ "$value" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "::error::$name must be a full 40-hex commit SHA"
-              exit 1
-            fi
-          done
+          if ! [[ "$ENGINE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::engine_sha must be a full 40-hex commit SHA'
+            exit 1
+          fi
+          if [ "$PGO_GENERATE" != 'true' ] && [ "$PGO_GENERATE" != 'false' ]; then
+            echo '::error::pgo_generate must be true or false'
+            exit 1
+          fi
 
       - name: Check out the exact engine commit
         env:
