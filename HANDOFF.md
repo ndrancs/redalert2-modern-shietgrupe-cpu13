@@ -1,23 +1,23 @@
 # RA2Modern handoff
 
-Updated 2026-12-31 UTC. Active checkout is `/tmp/ra2modern-mod-compat`, branch `codex/mod-compatibility`, HEAD `a61e418d56a0729ab69aef0975fd67d2f85473ec`. Remote is `shietgrupe-cpu13/redalert2-modern`, pushed to `android-upstream-next`. Keep work on this branch unless the user asks otherwise.
+Updated 2026-12-31 UTC. Active checkout is `/tmp/ra2modern-mod-compat`, branch `codex/mod-compatibility`, HEAD `303b85a7dd330d0f0b6b808245b92d9fdcbf2139`. Remote is `shietgrupe-cpu13/redalert2-modern`; this commit is pushed to `android-upstream-next`. GitHub CLI is logged out locally after an authentication token was exposed in a process listing. User must revoke the exposed token in GitHub settings before reauthenticating or doing more remote GitHub work.
 
 ## User's current goal
 
-Improve Ares and Phobos compatibility and prevent FPS drops, using real installed mod files. The user asked for a 1v1 all-units stress fight to pinpoint crashes, launched through the normal **modified RA2Modern shell/layout**. That shell route is verified. The latest Phobos APK completed a 120-second Rise of the East battle after fixing two missing-art render crashes. It reached the 1,675-object target on each side, but 18 helper/train/dead-state types could not be placed on the selected map. The next build adds six subphases inside logic AI, exact 500/1,000/all mix targets, and throttled harness logging so benchmark I/O is lower. Do not claim Ares was enabled: ROTE logs that it needs Ares, and the installed workflow APK is Phobos-only.
+Improve Ares and Phobos compatibility and prevent FPS drops, using real installed mod files. The user asked for 1v1 all-units stress fights through the normal **modified RA2Modern shell/layout**. B40 with logic subphase timing is installed. The 1,675-per-side ROTE fight completed; `Logic::AI` time is almost entirely per-object AI. 500- and 1,000-target evenly sampled fights both crashed in `strcasecmp()` before the measurement window, near 473/980 created units per side. Keep this reproducible crash as a priority and do not treat those as performance comparisons. Do not claim Ares was enabled: this APK is Phobos-only.
 
 ## Build and installation
 
-B40 succeeded on public GitHub Actions run [52812558057](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/52812558057) from commit `89bd9fe6`. The workflow verified and uploaded the APK and receipt to the private nightly release.
+B40 succeeded on public GitHub Actions run [52912016881](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/52912016881) from commit `303b85a7`. ARM64 and combined lanes passed; Ares jobs were skipped. APK artifact was verified and installed over the existing package.
 
-- APK `RA2Native-phobos-89bd9fe6a17a.apk`
+- APK `RA2Native-phobos-303b85a7dd33.apk`
 - Package `io.github.ra2native.RA2`
 - Version `0.1.11-android B40`, versionCode 40
-- SHA-256 `6d5749f5a1105bebf523612f4a6a1be894ec511e20ecfed7cd3dd6ae3907e731`
+- SHA-256 `0d690deb3c88288d9149a437cf16f4a15a31dd91806090dd181638a75ae14c3b`
 - Signer SHA-256 `f511ff32e75cf345a415254a1a4596f04693ce438f143c696698a15ce1219e6a`
 - Private release `https://github.com/shietgrupe-cpu13/RA2ModernFiles/releases/tag/nightly`
 
-ADB install reported Success. The phone was B40 after that. B40 is Phobos mode. The user's B37 report had `ares=false` even though their settings showed `ext_ares=on`. Do not describe this APK as containing Ares or claim Ares parity.
+ADB install reported Success. `versionCode=40`, `versionName=0.1.11-android B40`, and the installed APK SHA matched. B40 is Phobos mode. The user's settings show `ext_ares=on`, but the APK does not contain Ares. Do not describe this APK as containing Ares or claim Ares parity.
 
 ## Recent commits
 
@@ -53,10 +53,10 @@ Frequent unclassified keys include `SW.AITargeting.Constraints`, `SW.AIRequiresT
 
 ## Work to continue
 
-1. Find a deterministic way to place the 18 map-rejected types, or classify them generically as non-combat/helper types without hardcoding mod-specific IDs. The current run did spawn 1,657 distinct types per side and filled the 1,675 population target by repeating spawnable types.
-2. Use the completed phase metrics to target logic cost first: logic averaged about 96 ms/call, versus render about 27 ms/call. Pending build: run matched 500, 1,000, and all-type tests with the new logic subphase profiler, then optimize the dominant measured path and repeat the same tests. Keep Ares coverage separate; the existing run used the standard Phobos APK and partial ROTE mode.
-3. Continue the six-mod audit. Prioritize real key callers and common unclassified keys; do not hardcode mod names. Check archive issues against a trusted YR MIX implementation before changing parsing, especially Mental Omega archives the scanner rejects.
-4. Keep prior B37 `libmain.so+0xe27920` diagnosis separate from the two ROTE crashes resolved here. Re-run the static compatibility/preflight checks after source changes. Public APK workflow is `.github/workflows/android-phobos-private.yml`; it uploads to the private nightly release.
+1. Symbolicate the new `strcasecmp()` crash. Both smaller-target logs show `libc.so+0x821a0` (`strcasecmp+0x10`), caller `libmain.so+0xc6cefc`, and a null comparison argument. Last throttled progress sample was `BLIGHT_E` in the 500 run and `FAKECOM2` in the 1,000 run; these are breadcrumbs, not proven faulting types. The 1,000 run reached 980/1,000 per side. Logs are in `/tmp/ra2-shell-bench/run-rote-profile-500-v3/` and `/tmp/ra2-shell-bench/run-rote-profile-1000-v1/`. The exact unstripped artifact is from run `52912016881`, artifact ID `18307144964`; download after the exposed token has been revoked and the CLI is reauthenticated. The APK's bundled `libmain.so` is stripped.
+2. The 1,675-per-side run completed and its preserved output is `/tmp/ra2-shell-bench/run-rote-profile-all-v1/`. Average FPS 7.717, low1 1.894, p95 258.806 ms, worst 2,355.830 ms, 927 frames at 800x600; first 12 windows median 15.15 FPS, last 12 4.95 FPS; RSS around 831 MB. Logic was 93,400 ms across 918 calls; `logic_objects` accounted for 93,217 ms (99.8%). Other subtotals: scenario 35 ms, teams 16 ms, effects 6 ms, map 6 ms, houses 115 ms. Rendering was 21,290 ms. Next useful profiler should sample per-object RTTI/classes inside the existing object-AI loop before changing execution order.
+3. Full roster had 1,675 loaded unit/infantry/aircraft types and reached 1,675 objects per side. 18 IDs remained unplaceable on the map: `ATHENAD`, `ATHENAD_E`, `BBUSD`, `BBUSDAI`, `DMAGTNK`, `DMAGTNK_E`, `DMAGTNK_E2`, `JNAUTD`, `JNAUTD_E`, `JNAUTD_E2`, `LOCOMOTIVE`, `NUKCAND`, `NUKCAND_E`, `NUKCAND_E2`, `REPTNKD`, `REPTNKD_E`, `REPTNKD_E2`, `TRAINCAR`. The harness filled targets by repeating other types. Use the correct map path `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`; the shorter path is absent from the shell map catalog.
+4. Continue the six-mod audit and Ares coverage separately; B40 was Phobos-only. Keep prior B37 `libmain.so+0xe27920` separate from the newer ROTE crash. Re-run preflight after source changes. No gameplay optimization has yet been applied from the new profile; the harness log throttling is test-only.
 
 ## Existing artifacts and paths
 
@@ -70,7 +70,7 @@ Frequent unclassified keys include `SW.AITargeting.Constraints`, `SW.AIRequiresT
 
 Current active branch is `codex/mod-compatibility`, HEAD `a61e418d56a0729ab69aef0975fd67d2f85473ec`, pushed to `origin/android-upstream-next`. The Android flow is verified as `LauncherActivity -> ModShellActivity` (modified shell) `-> lobby -> RA2Activity`. The debug runner is `bench/device.py`; it auto-selects the requested map, uses shell-owned lobby settings, applies deterministic engine orders, waits until the full roster spawns before `hunt all`, and saves failure logs plus crash details in its JSON summary.
 
-The test uses Rise of the East map `Maps/Yuri's Revenge/2p_acrossf.map`. The mod loads 1,675 unit/infantry/aircraft types, so the actual target is 1,675 units per side (the harness takes max(1,000, loaded type count)). Debug shell launch now forces two distinct sides and opposite starts; earlier saved settings selected allied houses and caused all enemy attempts to fail.
+The test uses Rise of the East map `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`. The mod loads 1,675 unit/infantry/aircraft types, so the actual target is 1,675 units per side. Debug shell launch forces two distinct sides and opposite starts; earlier saved settings selected allied houses and caused all enemy attempts to fail.
 
 The first run crashed when rendering `SCDUMMY` (type index 117/1,675): SIGSEGV, fault `0x6`, PC `libmain.so+0xdd70c8`. Symbols resolved it to `ShapeSet::Get_Count()` in `UnitClass::Unit_Draw_Shape()`. A null-SHP guard fixed this; `SCDUMMY` spawned successfully afterward. A later run crashed at `ASW` (type index 1,532): SIGSEGV, fault `0x8`, PC `libmain.so+0xa403d0`. Symbols resolved it to `MotionLibrary::Get_Frame_Count()` in `AircraftClass::Draw_It()`. A guard for missing VXL/HVA data and zero frame counts was added. The latest device run passed both sites and had no crash through its full 120-second benchmark.
 
@@ -80,4 +80,4 @@ The all-types benchmark output is `/tmp/ra2-shell-bench/run-rote-all-types-v6/` 
 
 ## 2026-12-31 profiling and target-size work
 
-The working tree now adds `logic_scenario`, `logic_teams`, `logic_effects`, `logic_objects`, `logic_map`, and `logic_houses` timers within `LogicClass::AI()`. `bench/device.py --target 500|1000|all` schedules the corresponding mix; smaller targets sample evenly across the complete roster and `all` retains a minimum target of 1,000 while reaching the loaded roster size. The mix harness samples progress every 32 attempts and omits one log line per successful spawn to cut file I/O during the benchmark while retaining regular crash breadcrumbs. `python3 -B tools/preflight.py --python`, `py_compile`, and `git diff --check` passed. The first local `native_units.py` run could not proceed because this checkout lacks the external catalog reader under `tools/original_target`; the workflow runner fetches that upstream source. No new APK or matched 500/1,000/all measurements exist yet.
+Commit `303b85a7` adds the six `LogicClass::AI()` subphase timers, evenly sampled 500/1,000 targets plus the full target, and throttled mix logging. Python preflight passed before that final harness output adjustment; the final Actions run passed ARM64, combined, and APK jobs. The local checkout lacks the external catalog reader under `tools/original_target`, so full native generation happens on the workflow runner.
