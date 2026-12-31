@@ -174,8 +174,8 @@ jobs:
           version_code=$($aapt dump badging "$apk" | sed -n "s/^package: name='[^']*' versionCode='\\([^']*\\)'.*/\\1/p" | head -1)
           version_name=$($aapt dump badging "$apk" | sed -n "s/^package: name='[^']*' versionCode='[^']*' versionName='\\([^']*\\)'.*/\\1/p" | head -1)
           test "$package" = 'io.github.ra2native.RA2'
-          test "$version_code" = '46'
-          test "$version_name" = '0.1.11-android B46'
+          test "$version_code" = '45'
+          test "$version_name" = '0.1.11-android B45'
 
           bc=$(find engine/android/app/build/generated/source/buildConfig/debug -name BuildConfig.java | head -1)
           grep -q 'public static final boolean RA2_ARES = false;' "$bc"
@@ -221,8 +221,8 @@ jobs:
             echo "sdl $SDL_VERSION sha256 $SDL_SHA256"
             echo "ndk $NDK_VERSION"
             echo "package io.github.ra2native.RA2"
-            echo 'version_code 46'
-            echo 'version_name 0.1.11-android B46'
+            echo 'version_code 45'
+            echo 'version_name 0.1.11-android B45'
             echo "apk $name"
             echo "sha256 $APK_SHA256"
             echo "signer_sha256 $SIGNER_SHA256"
