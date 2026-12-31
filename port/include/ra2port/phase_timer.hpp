@@ -4,7 +4,8 @@
 
 // The YR units use the Win32 SDK shim. Keep the clock and logging on the port side.
 namespace ra2perf {
-enum Phase { MapLoad, ShapeLoad, VoxelLoad, RleDecode, Logic, Render, Upload, Present, Count };
+enum Phase { MapLoad, ShapeLoad, VoxelLoad, RleDecode, Logic, LogicScenario, LogicTeams,
+    LogicEffects, LogicObjects, LogicMap, LogicHouses, Render, Upload, Present, Count };
 void enable(bool on);
 void report();
 uint64_t begin();

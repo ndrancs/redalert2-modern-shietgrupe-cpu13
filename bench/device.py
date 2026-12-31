@@ -16,8 +16,12 @@ from metrics import WINDOW, measured, phases, trend
 PACKAGE = "io.github.ra2native.RA2"
 FILES = "/sdcard/Android/data/" + PACKAGE + "/files"
 LOG = FILES + "/Logs/ra2-native.log"
-DEFAULT_ORDERS = (
-    "+1 mixbegin 1000 10; +150 mixstatus; +240 hunt all; +1200 mixstatus")
+def target_orders(target):
+    if target == "all":
+        return "+1 mixbegin all 10; +200 mixstatus; +260 hunt all; +1200 mixstatus"
+    count = int(target)
+    attack = max(90, (count + 9) // 10 + 30)
+    return f"+1 mixbegin {count} 10; +{attack} mixstatus; +{attack + 30} hunt all; +1200 mixstatus"
 
 
 def shell(*args, check=True):
@@ -91,11 +95,15 @@ def main():
     parser.add_argument("--side", type=int, default=0)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--warmup", type=int, default=15)
-    parser.add_argument("--orders", default=DEFAULT_ORDERS,
+    parser.add_argument("--target", choices=("500", "1000", "all"), default="all",
+        help="Units per side, or all loaded unit/infantry/aircraft types (all has a 1000-unit minimum)")
+    parser.add_argument("--orders",
         help="Deterministic RA2_NATIVE_ORDERS payload passed through the shell")
     parser.add_argument("--legacy", action="store_true", help="Collect B38 rolling windows only")
     parser.add_argument("--compare", type=Path)
     a = parser.parse_args()
+    if a.orders is None:
+        a.orders = target_orders(a.target)
     path = a.map.replace("\\", "/")
     if (path.startswith("/") or ".." in path or len(path.encode()) >= 260 or
             any(ord(c) < 32 for c in path) or not path.lower().endswith((".map", ".yrm", ".mpr"))):
@@ -172,13 +180,13 @@ def main():
                 data["native_crash"] = {
                     "signal": int(crash[1]), "name": crash[2], "pc": crash[3]}
             attempts = re.findall(
-                r"^harness-mix attempt (h-?\d+) (\d+)/(\d+) (\S+)", log, re.M)
+                r"^harness-mix progress (h-?\d+) attempted=(\d+) created=(\d+)/(\d+) last=(\S+)", log, re.M)
             if attempts:
-                house, index, roster_size, unit_type = attempts[-1]
+                house, index, created, roster_size, unit_type = attempts[-1]
                 data["last_mix_attempt"] = {
-                    "house": house, "index": int(index),
-                    "roster_size": int(roster_size), "unit_type": unit_type}
-                data["mix_types_attempted"] = len({row[3] for row in attempts})
+                    "house": house, "index": int(index), "created": int(created),
+                    "target": int(roster_size), "unit_type": unit_type}
+                data["mix_progress_samples"] = len(attempts)
             data["fps_samples"] = [
                 {"fps": float(fps), "low1": float(low), "frame_ms": float(frame),
                  "worst_ms": float(worst), "rss_mb": int(rss)}
@@ -205,7 +213,7 @@ def main():
             raise ValueError(f"All-types battle incomplete: player {player_count}/{player_target}, enemy {enemy_count}/{enemy_target}")
         if player_failures or enemy_failures or player_blocked or enemy_blocked:
             raise ValueError(f"Some roster types could not spawn: player failures={player_failures}, enemy failures={enemy_failures}; see unplaced_types")
-        if a.orders == DEFAULT_ORDERS:
+        if a.target == "all":
             expected = max(1000, types)
             if player_target != expected or enemy_target != expected:
                 raise ValueError(f"Expected at least one of all {types} loaded types per side ({expected} vs {expected})")

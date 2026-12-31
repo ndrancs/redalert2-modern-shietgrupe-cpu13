@@ -4834,6 +4834,48 @@
       "old": "Map.Render();",
       "new": "{ ra2perf::Scope measure(ra2perf::Render); Map.Render(); }",
       "why": "Performance stats: measure Render when enabled."
+    },
+    {
+      "file": "src/logic.cpp",
+      "old": "\tFramesThisSecond++;",
+      "new": "\tFramesThisSecond++;\n\t{ ra2perf::Scope measure(ra2perf::LogicScenario);",
+      "why": "Performance stats: split scenario triggers and environmental logic from the rest of LogicClass::AI."
+    },
+    {
+      "file": "src/logic.cpp",
+      "old": "\tTiberiumClass::Tiberium_Growth();",
+      "new": "\t}\n\t{ ra2perf::Scope measure(ra2perf::LogicTeams);\n\tTiberiumClass::Tiberium_Growth();",
+      "why": "Performance stats: time tiberium and team AI separately from scenario logic."
+    },
+    {
+      "file": "src/logic.cpp",
+      "old": "\tfor (index = DiskLasers.Count() - 1; index >= 0; index--) {",
+      "new": "\t}\n\t{ ra2perf::Scope measure(ra2perf::LogicEffects);\n\tfor (index = DiskLasers.Count() - 1; index >= 0; index--) {",
+      "why": "Performance stats: time effects, lighting and EMP updates."
+    },
+    {
+      "file": "src/logic.cpp",
+      "old": "\tfor (index = 0; index < Count(); index++) {",
+      "new": "\t}\n\t{ ra2perf::Scope measure(ra2perf::LogicObjects);\n\tfor (index = 0; index < Count(); index++) {",
+      "why": "Performance stats: time per-object logic AI, the main population-dependent workload."
+    },
+    {
+      "file": "src/logic.cpp",
+      "old": "\tif (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {",
+      "new": "\t}\n\t{ ra2perf::Scope measure(ra2perf::LogicMap);\n\tif (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {",
+      "why": "Performance stats: time map and tactical-map logic plus non-skirmish flashes."
+    },
+    {
+      "file": "src/logic.cpp",
+      "old": "\tfor (index = 0; index < Factories.Count(); index++) {",
+      "new": "\t}\n\t{ ra2perf::Scope measure(ra2perf::LogicHouses);\n\tfor (index = 0; index < Factories.Count(); index++) {",
+      "why": "Performance stats: time factory and house AI."
+    },
+    {
+      "file": "src/logic.cpp",
+      "old": "\tif (Map.Object_To_Follow() != NULL) {",
+      "new": "\t}\n\tif (Map.Object_To_Follow() != NULL) {",
+      "why": "Close the LogicHouses profiler scope before following the viewed object."
     }
   ]
 }

@@ -537,7 +537,6 @@ int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const *
 			at.Z = Map.Get_Height_GL(at);
 			if (object->Unlimbo(at, DIR_N)) {
 				if (!enemy && object->Is_Techno()) Track(id, (TechnoClass *)object);
-				fprintf(stderr, "harness-spawn %s h%d @%d,%d &%p\n", id, house->HeapID, cell.X, cell.Y, (void *)object);
 				return(1);
 			}
 		}
@@ -556,7 +555,7 @@ void Mix_Status(char const * reason)
 		mix_attempted[1], mix_failed[1], mix_blocked[1]);
 }
 
-int Mix_Begin(int target, int per_frame)
+int Mix_Begin(int target, int per_frame, bool all_types)
 {
 	mix_type_count = 0;
 	for (int i = 0; i < UnitTypes.Count() && mix_type_count < 2048; ++i)
@@ -565,8 +564,8 @@ int Mix_Begin(int target, int per_frame)
 		if (InfantryTypes[i] && InfantryTypes[i]->Name()) mix_types[mix_type_count++] = InfantryTypes[i]->Name();
 	for (int i = 0; i < AircraftTypes.Count() && mix_type_count < 2048; ++i)
 		if (AircraftTypes[i] && AircraftTypes[i]->Name()) mix_types[mix_type_count++] = AircraftTypes[i]->Name();
-	mix_target = target < 1 ? 1 : (target > 5000 ? 5000 : target);
-	if (mix_target < mix_type_count) mix_target = mix_type_count;
+	mix_target = all_types ? (mix_type_count > 1000 ? mix_type_count : 1000) :
+		(target < 1 ? 1 : (target > 5000 ? 5000 : target));
 	mix_batch = per_frame < 1 ? 1 : (per_frame > 100 ? 100 : per_frame);
 	mix_created[0] = mix_created[1] = mix_attempted[0] = mix_attempted[1] = 0;
 	mix_cursor[0] = mix_cursor[1] = mix_failed[0] = mix_failed[1] = mix_blocked[0] = mix_blocked[1] = 0;
@@ -596,8 +595,9 @@ void Mix_Step(void)
 			char const * id = mix_types[mix_cursor[side]++ % mix_type_count];
 			++mix_attempted[side];
 			HouseClass * house = side ? Enemy_House() : PlayerPtr;
-			fprintf(stderr, "harness-mix attempt h%d %d/%d %s\n", house ? house->HeapID : -1,
-				mix_created[side] + 1, mix_target, id);
+			if ((mix_attempted[side] & 31) == 1)
+				fprintf(stderr, "harness-mix progress h%d attempted=%d created=%d/%d last=%s\n",
+					house ? house->HeapID : -1, mix_attempted[side], mix_created[side], mix_target, id);
 			int result = Spawn(id, side != 0, 0, 0, false, NULL, mix_max_ring, true);
 			if (result > 0) {
 				++mix_created[side];
@@ -709,9 +709,10 @@ int Run_Order(int frame, char const * text)
 		return(result);
 	}
 	if (!strcmp(word[0], "mixbegin") && words >= 2) {
-		int target = atoi(word[1]);
+	bool all_types = !strcmp(word[1], "all");
+	int target = all_types ? 0 : atoi(word[1]);
 		int per_frame = words >= 3 ? atoi(word[2]) : 10;
-		return(Mix_Begin(target, per_frame));
+	return(Mix_Begin(target, per_frame, all_types));
 	}
 	if (!strcmp(word[0], "mixstatus")) {
 		Mix_Status("status");

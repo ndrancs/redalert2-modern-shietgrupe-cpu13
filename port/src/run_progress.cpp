@@ -598,7 +598,9 @@ void end(Phase phase, uint64_t start)
 }
 void report()
 {
-    static const char *const names[] = {"map", "shp", "voxel", "rle", "logic", "render", "upload", "present"};
+    static const char *const names[] = {"map", "shp", "voxel", "rle", "logic", "logic_scenario",
+        "logic_teams", "logic_effects", "logic_objects", "logic_map", "logic_houses",
+        "render", "upload", "present"};
     static_assert(sizeof(names) / sizeof(*names) == Count, "phase labels");
     for (int i = 0; i < Count; ++i) {
         Counter &c = counters[i];
