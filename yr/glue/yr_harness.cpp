@@ -325,6 +325,7 @@ int mix_attempted[2] = {0, 0};
 int mix_cursor[2] = {0, 0};
 int mix_failed[2] = {0, 0};
 int mix_blocked[2] = {0, 0};
+int mix_consecutive_failures[2] = {0, 0};
 int mix_max_ring = 12;
 
 TechnoClass * shoot_target = NULL;
@@ -549,10 +550,10 @@ int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const *
 void Mix_Status(char const * reason)
 {
 	HouseClass * enemy = Enemy_House();
-	fprintf(stderr, "harness-mix %s types=%d player=h%d created=%d/%d attempts=%d failures=%d enemy=h%d created=%d/%d attempts=%d failures=%d\n",
+	fprintf(stderr, "harness-mix %s types=%d player=h%d created=%d/%d attempts=%d failures=%d blocked=%d enemy=h%d created=%d/%d attempts=%d failures=%d blocked=%d\n",
 		reason, mix_type_count, PlayerPtr ? PlayerPtr->HeapID : -1, mix_created[0], mix_target,
-		mix_attempted[0], mix_failed[0] + mix_blocked[0], enemy ? enemy->HeapID : -1, mix_created[1], mix_target,
-		mix_attempted[1], mix_failed[1] + mix_blocked[1]);
+		mix_attempted[0], mix_failed[0], mix_blocked[0], enemy ? enemy->HeapID : -1, mix_created[1], mix_target,
+		mix_attempted[1], mix_failed[1], mix_blocked[1]);
 }
 
 int Mix_Begin(int target, int per_frame)
@@ -569,6 +570,7 @@ int Mix_Begin(int target, int per_frame)
 	mix_batch = per_frame < 1 ? 1 : (per_frame > 100 ? 100 : per_frame);
 	mix_created[0] = mix_created[1] = mix_attempted[0] = mix_attempted[1] = 0;
 	mix_cursor[0] = mix_cursor[1] = mix_failed[0] = mix_failed[1] = mix_blocked[0] = mix_blocked[1] = 0;
+	mix_consecutive_failures[0] = mix_consecutive_failures[1] = 0;
 	mix_max_ring = Map.LocalRect.Width > Map.LocalRect.Height ? Map.LocalRect.Width : Map.LocalRect.Height;
 	if (mix_max_ring < 12) mix_max_ring = 12;
 	if (mix_type_count == 0) {
@@ -599,13 +601,18 @@ void Mix_Step(void)
 			int result = Spawn(id, side != 0, 0, 0, false, NULL, mix_max_ring, true);
 			if (result > 0) {
 				++mix_created[side];
-			} else if (result == -1) {
-				mix_blocked[side] = 1;
-				fprintf(stderr, "harness-mix blocked h%d at %d/%d\n", house ? house->HeapID : -1,
-					mix_created[side], mix_target);
-				break;
+				mix_consecutive_failures[side] = 0;
 			} else {
 				++mix_failed[side];
+				++mix_consecutive_failures[side];
+				fprintf(stderr, "harness-mix skipped h%d type=%s result=%d consecutive=%d\n",
+					house ? house->HeapID : -1, id, result, mix_consecutive_failures[side]);
+				if (mix_consecutive_failures[side] >= 100) {
+					mix_blocked[side] = 1;
+					fprintf(stderr, "harness-mix blocked h%d at %d/%d after 100 consecutive placement failures\n",
+						house ? house->HeapID : -1, mix_created[side], mix_target);
+					break;
+				}
 			}
 		}
 	}

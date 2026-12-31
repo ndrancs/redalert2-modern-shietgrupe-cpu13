@@ -170,16 +170,24 @@ def main():
             data["failure"] = str(error)
             raise
         mix = re.findall(
-            r"^harness-mix status types=(\d+) player=h\d+ created=(\d+)/(\d+) .*"
-            r"enemy=h\d+ created=(\d+)/(\d+)", log, re.M)
+            r"^harness-mix status types=(\d+) player=h\d+ created=(\d+)/(\d+) attempts=\d+ failures=(\d+) blocked=(\d+) .*"
+            r"enemy=h\d+ created=(\d+)/(\d+) attempts=\d+ failures=(\d+) blocked=(\d+)", log, re.M)
         if not mix:
             raise ValueError("No completed all-types status receipt; inspect the saved native log for the last attempted unit")
-        types, player_count, player_target, enemy_count, enemy_target = map(int, mix[-1])
+        (types, player_count, player_target, player_failures, player_blocked,
+         enemy_count, enemy_target, enemy_failures, enemy_blocked) = map(int, mix[-1])
         data["unit_types"] = types
         data["population"] = {"player": player_count, "enemy": enemy_count,
                               "target_per_side": player_target}
+        data["unit_type_failures"] = {"player": player_failures, "enemy": enemy_failures,
+                                      "player_blocked": bool(player_blocked),
+                                      "enemy_blocked": bool(enemy_blocked)}
+        data["unplaced_types"] = sorted(set(re.findall(
+            r"^harness-mix skipped h\d+ type=(\S+)", log, re.M)))
         if player_count != player_target or enemy_count != enemy_target:
             raise ValueError(f"All-types battle incomplete: player {player_count}/{player_target}, enemy {enemy_count}/{enemy_target}")
+        if player_failures or enemy_failures or player_blocked or enemy_blocked:
+            raise ValueError(f"Some roster types could not spawn: player failures={player_failures}, enemy failures={enemy_failures}; see unplaced_types")
         if a.orders == DEFAULT_ORDERS:
             expected = max(1000, types)
             if player_target != expected or enemy_target != expected:
