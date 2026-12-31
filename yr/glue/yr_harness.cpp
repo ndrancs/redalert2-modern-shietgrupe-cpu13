@@ -592,7 +592,9 @@ void Mix_Step(void)
 				mix_blocked[side] = 1;
 				break;
 			}
-			char const * id = mix_types[mix_cursor[side]++ % mix_type_count];
+			int cursor = mix_cursor[side]++;
+			int type_index = mix_target < mix_type_count ? (cursor * mix_type_count) / mix_target : cursor % mix_type_count;
+			char const * id = mix_types[type_index];
 			++mix_attempted[side];
 			HouseClass * house = side ? Enemy_House() : PlayerPtr;
 			if ((mix_attempted[side] & 31) == 1)
