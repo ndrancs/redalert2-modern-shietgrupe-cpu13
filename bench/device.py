@@ -161,7 +161,14 @@ def main():
                 tail = log.split("mod: direct skirmish launch ->")[-1]
                 if sum(int(w[3]) == 240 for w in WINDOW.findall(tail)) >= (a.warmup + 4) // 5 + (a.seconds + 4) // 5:
                     break
-        data.update(summary(log, path, a.legacy, a.warmup, a.seconds))
+        if not log:
+            log = shell("cat", LOG, check=False)
+        try:
+            data.update(summary(log, path, a.legacy, a.warmup, a.seconds))
+        except Exception as error:
+            data["complete"] = False
+            data["failure"] = str(error)
+            raise
         mix = re.findall(
             r"^harness-mix status types=(\d+) player=h\d+ created=(\d+)/(\d+) .*"
             r"enemy=h\d+ created=(\d+)/(\d+)", log, re.M)
@@ -173,8 +180,10 @@ def main():
                               "target_per_side": player_target}
         if player_count != player_target or enemy_count != enemy_target:
             raise ValueError(f"All-types battle incomplete: player {player_count}/{player_target}, enemy {enemy_count}/{enemy_target}")
-        if a.orders == DEFAULT_ORDERS and (player_target != 1000 or enemy_target != 1000):
-            raise ValueError("Expected the 1,000 vs 1,000 all-types fixture")
+        if a.orders == DEFAULT_ORDERS:
+            expected = max(1000, types)
+            if player_target != expected or enemy_target != expected:
+                raise ValueError(f"Expected at least one of all {types} loaded types per side ({expected} vs {expected})")
         data["orders"] = a.orders
         data["seed"] = 7
         expected = f"side={a.side}, ai={a.opponents}, credits={a.credits}, units=0)"
