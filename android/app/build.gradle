@@ -50,8 +50,8 @@ android {
         applicationId 'io.github.ra2native.RA2'
         minSdk 24
         targetSdk 35
-        versionCode 45
-        versionName '0.1.11-android B45'
+        versionCode 46
+        versionName '0.1.11-android B46'
         manifestPlaceholders = [appLabel: 'RA2 Native']
         // The native capability descriptor's Java face (NativeCapabilities.java):
         // the same `withAres` input that passes RA2_YR_EXTENSION to CMake.
@@ -91,7 +91,8 @@ android {
             signingConfig signingConfigs.debug
             externalNativeBuild {
                 cmake {
-                    arguments '-DCMAKE_BUILD_TYPE=Release'
+                    arguments '-DCMAKE_BUILD_TYPE=Release',
+                              '-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON'
                 }
             }
         }
