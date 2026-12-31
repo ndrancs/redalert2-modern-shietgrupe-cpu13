@@ -1773,6 +1773,26 @@ public class ModShellActivity extends Activity {
         req.buildOffAlly = cbBuildOffAlly.isChecked();
         req.bases = cbBases.isChecked();
 
+        // Keep the on-device stress harness deterministic and ensure its two
+        // houses are opponents even when the user's saved lobby sides match.
+        if (BuildConfig.DEBUG && debugBenchEnv != null && !debugBenchEnv.isEmpty()
+                && cfg.sides.size() >= 2) {
+            req.playerSide = cfg.sides.get(0).internalIndex;
+            req.playerStart = 0;
+            req.playerTeam = -1;
+            req.credits = 10000;
+            req.unitCount = 0;
+            for (int s = 1; s < 8; ++s) {
+                req.aiDiff[s] = -1;
+                req.aiSide[s] = -2;
+                req.aiStart[s] = -2;
+                req.aiTeam[s] = -1;
+            }
+            req.aiDiff[1] = 1;
+            req.aiSide[1] = cfg.sides.get(1).internalIndex;
+            req.aiStart[1] = 1;
+        }
+
         for (Map.Entry<String, CheckBox> e : dynamicChecks.entrySet()) {
             req.modOptions.put(e.getKey(), e.getValue().isChecked() ? "true" : "false");
         }
