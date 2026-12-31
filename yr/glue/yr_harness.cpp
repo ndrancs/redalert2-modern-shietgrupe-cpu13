@@ -223,6 +223,8 @@ LayerType Layer_From_Name(char const * name);
 #include "infatype.h"
 #include "infantry.h"
 #include "unit.h"
+#include "unittype.h"
+#include "airctype.h"
 #include "ion.h"
 #include "command.h"
 #include "_command.h"
