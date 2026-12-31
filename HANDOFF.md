@@ -26,7 +26,7 @@ Matched B41/B42 run: 15 s warmup, 60 s measured after spawn/attack setup, same d
 |---|---:|---:|---:|---:|---:|---:|
 | B41 | 9.185 | 4.027 | 144.978 ms | 467.440 ms | ~890 MB | 36.8 C, thermal 0 |
 | B42 | 9.100 | 4.043 | 144.053 ms | 475.095 ms | ~950 MB | 36.1 -> 36.6 C, thermal 0 |
-| B43 | 9.162 | 4.025 | 149.247 ms | 466.105 ms | ~870 MB | normal, no thermal throttle |
+| B43 | 9.162 | 4.025 | 149.247 ms | 466.105 ms | ~880 MB | not captured |
 
 This is effectively the same result; replacing per-object `snprintf` crash-note formatting is not a measurable speedup. B43's unordered-map change is also within normal run variance so far; the small FPS delta does not establish a gain. Keep crash breadcrumbs and the expected O(1) map lookup unless later evidence identifies a regression.
 
