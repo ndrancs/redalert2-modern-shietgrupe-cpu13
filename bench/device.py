@@ -155,7 +155,8 @@ def main():
     # Remove it so this benchmark cannot mistake an older DONE receipt for the
     # current launch (the first line alone is not a unique session marker).
     shell("rm", "-f", LOG, check=False)
-    previous = shell("head", "-1", LOG, check=False)
+    previous_sessions = int(shell("grep", "-c", "^ra2-native: session started", LOG,
+                                   check=False) or "0")
     log = ""
     started = False
     try:
@@ -169,12 +170,16 @@ def main():
         while time.monotonic() < deadline:
             time.sleep(3)
             if not shell("pidof", PACKAGE, check=False):
-                break
+                log = shell("cat", LOG, check=False)
+                data["failure"] = "RA2 process exited before the benchmark completed"
+                raise ValueError(data["failure"])
             focus = shell("dumpsys", "window", "windows", check=False)
             resumed = [line for line in focus.splitlines() if "mCurrentFocus=Window{" in line]
             if resumed and not any(PACKAGE in line for line in resumed):
                 raise ValueError("Game moved out of foreground")
-            if shell("head", "-1", LOG, check=False) == previous:
+            sessions = int(shell("grep", "-c", "^ra2-native: session started", LOG,
+                                 check=False) or "0")
+            if sessions <= previous_sessions:
                 continue
             if not a.legacy:
                 recent = shell("tail", "-n", "100", LOG)
@@ -255,7 +260,9 @@ def main():
     finally:
         data["end"] = thermal()
         if started:
-            if shell("head", "-1", LOG, check=False) != previous:
+            sessions = int(shell("grep", "-c", "^ra2-native: session started", LOG,
+                                 check=False) or "0")
+            if sessions > previous_sessions:
                 log = shell("cat", LOG, check=False)
             shell("am", "force-stop", PACKAGE)
         (a.out / "ra2-native.log").write_text(log)
