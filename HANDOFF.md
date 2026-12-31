@@ -66,3 +66,15 @@ Frequent unclassified keys include `SW.AITargeting.Constraints`, `SW.AIRequiresT
 - B40 workflow receipt `/tmp/b40.receipt`.
 - All-mod scan `/tmp/all-mods-audit.json`.
 - Current checkout has the generic static audit `tools/mod_compat.py`, matrix/docs, tests, and benchmark code under `bench/`.
+
+## 2026-12-31 all-types stress run update
+
+Current active branch is `codex/mod-compatibility`; last pushed HEAD is `c2c90c458d4002ca3687bbb2535430b601716c74`, with a new aircraft-art guard being prepared. The Android flow is verified as `LauncherActivity -> ModShellActivity` (modified shell) `-> lobby -> RA2Activity`. The debug runner is `bench/device.py`; it auto-selects the requested map, uses shell-owned lobby settings, applies deterministic engine orders, waits until the full roster spawns before `hunt all`, and saves failure logs plus crash details in its JSON summary.
+
+The test uses Rise of the East map `Maps/Yuri's Revenge/2p_acrossf.map`. The mod loads 1,675 unit/infantry/aircraft types, so the actual target is 1,675 units per side (the harness takes max(1,000, loaded type count)). Debug shell launch now forces two distinct sides and opposite starts; earlier saved settings selected allied houses and caused all enemy attempts to fail.
+
+The first run crashed when rendering `SCDUMMY` (type index 117/1,675): SIGSEGV, fault `0x6`, PC `libmain.so+0xdd70c8`. Symbols resolved it to `ShapeSet::Get_Count()` in `UnitClass::Unit_Draw_Shape()`. A null-SHP guard was added. Later runs spawned `SCDUMMY` successfully for both houses. The newest pulled crash log `/tmp/ra2-shell-bench/run-rote-all-types-v5/ra2-native-crash.log` crashed later at `ASW` (type index 1,532): SIGSEGV, fault `0x8`, PC `libmain.so+0xa403d0`. Symbols resolve it to `MotionLibrary::Get_Frame_Count()` in `AircraftClass::Draw_It()`. A null VXL/HVA and zero-frame guard is now being added in `vendor/ra2-decomp/src/aircraft.cpp`; it has not yet been built or device-verified.
+
+Latest APK build is public-runner Actions run [52902399521](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/52902399521), commit `c2c90c45`. Installed APK is `RA2Native-phobos-c2c90c458d40.apk`, SHA-256 `f64f9de45829fcc818617c864de766f54341e2e508a7027283e7c52641042b91`. This is the standard Phobos APK; do not claim Ares was enabled.
+
+The first recorded partial output is `/tmp/ra2-shell-bench/run-rote-all-types-v4/`. The latest pulled crash log is `/tmp/ra2-shell-bench/run-rote-all-types-v5/ra2-native-crash.log`; it shows both houses reaching index 1,532/1,675, then the aircraft missing-motion-library crash. Previous spawn-phase windows were 6–13 FPS, low1 0.6–1 FPS, worst frames near 1.6 seconds, and RSS around 900 MB. No run has yet completed the full roster or produced a valid post-fight FPS comparison. The phone may bring Zero Hour Reforged to the foreground; do not force-stop that app without explicit approval.

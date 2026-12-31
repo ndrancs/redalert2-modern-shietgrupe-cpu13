@@ -290,7 +290,13 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 	if (!IsClearlyVisibleTo(PlayerPtr)) {
 		type = GetDisguise(true);
 	}
-	int frame = TotalFramesWalked % type->Voxel.MotLib->Get_Frame_Count();
+	// Mod aircraft can be registered without a usable voxel or HVA motion
+	// library. Drawing those units must not dereference missing art or divide
+	// by a zero frame count.
+	if (type == NULL || type->Voxel.VoxLib == NULL || type->Voxel.MotLib == NULL) return;
+	int frame_count = type->Voxel.MotLib->Get_Frame_Count();
+	if (frame_count <= 0) return;
+	int frame = TotalFramesWalked % frame_count;
 
 	Point2D point = xpoint;
 	point += Locomotion->Draw_Point();
