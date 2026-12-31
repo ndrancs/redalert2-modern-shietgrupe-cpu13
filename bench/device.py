@@ -90,6 +90,10 @@ def main():
     parser.add_argument("--side", type=int, default=0)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--warmup", type=int, default=15)
+    parser.add_argument("--orders", default=(
+        "+1 spawn MTNK x18; +2 spawn E1 x24; +3 spawn HTNK enemy x18 12 0; "
+        "+4 spawn GI enemy x24 12 0; +100 hunt; +140 list; +600 list"),
+        help="Deterministic RA2_NATIVE_ORDERS payload passed through the shell")
     parser.add_argument("--legacy", action="store_true", help="Collect B38 rolling windows only")
     parser.add_argument("--compare", type=Path)
     a = parser.parse_args()
@@ -104,8 +108,8 @@ def main():
     if shell("pidof", PACKAGE, check=False):
         parser.error("Close the running game before measuring a new skirmish")
     settings = shell("cat", "/sdcard/Documents/Ra2Native/settings")
-    if "game=yr" not in settings.splitlines():
-        parser.error("Select YR in the launcher first")
+    if not any(line in ("game=yr", "game=ra2") for line in settings.splitlines()):
+        parser.error("Select RA2 or YR in the launcher first")
     apk = shell("pm", "path", PACKAGE).splitlines()[0].split(":", 1)[1]
     a.out.mkdir(parents=True, exist_ok=False)
     spec = scenario(path, a.opponents, a.credits, a.side)
@@ -114,6 +118,7 @@ def main():
     token = uuid.uuid4().hex
     remote = FILES + "/bench-" + token + ".ini"
     env = "|".join(["RA2_NATIVE_SKIRMISH_LAUNCH=" + remote, "RA2_NATIVE_SKIP_MOVIES=1",
+                    "RA2_NATIVE_ORDERS=" + a.orders,
                     "RA2_NATIVE_ENHANCEMENTS=perflog=on", "RA2_NATIVE_BENCH_SECONDS=" + str(a.seconds),
                     "RA2_NATIVE_BENCH_WARMUP=" + str(a.warmup)])
     serial = subprocess.check_output(["adb", "get-serialno"]).strip()
@@ -127,7 +132,9 @@ def main():
     log = ""
     started = False
     try:
-        response = shell("am", "start", "-W", "-n", PACKAGE + "/.RA2Activity", "--es", "ra2_env", env)
+        response = shell("am", "start", "-W", "-n", PACKAGE + "/.LauncherActivity",
+                         "--ez", "ra2_bench_auto", "true", "--es", "ra2_bench_map", path,
+                         "--es", "ra2_bench_env", env)
         if "Status: ok" not in response:
             raise RuntimeError(response)
         started = True
@@ -154,6 +161,9 @@ def main():
                 if sum(int(w[3]) == 240 for w in WINDOW.findall(tail)) >= (a.warmup + 4) // 5 + (a.seconds + 4) // 5:
                     break
         data.update(summary(log, path, a.legacy, a.warmup, a.seconds))
+        if "harness-spawn MTNK h" not in log or "harness-spawn HTNK h" not in log:
+            raise ValueError("Combat harness did not spawn both sides through the shell launch")
+        data["orders"] = a.orders
         expected = f"side={a.side}, ai={a.opponents}, credits={a.credits}, units=0)"
         if not any(expected in line and "mod: direct skirmish launch ->" in line for line in log.splitlines()):
             raise ValueError("Engine did not launch the requested skirmish settings")

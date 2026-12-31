@@ -1608,6 +1608,9 @@ public class LauncherActivity extends Activity {
         content.addView(footer);
 
         setContentView(scroll);
+        if (BuildConfig.DEBUG && getIntent() != null && getIntent().getBooleanExtra("ra2_bench_auto", false)) {
+            scroll.postDelayed(this::startGame, 500);
+        }
         showTab(tab);
         loadMods();
         reconcileSelection();
@@ -1805,6 +1808,14 @@ public class LauncherActivity extends Activity {
                 shellIntent.putExtra(RA2Activity.EXTRA_ANDROID_GAME, selectedGame);
                 shellIntent.putExtra(ModShellActivity.EXTRA_MOD_DIR, modDir.getAbsolutePath());
                 shellIntent.putExtra(ModShellActivity.EXTRA_MOD_TITLE, selectedMod);
+                if (BuildConfig.DEBUG && getIntent() != null) {
+                    String benchEnv = getIntent().getStringExtra("ra2_bench_env");
+                    String benchMap = getIntent().getStringExtra("ra2_bench_map");
+                    if (benchEnv != null && !benchEnv.isEmpty() && benchMap != null && !benchMap.isEmpty()) {
+                        shellIntent.putExtra("ra2_bench_env", benchEnv);
+                        shellIntent.putExtra("ra2_bench_map", benchMap);
+                    }
+                }
                 SessionLog.i(this, "Play: opening CnCNet-style Mod Shell for " + selectedMod);
                 startActivity(shellIntent);
                 return;

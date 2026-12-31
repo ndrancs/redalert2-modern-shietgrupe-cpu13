@@ -199,6 +199,7 @@ public class ModShellActivity extends Activity {
     private final List<ModShellConfig.MapEntry> filteredMaps = new ArrayList<>();
     private ModShellConfig.MapEntry selectedMap;
     private String mapCatalog;
+    private String debugBenchEnv;
     private String selectedMode = "Standard";
     private String mapFilter = "";
     private int selectedPlayersFilter = 0; // 0 = All, else 2/3/4/6/8
@@ -253,6 +254,8 @@ public class ModShellActivity extends Activity {
         String modTitle = getIntent().getStringExtra(EXTRA_MOD_TITLE);
         String g = getIntent().getStringExtra(RA2Activity.EXTRA_ANDROID_GAME);
         if ("ra2".equals(g) || "yr".equals(g)) gameArg = g;
+        if (BuildConfig.DEBUG) debugBenchEnv = getIntent().getStringExtra("ra2_bench_env");
+        final String debugBenchMap = BuildConfig.DEBUG ? getIntent().getStringExtra("ra2_bench_map") : null;
 
         if (modDirPath == null || modDirPath.isEmpty()) {
             launchEngine(null, null, null, null);
@@ -354,8 +357,32 @@ public class ModShellActivity extends Activity {
                 } else {
                     showMainMenu();
                 }
+                if (debugBenchEnv != null && !debugBenchEnv.isEmpty()
+                        && debugBenchMap != null && !debugBenchMap.isEmpty()) {
+                    startDebugBenchmark(debugBenchMap);
+                }
             });
         }, "ModShellLoader").start();
+    }
+
+    private void startDebugBenchmark(String mapPath) {
+        if (!BuildConfig.DEBUG || cfg == null) return;
+        ModShellConfig.MapEntry requested = null;
+        for (ModShellConfig.MapEntry map : cfg.maps) {
+            if (map.filePath.equalsIgnoreCase(mapPath)) {
+                requested = map;
+                break;
+            }
+        }
+        if (requested == null) {
+            SessionLog.i(this, "Benchmark: shell map not found: " + mapPath);
+            return;
+        }
+        showSkirmishLobby();
+        selectMap(requested);
+        mainHandler.post(() -> {
+            if (!isFinishing() && !isDestroyed()) onLaunchClicked();
+        });
     }
 
     @Override
@@ -2190,6 +2217,9 @@ public class ModShellActivity extends Activity {
         ModShellConfig.LoadingPayload meta = loadingPayload != null
                 ? loadingPayload : createBaseLoadingPayload(menuAction != null ? menuAction : "menu");
         intent.putExtra(RA2Activity.EXTRA_LOADING_META, meta.encode());
+        if (BuildConfig.DEBUG && debugBenchEnv != null && !debugBenchEnv.isEmpty()) {
+            intent.putExtra("ra2_env", debugBenchEnv);
+        }
         startActivity(intent);
     }
 
