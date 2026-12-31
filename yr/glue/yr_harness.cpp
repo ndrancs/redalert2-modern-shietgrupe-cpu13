@@ -38,6 +38,9 @@
 //   spawn <ID> [x<count>] [enemy] [<dx> <dy>]  a techno of type ID (x<count> of them at once) (a vehicle, infantry or a building) for the player, or with
 //                   `enemy` for the strongest house that is not the player's ally (most buildings, not the civilians), placed on the first
 //                   free cell near the player's first building (2 cells and further off, or dx,dy); logs
+//   mixbegin <count> [per-frame]  walks the loaded UnitTypes, InfantryTypes and AircraftTypes registries and
+//                   spawns count units for both sides, cycling every loaded type; logs the roster and each attempt,
+//                   so a crash identifies its last type; use `hunt all` to make both armies fight.
 //                   `harness-spawn <ID> h<house> @x,y &<addr>` (lane Y16: the stand-ins' tests); `spawn <ID> [enemy]
 //                   near <OTHER> <dx> <dy>` places it from the player's first techno of type OTHER instead (lane N6);
 //   fire <ID> <TARGET>  the player's first unit of type ID attacks the nearest techno of type TARGET (the enemy's,
@@ -311,6 +314,16 @@ int order_done = 0;
 struct Relative { int at; int every; int due; char text[64]; };
 Relative relative[32];
 int relative_count = 0;
+char const * mix_types[2048];
+int mix_type_count = 0;
+int mix_target = 0;
+int mix_batch = 0;
+int mix_created[2] = {0, 0};
+int mix_attempted[2] = {0, 0};
+int mix_cursor[2] = {0, 0};
+int mix_failed[2] = {0, 0};
+int mix_blocked[2] = {0, 0};
+int mix_max_ring = 12;
 
 TechnoClass * shoot_target = NULL;
 TechnoClass * produced = NULL;		// produce: the last unit made and its factory (lane N3)
@@ -478,35 +491,43 @@ TechnoClass * First_Of(char const * id, HouseClass * house, bool not_house = fal
 }
 
 // spawn: the first free cell in rings around the player's first building (or first techno).
-int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const * beside = NULL)
+int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const * beside = NULL,
+	int max_ring = 12, bool use_house_anchor = false)
 {
 	ObjectTypeClass const * type = ObjectTypeClass::From_Name(id);
 	HouseClass * house = enemy ? Enemy_House() : PlayerPtr;
 	if (type == NULL || house == NULL || PlayerPtr == NULL) {
 		fprintf(stderr, "harness-spawn: no type %s or no house\n", id);
-		return(-1);
+		return(-2);
 	}
 	Coord home;
 	TechnoClass * anchor = beside ? First_Of(beside, PlayerPtr) : NULL;
 	if (beside && anchor == NULL) {
 		fprintf(stderr, "harness-spawn: no %s of the player's to place %s near\n", beside, id);
-		return(-1);
+		return(-2);
 	}
 	if (anchor) home = anchor->Center_Coord();
-	else if (PlayerPtr->Buildings.Count() > 0) home = PlayerPtr->Buildings[0]->Center_Coord();
+	else if ((use_house_anchor ? house : PlayerPtr)->Buildings.Count() > 0)
+		home = (use_house_anchor ? house : PlayerPtr)->Buildings[0]->Center_Coord();
 	else {
-		TechnoClass * any = First_Of(Type_Name(Technos[0]), PlayerPtr);
-		for (int i = 0; i < Technos.Count() && any == NULL; ++i) if (Technos[i] && Technos[i]->House == PlayerPtr) any = Technos[i];
+		HouseClass * placement_house = use_house_anchor ? house : PlayerPtr;
+		TechnoClass * any = NULL;
+		for (int i = 0; i < Technos.Count() && any == NULL; ++i)
+			if (Technos[i] && Technos[i]->House == placement_house && !Technos[i]->IsInLimbo) any = Technos[i];
 		if (any == NULL) return(-1);
 		home = any->Center_Coord();
 	}
 	ObjectClass * object = type->Create_One_Of(house);
-	if (object == NULL) return(-1);
-	for (int ring = offset ? 0 : 2; ring <= 12; ++ring) {
+	if (object == NULL) {
+		fprintf(stderr, "harness-spawn: create failed %s h%d\n", id, house->HeapID);
+		return(-2);
+	}
+	for (int ring = offset ? 0 : 2; ring <= max_ring; ++ring) {
 		for (int k = 0; k < 8 * (ring ? ring : 1); ++k) {
 			int x = ring ? (k % (2 * ring)) - ring : 0, y = ring ? (k < 4 * ring ? -ring : ring) : 0;
 			if (ring && (k / (2 * ring)) % 2) { int t = x; x = (k < 4 * ring ? ring : -ring); y = t; }
 			Cell cell(home.X / 256 + (offset ? dx : 0) + x, home.Y / 256 + (offset ? dy : 0) + y);
+			if (!Map.Is_Valid(cell)) continue;
 			Coord at(cell.X * 256 + 128, cell.Y * 256 + 128, 0);
 			at.Z = Map.Get_Height_GL(at);
 			if (object->Unlimbo(at, DIR_N)) {
@@ -519,6 +540,71 @@ int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const *
 	fprintf(stderr, "harness-spawn: no room for %s\n", id);
 	delete object;
 	return(-1);
+}
+
+void Mix_Status(char const * reason)
+{
+	HouseClass * enemy = Enemy_House();
+	fprintf(stderr, "harness-mix %s types=%d player=h%d created=%d/%d attempts=%d failures=%d enemy=h%d created=%d/%d attempts=%d failures=%d\n",
+		reason, mix_type_count, PlayerPtr ? PlayerPtr->HeapID : -1, mix_created[0], mix_target,
+		mix_attempted[0], mix_failed[0] + mix_blocked[0], enemy ? enemy->HeapID : -1, mix_created[1], mix_target,
+		mix_attempted[1], mix_failed[1] + mix_blocked[1]);
+}
+
+int Mix_Begin(int target, int per_frame)
+{
+	mix_type_count = 0;
+	for (int i = 0; i < UnitTypes.Count() && mix_type_count < 2048; ++i)
+		if (UnitTypes[i] && UnitTypes[i]->Name()) mix_types[mix_type_count++] = UnitTypes[i]->Name();
+	for (int i = 0; i < InfantryTypes.Count() && mix_type_count < 2048; ++i)
+		if (InfantryTypes[i] && InfantryTypes[i]->Name()) mix_types[mix_type_count++] = InfantryTypes[i]->Name();
+	for (int i = 0; i < AircraftTypes.Count() && mix_type_count < 2048; ++i)
+		if (AircraftTypes[i] && AircraftTypes[i]->Name()) mix_types[mix_type_count++] = AircraftTypes[i]->Name();
+	mix_target = target < 1 ? 1 : (target > 5000 ? 5000 : target);
+	if (mix_target < mix_type_count) mix_target = mix_type_count;
+	mix_batch = per_frame < 1 ? 1 : (per_frame > 100 ? 100 : per_frame);
+	mix_created[0] = mix_created[1] = mix_attempted[0] = mix_attempted[1] = 0;
+	mix_cursor[0] = mix_cursor[1] = mix_failed[0] = mix_failed[1] = mix_blocked[0] = mix_blocked[1] = 0;
+	mix_max_ring = Map.LocalRect.Width > Map.LocalRect.Height ? Map.LocalRect.Width : Map.LocalRect.Height;
+	if (mix_max_ring < 12) mix_max_ring = 12;
+	if (mix_type_count == 0) {
+		fprintf(stderr, "harness-mix no unit types loaded\n");
+		return(-1);
+	}
+	fprintf(stderr, "harness-mix begin target=%d per_frame=%d types=%d radius=%d\n",
+		mix_target, mix_batch, mix_type_count, mix_max_ring);
+	for (int i = 0; i < mix_type_count; ++i) fprintf(stderr, "harness-mix roster %d %s\n", i, mix_types[i]);
+	return(mix_type_count);
+}
+
+void Mix_Step(void)
+{
+	if (mix_target <= 0 || mix_type_count <= 0) return;
+	for (int side = 0; side < 2; ++side) {
+		if (mix_created[side] >= mix_target || mix_blocked[side]) continue;
+		for (int n = 0; n < mix_batch && mix_created[side] < mix_target; ++n) {
+			if (mix_attempted[side] >= mix_target * 4) {
+				mix_blocked[side] = 1;
+				break;
+			}
+			char const * id = mix_types[mix_cursor[side]++ % mix_type_count];
+			++mix_attempted[side];
+			HouseClass * house = side ? Enemy_House() : PlayerPtr;
+			fprintf(stderr, "harness-mix attempt h%d %d/%d %s\n", house ? house->HeapID : -1,
+				mix_created[side] + 1, mix_target, id);
+			int result = Spawn(id, side != 0, 0, 0, false, NULL, mix_max_ring, true);
+			if (result > 0) {
+				++mix_created[side];
+			} else if (result == -1) {
+				mix_blocked[side] = 1;
+				fprintf(stderr, "harness-mix blocked h%d at %d/%d\n", house ? house->HeapID : -1,
+					mix_created[side], mix_target);
+				break;
+			} else {
+				++mix_failed[side];
+			}
+		}
+	}
 }
 
 int Run_Order(int frame, char const * text)
@@ -610,6 +696,15 @@ int Run_Order(int frame, char const * text)
 		for (int n = 0; n < count; ++n)
 			result = Spawn(word[1], enemy, offset ? atoi(word[first]) : 0, offset ? atoi(word[first + 1]) : 0, offset, beside);
 		return(result);
+	}
+	if (!strcmp(word[0], "mixbegin") && words >= 2) {
+		int target = atoi(word[1]);
+		int per_frame = words >= 3 ? atoi(word[2]) : 10;
+		return(Mix_Begin(target, per_frame));
+	}
+	if (!strcmp(word[0], "mixstatus")) {
+		Mix_Status("status");
+		return(mix_created[0] + mix_created[1]);
 	}
 	if ((!strcmp(word[0], "fire") || !strcmp(word[0], "enter")) && words >= 3) {
 		TechnoClass * unit = First_Of(word[1], PlayerPtr);
@@ -1163,11 +1258,16 @@ int Run_Order(int frame, char const * text)
 	}
 	if (!strcmp(word[0], "hunt")) {
 		int count = 0;
+		HouseClass * enemy = Enemy_House();
+		bool all = words >= 2 && !strcmp(word[1], "all");
+		bool target_enemy = words >= 2 && !strcmp(word[1], "enemy");
 		for (int i = 0; i < Technos.Count(); ++i) {
 			TechnoClass * techno = Technos[i];
-			if (techno == NULL || techno->House != PlayerPtr || techno->IsInLimbo) continue;
+			if (techno == NULL || techno->IsInLimbo) continue;
+			if (all ? (techno->House != PlayerPtr && techno->House != enemy)
+				: (techno->House != (target_enemy ? enemy : PlayerPtr))) continue;
 			RTTIType rtti = techno->Fetch_RTTI();
-			if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY) continue;
+			if (rtti != RTTI_UNIT && rtti != RTTI_INFANTRY && rtti != RTTI_AIRCRAFT) continue;
 			TargetClass none;
 			TargetClass none2;
 			Queue_Mission(TargetClass(techno), MISSION_HUNT, none, none2);
@@ -2009,6 +2109,7 @@ void yr_native_harness_frame(int frame)
 		fprintf(stderr, "harness-order %d %s: %d\n", frame, orders[order_done].text, result);
 		++order_done;
 	}
+	Mix_Step();
 	if (watching && !killed && shoot_target != NULL) {
 		if (!Is_Live(shoot_target) || shoot_target->Strength <= 0) {
 			killed = true;
