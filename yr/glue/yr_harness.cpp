@@ -530,7 +530,7 @@ int Spawn(char const * id, bool enemy, int dx, int dy, bool offset, char const *
 			if (ring && (k / (2 * ring)) % 2) { int t = x; x = (k < 4 * ring ? ring : -ring); y = t; }
 			Cell cell(home.X / 256 + (offset ? dx : 0) + x, home.Y / 256 + (offset ? dy : 0) + y);
 			// MapClass::Is_Valid indexes the 512x512 backing array without checking bounds.
-			if (cell.X < 0 || cell.Y < 0 || cell.X >= Map.XSize || cell.Y >= Map.YSize) continue;
+			if (cell.X < 0 || cell.Y < 0 || cell.X >= MAP_CELL_W || cell.Y >= MAP_CELL_H) continue;
 			if (!Map.Is_Valid(cell)) continue;
 			Coord at(cell.X * 256 + 128, cell.Y * 256 + 128, 0);
 			at.Z = Map.Get_Height_GL(at);
