@@ -2253,6 +2253,10 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 {
 	VoxelDataStruct * voxl;
 	ShapeSet const * shapefile = (ShapeSet const *)Get_Image_Data();
+	// Some mods register helper/dummy UnitTypes without a corresponding SHP.
+	// They can still enter the non-voxel render path; avoid dereferencing a
+	// missing image here so one unsupported visual cannot crash the whole match.
+	if (shapefile == nullptr) return;
 	bool barrel_above_turret = true;
 	int shapenum;
 

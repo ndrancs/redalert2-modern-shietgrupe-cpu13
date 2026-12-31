@@ -10,7 +10,6 @@ import shlex
 import statistics
 import subprocess
 import time
-import uuid
 
 from metrics import WINDOW, measured, phases, trend
 
@@ -112,12 +111,11 @@ def main():
         parser.error("Select RA2 or YR in the launcher first")
     apk = shell("pm", "path", PACKAGE).splitlines()[0].split(":", 1)[1]
     a.out.mkdir(parents=True, exist_ok=False)
-    spec = scenario(path, a.opponents, a.credits, a.side)
-    launch = a.out / "launch.ini"
-    launch.write_text(spec)
-    token = uuid.uuid4().hex
-    remote = FILES + "/bench-" + token + ".ini"
-    env = "|".join(["RA2_NATIVE_SKIRMISH_LAUNCH=" + remote, "RA2_NATIVE_SKIP_MOVIES=1",
+    # The modified shell creates and forwards its own skirmish settings file
+    # when its lobby Launch button is pressed. Do not pass a second
+    # RA2_NATIVE_SKIRMISH_LAUNCH path through ra2_env: that overrides the
+    # shell-generated path and can point at a file the app has already removed.
+    env = "|".join(["RA2_NATIVE_SKIP_MOVIES=1",
                     "RA2_NATIVE_SOAK_SEED=7",
                     "RA2_NATIVE_ORDERS=" + a.orders,
                     "RA2_NATIVE_ENHANCEMENTS=perflog=on", "RA2_NATIVE_BENCH_SECONDS=" + str(a.seconds),
@@ -127,9 +125,9 @@ def main():
                 map=path, model=shell("getprop", "ro.product.model"), screen=shell("wm", "size"),
                 apk_sha256=shell("sha256sum", apk).split()[0], seconds=a.seconds, warmup=a.warmup,
                 settings_sha256=hashlib.sha256(settings.encode()).hexdigest(), start=thermal(),
-                scenario_sha256=hashlib.sha256(spec.encode()).hexdigest(), legacy=a.legacy)
+                launch_route="LauncherActivity -> ModShellActivity lobby -> RA2Activity",
+                legacy=a.legacy)
     previous = shell("head", "-1", LOG, check=False)
-    subprocess.run(["adb", "push", str(launch), remote], check=True)
     log = ""
     started = False
     try:
@@ -168,6 +166,25 @@ def main():
         except Exception as error:
             data["complete"] = False
             data["failure"] = str(error)
+            crash = re.search(
+                r"^ra2-native: crash: signal (\d+) \(([^)]+)\).*?\[pc=([^ ]+)", log, re.M)
+            if crash:
+                data["native_crash"] = {
+                    "signal": int(crash[1]), "name": crash[2], "pc": crash[3]}
+            attempts = re.findall(
+                r"^harness-mix attempt (h-?\d+) (\d+)/(\d+) (\S+)", log, re.M)
+            if attempts:
+                house, index, roster_size, unit_type = attempts[-1]
+                data["last_mix_attempt"] = {
+                    "house": house, "index": int(index),
+                    "roster_size": int(roster_size), "unit_type": unit_type}
+                data["mix_types_attempted"] = len({row[3] for row in attempts})
+            data["fps_samples"] = [
+                {"fps": float(fps), "low1": float(low), "frame_ms": float(frame),
+                 "worst_ms": float(worst), "rss_mb": int(rss)}
+                for fps, low, frame, worst, rss in re.findall(
+                    r"^perf: fps=([\d.]+) low1=([\d.]+) frame_ms=([\d.]+) "
+                    r"worst_ms=([\d.]+) resolution=\S+ rss_mb=(\d+)", log, re.M)]
             raise
         mix = re.findall(
             r"^harness-mix status types=(\d+) player=h\d+ created=(\d+)/(\d+) attempts=\d+ failures=(\d+) blocked=(\d+) .*"
@@ -208,7 +225,6 @@ def main():
             if shell("head", "-1", LOG, check=False) != previous:
                 log = shell("cat", LOG, check=False)
             shell("am", "force-stop", PACKAGE)
-        shell("rm", "-f", remote, check=False)
         (a.out / "ra2-native.log").write_text(log)
         (a.out / "summary.json").write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps(data, indent=2))
