@@ -550,18 +550,7 @@ int Yr_Mod_Try_Direct_Skirmish(void)
         Session.Skirmish.SlotData[slot][1] = ai_side[slot];
         Session.Skirmish.SlotData[slot][2] = ai_color[slot];
     }
-    if (active_ai == 0) {
-        // Guarantee at least one AI opponent so skirmish always starts cleanly.
-        active_ai = 1;
-        Session.Options.AISlots.Difficulties[1] = 1;
-        Session.Options.AISlots.Countries[1] = -2;
-        Session.Options.AISlots.Colors[1] = -2;
-        Session.Options.AISlots.Starts[1] = -2;
-        Session.Options.AISlots.Allies[1] = -1;
-        Session.Skirmish.SlotData[1][0] = 5;
-        Session.Skirmish.SlotData[1][1] = -2;
-        Session.Skirmish.SlotData[1][2] = -2;
-    }
+    // Zero enabled AI slots is a valid solo skirmish; keep the lobby choice.
     Session.Options.AIPlayers = active_ai;
 
     Clear_Vector(&Session.Players);
