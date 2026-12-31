@@ -107,6 +107,8 @@ def main():
     parser.add_argument("--side", type=int, default=0)
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--warmup", type=int, default=15)
+    parser.add_argument("--startup-timeout", type=int, default=600,
+                        help="Extra seconds allowed for mod and scenario startup")
     parser.add_argument("--target", type=parse_target, default="all",
         help="Units per side (1-5000), or all loaded unit/infantry/aircraft types")
     parser.add_argument("--orders",
@@ -122,8 +124,8 @@ def main():
     if (path.startswith("/") or ".." in path or len(path.encode()) >= 260 or
             any(ord(c) < 32 for c in path) or not path.lower().endswith((".map", ".yrm", ".mpr"))):
         parser.error("Use a relative map path from the catalog")
-    if not 10 <= a.seconds <= 3600 or not 0 <= a.warmup <= 600:
-        parser.error("Invalid duration or warmup")
+    if not 10 <= a.seconds <= 3600 or not 0 <= a.warmup <= 600 or not 60 <= a.startup_timeout <= 1800:
+        parser.error("Invalid duration, warmup, or startup timeout")
     if not 0 <= a.credits <= 2147483647 or not 0 <= a.side < 32:
         parser.error("Invalid credits or side")
     if shell("pidof", PACKAGE, check=False):
@@ -165,7 +167,7 @@ def main():
         if "Status: ok" not in response:
             raise RuntimeError(response)
         started = True
-        deadline = time.monotonic() + a.warmup + a.seconds + 180
+        deadline = time.monotonic() + a.warmup + a.seconds + a.startup_timeout
         while time.monotonic() < deadline:
             time.sleep(3)
             alive = bool(shell("pidof", PACKAGE, check=False))
