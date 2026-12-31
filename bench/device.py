@@ -112,6 +112,8 @@ def main():
     parser.add_argument("--orders",
         help="Deterministic RA2_NATIVE_ORDERS payload passed through the shell")
     parser.add_argument("--legacy", action="store_true", help="Collect B38 rolling windows only")
+    parser.add_argument("--pgo", action="store_true",
+                        help="Write an instrumented native PGO profile after the measured run")
     parser.add_argument("--compare", type=Path)
     a = parser.parse_args()
     if a.orders is None:
@@ -140,6 +142,8 @@ def main():
                     "RA2_NATIVE_ORDERS=" + a.orders,
                     "RA2_NATIVE_ENHANCEMENTS=perflog=on", "RA2_NATIVE_BENCH_SECONDS=" + str(a.seconds),
                     "RA2_NATIVE_BENCH_WARMUP=" + str(a.warmup)])
+    if a.pgo:
+        env += "|RA2_NATIVE_PGO_FILE=/data/user/0/" + PACKAGE + "/files/ra2-pgo-%m.profraw"
     serial = subprocess.check_output(["adb", "get-serialno"]).strip()
     data = dict(complete=False, device_sha256=hashlib.sha256(serial).hexdigest(),
                 map=path, model=shell("getprop", "ro.product.model"), screen=shell("wm", "size"),

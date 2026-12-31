@@ -11,12 +11,17 @@ on:
         description: 'Reviewed redalert2-modern commit (full 40-hex SHA)'
         required: true
         type: string
+      pgo_generate:
+        description: 'Build an instrumented APK for native PGO profile collection'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-phobos-private-${{ inputs.engine_sha }}
+  group: android-phobos-private-${{ inputs.engine_sha }}-${{ inputs.pgo_generate }}
   cancel-in-progress: false
 
 env:
@@ -37,9 +42,10 @@ jobs:
       - name: Validate dispatch inputs
         env:
           ENGINE_SHA: ${{ inputs.engine_sha }}
+          PGO_GENERATE: ${{ inputs.pgo_generate }}
         run: |
           set -euo pipefail
-          for pair in "engine_sha:$ENGINE_SHA"; do
+          for pair in "engine_sha:$ENGINE_SHA" "pgo_generate:$PGO_GENERATE"; do
             name=${pair%%:*}; value=${pair#*:}
             if ! [[ "$value" =~ ^[0-9a-f]{40}$ ]]; then
               echo "::error::$name must be a full 40-hex commit SHA"
@@ -50,6 +56,7 @@ jobs:
       - name: Check out the exact engine commit
         env:
           ENGINE_SHA: ${{ inputs.engine_sha }}
+          PGO_GENERATE: ${{ inputs.pgo_generate }}
         run: |
           set -euo pipefail
           git init -q engine
@@ -145,6 +152,7 @@ jobs:
             ./gradlew assembleDebug \
               -PsdlSource="$HOME/ra2-toolchains/SDL3-$SDL_VERSION" \
               -PbuildSha="${ENGINE_SHA:0:12}" \
+              -PpgoGenerate="$PGO_GENERATE" \
               -Pccache --build-cache --no-daemon 2>&1 | tee gradle-log.txt
             code=${PIPESTATUS[0]}
             set -e
@@ -160,11 +168,14 @@ jobs:
       - name: Verify the packaged APK
         env:
           ENGINE_SHA: ${{ inputs.engine_sha }}
+          PGO_GENERATE: ${{ inputs.pgo_generate }}
         run: |
           set -euo pipefail
           apk=engine/android/app/build/outputs/apk/debug/app-debug.apk
           test -s "$apk"
-          target="$RUNNER_TEMP/RA2Native-phobos-${ENGINE_SHA:0:12}.apk"
+          suffix=''
+          if [ "$PGO_GENERATE" = 'true' ]; then suffix='-pgo'; fi
+          target="$RUNNER_TEMP/RA2Native-phobos-${ENGINE_SHA:0:12}${suffix}.apk"
           cp "$apk" "$target"
           apk="$target"
           echo "APK_PATH=$apk" >> "$GITHUB_ENV"
@@ -223,6 +234,7 @@ jobs:
             echo "package io.github.ra2native.RA2"
             echo 'version_code 45'
             echo 'version_name 0.1.11-android B45'
+            echo "pgo_generate $PGO_GENERATE"
             echo "apk $name"
             echo "sha256 $APK_SHA256"
             echo "signer_sha256 $SIGNER_SHA256"

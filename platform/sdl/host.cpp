@@ -15,6 +15,11 @@
 #endif
 #include <string>
 #include <vector>
+
+#if defined(RA2_NATIVE_PGO_GENERATE)
+extern "C" int __llvm_profile_set_filename(const char *filename);
+extern "C" int __llvm_profile_write_file(void);
+#endif
 #include <atomic>
 #include <filesystem>
 #include <system_error>
@@ -2954,6 +2959,16 @@ void benchmark_sample(Uint64 now)
     double total = 0;
     for (size_t i = n - slow; i < n; ++i) total += samples[i];
     ra2perf::report();
+#if defined(RA2_NATIVE_PGO_GENERATE)
+    const char *profile_path = getenv("RA2_NATIVE_PGO_FILE");
+    if (profile_path && profile_path[0]) {
+        int configured = __llvm_profile_set_filename(profile_path);
+        int written = configured == 0 ? __llvm_profile_write_file() : configured;
+        fprintf(stderr, "pgo: profile_write=%d path=%s\n", written, profile_path);
+    } else {
+        fprintf(stderr, "pgo: profile_write=skipped (RA2_NATIVE_PGO_FILE is unset)\n");
+    }
+#endif
     fprintf(stderr, "bench: DONE fps=%.3f low1=%.3f p95_ms=%.3f worst_ms=%.3f frames=%zu resolution=%dx%d\n",
             n * 1e9 / (now - start), total ? slow * 1000.0 / total : 0.0,
             samples[(95 * n - 1) / 100], samples.back(), n, width, height);

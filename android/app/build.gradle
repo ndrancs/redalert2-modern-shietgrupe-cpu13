@@ -6,6 +6,11 @@ plugins {
 }
 
 def sdlSource = project.findProperty('sdlSource') ?: System.getenv('RA2_SDL_SOURCE')
+def pgoGenerate = project.findProperty('pgoGenerate')?.toString()?.toBoolean() ?: false
+def pgoProfile = project.findProperty('pgoProfile')?.toString()?.trim() ?: ''
+if (pgoGenerate && !pgoProfile.isEmpty()) {
+    throw new GradleException('Choose PGO generation or PGO use, not both.')
+}
 
 // The extension tree the native build is given (the ares-phobos lane), as a
 // Gradle property or RA2_EXT_DIR. The same value configures CMake
@@ -69,6 +74,8 @@ android {
                           // sets it too: the device showed a page-size mismatch dialog).
                           '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
                           "-DRA2_SDL_SOURCE=${sdlSource}", '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                arguments "-DRA2_NATIVE_PGO_GENERATE=${pgoGenerate ? 'ON' : 'OFF'}",
+                          "-DRA2_NATIVE_PGO_PROFILE=${pgoProfile}"
                 if (withAres) arguments.add("-DRA2_YR_EXTENSION=${extDir}")
                 // Only the combined library is built (and packaged): the separate engine
                 // bundles and the standalone games are Mac/Windows targets.
