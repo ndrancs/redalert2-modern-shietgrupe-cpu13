@@ -10,7 +10,7 @@ Ares is not available in these APKs. The private build workflow currently builds
 
 ## Current code and installed APK
 
-Current engine HEAD: `50baa1740d6b2dcc284735553a35acec9afff8e0` (`perf: cache auto-target coordinates and honor Ares engineer capture toggle`), branch `codex/mod-compatibility`. Public Android run [53087552324](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53087552324) and private Phobos packaging run [53087726543](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53087726543) succeeded. B46 is installed, versionCode 46 / versionName `0.1.11-android B46`, SHA-256 `7277a6a2b3569ede5c4a39b901d6e5874fe5d430508c08953188d0d86727ca82`. APK: `/tmp/ra2-b46/RA2Native-phobos-50baa1740d6b.apk`. It is a Phobos-only build; the private files repository does not contain a clean-room Ares source tree.
+Current engine HEAD: `98f60b83279a12040c73cdff0818e5bda27cdeeb` (`perf: skip unused target distance in hunt scans`), branch `codex/mod-compatibility`. Public Android run [53098372880](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53098372880) and private Phobos packaging run [53098473975](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53098473975) succeeded. B47 is installed, versionCode 47 / versionName `0.1.11-android B47`, SHA-256 `0e1dfb864b2c7188432c3839a536de105cdc7c2a201f741996c0e1d94861cd74`. APK: `/tmp/ra2-b47/app-debug.apk`. It is a Phobos-only build; the private files repository does not contain a clean-room Ares source tree.
 
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
@@ -27,6 +27,7 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 | B45 / `-O3` | 2 (60s) | 7.780 | 3.413 | 7.767 and 7.793 FPS; p95 172.175 and 169.142 ms |
 | B45 / prior 40s control | 1 | 9.394 | 3.307 | p95 145.842 ms; see caveat below |
 | B46 / coordinate reuse | 2 (40s) | 9.409 | 3.370 | 9.525 / 9.292 FPS; p95 138.026 / 140.646 ms; no material FPS change established |
+| B47 / skip negative-range distance | 1 contaminated | — | — | The measurement logged a 67.5s worst frame and four steady windows; device focus later showed Zero Hour Reforged, though timing of the focus change is unclear. Do not compare or use it as a result. |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
@@ -64,6 +65,7 @@ For later PGO work:
 - Earlier B41 fixes preserve Mental Omega forced skirmish game modes and explicit zero-AI selection; still needs a live Mental Omega lobby reproduction.
 - `bench/device.py` accepts `--target all` or 1..5000 per side. Use the full shell-catalog map path above; the shorter engine-only path without `RiseoftheEast` is absent from the shell catalog.
 - B46 caches candidate/self center coordinates within the profiled `CanAutoTargetObject` call. Matched device runs show no material overall gain, so the next FPS work should target hunt/target scans and software rasterization with finer profiles and A/B runs.
+- B47 avoids all distance, `In_Air`, and square-root work in `CanAutoTargetObject` when `range < 0`; profiled `Greatest_Threat` full candidate scans pass `-1`, and neither the distance nor its calculations affect that call's result. The first device run was contaminated by a foreground switch and is not evidence of a speedup; repeat only after the user is done with the other app.
 - B46 adds the Ares `General.EngineerAlwaysCaptureTech=no` tech-building threshold behavior. It does not implement Ares `EngineerDamage` or its menu checkbox; those limits are recorded in the generated feature matrix. No Ares source is present in the private repo; do not run the workflow that fetches `lastowl/ra2yr-ares` because it conflicts with the user's clean-room constraint.
 
 ## Next work
