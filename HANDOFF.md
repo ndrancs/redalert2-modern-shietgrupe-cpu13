@@ -10,11 +10,11 @@ Ares is not available in these APKs. The private build workflow currently builds
 
 ## Current code and installed APK
 
-Current engine HEAD: `8dffcbc9b025de9854c6c430e820024ce3c6045a` (`fix: route weapon range through engine bridge`), branch `codex/mod-compatibility`. B51 private Phobos run [53115310763](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53115310763) and public Android run [53115286098](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53115286098) both succeeded. B51 APK SHA-256 `91481443891695bde22aff4b489d404da70f7be0462761730d06ffa27a7c7e94`, at `/tmp/ra2-b51/RA2Native-phobos-8dffcbc9b025.apk`; installed as versionCode 51.
+Current engine HEAD: `06b2c100af24ead07a07778565bec3310583ffdb` (`perf: defer expensive auto-target fire checks`), branch `codex/mod-compatibility`. B52 public Android run [53117279145](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53117279145) and private Phobos run [53117281843](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53117281843) both succeeded. B52 APK receipt SHA-256 `0d5a1f65b500be4ff144fa523f8f346627c12f982117f1b1f73dbc4ecb84ed1b`; not installed. B51 remains installed, versionCode 51.
 
 B50 adds runtime application of Phobos `[AttachEffectTypes] WeaponRange.Multiplier` and `WeaponRange.ExtraRange`. Its first benchmark hit a missing `YR_Ext_*` bridge and aborted on the first AI tick. B51 adds the explicit engine wrapper; preflight passed (272/272 linkage symbols). The B50 crash log is `/tmp/ra2-b50-bench-1/ra2-native.previous.log`, with `unrecovered yr_ext_techno_weapon_range(void*, int) reached` and SIGABRT in `Logic::AI object (APOC)`. B51's retry did not complete measurement; `/tmp/ra2-b51-bench-1/summary.json` is incomplete and the engine logged `host: background` / `pause on` as Zero Hour Reforged returned to the foreground. This is not a B51 engine crash or FPS result. Retry when RA2 can stay foreground through startup and measurement.
 
-B52 moves the virtual `GetFireErrorWithoutRange`/`Can_Fire` call later in `CanAutoTargetObject`, after cheap target validity, cloak, playfield, mission, height, and MZone rejection. Candidates that pass those checks still use the same fire-error gate. This targets the hottest profiled AI scan; await CI and matched device measurements before claiming a gain.
+B52 moves the virtual `GetFireErrorWithoutRange`/`Can_Fire` call later in `CanAutoTargetObject`, after cheap target validity, cloak, playfield, mission, height, and MZone rejection. Candidates that pass those checks still use the same fire-error gate. This targets the hottest profiled AI scan; CI passed but there is no matched device measurement or FPS claim yet.
 
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
@@ -36,7 +36,7 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 | B49 / cache house and ally relation | not measured | — | — | CI passed; no clean matched device run recorded. |
 | B50 / WeaponRange support | failed before measurement | — | — | Missing engine-to-host wrapper, now fixed in B51. |
 | B51 / WeaponRange bridge | not measured | — | — | APK installed; the device left RA2 during startup. Retry only with stable foreground. |
-| B52 / defer Can_Fire scan | pending | — | — | Profile-guided hot-path change; no FPS claim yet. |
+| B52 / defer Can_Fire scan | not measured | — | — | Both workflows passed; B51 remains installed because the phone is in use. |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
