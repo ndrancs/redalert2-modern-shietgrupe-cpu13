@@ -78,9 +78,13 @@ def summary(log, path, legacy=False, warmup=15, seconds=60):
 def compare(prior, data):
     if not prior.get("complete"):
         raise ValueError("Incomplete baseline")
-    for field in ("scenario_sha256", "settings_sha256", "screen", "model", "device_sha256",
-                  "resolution", "seconds", "warmup"):
-        if prior[field] != data[field]:
+    if prior.get("scenario_sha256") or data.get("scenario_sha256"):
+        if prior.get("scenario_sha256") != data.get("scenario_sha256"):
+            raise ValueError("Different scenario_sha256")
+    elif prior.get("map") != data.get("map"):
+        raise ValueError("Different map")
+    for field in ("settings_sha256", "screen", "model", "device_sha256", "resolution", "seconds", "warmup"):
+        if prior.get(field) != data.get(field):
             raise ValueError("Different " + field)
     if prior["start"]["thermal"] != data["start"]["thermal"]:
         raise ValueError("Different starting thermal status")

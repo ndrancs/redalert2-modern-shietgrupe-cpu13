@@ -10,7 +10,7 @@ Ares is not available in these APKs. The private build workflow currently builds
 
 ## Current code and installed APK
 
-Current engine HEAD: `06b2c100af24ead07a07778565bec3310583ffdb` (`perf: defer expensive auto-target fire checks`), branch `codex/mod-compatibility`. B52 public Android run [53117279145](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53117279145) and private Phobos run [53117281843](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53117281843) both succeeded. B52 APK receipt SHA-256 `0d5a1f65b500be4ff144fa523f8f346627c12f982117f1b1f73dbc4ecb84ed1b`; not installed. B51 remains installed, versionCode 51.
+Current engine HEAD: `06b2c100af24ead07a07778565bec3310583ffdb` (`perf: defer expensive auto-target fire checks`), branch `codex/mod-compatibility`. B52 public Android run [53117279145](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53117279145) and private Phobos run [53117281843](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53117281843) both succeeded. After fixing the public/private asset-name collision, exact B52 source was rebuilt by private run [53148644401](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53148644401). Its receipt SHA-256 is `9064084514923203ac54209f209a535f9e53efdb9dd16eb814798be843ce78ad`; installed now as versionCode 52, and the installed file matches that hash and its unstripped library's build ID.
 
 B50 adds runtime application of Phobos `[AttachEffectTypes] WeaponRange.Multiplier` and `WeaponRange.ExtraRange`. Its first benchmark hit a missing `YR_Ext_*` bridge and aborted on the first AI tick. B51 adds the explicit engine wrapper; preflight passed (272/272 linkage symbols). The B50 crash log is `/tmp/ra2-b50-bench-1/ra2-native.previous.log`, with `unrecovered yr_ext_techno_weapon_range(void*, int) reached` and SIGABRT in `Logic::AI object (APOC)`. B51's retry did not complete measurement; `/tmp/ra2-b51-bench-1/summary.json` is incomplete and the engine logged `host: background` / `pause on` as Zero Hour Reforged returned to the foreground. This is not a B51 engine crash or FPS result. Retry when RA2 can stay foreground through startup and measurement.
 
@@ -36,7 +36,7 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 | B49 / cache house and ally relation | not measured | — | — | CI passed; no clean matched device run recorded. |
 | B50 / WeaponRange support | failed before measurement | — | — | Missing engine-to-host wrapper, now fixed in B51. |
 | B51 / WeaponRange bridge | not measured | — | — | APK installed; the device left RA2 during startup. Retry only with stable foreground. |
-| B52 / defer Can_Fire scan | 3 (40s) | 7.712 | 2.760 | 7.85 / 6.60 / 8.68 FPS; p95 174.085 / 206.768 / 150.735 ms; all reached 2,500 units per side. Start battery temperature 42.4 / 41.9 / 40.6 C vs B46's 36.6 / 37.4 C; not a valid performance comparison. First run's harness receipt is marked incomplete only because the CLI requested 50,000 credits but the mod shell launched at 10,000; later runs requested 10,000 and completed validation. All used the same settings hash and B46 also launched with 10,000. Installed APK SHA `359ee395...`. |
+| B52 / defer Can_Fire scan | 4 (40s) | 7.928 | 2.852 | 7.85 / 6.60 / 8.68 / 8.58 FPS; p95 174.085 / 206.768 / 150.735 / 158.701 ms; all reached 2,500 units per side. Start battery temperatures were 42.4 / 41.9 / 40.6 / 37.9 C. These runs are too variable for an FPS claim. First run's harness receipt is marked incomplete only because the CLI requested 50,000 credits but the mod shell launched at 10,000; later runs requested 10,000 and completed population validation. All used the same settings hash. The latest exact private APK SHA is `90640845...`. |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
@@ -86,6 +86,10 @@ For later PGO work:
 4. Use Android GPU Inspector system profiling on Mali to capture GPU busy/frequency and CPU scheduling before changing SDL/GLES. The profile is CPU-dominated, but AGI data can establish whether a separate GPU limit exists at another resolution/device.
 5. Revisit PGO only after isolating the instrumented-startup SIGSEGV. Slow save loading remains unverified; capture a real load session with phase timing if pursuing it.
 6. Run paired B52/B46 5k measurements from similar starting temperatures before accepting or reverting the deferred fire-check change. `bench/device.py` itself does not capture system profiles yet.
+
+B46 also has a third 40-second run at 38.5 C: 7.690 FPS, low-1% 2.693, p95 175.282 ms. The nearby B52 run at 37.9 C measured 8.576 / 3.126 / 158.701 ms, while the two cooler B46 controls measured 9.525 and 9.292 FPS. Comparing the B52 run with B46 run 1 gives -0.949 FPS and -0.290 low-1%; against the B46 mean it is -0.833 FPS. Device scheduling/thermal behavior or battle variability is large enough that these runs do not isolate the code delta. Do not revert B52 on this evidence.
+
+`bench/device.py` now falls back to comparing the exact map path when an older receipt lacks `scenario_sha256`; direct comparison of the B52 cooler run with B46 run 1 returns the deltas above instead of raising `KeyError`.
 
 ## B52 5k profile
 
