@@ -177,7 +177,10 @@ jobs:
           test -s "$apk"
           suffix=''
           if [ "$PGO_GENERATE" = 'true' ]; then suffix='-pgo'; fi
-          target="$RUNNER_TEMP/RA2Native-phobos-${ENGINE_SHA:0:12}${suffix}.apk"
+          # The public Android workflow uploads RA2Native-phobos-<sha>.apk to
+          # the same private nightly release. Keep this lane's name distinct so
+          # concurrent builds cannot overwrite each other's APK or receipt.
+          target="$RUNNER_TEMP/RA2Native-phobos-private-${ENGINE_SHA:0:12}${suffix}.apk"
           cp "$apk" "$target"
           apk="$target"
           echo "APK_PATH=$apk" >> "$GITHUB_ENV"
