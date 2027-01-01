@@ -19,6 +19,7 @@ Ares,AttachEffect.ROFMultiplier,supported,Reload interval,yr_ext_host
 Ares,AttachEffect.Cumulative,supported,Repeated warhead applications,yr_ext_host
 Ares,AttachEffect.Delay,partial,Inline delay parsing and cooldown logic,yr/glue/yr_attacheffect.hpp
 Phobos,AttachEffect.AttachTypes,supported,Named effects take precedence over inline effects,yr_ext_host
+Phobos,WeaponRange.Multiplier/ExtraRange,supported,Active attached effects adjust canonical and exposed techno weapon range,yr_ext_host
 Phobos,AttachEffect.RemoveTypes,supported,Warhead removal by name,yr_ext_host
 Phobos,AllowZeroDamage,supported,Zero damage opt-in flag,yr_ext_host
 Phobos,CellSpread.MaxAffect,partial,Target cap requires detonation parity checks,yr/glue/yr_warhead.hpp

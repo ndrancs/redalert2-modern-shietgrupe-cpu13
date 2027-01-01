@@ -50,7 +50,7 @@ name-based counts are misleading; the modules above are the scope.
 | `DiscardOn`, `DiscardOn.Ammo.MinimumAmount/MaximumAmount`, `DiscardOn.Health.Below/AbovePercent`, `DiscardOn.Firing.Count`, `DiscardOn.ReceivedDamage.Count`, `DiscardOn.Missions/AIMissions/LandTypes/Sequences` | **host_tested** (this batch) | H `DiscardContext`, `should_discard`, `parse_discard_conditions`, `AttachEffectList::discard`; T `test_discard_conditions`, `test_discard_counters` |
 | `DiscardOn.Entry/Move/Stationary/Drain/InRange/OutOfRange/Selling/Undeploying/Harvesting/InvokerDie/OwnerChange` | **host_tested** (model) | same; the engine snapshot is the proposed seam below |
 | `AffectTypes`, `IgnoreTypes` | **host_tested** (this batch) | H `effect_applies_to`; T `test_applies_to` |
-| `WeaponRange.Multiplier/ExtraRange`, `Crit.Multiplier/ExtraChance` | **host_tested** (this batch) | H accessors; T `test_lifecycle_flags`; weapon range needs the `InRange` seam |
+| `WeaponRange.Multiplier/ExtraRange`, `Crit.Multiplier/ExtraChance` | **host_tested** | H accessors; range values are applied in `In_Weapon_Range` and `Weapon_Range`; covered by `yr_ext_host_test` |
 | `PenetratesIronCurtain`, `PenetratesForceShield` | **host_tested** (this batch) | H `penetrates_invulnerability`; T `test_lifecycle_flags`; needs the IronCurtain damage check |
 | `Unkillable`, `Cloakable`, `ForceDecloak` | **host_tested** (this batch) | H accessors; T `test_lifecycle_flags`; need their own seams |
 | `ExpireWeapon`, `ExpireWeapon.TriggerOn`, `.CumulativeOnlyOnce`, `.UseInvokerAsOwner` | **host_tested** (trigger only) | H `expire_weapon_fires`, `parse_expire_weapon_conditions`; T `test_lifecycle_flags`; firing needs the weapon seams |

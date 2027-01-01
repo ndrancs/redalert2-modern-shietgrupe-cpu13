@@ -1453,6 +1453,8 @@ int main(int argc, char **argv)
         put("AttachEffectTypes", "0", "PhobosOnly");
         put("PhobosOnly", "Duration", "10");
         put("PhobosOnly", "FirepowerMultiplier", "3.0");
+        put("PhobosOnly", "WeaponRange.Multiplier", "1.5");
+        put("PhobosOnly", "WeaponRange.ExtraRange", "20");
         put("PHOBOSUNIT", "AttachEffect.AttachTypes", "PhobosOnly");
         put("PHOBOSUNIT", "AttachEffect.Duration", "10");
         put("PHOBOSUNIT", "AttachEffect.FirepowerMultiplier", "2.0");
@@ -1474,6 +1476,9 @@ int main(int argc, char **argv)
 
         CHECK(yr_ext_techno_speed(au, 10) == 15);
         CHECK(yr_ext_techno_rof(au, 20) == 10);
+        CHECK(yr_ext_techno_weapon_range(au, 100) == 100);
+        CHECK(yr_ext_techno_weapon_range(pu, 100) == 170);
+        CHECK(yr_ext_techno_weapon_range(pu, -512) == -512);
         CHECK(yr_ext_techno_damage(au, nullptr, 100) == 50);      // Ares ArmorMultiplier=2.0 -> 0.5x dmg
         CHECK(yr_ext_techno_damage(pl, au, 100) == 200);          // FirepowerMultiplier=2.0 -> 2.0x dmg
         CHECK(yr_ext_techno_damage(pl, pu, 50) == 150);

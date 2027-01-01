@@ -232,6 +232,8 @@ int yr_ext_techno_speed(void *techno, int speed);
 /* A techno's rearm delay after its AttachEffect ROF multipliers (the engine's
  * TechnoClass::Rearm_Delay). */
 int yr_ext_techno_rof(void *techno, int rof);
+/* A techno's weapon range after its active AttachEffect WeaponRange.* values. */
+int yr_ext_techno_weapon_range(void *techno, int range);
 /* Returns 1 when an active AttachEffect has DisableWeapons=yes (TechnoClass::Can_Fire). */
 int yr_ext_techno_weapons_disabled(void *techno);
 /* True when TechnoClass::Can_Fire must retain its bridge-coordinate checks. */

@@ -10,7 +10,9 @@ Ares is not available in these APKs. The private build workflow currently builds
 
 ## Current code and installed APK
 
-Current engine HEAD: `94f8fc2117c086c201e6b4d2b97d450fe3db7cd1` (`perf: hoist friendly-fire scan predicate`), branch `codex/mod-compatibility`. Public Android run [53100362125](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53100362125) and private Phobos packaging run [53100445373](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53100445373) succeeded. B47 remains installed, versionCode 47 / versionName `0.1.11-android B47`, SHA-256 `0e1dfb864b2c7188432c3839a536de105cdc7c2a201f741996c0e1d94861cd74`. B48 is built and receipt-verified, versionCode 48 / versionName `0.1.11-android B48`, SHA-256 `68c6d83925328b5557068d43c14bbd5fd5cea979ec87567efbd84302ee6ef548`; APK: `/tmp/ra2-b48/app-debug.apk`. B48 is staged but not installed because the phone is currently running another game. Both are Phobos-only builds; the private files repository does not contain a clean-room Ares source tree.
+Current engine HEAD before B50: `ba4ec27954831a5b28065eed73e0ece8d2d4d505` (`perf: cache ally state in target scans`), branch `codex/mod-compatibility`. Public Android run [53111179182](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53111179182) and private Phobos packaging run [53111214246](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53111214246) succeeded for B49. B49 is not installed; the device is currently idle at the launcher. Older B48 APK SHA-256: `68c6d83925328b5557068d43c14bbd5fd5cea979ec87567efbd84302ee6ef548`; APK: `/tmp/ra2-b48/app-debug.apk`. Builds are Phobos-only; the private files repository does not contain a clean-room Ares source tree.
+
+B50 adds runtime application of Phobos `[AttachEffectTypes] WeaponRange.Multiplier` and `WeaponRange.ExtraRange`. They are applied in both `TechnoClass::In_Weapon_Range` and `TechnoClass::Weapon_Range`; negative engine sentinels stay unchanged. Host coverage checks multiplier plus extra range, an unmodified unit, and `-512`. This is compatibility work and has no claimed FPS impact.
 
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
@@ -28,7 +30,9 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 | B45 / prior 40s control | 1 | 9.394 | 3.307 | p95 145.842 ms; see caveat below |
 | B46 / coordinate reuse | 2 (40s) | 9.409 | 3.370 | 9.525 / 9.292 FPS; p95 138.026 / 140.646 ms; no material FPS change established |
 | B47 / skip negative-range distance | 1 contaminated | — | — | The measurement logged a 67.5s worst frame and four steady windows; device focus later showed Zero Hour Reforged, though timing of the focus change is unclear. Do not compare or use it as a result. |
-| B48 / hoist scan eligibility | pending | — | — | Await matched device runs; APK is staged. |
+| B48 / hoist scan eligibility | not measured | — | — | No clean matched device run recorded. |
+| B49 / cache house and ally relation | not measured | — | — | CI passed; no clean matched device run recorded. |
+| B50 / WeaponRange support | pending | — | — | Compatibility change; no FPS claim. |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 

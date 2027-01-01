@@ -1514,6 +1514,22 @@ int yr_ext_techno_rof(void *techno, int rof)
     return scaled;
 }
 
+int yr_ext_techno_weapon_range(void *techno, int range)
+{
+    // Negative ranges are engine sentinels (not distances) and must retain
+    // their original meaning. The normal weapon range is in leptons.
+    if (!ext_enabled() || !techno || range < 0 || techno_effects().empty()) return range;
+    yr_ext::AttachEffectList *list = techno_effects().find(techno);
+    if (!list) return range;
+    double multiplier = list->weapon_range_multiplier();
+    double extra = list->weapon_range_extra();
+    if (multiplier == 1.0 && extra == 0.0) return range;
+    double adjusted = range * multiplier + extra;
+    if (adjusted < 0.0) adjusted = 0.0;
+    if (adjusted > 2147483647.0) adjusted = 2147483647.0;
+    return (int)adjusted;
+}
+
 int yr_ext_techno_weapons_disabled(void *techno)
 {
     if (!ext_enabled() || !techno || techno_effects().empty()) return 0;
