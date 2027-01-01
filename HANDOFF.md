@@ -10,7 +10,7 @@ Ares is not available in these APKs. The private build workflow currently builds
 
 ## Current code and installed APK
 
-Current pushed engine HEAD: `7db7027f` (`fix(bench): allow slow mod startup before profiling`), branch `codex/mod-compatibility`. The latest Actions run is [53017800475](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53017800475); arm64, combined, and APK jobs succeeded. Its Phobos APK is installed, versionCode 45 / versionName `0.1.11-android B45`, SHA-256 `ad11241bd905b070d7ff2aac8b08ba08363597008fdb4c266f330860c04e2af6`. APK: `/tmp/ra2-latest-apk/RA2Native-phobos-7db7027fcbed.apk`. The public GitHub latest release remains B37; this newer B45 comes from the Actions candidate artifact. The APK version code was not incremented, so future update/install checks must compare SHA and engine commit too.
+Current engine HEAD: `50baa1740d6b2dcc284735553a35acec9afff8e0` (`perf: cache auto-target coordinates and honor Ares engineer capture toggle`), branch `codex/mod-compatibility`. Public Android run [53087552324](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53087552324) and private Phobos packaging run [53087726543](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53087726543) succeeded. B46 is installed, versionCode 46 / versionName `0.1.11-android B46`, SHA-256 `7277a6a2b3569ede5c4a39b901d6e5874fe5d430508c08953188d0d86727ca82`. APK: `/tmp/ra2-b46/RA2Native-phobos-50baa1740d6b.apk`. It is a Phobos-only build; the private files repository does not contain a clean-room Ares source tree.
 
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
@@ -24,11 +24,13 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 |---|---:|---:|---:|---|
 | B43 | 2 | 7.486 | 3.405 | APK SHA `83d95180...` |
 | B44 / `c4f30f1` | 1 exact-source run | 7.554 | 3.215 | p95 173.720 ms; APK SHA `5c8c9fc2...` |
-| B45 / `-O3` | 2 | 7.780 | 3.413 | 7.767 and 7.793 FPS; p95 172.175 and 169.142 ms |
+| B45 / `-O3` | 2 (60s) | 7.780 | 3.413 | 7.767 and 7.793 FPS; p95 172.175 and 169.142 ms |
+| B45 / prior 40s control | 1 | 9.394 | 3.307 | p95 145.842 ms; see caveat below |
+| B46 / coordinate reuse | 2 (40s) | 9.409 | 3.370 | 9.525 / 9.292 FPS; p95 138.026 / 140.646 ms; no material FPS change established |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
-A later valid 40-second B45 run (10-second warmup) completed with 9.394 FPS, low-1% 3.307, p95 145.842 ms, worst frame 492.988 ms, 376 frames, 373 logic calls, 22.620 seconds in `logic_objects`, and 12.752 seconds in `render`. It reached 2,500 units per side and included 1,657 distinct placed types. Do not compare it directly with 60-second runs; duration and measured phase mix differ. The latest phone log at `/tmp/ra2-current-logs/ra2-native.log` matches this completed run and has no native crash marker. RSS peaked at 1,002 MB during the spawn phase and ended at 921 MB. Thermal status was 0 before/after; current CPU/GPU readings were about 50 C, so this run does not indicate thermal throttling.
+B46 runs used a 10-second warmup and 40-second measurement on the same map, settings, device, 800x600 resolution, and modified shell route. Both reached 2,500 units per side, with 1,657 distinct placed types out of 1,675. Mean was 9.409 FPS, low-1% 3.370, p95 139.336 ms, and worst frame 441.621 ms. This is effectively unchanged versus the prior single B45 40-second control (9.394 / 3.307), within run-to-run variance; don't claim a meaningful FPS gain from coordinate reuse. B46 `logic_objects` took 22.251 seconds and software `render` 13.070 seconds on average. `upload` plus `present` took about 0.71 seconds, confirming the dominant costs are CPU object logic and software rendering. Thermal status stayed at 0. Full B46 receipts are `/tmp/ra2-b46-bench-1/summary.json` and `/tmp/ra2-b46-bench-2/summary.json`.
 
 ## PGO work in progress
 
@@ -61,7 +63,8 @@ For later PGO work:
 - `port/src/yr_ext_host.cpp` and `yr/glue/yr_ext_save.hpp`: O(1) extension techno-type lookup with deterministic save ordering.
 - Earlier B41 fixes preserve Mental Omega forced skirmish game modes and explicit zero-AI selection; still needs a live Mental Omega lobby reproduction.
 - `bench/device.py` accepts `--target all` or 1..5000 per side. Use the full shell-catalog map path above; the shorter engine-only path without `RiseoftheEast` is absent from the shell catalog.
-- Current unbuilt work caches center coordinates in the profiled `CanAutoTargetObject` path and adds the Ares `General.EngineerAlwaysCaptureTech=no` tech-building threshold behavior. It does not implement Ares `EngineerDamage` or its menu checkbox; those limits are recorded in the generated feature matrix.
+- B46 caches candidate/self center coordinates within the profiled `CanAutoTargetObject` call. Matched device runs show no material overall gain, so the next FPS work should target hunt/target scans and software rasterization with finer profiles and A/B runs.
+- B46 adds the Ares `General.EngineerAlwaysCaptureTech=no` tech-building threshold behavior. It does not implement Ares `EngineerDamage` or its menu checkbox; those limits are recorded in the generated feature matrix. No Ares source is present in the private repo; do not run the workflow that fetches `lastowl/ra2yr-ares` because it conflicts with the user's clean-room constraint.
 
 ## Next work
 
