@@ -1352,6 +1352,11 @@ int YR_Ext_Techno_ROF(TechnoClass const *techno, int rof)
 	return rof;
 }
 
+int YR_Ext_Techno_Weapon_Range(TechnoClass const *techno, int range)
+{
+	return techno ? yr_ext_techno_weapon_range(const_cast<TechnoClass *>(techno), range) : range;
+}
+
 int YR_Ext_Warhead_Penetrates_IC(WarheadTypeClass const *warhead, int force_shielded)
 {
 	if (!warhead) return 0;

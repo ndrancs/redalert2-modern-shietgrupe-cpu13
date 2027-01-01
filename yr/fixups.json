@@ -4952,13 +4952,13 @@
     {
       "file": "src/techno.cpp",
       "old": "\tint range = weapon->Range;\n\tif (range == -512) {",
-      "new": "\textern int yr_ext_techno_weapon_range(void *, int);\n\tint range = yr_ext_techno_weapon_range(const_cast<TechnoClass *>(this), weapon->Range);\n\tif (range == -512) {",
+      "new": "\textern int YR_Ext_Techno_Weapon_Range(TechnoClass const *, int);\n\tint range = YR_Ext_Techno_Weapon_Range(this, weapon->Range);\n\tif (range == -512) {",
       "why": "Apply Phobos WeaponRange.Multiplier/ExtraRange to the range used by the canonical weapon-range check while preserving the -512 unlimited-range sentinel."
     },
     {
       "file": "src/techno.cpp",
       "old": "\t\tint range = weapon->Range;\n\t\tif (Techno_Type_Class()->OpenTopped) {",
-      "new": "\t\textern int yr_ext_techno_weapon_range(void *, int);\n\t\tint range = yr_ext_techno_weapon_range(const_cast<TechnoClass *>(this), weapon->Range);\n\t\tif (Techno_Type_Class()->OpenTopped) {",
+      "new": "\t\textern int YR_Ext_Techno_Weapon_Range(TechnoClass const *, int);\n\t\tint range = YR_Ext_Techno_Weapon_Range(this, weapon->Range);\n\t\tif (Techno_Type_Class()->OpenTopped) {",
       "why": "Expose the same AttachEffect-adjusted weapon range to movement, threat, and UI callers of TechnoClass::Weapon_Range."
     }
   ]
