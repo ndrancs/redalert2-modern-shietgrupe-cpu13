@@ -9,6 +9,7 @@
 #include "astar.h"
 #include "cell.h"
 #include "dbgprint.h"
+#include "fastmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "incdec.h"
@@ -485,7 +486,9 @@ AStarClass::RegularOpenNode * AStarClass::Create_Node(RegularOpenNode * parent, 
 	int dx = abs(cell_id.X - to.X);
 	int dy = abs(cell_id.Y - to.Y);
 
-	open_node->Score = open_node->MovementCost + fastmath::sqrt(dx * dx + dy * dy);
+	// The double wrapper forwards to sqrtf and converts its result back to
+	// double. The score is float, so call the same float implementation directly.
+	open_node->Score = open_node->MovementCost + fastmath::sqrtf(float(dx * dx + dy * dy));
 	return(open_node);
 }
 
