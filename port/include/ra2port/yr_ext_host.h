@@ -378,6 +378,9 @@ int yr_ext_anim_extra_shadow(void const *type_key);
 /* [General] FixRepairStepCost (default off): keep the repair-step division in
  * floating point. */
 int yr_ext_fix_repair_step_cost(void);
+/* Read a boolean from the active [General] rules section, preserving fallback
+ * when the extension layer or rules source is unavailable. */
+int yr_ext_general_bool(char const *key, int fallback);
 /* The engine's repair cost, with the fix when the flag is on (yr_repair.hpp math). */
 int yr_ext_repair_step_cost(int raw_cost, int max_strength, int repair_step, int repair_percent);
 /* TechnoType DrainMoneyAmount / DrainMoneyFrameDelay (the generic INI table), or

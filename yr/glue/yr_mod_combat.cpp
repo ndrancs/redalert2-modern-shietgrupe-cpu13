@@ -43,6 +43,7 @@
 #include <string.h>
 
 extern "C" int ra2port_mod_active();
+extern "C" int yr_ext_general_bool(char const *key, int fallback);
 extern "C" void yr_ext_warhead_apply_ares_effects(void *, void const *);
 extern double YR_Ext_Warhead_Multiplier(WarheadTypeClass const *, int);
 
@@ -2350,4 +2351,12 @@ int Yr_Mod_Techno_Cloak_Stages(TechnoClass const *techno, int rules_stages)
 int Yr_Mod_Techno_Allow_Building_Visual(void)
 {
     return ra2port_mod_active() ? 1 : 0;
+}
+
+int Yr_Mod_Engineer_Tech_Capture_Damage(int is_tech, double health_ratio, double capture_level)
+{
+    int always_capture_tech = ra2port_mod_active()
+        ? yr_ext_general_bool("EngineerAlwaysCaptureTech", 1) : 1;
+    return yr_mod_combat::engineer_should_damage_tech_building(
+        is_tech != 0, always_capture_tech != 0, health_ratio, capture_level) ? 1 : 0;
 }

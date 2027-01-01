@@ -2411,6 +2411,14 @@ int yr_ext_fix_repair_step_cost(void)
     return yr_ext::parse_bool(rules_source()->read("General", "FixRepairStepCost"), false) ? 1 : 0;
 }
 
+int yr_ext_general_bool(char const *key, int fallback)
+{
+    if (!key || !*key || !ext_enabled() || !rules_source()) return fallback != 0 ? 1 : 0;
+    std::string value = rules_source()->read("General", key);
+    return value.empty() ? (fallback != 0 ? 1 : 0)
+                         : (yr_ext::parse_bool(value, fallback != 0) ? 1 : 0);
+}
+
 int yr_ext_repair_step_cost(int raw_cost, int max_strength, int repair_step, int repair_percent)
 {
     return yr_ext::repair_step_cost(raw_cost, max_strength, repair_step, repair_percent,

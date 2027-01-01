@@ -18,6 +18,13 @@ int main()
     assert(parse_optional_bool("") == -1);
     assert(parse_optional_bool("maybe") == -1);
 
+    // Ares EngineerAlwaysCaptureTech overrides the capture threshold only on
+    // passive-house tech buildings; normal structures retain the configured threshold.
+    assert(!engineer_should_damage_tech_building(true, true, 0.95, 0.5));
+    assert(engineer_should_damage_tech_building(true, false, 0.95, 0.5));
+    assert(!engineer_should_damage_tech_building(true, false, 0.4, 0.5));
+    assert(!engineer_should_damage_tech_building(false, false, 0.95, 0.5));
+
     // Clear token
     assert(is_clear_token("none"));
     assert(is_clear_token(" <NONE>\t"));

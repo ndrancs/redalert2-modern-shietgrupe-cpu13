@@ -189,6 +189,18 @@ void test_build_limit_group_bridge()
     CHECK(handled == 0); // unknown engine input is masked, not guessed
 }
 
+void test_general_bool_bridge()
+{
+    put("General", "EngineerAlwaysCaptureTech", "no");
+    CHECK(yr_ext_general_bool("EngineerAlwaysCaptureTech", 1) == 0);
+    put("General", "EngineerAlwaysCaptureTech", "yes");
+    CHECK(yr_ext_general_bool("EngineerAlwaysCaptureTech", 0) == 1);
+    put("General", "EngineerAlwaysCaptureTech", "invalid");
+    CHECK(yr_ext_general_bool("EngineerAlwaysCaptureTech", 0) == 0);
+    CHECK(yr_ext_general_bool("MissingGeneralBoolean", 1) == 1);
+    CHECK(yr_ext_general_bool(nullptr, 0) == 0);
+}
+
 void test_prerequisite_alternatives_bridge()
 {
     int key = 79;
@@ -882,6 +894,7 @@ int main(int argc, char **argv)
 
     // The rules load pass, then each techno type the units enumerate.
     yr_ext_load_rules(test_read, test_entries, test_armor_name, 11, nullptr);
+    test_general_bool_bridge();
     yr_ext_cache_type(&mtnk_key, "MTNK");
     yr_ext_cache_type(&htnk_key, "HTNK");
     yr_ext_cache_type(&apoc_key, "APOC");

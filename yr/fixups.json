@@ -4882,6 +4882,24 @@
       "old": "ObjectTypeClass const * ObjectTypeClass::From_Name(char const * name)\n{\n\tint classid = 0; for(; classid < ObjectTypes.Count(); classid++) {\n\t\tif (stricmp(ObjectTypes[classid]->IniName, name) == 0) {\n\t\t\treturn(ObjectTypes[classid]);\n\t\t}\n\t}",
       "new": "ObjectTypeClass const * ObjectTypeClass::From_Name(char const * name)\n{\n\tif (name == NULL) return(NULL);\n\tfor (int classid = 0; classid < ObjectTypes.Count(); classid++) {\n\t\tObjectTypeClass const * type = ObjectTypes[classid];\n\t\tif (type != NULL && stricmp(type->IniName, name) == 0) {\n\t\t\treturn(type);\n\t\t}\n\t}",
       "why": "Prevent a null mod type name or sparse ObjectTypes slot from reaching stricmp during generic type lookup. The full-roster stress harness resolved here from null name after hundreds of spawns."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "if (object->Cloak == CLOAKED) {\n\t\tif (!Map[object->Center_Coord()].Is_Sensed(House->HeapID)\n\t\t\t&& House != object->House) return(false);\n\t}\n\tif (!object->IsInPlayfield) return(false);\n\tif (object->Current_Mission_Control().IsNoThreat) return(false);\n\tif (object->HeightAGL < -20) return(false);\n\n\tCoord objectcoord = object->Center_Coord();",
+      "new": "Coord objectcoord = object->Center_Coord();\n\tif (object->Cloak == CLOAKED) {\n\t\tif (!Map[objectcoord].Is_Sensed(House->HeapID)\n\t\t\t&& House != object->House) return(false);\n\t}\n\tif (!object->IsInPlayfield) return(false);\n\tif (object->Current_Mission_Control().IsNoThreat) return(false);\n\tif (object->HeightAGL < -20) return(false);",
+      "why": "Cache the candidate center once for cloak sensing and zone checks in the profiled auto-target hot path."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\tint dist;\n\tif (object->In_Air()) {\n\t\tdouble x = object->Center_Coord().X - Center_Coord().X;\n\t\tdouble y = object->Center_Coord().Y - Center_Coord().Y;\n\t\tdist = (int)fastmath::sqrt(x * x + y * y);\n\t\tif (range > 0 && dist > range) return(false);\n\t} else {\n\t\tCoord separation = Center_Coord() - object->Center_Coord();",
+      "new": "\tCoord selfcoord = Center_Coord();\n\tint dist;\n\tif (object->In_Air()) {\n\t\tdouble x = objectcoord.X - selfcoord.X;\n\t\tdouble y = objectcoord.Y - selfcoord.Y;\n\t\tdist = (int)fastmath::sqrt(x * x + y * y);\n\t\tif (range > 0 && dist > range) return(false);\n\t} else {\n\t\tCoord separation = selfcoord - objectcoord;",
+      "why": "Reuse self and candidate center coordinates in the profiled auto-target distance check."
+    },
+    {
+      "file": "src/infantry.cpp",
+      "old": "if (object->Fetch_RTTI() == RTTI_BUILDING && House->Is_Player_Control() && !object->IsBeingWarpedOut() && ((BuildingClass const *)object)->CanBeOccupiedBy((InfantryClass *)this) && !control) {\n\t\treturn(ACTION_CAPTURE);\n\t}",
+      "new": "if (object->Fetch_RTTI() == RTTI_BUILDING && House->Is_Player_Control() && !object->IsBeingWarpedOut() && ((BuildingClass const *)object)->CanBeOccupiedBy((InfantryClass *)this) && !control) {\n\t\tBuildingClass const * bldg = (BuildingClass const *)object;\n\t\tint tech = bldg->House && bldg->House->Class && bldg->House->Class->IsMultiplayPassive;\n\t\textern int Yr_Mod_Engineer_Tech_Capture_Damage(int, double, double);\n\t\tif (Class->IsEngineer && Yr_Mod_Engineer_Tech_Capture_Damage(tech, bldg->HealthRatio, Rule->EngineerCaptureLevel)) return(ACTION_DAMAGE);\n\t\treturn(ACTION_CAPTURE);\n\t}",
+      "why": "Ares MultiEngineer: honor General EngineerAlwaysCaptureTech=no for passive tech buildings using the existing EngineerCaptureLevel threshold."
     }
   ]
 }

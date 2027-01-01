@@ -96,6 +96,26 @@
   },
   {
    "layer": "phobos",
+   "name": "Shield pips (fill, empty building pips, type frames, BracketDelta)",
+   "modules": [
+    "src/Ext/Techno"
+   ],
+   "status": "integrated",
+   "inherited": "",
+   "seam_owner": "",
+   "evidence": [
+    "yr/glue/yr_shield.hpp",
+    "yr/glue/yr_ext_engine.cpp",
+    "yr/fixups.json"
+   ],
+   "tests": [
+    "tests/yr_shield_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "The draw seam is integrated and the bar decision is host-tested; it has not been validated in a live mod session. Pips.Background and HitFlash remain unsupported."
+  },
+  {
+   "layer": "phobos",
    "name": "TechnoClass::AI integration (effect tick and shield update once per update)",
    "modules": [
     "src/Ext/Techno"
@@ -214,7 +234,7 @@
   },
   {
    "layer": "phobos",
-   "name": "Shield and AttachEffect UI (pips, tooltips, animation)",
+   "name": "AttachEffect pips, tooltips and animation",
    "modules": [
     "src/Ext/Techno"
    ],
@@ -223,7 +243,7 @@
    "seam_owner": "",
    "evidence": [],
    "tests": [],
-   "limitations": ""
+   "limitations": "AttachEffect-specific UI is not ported; shield health-bar pips are tracked separately."
   },
   {
    "layer": "phobos",
@@ -311,6 +331,30 @@
   },
   {
    "layer": "ares",
+   "name": "MultiEngineer tech-building capture threshold",
+   "modules": [
+    "src/infantry.cpp"
+   ],
+   "families": [
+    "ares_capture"
+   ],
+   "status": "integrated",
+   "inherited": "ares",
+   "seam_owner": "",
+   "evidence": [
+    "yr/fixups.json",
+    "yr/glue/yr_mod_combat.cpp",
+    "yr/glue/yr_mod_combat_helpers.hpp",
+    "port/src/yr_ext_host.cpp"
+   ],
+   "tests": [
+    "tests/yr_mod_combat_helpers_test.cpp",
+    "tests/yr_ext_host_test.cpp"
+   ],
+   "limitations": "General EngineerAlwaysCaptureTech=no makes engineer targeting of passive-house tech buildings honor the existing EngineerCaptureLevel threshold. EngineerDamage and the skirmish menu checkbox are not ported; no live gameplay validation yet."
+  },
+  {
+   "layer": "ares",
    "name": "The rest of the Ares extension (superweapons, prerequisites, AI, UI, saves, ...)",
    "modules": [],
    "families": [],
@@ -319,7 +363,7 @@
    "seam_owner": "",
    "evidence": [],
    "tests": [],
-   "limitations": "Our seams own 12 of the pinned tree's 1,190 fixup rows; the rest is not ported."
+   "limitations": "Most of the pinned Ares feature set remains unported; current implementation is documented by individual Ares rows in this matrix."
   },
   {
    "layer": "phobos",

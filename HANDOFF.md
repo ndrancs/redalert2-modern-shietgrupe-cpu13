@@ -10,7 +10,7 @@ Ares is not available in these APKs. The private build workflow currently builds
 
 ## Current code and installed APK
 
-Current pushed HEAD: `c08e3124` (`perf: capture symbols for Android 5k profiling`). Normal B45 is installed, versionCode 45, SHA-256 `59b6a01ee7025e48072b4f1287fe16c9413f0e928204a0c3068b1e5aa0857f37`, from `/tmp/ra2-b45-download/RA2Native-phobos-ed33f3f604e8.apk`.
+Current pushed engine HEAD: `7db7027f` (`fix(bench): allow slow mod startup before profiling`), branch `codex/mod-compatibility`. The latest Actions run is [53017800475](https://github.com/shietgrupe-cpu13/redalert2-modern/actions/runs/53017800475); arm64, combined, and APK jobs succeeded. Its Phobos APK is installed, versionCode 45 / versionName `0.1.11-android B45`, SHA-256 `ad11241bd905b070d7ff2aac8b08ba08363597008fdb4c266f330860c04e2af6`. APK: `/tmp/ra2-latest-apk/RA2Native-phobos-7db7027fcbed.apk`. The public GitHub latest release remains B37; this newer B45 comes from the Actions candidate artifact. The APK version code was not incremented, so future update/install checks must compare SHA and engine commit too.
 
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
@@ -28,7 +28,7 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
-A later 40-second B45 run (10-second warmup) completed with 9.259 FPS, low-1% 3.351, p95 156.088 ms, 370 logic calls, 22.51 seconds in `logic_objects`, and 13.01 seconds in `render`. It reached 2,500 units per side. Do not compare this directly with 60-second runs; duration and measured phase mix differ. A 30-second Simpleperf capture mistakenly sampled startup/rules loading because the runner matched an old status line; its call graph is not a battle profile and must not guide runtime optimization.
+A later valid 40-second B45 run (10-second warmup) completed with 9.394 FPS, low-1% 3.307, p95 145.842 ms, worst frame 492.988 ms, 376 frames, 373 logic calls, 22.620 seconds in `logic_objects`, and 12.752 seconds in `render`. It reached 2,500 units per side and included 1,657 distinct placed types. Do not compare it directly with 60-second runs; duration and measured phase mix differ. The latest phone log at `/tmp/ra2-current-logs/ra2-native.log` matches this completed run and has no native crash marker. RSS peaked at 1,002 MB during the spawn phase and ended at 921 MB. Thermal status was 0 before/after; current CPU/GPU readings were about 50 C, so this run does not indicate thermal throttling.
 
 ## PGO work in progress
 
@@ -52,8 +52,8 @@ For later PGO work:
 
 - Android `platform/sdl/host.cpp` requests SDL's `opengles2` renderer. The game paints its frame in software and presents it as one streaming texture; it is not a GPU scene of per-unit meshes. Current measured `upload` + `present` is about 1 second per minute, much less than object logic and software rendering.
 - The current renderer is GLES2 path even though this connected device advertises GLES 3.2. Do not add Vulkan/instancing/shader settings as FPS fixes without a replacement renderer and matched measurements.
-- CI run `53012493023` rebuilt the B45 source and uploaded `RA2Native-phobos-symbols-ed33f3f604e8e24bb4e457f880b837f632f1167b`. The unstripped library build ID matches the installed B45 APK (`5544031101778312abbf1a740cac66ea67e4b73d`). Artifact is downloaded at `/tmp/ra2-profile-build/symbols/build/intermediates/cxx/Release/5s3r6f4l/obj/arm64-v8a/libmain.so`.
-- `bench/device.py` now compares new session marker values and slices the log at that marker because Android can deny log deletion and the engine may truncate it. Startup timeout is configurable with `--startup-timeout` (default 600 s); large mod/scenario startup exceeded the previous grace period on the phone. One profiling attempt still stopped before a scenario receipt, so do not claim Simpleperf captured steady-state battle code yet.
+- CI run `53012493023` rebuilt the B45 source and uploaded `RA2Native-phobos-symbols-ed33f3f604e8e24bb4e457f880b837f632f1167b`. The unstripped library build ID matches the original B45 APK (`5544031101778312abbf1a740cac66ea67e4b73d`). Artifact is downloaded at `/tmp/ra2-profile-build/symbols/build/intermediates/cxx/Release/5s3r6f4l/obj/arm64-v8a/libmain.so`.
+- `bench/device.py` compares new session marker values and slices the log at that marker because Android can deny log deletion and the engine may truncate it. Startup timeout is configurable with `--startup-timeout` (default 600 s). The valid profile at `/tmp/ra2-profile-build/ra2-5k-awake-report.txt` has 10,584 samples, zero lost, and was captured only after both 2,500-unit rosters were confirmed and battle had started. Its top self samples are voxel rendering 9.71%, `TechnoClass::Detach` 6.00%, regular A* 4.73%, auto-targeting 4.41%, and transparent SHP blitting 3.98%. Its call graph puts `LogicClass::AI()` at 60.41% children; hunt/target scans dominate the logic branch, with repeated `Can_Fire`, visibility, height, and map queries below `CanAutoTargetObject`. These are profile weights, not percentages of total frame time.
 
 ## Other relevant changes
 
@@ -61,11 +61,12 @@ For later PGO work:
 - `port/src/yr_ext_host.cpp` and `yr/glue/yr_ext_save.hpp`: O(1) extension techno-type lookup with deterministic save ordering.
 - Earlier B41 fixes preserve Mental Omega forced skirmish game modes and explicit zero-AI selection; still needs a live Mental Omega lobby reproduction.
 - `bench/device.py` accepts `--target all` or 1..5000 per side. Use the full shell-catalog map path above; the shorter engine-only path without `RiseoftheEast` is absent from the shell catalog.
+- Current unbuilt work caches center coordinates in the profiled `CanAutoTargetObject` path and adds the Ares `General.EngineerAlwaysCaptureTech=no` tech-building threshold behavior. It does not implement Ares `EngineerDamage` or its menu checkbox; those limits are recorded in the generated feature matrix.
 
 ## Next work
 
-1. Finish and commit the session-marker fix, then run a valid benchmark and Simpleperf capture only after the fresh 5k mix status. Use the matching symbol library above for symbolization.
-2. Optimize the hottest steady-state object-update functions found in that call graph. Keep unit behavior, deterministic saves, tech-tree rules, and AI cadence intact; avoid skipping simulation ticks.
-3. Use Android GPU Inspector system profiling on Mali to check actual GPU busy/frequency and CPU scheduling before changing SDL/GLES. GPU-specific advice is secondary until those counters contradict the current phase timings.
-4. Revisit PGO only after collecting a valid profile; first isolate its startup SIGSEGV.
-5. Slow save loading remains unverified; capture a real load session with phase timing if continuing that issue.
+1. Investigate hunt auto-targeting cost without changing AI cadence. `CanAutoTargetObject` and `Can_Fire` account for much of `LogicClass::AI`; audit repeated map/height/visibility/weapon checks and mod callbacks before designing caches. Any cache needs explicit invalidation for movement, cloak, mind control, veterancy, weapon disable, bridge state, and house/alliance changes.
+2. Investigate object detach cost and worst-frame causes separately. `TechnoClass::Detach` plus tracker removal is 8.66% combined self samples; determine whether this is target churn, tracker cleanup, or scenario transition before changing lifetime behavior. Correlate long frames against unit death/weapon effects with per-frame diagnostics.
+3. Investigate the 9.71% voxel raster cost and 3.98% transparent SHP blit cost in the software renderer. Do not assume GPU instancing, shader precompile, or Vulkan will help: the current game rasterizes software frames and the texture upload/present phases are small.
+4. Use Android GPU Inspector system profiling on Mali to capture GPU busy/frequency and CPU scheduling before changing SDL/GLES. The profile is CPU-dominated, but AGI data can establish whether a separate GPU limit exists at another resolution/device.
+5. Revisit PGO only after isolating the instrumented-startup SIGSEGV. Slow save loading remains unverified; capture a real load session with phase timing if pursuing it.

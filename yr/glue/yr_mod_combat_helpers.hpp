@@ -12,6 +12,14 @@
 
 namespace yr_mod_combat {
 
+// Ares MultiEngineer: passive-house tech buildings may ignore the engineer
+// capture threshold when EngineerAlwaysCaptureTech is enabled.
+inline bool engineer_should_damage_tech_building(bool is_tech, bool always_capture_tech,
+                                                 double health_ratio, double capture_level)
+{
+    return is_tech && !always_capture_tech && health_ratio > capture_level;
+}
+
 inline char to_lower_ascii(char c)
 {
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
