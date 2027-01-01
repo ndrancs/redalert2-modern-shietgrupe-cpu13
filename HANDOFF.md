@@ -39,7 +39,7 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 | B50 / WeaponRange support | failed before measurement | — | — | Missing engine-to-host wrapper, now fixed in B51. |
 | B51 / WeaponRange bridge | not measured | — | — | APK installed; the device left RA2 during startup. Retry only with stable foreground. |
 | B52 / defer Can_Fire scan | 4 (40s) | 7.928 | 2.852 | 7.85 / 6.60 / 8.68 / 8.58 FPS; p95 174.085 / 206.768 / 150.735 / 158.701 ms; all reached 2,500 units per side. Start battery temperatures were 42.4 / 41.9 / 40.6 / 37.9 C. These runs are too variable for an FPS claim. First run's harness receipt is marked incomplete only because the CLI requested 50,000 credits but the mod shell launched at 10,000; later runs requested 10,000 and completed population validation. All used the same settings hash. The latest exact private APK SHA is `90640845...`. |
-| B53 / direct float A* heuristic | not measured | — | — | Same `sqrtf` result without the double wrapper; CI passed. APK SHA `f949392f...`; installed. Need matched 5k A/B before claiming a speedup. |
+| B53 / direct float A* heuristic | 1 (40s) | 10.149 | 3.643 | 5k roster complete at 37.9 C; p95 150.856 ms. APK SHA `f949392f...`; installed. Same-temp B52 run is 8.576 / 3.126 / 158.701 ms, but needs replicate. |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
@@ -93,6 +93,8 @@ For later PGO work:
 B46 also has a third 40-second run at 38.5 C: 7.690 FPS, low-1% 2.693, p95 175.282 ms. The nearby B52 run at 37.9 C measured 8.576 / 3.126 / 158.701 ms, while the two cooler B46 controls measured 9.525 and 9.292 FPS. Comparing the B52 run with B46 run 1 gives -0.949 FPS and -0.290 low-1%; against the B46 mean it is -0.833 FPS. Device scheduling/thermal behavior or battle variability is large enough that these runs do not isolate the code delta. Do not revert B52 on this evidence.
 
 `bench/device.py` now falls back to comparing the exact map path when an older receipt lacks `scenario_sha256`; direct comparison of the B52 cooler run with B46 run 1 returns the deltas above instead of raising `KeyError`.
+
+B53 first device run (`/tmp/ra2-b53-bench-pair-1/summary.json`) and B52 cooler run (`/tmp/ra2-b52-bench-cool-1/summary.json`) both started at 37.9 C, used the same map/settings/seed and completed 2,500 units per side. B53 measured +18.3% FPS, +16.5% low-1%, and 4.9% lower p95 than that one B52 run. A second B52 control was interrupted before its scenario started when the phone foreground moved to Termux/Discord; it is not a game failure or measurement. Treat the promising first pair as provisional until replicated.
 
 ## B52 5k profile
 
