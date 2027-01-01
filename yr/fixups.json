@@ -4900,6 +4900,24 @@
       "old": "if (object->Fetch_RTTI() == RTTI_BUILDING && House->Is_Player_Control() && !object->IsBeingWarpedOut() && ((BuildingClass const *)object)->CanBeOccupiedBy((InfantryClass *)this) && !control) {\n\t\treturn(ACTION_CAPTURE);\n\t}",
       "new": "if (object->Fetch_RTTI() == RTTI_BUILDING && House->Is_Player_Control() && !object->IsBeingWarpedOut() && ((BuildingClass const *)object)->CanBeOccupiedBy((InfantryClass *)this) && !control) {\n\t\tBuildingClass const * bldg = (BuildingClass const *)object;\n\t\tint tech = bldg->House && bldg->House->Class && bldg->House->Class->IsMultiplayPassive;\n\t\textern int Yr_Mod_Engineer_Tech_Capture_Damage(int, double, double);\n\t\tif (Class->IsEngineer && Yr_Mod_Engineer_Tech_Capture_Damage(tech, bldg->HealthRatio, Rule->EngineerCaptureLevel)) return(ACTION_DAMAGE);\n\t\treturn(ACTION_CAPTURE);\n\t}",
       "why": "Ares MultiEngineer: honor General EngineerAlwaysCaptureTech=no for passive tech buildings using the existing EngineerCaptureLevel threshold."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\t\tfor (index = 0; index < Technos.Count(); index++) {\n\t\t\tTechnoClass * object = Technos[index];\n\t\t\tint value = 0;\n\t\t\tif ((!House->Is_Ally(object) || Combat_Damage(-1) < 0 ||\n\t\t\t\t(!House->Is_Human_Player() && this != NULL && RTTI == RTTI_INFANTRY && ((InfantryClass const *)((RTTI == RTTI_INFANTRY) ? this : NULL))->Class->IsEngineer) ||\n\t\t\t\tTechno_Type_Class()->AttackFriendlies || Berzerk || controlled) &&",
+      "new": "\t\tbool yr_can_attack_allied_technos = Combat_Damage(-1) < 0 ||\n\t\t\t(!House->Is_Human_Player() && this != NULL && RTTI == RTTI_INFANTRY && ((InfantryClass const *)((RTTI == RTTI_INFANTRY) ? this : NULL))->Class->IsEngineer) ||\n\t\t\tTechno_Type_Class()->AttackFriendlies || Berzerk || controlled;\n\t\tfor (index = 0; index < Technos.Count(); index++) {\n\t\t\tTechnoClass * object = Technos[index];\n\t\t\tint value = 0;\n\t\t\tif ((!House->Is_Ally(object) || yr_can_attack_allied_technos) &&",
+      "why": "The caller and attacker weapon state do not change during this target scan. Compute the existing friendly-fire eligibility once instead of repeating Combat_Damage, human-player, type and friendly-fire checks for every allied candidate."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "if (Map[object->Center_Coord()].Cell_Building()) {",
+      "new": "if (Map[objectcoord].Cell_Building()) {",
+      "why": "Reuse the candidate center already captured for cloak and zone checks in the remaining CanAutoTargetObject branch."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "double areamod = Area_Modify(object->Center_Coord().As_Cell());",
+      "new": "double areamod = Area_Modify(objectcoord.As_Cell());",
+      "why": "Reuse the candidate center already captured for cloak and zone checks at the final area modifier lookup."
     }
   ]
 }
