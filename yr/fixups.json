@@ -4918,6 +4918,36 @@
       "old": "double areamod = Area_Modify(object->Center_Coord().As_Cell());",
       "new": "double areamod = Area_Modify(objectcoord.As_Cell());",
       "why": "Reuse the candidate center already captured for cloak and zone checks at the final area modifier lookup."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "if ((RTTI != RTTI_INFANTRY || !((InfantryClass *)this)->IsBerzerk)\n\t\t&& !TClass->AttackFriendlies && !Berzerk\n\t\t&& !controlled_transport) {",
+      "new": "HouseClass const * yr_target_house = object->House;\n\tbool yr_target_is_ally = House->Is_Ally(yr_target_house);\n\tif ((RTTI != RTTI_INFANTRY || !((InfantryClass *)this)->IsBerzerk)\n\t\t&& !TClass->AttackFriendlies && !Berzerk\n\t\t&& !controlled_transport) {",
+      "why": "Cache the candidate house and ally relation only after earlier legality checks pass; both are invariant during the remaining target checks."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "if (House->Is_Ally(object)) {\n\t\t\tif (Combat_Damage() < 0 || engineer) {",
+      "new": "if (yr_target_is_ally) {\n\t\t\tif (Combat_Damage() < 0 || engineer) {",
+      "why": "Reuse the cached target-house relation in the main friendly-fire eligibility branch."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "} else if (controlled_transport && controlling_house != NULL\n\t\t&& controlling_house->Is_Ally(object)) {",
+      "new": "} else if (controlled_transport && controlling_house != NULL\n\t\t&& controlling_house->Is_Ally(yr_target_house)) {",
+      "why": "Avoid another virtual target owner lookup while checking a mind-controlled open transport."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\t\t\t|| (House->Is_Ally(object->House)\n\t\t\t\t&& (object->HealthRatio > Rule->ConditionRed",
+      "new": "\t\t\t|| (yr_target_is_ally\n\t\t\t\t&& (object->HealthRatio > Rule->ConditionRed",
+      "why": "Reuse the cached target-house relation in engineer target eligibility."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\t\tfor (index = 0; index < Technos.Count(); index++) {\n\t\t\tTechnoClass * object = Technos[index];\n\t\t\tint value = 0;\n\t\t\tif ((!House->Is_Ally(object) || yr_can_attack_allied_technos) &&\n\t\t\t\tobject->Layer == LAYER_GROUND &&\n\t\t\t\t(!onlyenemy || object->House->HeapID == House->Enemy) &&\n\t\t\t\t(!(method & THREAT_ALLIES) || House->Is_Ally(object->House)) &&",
+      "new": "\t\tfor (index = 0; index < Technos.Count(); index++) {\n\t\t\tTechnoClass * object = Technos[index];\n\t\t\tint value = 0;\n\t\t\tHouseClass * yr_candidate_house = object->House;\n\t\t\tbool yr_candidate_is_ally = House->Is_Ally(yr_candidate_house);\n\t\t\tif ((!yr_candidate_is_ally || yr_can_attack_allied_technos) &&\n\t\t\t\tobject->Layer == LAYER_GROUND &&\n\t\t\t\t(!onlyenemy || yr_candidate_house->HeapID == House->Enemy) &&\n\t\t\t\t(!(method & THREAT_ALLIES) || yr_candidate_is_ally) &&",
+      "why": "Cache each candidate house and ally relation once in the full Techno scan; both ally predicates refer to the same owning house for TechnoClass objects."
     }
   ]
 }
