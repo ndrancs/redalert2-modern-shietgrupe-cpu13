@@ -14,7 +14,7 @@ Current engine HEAD: `06b2c100af24ead07a07778565bec3310583ffdb` (`perf: defer ex
 
 B50 adds runtime application of Phobos `[AttachEffectTypes] WeaponRange.Multiplier` and `WeaponRange.ExtraRange`. Its first benchmark hit a missing `YR_Ext_*` bridge and aborted on the first AI tick. B51 adds the explicit engine wrapper; preflight passed (272/272 linkage symbols). The B50 crash log is `/tmp/ra2-b50-bench-1/ra2-native.previous.log`, with `unrecovered yr_ext_techno_weapon_range(void*, int) reached` and SIGABRT in `Logic::AI object (APOC)`. B51's retry did not complete measurement; `/tmp/ra2-b51-bench-1/summary.json` is incomplete and the engine logged `host: background` / `pause on` as Zero Hour Reforged returned to the foreground. This is not a B51 engine crash or FPS result. Retry when RA2 can stay foreground through startup and measurement.
 
-B52 moves the virtual `GetFireErrorWithoutRange`/`Can_Fire` call later in `CanAutoTargetObject`, after cheap target validity, cloak, playfield, mission, height, and MZone rejection. Candidates that pass those checks still use the same fire-error gate. This targets the hottest profiled AI scan; CI passed but there is no matched device measurement or FPS claim yet.
+B52 moves the virtual `GetFireErrorWithoutRange`/`Can_Fire` call later in `CanAutoTargetObject`, after cheap target validity, cloak, playfield, mission, height, and MZone rejection. Candidates that pass those checks still use the same fire-error gate. This targets the hottest profiled AI scan; CI passed and two device runs completed, but their starting battery temperatures were about 5 C above the B46 baseline, so they do not establish a performance delta.
 
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
@@ -36,7 +36,7 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 | B49 / cache house and ally relation | not measured | — | — | CI passed; no clean matched device run recorded. |
 | B50 / WeaponRange support | failed before measurement | — | — | Missing engine-to-host wrapper, now fixed in B51. |
 | B51 / WeaponRange bridge | not measured | — | — | APK installed; the device left RA2 during startup. Retry only with stable foreground. |
-| B52 / defer Can_Fire scan | not measured | — | — | Both workflows passed; B51 remains installed because the phone is in use. |
+| B52 / defer Can_Fire scan | 2 (40s) | 7.226 | 2.496 | 7.85 / 6.60 FPS; p95 174.085 / 206.768 ms; both reached 2,500 units per side. Start battery temperature 42.4 / 41.9 C vs B46's 36.6 / 37.4 C; not a valid performance comparison. First run's harness receipt is marked incomplete only because the CLI requested 50,000 credits but the mod shell launched at 10,000; the second run requested 10,000 and completed validation. Both used the same settings hash and B46 also launched with 10,000. APK SHA `359ee395...`. |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 
@@ -85,3 +85,4 @@ For later PGO work:
 3. Investigate the 9.71% voxel raster cost and 3.98% transparent SHP blit cost in the software renderer. Do not assume GPU instancing, shader precompile, or Vulkan will help: the current game rasterizes software frames and the texture upload/present phases are small.
 4. Use Android GPU Inspector system profiling on Mali to capture GPU busy/frequency and CPU scheduling before changing SDL/GLES. The profile is CPU-dominated, but AGI data can establish whether a separate GPU limit exists at another resolution/device.
 5. Revisit PGO only after isolating the instrumented-startup SIGSEGV. Slow save loading remains unverified; capture a real load session with phase timing if pursuing it.
+6. Profile B52 with Android `simpleperf` during a cooled, matched 5k run; compare at similar start temperatures to B46 before accepting or reverting the deferred fire-check change. `bench/device.py` itself does not capture system profiles yet.
