@@ -14,6 +14,8 @@ Current engine HEAD: `8dffcbc9b025de9854c6c430e820024ce3c6045a` (`fix: route wea
 
 B50 adds runtime application of Phobos `[AttachEffectTypes] WeaponRange.Multiplier` and `WeaponRange.ExtraRange`. Its first benchmark hit a missing `YR_Ext_*` bridge and aborted on the first AI tick. B51 adds the explicit engine wrapper; preflight passed (272/272 linkage symbols). The B50 crash log is `/tmp/ra2-b50-bench-1/ra2-native.previous.log`, with `unrecovered yr_ext_techno_weapon_range(void*, int) reached` and SIGABRT in `Logic::AI object (APOC)`. B51's retry did not complete measurement; `/tmp/ra2-b51-bench-1/summary.json` is incomplete and the engine logged `host: background` / `pause on` as Zero Hour Reforged returned to the foreground. This is not a B51 engine crash or FPS result. Retry when RA2 can stay foreground through startup and measurement.
 
+B52 moves the virtual `GetFireErrorWithoutRange`/`Can_Fire` call later in `CanAutoTargetObject`, after cheap target validity, cloak, playfield, mission, height, and MZone rejection. Candidates that pass those checks still use the same fire-error gate. This targets the hottest profiled AI scan; await CI and matched device measurements before claiming a gain.
+
 B45 was built by public Actions run `52952683510` from source `ed33f3f604e8e24bb4e457f880b837f632f1167b`. Its Android debug-signed native library uses CMake Release optimization (`-O3`). The matching private receipt verified the APK hash. B45 is a small but repeatable improvement so far; more sampling is needed before calling it material.
 
 The `-O3` setting is in `android/app/build.gradle`. An LTO experiment using `CMAKE_INTERPROCEDURAL_OPTIMIZATION=ON` failed at link time because LLVM found conflicting `wchar_size` module flags across engine object groups. It was reverted in commit `9d2b71ba`. Do not force `-fshort-wchar` globally; that could change ABI compatibility.
@@ -34,6 +36,7 @@ Scenario is `Maps/Yuri's Revenge/RiseoftheEast/2p_acrossf.map`, 2,500 per side, 
 | B49 / cache house and ally relation | not measured | — | — | CI passed; no clean matched device run recorded. |
 | B50 / WeaponRange support | failed before measurement | — | — | Missing engine-to-host wrapper, now fixed in B51. |
 | B51 / WeaponRange bridge | not measured | — | — | APK installed; the device left RA2 during startup. Retry only with stable foreground. |
+| B52 / defer Can_Fire scan | pending | — | — | Profile-guided hot-path change; no FPS claim yet. |
 
 B45 averaged about +3.9% FPS versus the B43 controls and +3.0% versus the exact-source B44 run. B45 started at 39.6 C and 40.3 C; B44 started at 41.0 C. Keep the claim modest because this is a small sample and temperatures differ. Logic objects dominate: B45 spent about 35.9 seconds in `logic_objects` over 459 calls during the 60-second measurement; render spent 18.6 seconds.
 

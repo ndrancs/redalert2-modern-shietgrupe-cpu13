@@ -4960,6 +4960,18 @@
       "old": "\t\tint range = weapon->Range;\n\t\tif (Techno_Type_Class()->OpenTopped) {",
       "new": "\t\textern int YR_Ext_Techno_Weapon_Range(TechnoClass const *, int);\n\t\tint range = YR_Ext_Techno_Weapon_Range(this, weapon->Range);\n\t\tif (Techno_Type_Class()->OpenTopped) {",
       "why": "Expose the same AttachEffect-adjusted weapon range to movement, threat, and UI callers of TechnoClass::Weapon_Range."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\tif (!(method & 0x18200)\n\t\t&& GetFireErrorWithoutRange((TechnoClass *)object, which) == 5) {\n\t\treturn(false);\n\t}\n\tif (object->EstimatedHealth <= 0 && TClass->VHPScan == 2) return(false);",
+      "new": "\tif (object->EstimatedHealth <= 0 && TClass->VHPScan == 2) return(false);",
+      "why": "Delay the virtual Can_Fire scan until after cheap candidate validity, cloak, and zone rejects in CanAutoTargetObject; this preserves the fire-error gate for every candidate that reaches the later checks."
+    },
+    {
+      "file": "src/techno.cpp",
+      "old": "\tif (zone != -1\n\t\t&& Map.Get_Cell_Zone(\n\t\t\t&objectcoord.As_Cell(), TClass->MZone, object->IsOnBridge)\n\t\t\t!= zone) return(false);\n\n\tbool controlled_transport = false;",
+      "new": "\tif (zone != -1\n\t\t&& Map.Get_Cell_Zone(\n\t\t\t&objectcoord.As_Cell(), TClass->MZone, object->IsOnBridge)\n\t\t\t!= zone) return(false);\n\n\tif (!(method & 0x18200)\n\t\t&& GetFireErrorWithoutRange((TechnoClass *)object, which) == 5) {\n\t\treturn(false);\n\t}\n\n\tbool controlled_transport = false;",
+      "why": "Run GetFireErrorWithoutRange only after candidates pass cheap target validity and zone checks."
     }
   ]
 }
