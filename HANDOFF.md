@@ -108,3 +108,11 @@ Inclusive profile weights: `LogicClass::AI()` 60.08%, `GScreenClass::Render()` 3
 - B37 diagnostics recorded an adjusted isometric tile index of 1092 against 970 entries before SIGSEGV. B54 adds a bounds/null check after tile-insertion offsets, uses `TILE_CLEAR` for invalid entries, and emits the diagnostic only once to avoid log spam on bad maps.
 - B54 carries B38-B53 engine work forward. B53's direct float A* score path has one 5k run at 10.149 FPS average and 150.856 ms p95; replicate before claiming a reliable FPS gain. No new performance claim is attached to the map guard.
 - `ModShellConfigTest`, the launcher catalog and diagnostics host tests, `tools/preflight.py --python`, and `tools/preflight.py --host` passed in this workspace. Android CI still needs to compile the B54 APK; the attached device is offline for a live map check.
+
+## B55 LAN compatibility follow-up
+
+- The old LAN “SYNC” fingerprint was CRC32 and truncated each rules file at 64 KiB and the selected map at 512 KiB. It could report equality when late-file content differed. B55 uses SHA-256 over the complete selected map, known rules/art/options files, referenced checkbox `CustomIniPath` files, and all `.mix` archives in the active mod directory; it includes missing-file markers and salts the digest with app version and engine build mode.
+- Host launch now waits for every human peer's fingerprint and blocks a mismatch. This follows VERA20K's public multiplayer design principle of agreeing on build, rules, and effective map before the session starts; its wire protocol is independent and is not reused here.
+- Full hashing runs on a background thread for host room creation and map changes. A pending hash leaves launch disabled until the map check completes.
+- Java host regressions cover content beyond both former truncation limits, referenced option INIs, and MIX archive bytes. The Ares capability remains separate and is not advertised by the standard Phobos APK. The Ares manual feature matrix still has substantial unimplemented coverage; no broad Ares compatibility claim is made.
+- No live LAN pair, Ares gameplay, or 5k FPS result has been validated for B55. Keep the reported B53 FPS sample provisional.

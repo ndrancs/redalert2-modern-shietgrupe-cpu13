@@ -22,7 +22,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.zip.CRC32;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * Pure-Java parser for generic CnCNet / DTA mod client metadata:
@@ -1870,57 +1871,141 @@ final class ModShellConfig {
         pending.clear();
     }
 
-    /**
-     * Fast CRC32 fingerprint of the active mod's core rule/art files + selected map.
-     * Used by the LAN waiting room to warn players BEFORE launch if anyone has mismatched
-     * mod versions or map files (a top cause of lockstep multiplayer desync).
-     */
+    /** SHA-256 fingerprint of the active mod's core rule/art files + complete selected map. */
     static String computeContentChecksum(File modDir, MapEntry map) {
         return computeContentChecksum(modDir, map, "");
     }
 
     static String computeContentChecksum(File modDir, MapEntry map, String extraSalt) {
-        CRC32 crc = new CRC32();
-        if (extraSalt != null && !extraSalt.isEmpty()) {
-            byte[] sb = extraSalt.getBytes(StandardCharsets.UTF_8);
-            crc.update(sb, 0, sb.length);
+        final MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new AssertionError("SHA-256 is required by Android", impossible);
         }
-        byte[] buf = new byte[8192];
-        if (modDir != null && modDir.isDirectory()) {
-            String[] coreFiles = {
-                "rulesmd.ini", "artmd.ini", "rulesmo.ini", "artmo.ini", "Resources/GameOptions.ini"
-            };
-            for (String rel : coreFiles) {
-                File f = findPathICase(modDir, rel);
-                if (f != null && f.isFile()) {
-                    updateCrcFile(crc, rel.toLowerCase(Locale.ROOT), f, 65536, buf);
+        digest.update("RA2NATIVE-LAN-CONTENT-v2\n".getBytes(StandardCharsets.UTF_8));
+        if (extraSalt != null) updateDigestField(digest, "extensions", extraSalt.getBytes(StandardCharsets.UTF_8));
+        String[] coreFiles = {
+            "rulesmd.ini", "artmd.ini", "rulesmo.ini", "artmo.ini", "Resources/GameOptions.ini"
+        };
+        for (String rel : coreFiles) {
+            File f = modDir != null && modDir.isDirectory() ? findPathICase(modDir, rel) : null;
+            updateDigestFile(digest, rel.toLowerCase(Locale.ROOT), f);
+        }
+        updateDigestOptionIniFiles(digest, modDir);
+        updateDigestMixArchives(digest, modDir);
+        File mapFile = null;
+        if (map != null && map.filePath != null && !map.filePath.isEmpty()) {
+            updateDigestField(digest, "selected-map-key",
+                    (map.key != null ? map.key : "").getBytes(StandardCharsets.UTF_8));
+            mapFile = new File(map.filePath);
+            if (!mapFile.isFile() && modDir != null) mapFile = findPathICase(modDir, map.filePath);
+        } else {
+            updateDigestField(digest, "selected-map-key", new byte[0]);
+        }
+        updateDigestFile(digest, "selected-map", mapFile);
+        StringBuilder hex = new StringBuilder(64);
+        for (byte b : digest.digest()) hex.append(String.format(Locale.US, "%02x", b & 0xff));
+        return hex.toString();
+    }
+
+    private static void updateDigestOptionIniFiles(MessageDigest digest, File modDir) {
+        File gameOptions = modDir != null && modDir.isDirectory()
+                ? findPathICase(modDir, "Resources/GameOptions.ini") : null;
+        if (gameOptions == null || !gameOptions.isFile()) return;
+        IniDoc options = readIni(gameOptions);
+        String checkBoxes = options.get("SkirmishLobby", "CheckBoxes", "");
+        if (checkBoxes.isEmpty()) checkBoxes = options.get("MultiplayerGameLobby", "CheckBoxes", "");
+        for (String rawId : checkBoxes.split(",")) {
+            String id = rawId.trim();
+            if (id.isEmpty()) continue;
+            String rel = normalizeRel(options.get(id, "CustomIniPath", "").trim());
+            if (rel.isEmpty()) continue;
+            updateDigestFile(digest, "option-ini:" + rel.toLowerCase(Locale.ROOT), findPathICase(modDir, rel));
+        }
+    }
+
+    private static void updateDigestMixArchives(MessageDigest digest, File modDir) {
+        if (modDir == null || !modDir.isDirectory()) return;
+        final String root;
+        try {
+            root = modDir.getCanonicalPath();
+        } catch (IOException e) {
+            updateDigestField(digest, "mix-scan-error", new byte[0]);
+            return;
+        }
+        List<File> archives = new ArrayList<>();
+        collectMixArchives(modDir, root, new HashSet<>(), archives);
+        archives.sort((a, b) -> relativeContentPath(root, a).compareTo(relativeContentPath(root, b)));
+        for (File archive : archives) {
+            updateDigestFile(digest, "mix:" + relativeContentPath(root, archive), archive);
+        }
+    }
+
+    private static void collectMixArchives(File directory, String root, Set<String> visited,
+                                           List<File> archives) {
+        final String canonical;
+        try {
+            canonical = directory.getCanonicalPath();
+        } catch (IOException e) {
+            return;
+        }
+        if (!canonical.equals(root) && !canonical.startsWith(root + File.separator)) return;
+        if (!visited.add(canonical)) return;
+        File[] children = directory.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                collectMixArchives(child, root, visited, archives);
+            } else if (child.isFile() && child.getName().toLowerCase(Locale.ROOT).endsWith(".mix")) {
+                try {
+                    String path = child.getCanonicalPath();
+                    if (path.startsWith(root + File.separator)) archives.add(child);
+                } catch (IOException ignored) {
+                    // A path that cannot be resolved cannot be a stable shared fingerprint input.
                 }
             }
         }
-        if (map != null && map.filePath != null && !map.filePath.isEmpty()) {
-            File mf = new File(map.filePath);
-            if (!mf.isFile() && modDir != null) mf = findPathICase(modDir, map.filePath);
-            if (mf != null && mf.isFile()) {
-                updateCrcFile(crc, "map", mf, 524288, buf);
-            }
-        }
-        return String.format(Locale.US, "%08x", crc.getValue());
     }
 
-    private static void updateCrcFile(CRC32 crc, String tag, File f, int maxBytes, byte[] buf) {
-        byte[] tagBytes = tag.getBytes(StandardCharsets.UTF_8);
-        crc.update(tagBytes, 0, tagBytes.length);
-        long len = f.length();
-        for (int shift = 56; shift >= 0; shift -= 8) crc.update((int) ((len >>> shift) & 0xFF));
-        try (FileInputStream in = new FileInputStream(f)) {
-            int rem = maxBytes;
-            while (rem > 0) {
-                int r = in.read(buf, 0, Math.min(buf.length, rem));
-                if (r <= 0) break;
-                crc.update(buf, 0, r);
-                rem -= r;
+    private static String relativeContentPath(String root, File file) {
+        try {
+            String canonical = file.getCanonicalPath();
+            if (canonical.startsWith(root + File.separator)) {
+                return canonical.substring(root.length() + 1).replace(File.separatorChar, '/').toLowerCase(Locale.ROOT);
             }
-        } catch (Throwable ignored) {
+        } catch (IOException ignored) {
+            // Fall back to the path under the supplied mod root.
+        }
+        return file.getName().toLowerCase(Locale.ROOT);
+    }
+
+    private static void updateDigestField(MessageDigest digest, String tag, byte[] bytes) {
+        updateDigestBytes(digest, tag.getBytes(StandardCharsets.UTF_8));
+        updateDigestBytes(digest, bytes);
+    }
+
+    private static void updateDigestBytes(MessageDigest digest, byte[] bytes) {
+        long len = bytes.length;
+        for (int shift = 56; shift >= 0; shift -= 8) digest.update((byte) (len >>> shift));
+        digest.update(bytes);
+    }
+
+    private static void updateDigestFile(MessageDigest digest, String tag, File f) {
+        updateDigestBytes(digest, tag.getBytes(StandardCharsets.UTF_8));
+        digest.update((byte) ((f != null && f.isFile()) ? 1 : 0));
+        if (f == null || !f.isFile()) return;
+        long len = f.length();
+        for (int shift = 56; shift >= 0; shift -= 8) digest.update((byte) (len >>> shift));
+        byte[] buf = new byte[32768];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int r;
+            while ((r = in.read(buf)) > 0) {
+                digest.update(buf, 0, r);
+            }
+        } catch (IOException readFailure) {
+            // Distinguish an unreadable file from a successfully hashed file on every peer.
+            digest.update("READ-ERROR".getBytes(StandardCharsets.UTF_8));
         }
     }
 

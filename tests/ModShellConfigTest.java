@@ -22,6 +22,11 @@ public final class ModShellConfigTest {
         }
     }
 
+    private static void writeBytes(File f, byte[] bytes) throws Exception {
+        f.getParentFile().mkdirs();
+        try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+    }
+
     private static void writePng(File f) throws Exception {
         f.getParentFile().mkdirs();
         try (FileOutputStream out = new FileOutputStream(f)) {
@@ -385,8 +390,36 @@ public final class ModShellConfigTest {
             String chk2 = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0));
             String chkSaltA = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0), "phobos=1,ares=1");
             String chkSaltB = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0), "phobos=0,ares=1");
-            check(chk1.length() == 8 && chk1.equals(chk2), "computeContentChecksum deterministic 8-hex: " + chk1);
+            check(chk1.length() == 64 && chk1.equals(chk2), "computeContentChecksum deterministic SHA-256: " + chk1);
             check(!chkSaltA.equals(chkSaltB), "computeContentChecksum extraSalt changes hash");
+            writeText(new File(tmp, "INI/Game Options/MultiEng.ini"), "[General]\nMultiEngineer=yes\n");
+            check(!chk1.equals(ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0))),
+                    "checksum must include GameOptions CustomIniPath files");
+            byte[] longRules = new byte[70 * 1024];
+            byte[] longMap = new byte[600 * 1024];
+            java.util.Arrays.fill(longRules, (byte) 'a');
+            java.util.Arrays.fill(longMap, (byte) 'b');
+            writeBytes(new File(tmp, "rulesmd.ini"), longRules);
+            writeBytes(new File(tmp, "Maps/Alpha.map"), longMap);
+            String fullFileHash = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0));
+            longRules[longRules.length - 1] = (byte) 'z';
+            writeBytes(new File(tmp, "rulesmd.ini"), longRules);
+            check(!fullFileHash.equals(ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0))),
+                    "checksum must include rules bytes after the old 64 KiB prefix");
+            longRules[longRules.length - 1] = (byte) 'a';
+            writeBytes(new File(tmp, "rulesmd.ini"), longRules);
+            longMap[longMap.length - 1] = (byte) 'z';
+            writeBytes(new File(tmp, "Maps/Alpha.map"), longMap);
+            check(!fullFileHash.equals(ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0))),
+                    "checksum must include map bytes after the old 512 KiB prefix");
+            byte[] mixBytes = new byte[32 * 1024];
+            java.util.Arrays.fill(mixBytes, (byte) 0x31);
+            writeBytes(new File(tmp, "Resources/Optional.MIX"), mixBytes);
+            String mixHash = ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0));
+            mixBytes[mixBytes.length - 1] = 0x32;
+            writeBytes(new File(tmp, "Resources/Optional.MIX"), mixBytes);
+            check(!mixHash.equals(ModShellConfig.computeContentChecksum(tmp, cfg.maps.get(0))),
+                    "checksum must include complete MIX archive contents");
             rs.contentHash = chk1;
             rs.modOptionsEnv = "chkMultiEng=true";
             slots[0].contentHash = chk1;

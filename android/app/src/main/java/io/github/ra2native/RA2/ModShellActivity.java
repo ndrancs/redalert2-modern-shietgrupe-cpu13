@@ -1711,7 +1711,8 @@ public class ModShellActivity extends Activity {
         Map<String, String> st = readKeyValues(launcherSettingsFile());
         String ph = "off".equals(st.get("ext_phobos")) ? "0" : "1";
         String ar = "off".equals(st.get("ext_ares")) ? "0" : "1";
-        return "phobos=" + ph + ",ares=" + ar;
+        return "build=" + BuildConfig.VERSION_CODE + ",engine=" + BuildConfig.RA2_BUILD_MODE
+                + ",phobos=" + ph + ",ares=" + ar;
     }
 
     private void loadPreviewAsync(final File previewFile) {
@@ -2740,9 +2741,25 @@ public class ModShellActivity extends Activity {
             rs.mapName = selectedMap.name;
             rs.maxPlayers = selectedMap.maxPlayers;
         }
-        rs.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, selectedMap, extensionHashSalt());
+        rs.contentHash = "";
         lanRoomChatLog.clear();
         lanManager.hostRoom(rs, hostName);
+        computeLanHostHashAsync(selectedMap);
+    }
+
+    private void computeLanHostHashAsync(ModShellConfig.MapEntry map) {
+        if (map == null) return;
+        final String key = map.key;
+        final File modDir = cfg.modDir;
+        final String salt = extensionHashSalt();
+        new Thread(() -> {
+            String hash = ModShellConfig.computeContentChecksum(modDir, map, salt);
+            mainHandler.post(() -> {
+                if (lanManager == null || !key.equalsIgnoreCase(lanSettings.mapKey)) return;
+                lanSettings.contentHash = hash;
+                lanManager.updateHostState(lanSettings, lanSlots);
+            });
+        }, "LanHashHost").start();
     }
 
     private void syncSelectedMapFromLanSettings() {
@@ -2933,9 +2950,10 @@ public class ModShellActivity extends Activity {
                 lanSettings.mapKey = m.key;
                 lanSettings.mapName = m.name;
                 lanSettings.maxPlayers = m.maxPlayers;
-                lanSettings.contentHash = ModShellConfig.computeContentChecksum(cfg.modDir, m, extensionHashSalt());
+                lanSettings.contentHash = "";
                 loadPreviewAsync(m.previewPng);
                 if (lanManager != null) lanManager.updateHostState(lanSettings, lanSlots);
+                computeLanHostHashAsync(m);
             });
             leftPane.addView(lanRoomMapListView, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.44f));
@@ -3520,10 +3538,28 @@ public class ModShellActivity extends Activity {
             return;
         }
 
+        if (lanSettings.contentHash == null || lanSettings.contentHash.isEmpty()) {
+            Toast.makeText(this, "Game files have not finished checking yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         // Check remote guest readiness
         for (int i = 1; i < 8; ++i) {
             if (lanSlots[i] != null && lanSlots[i].type == LanLobbyProtocol.SLOT_HUMAN && !lanSlots[i].ready) {
                 Toast.makeText(this, "Waiting for " + lanSlots[i].name + " to mark READY", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        if (hasLanHashMismatch()) {
+            Toast.makeText(this, "A player has different mod, map, or game files. Match the same build and files before launching.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        for (int i = 1; i < 8; ++i) {
+            LanLobbyProtocol.RoomSlot slot = lanSlots[i];
+            if (slot != null && slot.type == LanLobbyProtocol.SLOT_HUMAN
+                    && (slot.contentHash == null || slot.contentHash.isEmpty())) {
+                Toast.makeText(this, "Waiting for " + slot.name + " to finish checking game files", Toast.LENGTH_SHORT).show();
                 return;
             }
         }
