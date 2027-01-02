@@ -435,6 +435,17 @@ IsometricTileType IsometricTileTypeClass::Fixup_Tile_Type(IsometricTileType curr
 		}
 		new_type += tileinsert->Offset;
 	}
+	int const fixed_type = static_cast<int>(new_type);
+	int const tile_count = IsometricTileTypes.Count();
+	if (fixed_type < 0 || fixed_type >= tile_count || IsometricTileTypes[fixed_type] == NULL) {
+		static bool invalid_type_logged = false;
+		if (!invalid_type_logged) {
+			DebugString("Invalid map isometric tile type %d fixed to %d for %d entries; using clear tile\n",
+				static_cast<int>(current_type), fixed_type, tile_count);
+			invalid_type_logged = true;
+		}
+		return(TILE_CLEAR);
+	}
 	return(new_type);
 }
 
