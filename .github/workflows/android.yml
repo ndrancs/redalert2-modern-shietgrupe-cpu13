@@ -17,6 +17,11 @@ on:
         required: false
         type: boolean
         default: false
+      publish_private_apk:
+        description: 'Upload the standard Phobos APK to the private nightly release'
+        required: false
+        type: boolean
+        default: false
       ares_revision:
         description: 'ra2yr-ares commit (full 40-hex SHA)'
         required: false
@@ -332,11 +337,10 @@ jobs:
           name: android-gradle-log
           path: android/gradle-log.txt
           if-no-files-found: warn
-      # Every APK is private (PLAN2.md section 0): it goes to RA2ModernFiles,
-      # never to a public artifact. The token is in this step's environment only,
-      # and the delivery is claimed only after the asset is read back and hashed.
+      # Private nightly delivery is opt-in. The token is in this step's environment only,
+      # and delivery is claimed only after the asset is read back and hashed.
       - name: Upload the APK to the private repository
-        if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next'
+        if: ${{ inputs.publish_private_apk == true && (github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-upstream-next') }}
         env:
           GH_TOKEN: ${{ secrets.RA2_PRIVATE_TOKEN }}
         run: |
