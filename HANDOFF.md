@@ -119,7 +119,7 @@ Inclusive profile weights: `LogicClass::AI()` 60.08%, `GScreenClass::Render()` 3
 - GitHub Actions run `53259247037` passed arm64, combined, and APK jobs. The Phobos-only candidate artifact is `RA2Native-phobos-ad96957c421b.apk`, 191,048,758 bytes, SHA-256 `06dbb5b1487dd206077c13ade5d20ae29d1ce4a05ea65a7cc539bd052253e625`. Private nightly delivery was skipped.
 - No live LAN pair, Ares gameplay, or 5k FPS result has been validated for B55. Keep the reported B53 FPS sample provisional.
 
-## B56 APK size follow-up (build pending)
+## B56 APK size follow-up
 
 - B55 was 191,048,758 bytes. Its combined `libmain.so` was 90,282,472 bytes; Gradle also packaged unused standalone `libyr-native.so` (81,448,024 bytes) and `libra2-native.so` (15,047,872 bytes). `RA2Activity.getLibraries()` loads SDL3 and the combined main library, and the combined host contains both game engines.
-- B56 excludes the two standalone libraries at APK packaging and adds a CI check that `libmain.so` remains while both unused copies are absent. Expected reduction is about 96.5 MB; wait for the actual artifact size before recording a result.
+- B56 excludes the two standalone libraries at APK packaging and adds a CI check that `libmain.so` remains while both unused copies are absent. GitHub Actions run `53269051410` passed arm64, combined, and APK jobs. The Phobos-only candidate `RA2Native-phobos-e3a56b73bb30.apk` is 94,533,935 bytes, SHA-256 `3acab0d16d9b7bb42db0da7731ef78a4d00bb3cfb5ef2a89c5f547676c697da5`; measured reduction from B55 is 96,514,823 bytes (~50.5%). The APK contains `libSDL3.so`, `libc++_shared.so`, and `libmain.so`, with neither standalone engine library. Private nightly delivery was skipped. This is an APK size/install-storage improvement, not an FPS change.
