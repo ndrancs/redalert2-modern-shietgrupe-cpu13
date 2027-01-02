@@ -55,8 +55,8 @@ android {
         applicationId 'io.github.ra2native.RA2'
         minSdk 24
         targetSdk 35
-        versionCode 55
-        versionName '0.1.11-android B55'
+        versionCode 56
+        versionName '0.1.11-android B56'
         manifestPlaceholders = [appLabel: 'RA2 Native']
         // The native capability descriptor's Java face (NativeCapabilities.java):
         // the same `withAres` input that passes RA2_YR_EXTENSION to CMake.
@@ -89,6 +89,15 @@ android {
         }
         ndk {
             abiFilters 'arm64-v8a'
+        }
+    }
+
+    // Android runs the combined one-game host from libmain.so, which contains
+    // both engine images. The standalone RA2 and YR libraries are CMake build
+    // dependencies for desktop targets and are not loaded by RA2Activity.
+    packaging {
+        jniLibs {
+            excludes += ['**/libra2-native.so', '**/libyr-native.so']
         }
     }
 

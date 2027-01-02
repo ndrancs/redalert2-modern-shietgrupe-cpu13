@@ -118,3 +118,8 @@ Inclusive profile weights: `LogicClass::AI()` 60.08%, `GScreenClass::Render()` 3
 - Java host regressions cover content beyond both former truncation limits, referenced option INIs, and MIX archive bytes. The Ares capability remains separate and is not advertised by the standard Phobos APK. The Ares manual feature matrix still has substantial unimplemented coverage; no broad Ares compatibility claim is made.
 - GitHub Actions run `53259247037` passed arm64, combined, and APK jobs. The Phobos-only candidate artifact is `RA2Native-phobos-ad96957c421b.apk`, 191,048,758 bytes, SHA-256 `06dbb5b1487dd206077c13ade5d20ae29d1ce4a05ea65a7cc539bd052253e625`. Private nightly delivery was skipped.
 - No live LAN pair, Ares gameplay, or 5k FPS result has been validated for B55. Keep the reported B53 FPS sample provisional.
+
+## B56 APK size follow-up (build pending)
+
+- B55 was 191,048,758 bytes. Its combined `libmain.so` was 90,282,472 bytes; Gradle also packaged unused standalone `libyr-native.so` (81,448,024 bytes) and `libra2-native.so` (15,047,872 bytes). `RA2Activity.getLibraries()` loads SDL3 and the combined main library, and the combined host contains both game engines.
+- B56 excludes the two standalone libraries at APK packaging and adds a CI check that `libmain.so` remains while both unused copies are absent. Expected reduction is about 96.5 MB; wait for the actual artifact size before recording a result.

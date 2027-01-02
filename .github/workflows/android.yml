@@ -328,6 +328,17 @@ jobs:
           badging=$("$aapt" dump badging "$apk")
           printf '%s\n' "$badging" | grep -q "package: name='io.github.ra2native.RA2'"
           printf '%s\n' "$badging" | grep -q "sdkVersion:'24'"
+      - name: Verify APK omits unused standalone game libraries
+        run: |
+          set -euo pipefail
+          apk=$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
+          entries="$RUNNER_TEMP/apk-entries.txt"
+          unzip -Z1 "$apk" > "$entries"
+          grep -Fx 'lib/arm64-v8a/libmain.so' "$entries"
+          if grep -Eq '^lib/arm64-v8a/lib(ra2|yr)-native\.so$' "$entries"; then
+            echo 'unused standalone engine library was packaged'; exit 1
+          fi
+          echo 'combined entry library present; standalone copies excluded'
           printf '%s\n' "$badging" | grep -q "native-code: 'arm64-v8a'"
           echo "APK targets Android 7.0+ (including Android 10+) and arm64-v8a"
       - name: Upload the Gradle log
